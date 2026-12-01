@@ -8,9 +8,9 @@ import LeAnTeX.TeXMath.Arith
 /-!
 # LaTeX's math fonts
 
-The families LaTeX sets up for a formula at a size, in the setup the document fixtures are
-recorded with (LuaLaTeX, the `article` class, `fontspec` with New Computer Modern for text,
-TeX's default math fonts, optionally `amssymb`):
+The families that LaTeX prepares for a formula at a size. The setup is the one that was used to
+record the document fixtures: LuaLaTeX, the `article` class, `fontspec` with New Computer Modern
+for text, the default math fonts of TeX, and optionally `amssymb`. The families are these:
 
 | Family | Font | Bold math version |
 |---|---|---|
@@ -23,35 +23,38 @@ TeX's default math fonts, optionally `amssymb`):
 | 7–10 | the text font bold, italic, sans serif, typewriter (`\mathbf` … `\mathtt`) | |
 | 11 | `eufm` (`\mathfrak`) | `eufb` |
 
-The sizes are LaTeX's `\DeclareMathSizes` (text, script and scriptscript size for each text
-size; 0.7 and 0.5 of it for an undeclared size), and each family's metric file at a size is
-chosen as LaTeX's font definition files choose it (`ot1cmr.fd`, `omlcmm.fd`, `omscmsy.fd`,
-`omxcmex.fd` or, with `amsmath` or `amsfonts`, their `cmex` sizes, `umsa.fd`, `umsb.fd`,
-`ueuf.fd`): a
-design size, or the nearest design loaded at the size. A size the definition does not list is
-replaced by the nearest it lists, as LaTeX substitutes it.
+The sizes come from LaTeX's `\DeclareMathSizes`. This command gives the text, script and
+scriptscript size for each text size. For an undeclared text size, the script sizes are 0.7 and
+0.5 of it.
 
-The metric files are not part of this library: `MathFontSet.ofFiles` reads them from bytes the
-caller supplies (from a TeX installation).
+The metric file of each family at a size is chosen as the LaTeX font definition files choose
+it. These files are `ot1cmr.fd`, `omlcmm.fd`, `omscmsy.fd`, `omxcmex.fd` (or, with `amsmath`
+or `amsfonts`, their `cmex` sizes), `umsa.fd`, `umsb.fd` and `ueuf.fd`. The result is a design
+size, or the nearest design loaded at the size. If the definition does not list a size, the
+nearest size that it lists replaces it, as LaTeX substitutes it.
+
+The metric files are not part of this library. `MathFontSet.ofFiles` reads them from bytes
+that the caller supplies (from a TeX installation).
 
 ## Main definitions
 
-* `mathSizes`: LaTeX's math sizes for a text size.
+* `mathSizes`: the math sizes of LaTeX for a text size.
 * `tfmFor`: the metric file and size of a family at a size.
 * `MathFontSet`, `MathFontSet.families`.
 
 ## References
 
-* LaTeX's `fontmath.ltx` (`\DeclareMathSizes`) and the font definition files named above, and
-  `amsfonts.sty`, read from TeX Live; recordings of LuaLaTeX (`tools/math-box-reference.sh`).
+* LaTeX's `fontmath.ltx` (`\DeclareMathSizes`), the font definition files named above, and
+  `amsfonts.sty`, read from TeX Live.
+* Recordings of LuaLaTeX (`tools/math-box-reference.sh`).
 -/
 
 namespace LeAnTeX.TeXMath
 
 open LeAnTeX.Text (FontKey TextFont)
 
-/-- A length in points with two decimals, `p` hundredths of a point, as TeX reads `p/100 pt`
-(TeX's decimal rounding). -/
+/-- A length of `p` hundredths of a point, in sp, as TeX reads `p/100 pt` with its decimal
+rounding. -/
 def ptHundredths (p : Nat) : Int :=
   let whole := p / 100
   let frac := p % 100
@@ -60,29 +63,30 @@ def ptHundredths (p : Nat) : Int :=
   let a := (a / 10 + (frac / 10) * 131072) / 10
   (whole * 65536 : Nat) + (a + 1) / 2
 
-/-- LaTeX's declared math sizes, in hundredths of a point: text size, script, scriptscript. -/
+/-- The declared math sizes of LaTeX, in hundredths of a point: text size, script and
+scriptscript. -/
 def declaredMathSizes : List (Nat × Nat × Nat) :=
   [(500, 500, 500), (600, 500, 500), (700, 500, 500), (800, 600, 500), (900, 600, 500),
    (1000, 700, 500), (1095, 800, 600), (1200, 800, 600), (1440, 1000, 700),
    (1728, 1200, 1000), (2074, 1440, 1200), (2488, 2074, 1728)]
 
-/-- The script and scriptscript sizes (sp) LaTeX gives a formula at text size `size` (sp):
-the declared ones, or 0.7 and 0.5 of the size. -/
+/-- The script and scriptscript sizes (sp) that LaTeX gives to a formula at text size `size`
+(sp). These are the declared sizes, or 0.7 and 0.5 of `size`. -/
 def mathSizes (size : Int) : Int × Int × Int :=
   match declaredMathSizes.find? (fun (t, _, _) => ptHundredths t == size) with
   | some (_, s, ss) => (size, ptHundredths s, ptHundredths ss)
   | none => (size, xnOverD size 45875 65536, xnOverD size 32768 65536)
 
-/-- The sizes a font definition lists, in hundredths of a point. -/
+/-- The sizes that a font definition lists, in hundredths of a point. -/
 def fdSizes : List Nat := [500, 600, 700, 800, 900, 1000, 1095, 1200, 1440, 1728, 2074, 2488]
 
-/-- The listed size nearest to `size` (sp), in hundredths of a point (the smaller of two equally
-near). -/
+/-- The listed size nearest to `size` (sp), in hundredths of a point. If two sizes are equally
+near, the result is the smaller one. -/
 def nearestFdSize (size : Int) : Nat :=
   fdSizes.foldl (init := 1000) fun best s =>
     if (ptHundredths s - size).natAbs < (ptHundredths best - size).natAbs then s else best
 
-/-- A family's font kind, by the table in the module docstring. -/
+/-- The kind of font of a family, as in the table in the module docstring. -/
 inductive MathFace where
   /-- `cmr` (or `cmbx` in bold). -/
   | cmr
@@ -100,8 +104,9 @@ inductive MathFace where
   | eufm
   deriving BEq, Inhabited
 
-/-- The metric file and the size (sp) LaTeX loads for a face at size `size` (sp), in the bold
-math version when `bold`; `amsfonts` when `amsfonts.sty` is loaded (its own sizes of `cmex`). -/
+/-- The metric file and the size (sp) that LaTeX loads for a face at size `size` (sp). The
+font is from the bold math version when `bold` is true. `amsfonts` is true when `amsfonts.sty`
+is loaded, which gives its own sizes of `cmex`. -/
 def tfmFor (face : MathFace) (size : Int) (bold amsfonts : Bool) : String × Int :=
   -- a range font definition (cmex with amsfonts, the AMS fonts) takes any size
   let range := fun (cuts : List (Nat × String)) (last : String) =>
@@ -132,29 +137,31 @@ def tfmFor (face : MathFace) (size : Int) (bold amsfonts : Bool) : String × Int
       | _, _ => "cmr10"
     (n, at_)
 
-/-- The metric files a setup may load. -/
+/-- The metric files that a setup can load. -/
 def mathTfmNames : List String :=
   (["cmr", "cmbx", "cmmi", "cmmib", "cmsy", "cmbsy"].flatMap fun p =>
     ["5", "6", "7", "8", "9", "10"].map (p ++ ·)) ++
   ["cmr12", "cmr17", "cmbx12", "cmmi12", "cmex7", "cmex8", "cmex9", "cmex10"] ++
   (["msam", "msbm", "eufm", "eufb"].flatMap fun p => ["5", "7", "10"].map (p ++ ·))
 
-/-- The fonts LaTeX's math setup uses: the metric files read, the text fonts (the text layer's,
-at a size, with their index in its table of fonts), and the options. -/
+/-- The fonts that the math setup of LaTeX uses, and the options. The fonts are the metric files
+that were read, and the text fonts of the text layer. Each text font has a size and its index
+in the table of fonts of the text layer. -/
 structure MathFontSet where
-  /-- The metric files read, by name. -/
+  /-- The metric files that were read, by name. -/
   tfms : Std.HashMap String Tfm := {}
-  /-- The text layer's font for a key (`none` if it has none). -/
+  /-- The font of the text layer for a key (`none` if the text layer has no font for it). -/
   text : FontKey → Option TextFont := fun _ => none
-  /-- Whether `cmex` comes in its sizes 7 to 10 (`amsmath` or `amsfonts` loaded; they declare
-  the same sizes for the sizes LaTeX uses), not only at ten points. -/
+  /-- `true` if `cmex` comes in its sizes 7 to 10, not only at ten points. This is the case
+  when `amsmath` or `amsfonts` is loaded. These two packages declare the same sizes for the
+  sizes that LaTeX uses. -/
   amsfonts : Bool := true
   /-- The bold math version (`\boldmath`). -/
   bold : Bool := false
 
-/-- Reads the metric files of `mathTfmNames` with `read` (by name, without extension): the set,
-or the first file that fails its checks. A file `read` does not supply is left out (a formula
-needing it fails). -/
+/-- Reads the metric files of `mathTfmNames` with `read` (by name, without extension). The
+result is the set, or the first file that fails its checks. If `read` does not supply a file,
+the set does not have it, and a formula that uses the file fails. -/
 def MathFontSet.ofFiles (read : String → Option ByteArray) :
     Except String MathFontSet := do
   let mut tfms : Std.HashMap String Tfm := {}
@@ -165,15 +172,17 @@ def MathFontSet.ofFiles (read : String → Option ByteArray) :
       | .error e => throw s!"{n}.tfm: {e}"
   return { tfms := tfms }
 
-/-- The skew character LaTeX's font families give their fonts (`\skewchar`): 127 for `cmmi`,
-48 for `cmsy`. -/
+/-- The skew character (`\skewchar`) that the LaTeX font families give to their fonts: 127
+for `cmmi` and 48 for `cmsy`. -/
 def skewOf : MathFace → Option Nat
   | .cmmi => some 127
   | .cmsy => some 48
   | _ => none
 
-/-- The families of a formula at text size `size` (sp): every family of the table in the
-module docstring at the three math sizes. A metric file the set lacks is an error. -/
+/-- The families of a formula at text size `size` (sp): each family of the table in the module
+docstring at the three math sizes. If the set does not have a metric file of families 1, 2, 3
+or 6, the result is an error. For families 4, 5 and 11, a missing metric file leaves the slot
+empty. -/
 def MathFontSet.families (m : MathFontSet) (size : Int) : Except String Families := do
   let (t, s, ss) := mathSizes size
   let sizes : Array Int := #[t, s, ss]

@@ -9,82 +9,100 @@ import LeAnTeX.TeXMath.Data.MathCodes
 /-!
 # From the parse tree to TeX's math list
 
-The parser's tree (KaTeX's, `LeAnTeX.Parse`) turned into the math list TeX builds for the same
-source in LaTeX with amsmath and amssymb: each symbol gets the math code LaTeX gives it
-(recorded from LuaLaTeX, `LeAnTeX.TeXMath.Data`), and each command is built as LaTeX's and
-amsmath's macros build it, so that its boxes come out as TeX's.
+This module changes the tree of the parser (KaTeX's tree, `LeAnTeX.Parse`) into the math list
+that TeX builds for the same source in LaTeX with amsmath and amssymb. Each symbol gets the
+math code that LaTeX gives it (recorded from LuaLaTeX, `LeAnTeX.TeXMath.Data`). Each command is
+built as the macros of LaTeX and amsmath build it, so that its boxes are the boxes of TeX.
 
 ## What is built as LaTeX builds it
 
-* Symbols by their math codes: class, family, slot; letters and digits (class 7) take the
-  family of `\mathrm`, `\mathbf`, `\mathit`, `\mathsf`, `\mathtt`, `\mathcal`, `\mathbb`,
-  `\mathfrak` around them.
-* Groups `{…}`: an ordinary atom with the group as its nucleus, a group of one plain ordinary
-  character reduced to the character (TeX's §1186).
-* Superscripts and subscripts on the atom before them (an empty ordinary atom when there is
-  none that can take them); `'` as `^{\prime}`.
-* Large operators: the `cmex` characters of `\sum`, `\prod`, `\int`, `\oint`, `\bigcup` and the
-  others with amsmath's limits (`\displaylimits` for sums, `\nolimits` for integrals);
-  `\lim`, `\max`, `\sin` and the other named operators as amsmath's `\qopname` builds them (a
-  zero kern and the name in the text font; `\displaylimits` for `\lim`, `\max`, `\min`, `\sup`,
-  `\inf`, `\det`, `\gcd`, `\Pr`, `\limsup`, `\liminf`, `\nolimits` for the others);
-  `\operatorname`, `\operatorname*`; `\limits`, `\nolimits`.
-* `\frac`, `\dfrac`, `\tfrac`, `\binom` and `\genfrac`'s fractions, inside amsmath's groups;
-  `\sqrt` as LaTeX's `\radical"270370`, `\sqrt[n]` as LaTeX's `\root` (`\mathpalette`, the
-  index in scriptscript style raised by 0.6 of the radical's height less depth, `\mkern5mu`
-  before and `\mkern-10mu` after it).
-* `\left`, `\middle`, `\right` with LaTeX's delimiter codes; `\bigl` … `\Biggr` and their
-  relatives as amsmath's `\bBigg@` builds them (a `\left…\right.` around a `\vcenter` of 1, 1.5,
-  2 or 2.5 times 1.2 `\ht\strutbox`, in text style, with `\nulldelimiterspace` 0).
-* Accents with their math codes (`\hat`, `\bar`, `\vec`, …), `\widehat` and `\widetilde` with
-  amsmath's choice of the `msbm` accent for a nucleus wider than 2em; `\overline`,
+* Symbols, by their math codes (class, family, slot). Letters and digits (class 7) take the
+  family of the `\mathrm`, `\mathbf`, `\mathit`, `\mathsf`, `\mathtt`, `\mathcal`, `\mathbb`
+  or `\mathfrak` around them.
+* Groups `{…}`: an ordinary atom with the group as its nucleus. A group of one plain ordinary
+  character is reduced to the character (TeX's §1186).
+* Superscripts and subscripts, on the atom before them. If no atom can take them, they go on an
+  empty ordinary atom. `'` is `^{\prime}`.
+* Large operators:
+  * the `cmex` characters of `\sum`, `\prod`, `\int`, `\oint`, `\bigcup` and the others, with
+    the limits of amsmath (`\displaylimits` for sums, `\nolimits` for integrals)
+  * `\iint`, `\iiint` and `\iiiint` as amsmath's `\MultiIntegral` builds them, with
+    `\nolimits`. With an explicit `\limits` or `\nolimits`, they are refused.
+  * `\lim`, `\max`, `\sin` and the other named operators, as amsmath's `\qopname` builds them
+    (a zero kern and the name in the text font). `\lim`, `\max`, `\min`, `\sup`, `\inf`,
+    `\det`, `\gcd`, `\Pr`, `\limsup` and `\liminf` get `\displaylimits`, and the others get
+    `\nolimits`.
+  * `\operatorname`, `\operatorname*`, `\limits` and `\nolimits`.
+* The fractions of `\frac`, `\dfrac`, `\tfrac`, `\binom` and `\genfrac`, inside the groups of
+  amsmath.
+* `\sqrt` as LaTeX's `\radical"270370`. `\sqrt[n]` as LaTeX's `\root`: `\mathpalette`, the
+  index in scriptscript style raised by 0.6 of the height minus the depth of the radical,
+  `\mkern5mu` before the index and `\mkern-10mu` after it.
+* `\left`, `\middle` and `\right` with the delimiter codes of LaTeX.
+* `\bigl` … `\Biggr` and their relatives, as amsmath's `\bBigg@` builds them: a
+  `\left…\right.` around a `\vcenter` of 1, 1.5, 2 or 2.5 times 1.2 `\ht\strutbox`, in text
+  style, with `\nulldelimiterspace` 0.
+* Accents with their math codes (`\hat`, `\bar`, `\vec`, …). `\widehat` and `\widetilde`, with
+  the choice of amsmath of the `msbm` accent for a nucleus wider than 2em. `\overline` and
   `\underline`.
-* `\text`, `\textrm`, `\textbf`, `\textit`, `\mbox`: the text font at the size of the style
-  (amstext's `\mathchoice`), shaped by the text layer's font.
-* Spacing: `\,`, `\:`, `\;`, `\!` as `\thinmuskip`, `\medmuskip`, `\thickmuskip` glue (an
-  explicit `\mkern` of 3, 4 or 5mu is read the same way: the parser's tree does not tell them
-  apart; the width is the same, only the stretch differs), other kerns in their units,
-  `\quad` and `\qquad` as 1em and 2em of the text font, `\ ` as its interword space, `~` with a
-  `\nobreak` before it, `\nobreak`, `\allowbreak`.
+* The arrows and relations that LaTeX builds from pieces (`composite`), for example
+  `\longrightarrow`, `\mapsto` and `\iff`.
+* `\text`, `\textrm`, `\textbf`, `\textit` and `\mbox`: the text font at the size of the style
+  (amstext's `\mathchoice`), shaped by the font of the text layer.
+* Spacing:
+  * `\,`, `\:`, `\;` and `\!` as `\thinmuskip`, `\medmuskip` and `\thickmuskip` glue. An
+    explicit `\mkern` of 3, 4 or 5mu is read in the same way, because the tree of the parser
+    does not make a distinction between them. The width is the same, and only the stretch is
+    different.
+  * other kerns in their units
+  * `\quad` and `\qquad` as 1em and 2em of the text font, and `\ ` as its interword space
+  * `~` with a `\nobreak` before it, `\nobreak` and `\allowbreak`.
 * `\displaystyle` and the other styles, `\mathchoice`, `\mathord` … `\mathinner`, `\mathop`,
-  colours (which change no box), `\phantom`, `\hphantom`, `\vphantom`, `\smash`.
-* `\ldots`, `\cdots` (and amsmath's `\dots` as the parser resolves it) as `\mathinner` of three
-  `\ldotp` or `\cdotp`; `\ne`, `\neq` as `\not=`; `\pmod` with amsmath's 8mu (18mu in a
-  displayed formula).
+  colors (which change no box), `\phantom`, `\hphantom`, `\vphantom` and `\smash`.
+* `\ldots` and `\cdots` (and amsmath's `\dots` as the parser resolves it) as `\mathinner` of
+  three `\ldotp` or `\cdotp`.
+* `\not` as the relation character of LaTeX, and `\ne` and `\neq` as `\not=`.
+* `\pmod` and `\pod` with the 8mu of amsmath (18mu in a displayed formula), and `\mod` with
+  12mu (18mu in a displayed formula).
+* LaTeX's `array`, as `arrayBox` sets it. An array with column separators, rules, tags or row
+  gaps, or with cells in script style, is refused.
 
-Everything else is refused with an error naming it (the caller then lays the formula out with
-the KaTeX-compatible layout): arrays and environments, `\overbrace`, extensible arrows,
-`\boldsymbol`, `\iint`, `\notin`, `\not` before anything but `=`, raw TeX boxes and rules,
-size commands.
+All other input is refused with an error that names it. The caller then lays the formula out
+with the KaTeX-compatible layout. The refused input includes these items: other arrays and
+environments, `\overbrace`, extensible arrows, `\boldsymbol`, `\notin`, raw TeX boxes and
+rules, and size commands.
 
 ## Main definitions
 
-* `FrontCtx`: what the conversion needs besides the tree.
-* `toMathList`: the tree to a math list.
-* `parseForTeX`: the parser with the macros that differ from KaTeX's replaced by LaTeX's.
+* `FrontCtx`: the data that the conversion uses in addition to the tree.
+* `toMathList`: changes the tree into a math list.
+* `parseForTeX`: the parser, with the macros of LaTeX in place of the macros of KaTeX that are
+  different.
 
 ## References
 
 * LaTeX's `fontmath.ltx`, `latex.ltx` (`\root`, `\mathpalette`), amsmath's `amsmath.sty`,
-  `amsopn.sty`, `amstext.sty`, as recorded in `fixtures/math-codes/codes.tsv`; D. E. Knuth,
-  *TeX: The Program*, §1151–§1193 (the math list a formula's source builds).
+  `amsopn.sty` and `amstext.sty`, as recorded in `fixtures/math-codes/codes.tsv`.
+* D. E. Knuth, *TeX: The Program*, §1151–§1193 (the math list that the source of a formula
+  builds).
 -/
 
 namespace LeAnTeX.TeXMath
 
 open LeAnTeX.Text (Glue KernKind FontKey TextFont)
 
-/-- What the conversion needs besides the tree. -/
+/-- The data that the conversion uses in addition to the tree. -/
 structure FrontCtx where
-  /-- The source the tree was parsed from (for messages). -/
+  /-- The source that the tree was parsed from (for messages). -/
   source : String := ""
-  /-- Whether the formula is displayed (`\[…\]`, `$$…$$`): amsmath's `\pmod` spacing. -/
+  /-- `true` if the formula is displayed (`\[…\]`, `$$…$$`). This sets the spacing of
+  amsmath's `\pmod`. -/
   displayMath : Bool := false
-  /-- The text font's quad (`\fontdimen6`, the em of `\quad` and of `em` units). -/
+  /-- The quad of the text font (`\fontdimen6`, the em of `\quad` and of `em` units). -/
   quad : Int := 10 * 65536
-  /-- The text font's x-height (the `ex` unit). -/
+  /-- The x-height of the text font (the `ex` unit). -/
   xHeight : Int := 282168
-  /-- The text font's interword space (`\ `). -/
+  /-- The interword space of the text font (`\ `). -/
   space : Glue := { width := 218453, stretch := 109227, shrink := 72818 }
   /-- `\ht\strutbox`: 0.7 `\baselineskip` (the struts of arrays). -/
   strutHeight : Int := 550502
@@ -94,13 +112,14 @@ structure FrontCtx where
   arrayColSep : Int := 5 * 65536
   /-- The current family for class-7 characters, if any. -/
   fam : Option Nat := none
-  /-- For each dots command of the source in order (`dotsInSource`), whether amsmath puts a
+  /-- For each dots command of the source in order (`dotsInSource`), `true` if amsmath puts a
   thin space after it. -/
   dots : Array Bool := #[]
 
-/-- The conversion's monad: the context, and the layout's monad (for the boxes LaTeX sets while
-it builds the list: `\sqrt[n]`'s index, `\text`, phantoms), and the count of the dots
-commands met so far (`FrontCtx.dots`). -/
+/-- The monad of the conversion. It holds the context, the monad of the layout, and the count of
+the dots commands found until now (`FrontCtx.dots`). The conversion uses the monad of the
+layout for the boxes that LaTeX sets while it builds the list: the index of `\sqrt[n]`,
+`\text` and phantoms. -/
 abbrev FM := ReaderT FrontCtx (StateT Nat M)
 
 /-- An error for something the conversion does not build. -/
@@ -111,12 +130,12 @@ def unsupported {α : Type} (what : String) : FM α :=
 def mathCharMap : Std.HashMap String (Nat × Nat × Nat) :=
   Std.HashMap.ofList (Data.mathChars.toList.map fun (n, c, f, s) => (n, (c, f, s)))
 
-/-- The delimiters by name: class and the 24-bit delimiter. -/
+/-- The delimiters by name: the class and the 24-bit delimiter. -/
 def delimMap : Std.HashMap String (Nat × Delim) :=
   Std.HashMap.ofList (Data.delimiters.toList.map fun (n, c, a, b, d, e) =>
     (n, (c, { smallFam := a, smallChar := b, largeFam := d, largeChar := e })))
 
-/-- The accents by name: family and slot. -/
+/-- The accents by name: the family and the slot. -/
 def accentMap : Std.HashMap String (Nat × Nat) :=
   Std.HashMap.ofList (Data.accents.toList.map fun (n, f, s) => (n, (f, s)))
 
@@ -129,8 +148,8 @@ def delCodeMap : Std.HashMap Char Delim :=
   Std.HashMap.ofList (Data.delCodes.toList.map fun (c, a, b, d, e) =>
     (c, { smallFam := a, smallChar := b, largeFam := d, largeChar := e }))
 
-/-- Symbols the parser names differently from LaTeX, or LaTeX defines as macros: class,
-family, slot. -/
+/-- The symbols that the parser names differently from LaTeX, or that LaTeX defines as macros:
+class, family and slot. -/
 def extraChars : Std.HashMap String (Nat × Nat × Nat) := Std.HashMap.ofList [
   ("\\@not", (3, 2, 0x36)), ("\\not", (3, 2, 0x36)),
   ("\\ldotp", (6, 1, 0x3A)), ("\\cdotp", (6, 2, 0x01)),
@@ -144,7 +163,8 @@ def extraChars : Std.HashMap String (Nat × Nat × Nat) := Std.HashMap.ofList [
   ("\\lceil", (4, 2, 0x64)), ("\\rceil", (5, 2, 0x65)),
   ("\\backslash", (0, 2, 0x6E)), ("\\setminus", (2, 2, 0x6E))]
 
-/-- The large operators: name, slot in family 3, and amsmath's limits for them. -/
+/-- The large operators: the name, the slot in family 3, and the limits that amsmath gives
+them. -/
 def bigOps : Std.HashMap String (Nat × Limits) := Std.HashMap.ofList [
   ("\\sum", (0x50, .normal)), ("\\prod", (0x51, .normal)), ("\\coprod", (0x60, .normal)),
   ("\\int", (0x52, .noLimits)), ("\\intop", (0x52, .normal)), ("\\oint", (0x48, .noLimits)),
@@ -155,25 +175,25 @@ def bigOps : Std.HashMap String (Nat × Limits) := Std.HashMap.ofList [
   ("\\bigotimes", (0x4E, .normal)), ("\\bigoplus", (0x4C, .normal)),
   ("\\biguplus", (0x55, .normal))]
 
-/-- The named operators amsmath sets with `\displaylimits` (`\qopname … m`). -/
+/-- The named operators that amsmath sets with `\displaylimits` (`\qopname … m`). -/
 def limitsOperators : List String :=
   ["lim", "limsup", "liminf", "max", "min", "sup", "inf", "det", "gcd", "Pr", "injlim",
    "projlim", "varlimsup", "varliminf", "varinjlim", "varprojlim"]
 
-/-- The atom kind of a math class (7, variable family, is ordinary). -/
+/-- The atom kind of a math class. Class 7 (variable family) is ordinary. -/
 def kindOfClass : Nat → AtomKind
   | 1 => .op | 2 => .bin | 3 => .rel | 4 => .open | 5 => .close | 6 => .punct | 7 => .ord
   | _ => .ord
 
-/-- The math code of a symbol as LaTeX defines it: class, family, slot. -/
+/-- The math code of a symbol as LaTeX defines it: class, family and slot. -/
 def symbolCode (name : String) : Option (Nat × Nat × Nat) :=
   match name.toList with
   | [c] => mathCodeMap[c]? <|> (if c.toNat < 128 then none else none)
   | _ => mathCharMap[name]? <|> extraChars[name]? <|> (delimMap[name]?.map fun (k, d) =>
       (k, d.smallFam, d.smallChar))
 
-/-- A delimiter by the parser's name: `.` for none, a character's `\delcode`, a named
-delimiter. -/
+/-- A delimiter by the name that the parser gives it: `.` for none, the `\delcode` of a
+character, or a named delimiter. -/
 def delimOf (name : String) : FM Delim := do
   if name == "." then return .null
   match name.toList with
@@ -194,8 +214,8 @@ def delimOf (name : String) : FM Delim := do
       | some (_, d) => return d
       | none => unsupported s!"delimiter {name}"
 
-/-- A length of the parser's tree in sp: `number unit` as TeX reads it, `mu` returned
-apart (in 2⁻¹⁶ mu). -/
+/-- A length of the tree of the parser in sp: `number unit` as TeX reads it. A length in `mu`
+is returned in 2⁻¹⁶ mu, with a flag. -/
 def lengthOf (m : LeAnTeX.Measurement) : FM (Int × Bool) := do
   let ctx ← read
   let neg := m.number < 0
@@ -226,27 +246,28 @@ def symbolAtom (name : String) : FM Noad := do
   let fam := if cls == 7 then cur.getD fam else fam
   return .atom (kindOfClass cls) (.mathChar fam slot) .empty .empty
 
-/-- A math list as a field, with TeX's reduction of a group holding one ordinary atom without
-scripts to that atom's nucleus (§1186). -/
+/-- A math list as a field. As TeX does (§1186), a group that holds one ordinary atom without
+scripts is reduced to the nucleus of that atom. -/
 def fieldOf (l : Array Noad) : Field :=
   match l with
   | #[.atom .ord n .empty .empty _] => n
   | l => .list l
 
-/-- A group as an atom: ordinary with the group as its nucleus. -/
+/-- A group as an atom: an ordinary atom with the group as its nucleus. -/
 def groupAtom (l : Array Noad) : Noad := .atom .ord (fieldOf l) .empty .empty
 
-/-- Lays out a list in a style (the boxes LaTeX sets while building a list), with the math
-nodes of a formula of its own around it. -/
+/-- Lays out a list in a style, with the math nodes of a separate formula around it. These are
+the boxes that LaTeX sets while it builds a list. -/
 def boxOf (l : Array Noad) (s : Style) : FM Node := do
   let h ← mlistToHlist maxNesting l s false
   return hpack (#[Node.math false 0] ++ h ++ #[Node.math true 0])
 
-/-- `\mathchoice` of one list built for each style. -/
+/-- `\mathchoice` of one list, built for each style. -/
 def paletteOf (f : Style → FM (Array Noad)) : FM Noad := do
   return .choice (← f .display) (← f .text) (← f .script) (← f .scriptscript)
 
-/-- The text-mode content of a node of the parser's tree, as characters (spaces as spaces). -/
+/-- The text-mode content of a node of the tree of the parser, as characters (with spaces as
+spaces). -/
 partial def textChars (n : LeAnTeX.Node) : Option String :=
   match n with
   | .sym _ _ _ t => if t == "\\ " || t == "~" then some " " else
@@ -256,8 +277,8 @@ partial def textChars (n : LeAnTeX.Node) : Option String :=
     b.foldlM (init := "") fun acc x => (acc ++ ·) <$> textChars x
   | _ => none
 
-/-- Text in a formula (amstext's `\text`): the text font of `key` at the size of style `s`,
-shaped; spaces are the font's interword glue. -/
+/-- Text in a formula (amstext's `\text`): the text `s`, shaped in the font of family `fam` at
+the size of style `st`. Spaces are the interword glue of the font. -/
 def textBox (s : String) (fam : Nat) (st : Style) : FM Node := do
   let (_, f) ← famFont fam st.size
   let .otf tf := f | unsupported "text in a formula without a text font"
@@ -275,7 +296,7 @@ def textBox (s : String) (fam : Nat) (st : Style) : FM Node := do
       | _ => pure ()
   return hpack out
 where
-  /-- The index of a text font in the formula's table of fonts. -/
+  /-- The index of a text font in the table of fonts of the formula. -/
   fontIndex (tf : TextFont) : FM Nat := do
     let fs := (← readThe Env).fams
     match fs.fonts.findIdx? (fun g => g.name == tf.info.name && g.size == tf.size) with
@@ -295,8 +316,8 @@ def alphabetFam : String → Option Nat
   | "mathfrak" => some 11
   | _ => none
 
-/-- amsmath's `\big` sizes: 1, 1.5, 2 or 2.5 times `b` (amsmath's `\big@size`) for size 1–4,
-as TeX multiplies a length by a decimal. -/
+/-- The `\big` sizes of amsmath: 1, 1.5, 2 or 2.5 times `b` (amsmath's `\big@size`) for size
+1–4, as TeX multiplies a length by a decimal. -/
 def bigSize (b : Int) (n : Nat) : Int :=
   match n with
   | 1 => b
@@ -304,7 +325,7 @@ def bigSize (b : Int) (n : Nat) : Int :=
   | 3 => 2 * b
   | _ => nxPlusY 2 b (xnOverD b 32768 65536)
 
-/-- `\mathinner` of three of a dot character (`\ldots`, `\cdots`). -/
+/-- `\mathinner` of three copies of a dot character (`\ldots`, `\cdots`). -/
 def dots (dot : String) : Noad :=
   let (_, f, s) := (extraChars[dot]?).getD (6, 1, 0x3A)
   let d : Noad := .atom .punct (.mathChar f s) .empty .empty
@@ -317,8 +338,8 @@ def groupAtom' (b : Node) : Noad := .atom .ord (.box b) .empty .empty
 def negGlue (g : Glue) : Glue :=
   { g with width := -g.width, stretch := -g.stretch, shrink := -g.shrink }
 
-/-- Scripts attached to the last atom of a list that can take them (an empty ordinary atom
-added when there is none). -/
+/-- Scripts attached to the last atom of a list, if that atom can take them. If not, an empty
+ordinary atom is added for them. -/
 def attachScripts (l : Array Noad) (sup sub : Field) : FM (Array Noad) := do
   let canTake := fun (s1 s2 : Field) => (sup.isEmpty || s1.isEmpty) && (sub.isEmpty || s2.isEmpty)
   let pick := fun (a b : Field) => if a.isEmpty then b else a
@@ -341,8 +362,9 @@ def joinrel : Noad := .atom .rel (.list #[.kern (-3 * 65536) true]) .empty .empt
 /-- LaTeX's `\Relbar`: `\mathrel=`. -/
 def bigRelbar : Noad := relChar 0 0x3D
 
-/-- The arrows and relations LaTeX builds from pieces (`fontmath.ltx`, amsmath): their lists;
-`\relbar` (a smashed minus) is passed in, as it needs the layout. -/
+/-- The arrows and relations that LaTeX builds from pieces (`fontmath.ltx`, amsmath), as their
+lists. The caller gives `\relbar` (a smashed minus) as an argument, because it uses the
+layout. -/
 def composite (relbar : Noad) (thick : Glue) : String → Option (Array Noad)
   | "\\mapsto" => some #[relChar 2 0x37, relChar 2 0x21]
   | "\\longmapsto" => some #[relChar 2 0x37, relbar, joinrel, relChar 2 0x21]
@@ -361,21 +383,24 @@ def composite (relbar : Noad) (thick : Glue) : String → Option (Array Noad)
       .glue thick true]
   | _ => none
 
-/-- A column of an array: its alignment and what stands before and after it (`none` for
-`\arraycolsep`, else a width: `@{}` is 0, cases' `@{\quad}` 1em). -/
+/-- A column of an array: its alignment, and the material before and after it. This material
+is `none` for `\arraycolsep`, or else a width: `@{}` is 0, and the `@{\quad}` of `cases` is
+1em. -/
 structure Column where
   /-- `l`, `c` or `r`. -/
   align : String
   /-- Before the column. -/
   pre : Option Int := none
-  /-- After it. -/
+  /-- After the column. -/
   post : Option Int := none
 
-/-- LaTeX's `array` as `\halign` sets it in a `\vcenter` (`latex.ltx`'s `\@array`): every
-cell a formula in text style between `\arraycolsep` (or the column's own material) and
-`\hfil` glue as its alignment asks, a strut of `\arraystretch` times the strut box in the first
-column of every row, the columns as wide as their widest cell, the rows stacked with
-`\baselineskip` and `\lineskip` 0. -/
+/-- LaTeX's `array` as `\halign` sets it in a `\vcenter` (`latex.ltx`'s `\@array`):
+
+* Each cell is a formula in text style, between `\arraycolsep` (or the material of the column)
+  and `\hfil` glue, as its alignment asks.
+* The first column of each row has a strut of `\arraystretch` times the strut box.
+* Each column is as wide as its widest cell.
+* The rows are stacked with `\baselineskip` and `\lineskip` 0. -/
 def arrayBox (cols : Array Column) (cells : Array (Array (Array Node))) (sep sh sd : Int) :
     Node := Id.run do
   let ncols := cells.foldl (init := 0) fun m r => max m r.size
@@ -411,7 +436,7 @@ def arrayBox (cols : Array Column) (cells : Array (Array (Array Node))) (sep sh 
     rows := rows.push (hpack line)
   return vpack rows
 
-/-- Whether a node of the parser's tree is one of the dots commands. -/
+/-- `true` if a node of the tree of the parser is one of the dots commands. -/
 def isDots (n : LeAnTeX.Node) : Bool :=
   match n with
   | .sym _ _ _ t => ["\\ldots", "\\@ldots", "\\mathellipsis", "…", "\\cdots", "\\@cdots",
@@ -614,8 +639,8 @@ partial def convNode (n : LeAnTeX.Node) : FM (Array Noad) := do
     return #[vc]
   | n => unsupported n.type
 
-/-- The math list of a node, an argument of a command (its group's content when it is a
-group). -/
+/-- The math list of a node that is an argument of a command. If the node is a group, this is
+the content of the group. -/
 partial def convNode' (n : LeAnTeX.Node) : FM (Array Noad) := do
   match n with
   | .ordgroup _ _ b _ => convList b
@@ -696,20 +721,26 @@ partial def spacing (t : String) : FM (Array Noad) := do
 
 end
 
-/-- The macros LaTeX and amsmath define differently from the parser's built-ins, for a formula
-that is displayed (`display`) or not: `\pmod`'s space, `\ne` and `\neq` as `\not=`. -/
+/-- The macros that LaTeX and amsmath define differently from the built-in macros of the
+parser, for a formula that is displayed (`display`) or not. They are these: the spaces of
+`\pmod`, `\pod` and `\mod`, `\ne` and `\neq` as `\not=`, `\not` as the relation character, and
+`\mbox` as `\hbox`. -/
 def texMacros (display : Bool) : Array (String × String) := #[
   ("\\pmod", s!"\\allowbreak\\mkern{if display then 18 else 8}mu(\\mathrm\{mod}\\mkern6mu #1)"),
   ("\\pod", s!"\\allowbreak\\mkern{if display then 18 else 8}mu(#1)"),
   ("\\mod", s!"\\allowbreak\\mkern{if display then 18 else 12}mu\\mathrm\{mod}\\,\\,#1"),
   ("\\ne", "\\@not="), ("\\neq", "\\@not="), ("\\not", "\\@not"), ("\\mbox", "\\hbox{#1}")]
 
-/-- The dots commands of a source in order, each with whether amsmath sets a thin space after
-it: `\cdots`, `\dotsb`, `\dotsm`, `\dotso` before `,`, `;`, `.` (`\extrap@`), the end of the
-formula or a closing delimiter (`\extra@`'s `\rightdelim@`); `\dotsc` before `;`, `.`, the
-end or a closing delimiter; `\dots` none before a comma or a binary operation or relation
-(amsmath's `\mdots@` takes `\dotsc` or `\@cdots` there), else as `\dotso@` (the end or a
-closing delimiter only); `\ldots` and `\dotsi` never. -/
+/-- The dots commands of a source in order, each with `true` if amsmath sets a thin space after
+it. amsmath sets the thin space as follows:
+
+* `\cdots`, `\dotsb`, `\dotsm` and `\dotso`: before `,`, `;` or `.` (`\extrap@`), the end of
+  the formula, or a closing delimiter (`\extra@`'s `\rightdelim@`).
+* `\dotsc`: before `;` or `.`, the end, or a closing delimiter.
+* `\dots`: no space before a comma or a binary operation or relation (there, amsmath's
+  `\mdots@` takes `\dotsc` or `\@cdots`). In other positions, as `\dotso@` (the end or a
+  closing delimiter only).
+* `\ldots` and `\dotsi`: never. -/
 def dotsInSource (src : String) : Array Bool := Id.run do
   let cs := src.toList.toArray
   let mut out : Array Bool := #[]
@@ -743,16 +774,17 @@ def dotsInSource (src : String) : Array Bool := Id.run do
     else i := i + 1
   return out
 
-/-- Whether a source uses what the parser's tree cannot tell apart from other constructs: the
-generalised fractions `\over`, `\atop`, `\above`, `\choose`, `\brace`, `\brack` (TeX's,
-without amsmath's groups) and glue with `plus` or `minus`. -/
+/-- `true` if a source uses constructs that the tree of the parser cannot tell apart from other
+constructs. These are the generalized fractions `\over`, `\atop`, `\above`, `\choose`,
+`\brace` and `\brack` (the fractions of TeX, without the groups of amsmath), and glue with
+`plus` or `minus`. -/
 def hasUnsupportedSyntax (src : String) : Bool :=
   ["\\over", "\\atop", "\\above", "\\choose", "\\brace", "\\brack"].any (fun c =>
     (src.splitOn c).drop 1 |>.any fun r => !(r.toList.headD ' ').isAlpha) ||
   (["\\hskip", "\\mskip", "\\hspace"].any (fun c => (src.splitOn c).length > 1) &&
     (src.splitOn "plus").length + (src.splitOn "minus").length > 2)
 
-/-- Parses a formula for the TeX-rule layout: the parser with `texMacros` added. -/
+/-- Parses a formula for the TeX-rule layout, with the parser and the macros of `texMacros`. -/
 def parseForTeX (src : String) (settings : LeAnTeX.Settings) (displayMath : Bool) :
     Except String (Array LeAnTeX.Node) :=
   if hasUnsupportedSyntax src then

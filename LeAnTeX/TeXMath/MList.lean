@@ -9,38 +9,46 @@ import LeAnTeX.TeXMath.Noad
 /-!
 # A math list to a horizontal list
 
-TeX's conversion of a formula's math list into boxes, as *The TeXbook*'s Appendix G states it
-in rules 1 to 22 and *TeX: The Program* implements it in `mlist_to_hlist` (§719–§767),
-implemented here from that description: two passes over the list, the first setting each atom
-(characters with their italic corrections and the ligatures and kerns of rule 14, large
-operators with their limits, fractions, radicals, accents, `\overline`, `\underline`,
-`\vcenter`, superscripts and subscripts with all of rule 18's clearances and `\scriptspace`),
-the second sizing `\left`, `\middle` and `\right` delimiters to the list's height and depth
-(rule 19 and the delimiter search of §706), putting the inter-atom spacing of the table of
-*The TeXbook* (Chapter 18) between atoms, suppressed in script styles where it says so, and the
-penalties after binary operations and relations in a paragraph's formula.
+The conversion of TeX from the math list of a formula into boxes. *The TeXbook* states it in
+Appendix G, rules 1 to 22, and *TeX: The Program* implements it in `mlist_to_hlist`
+(§719–§767). This module implements it from that description, in two passes over the list.
 
-Every length is computed in sp with TeX's rounding (`LeAnTeX.TeXMath.Arith`): the boxes are
-TeX's to the sp when the fonts are TeX's.
+The first pass sets each atom:
+
+* characters, with their italic corrections and the ligatures and kerns of rule 14
+* large operators with their limits
+* fractions, radicals, accents, `\overline`, `\underline` and `\vcenter`
+* superscripts and subscripts, with all the clearances of rule 18 and `\scriptspace`.
+
+The second pass does these steps:
+
+* It sizes the `\left`, `\middle` and `\right` delimiters to the height and depth of the list
+  (rule 19 and the delimiter search of §706).
+* It puts the spacing of the table of *The TeXbook* (Chapter 18) between atoms. In script
+  styles, it removes the spacing where the table says so.
+* In the formula of a paragraph, it puts the penalties after binary operations and relations.
+
+Each length is calculated in sp with the rounding of TeX (`LeAnTeX.TeXMath.Arith`). Thus the
+boxes are the boxes of TeX to the sp when the fonts are the fonts of TeX.
 
 ## Main definitions
 
-* `Params`: the parameters the conversion reads (`\thinmuskip` … `\scriptspace`,
+* `Params`: the parameters that the conversion reads (`\thinmuskip` … `\scriptspace`,
   `\delimiterfactor`, `\delimitershortfall`, `\nulldelimiterspace`, the penalties).
 * `mlistToHlist`: the conversion.
-* `Budget`: the bound on its work.
+* `Budget`: the bound on the work of the conversion.
 
 ## Implementation notes
 
-Untrusted input: a formula's nesting is bounded by the recursion's fuel, and every step (an
-atom set, a variant of a delimiter looked at, a piece of an extensible delimiter, a ligature
-applied) is charged to a work budget; past either the result is an error, never a hang. A
-missing character is skipped with a warning, as TeX skips it; a family without a font is an
-error, as in TeX.
+The input is untrusted. The fuel of the recursion bounds the nesting of a formula. Each step
+is charged to a work budget: an atom set, a variant of a delimiter examined, a piece of an
+extensible delimiter, or a ligature applied. Past either limit, the result is an error, never a
+hang. A missing character is skipped with a warning, as TeX skips it. A family without a font
+is an error, as in TeX.
 
-`\middle` (e-TeX) is a delimiter sized with the whole list: before it the spacing is that
-before a closing atom, after it that after an opening one, and the style returns to the list's
-own.
+`\middle` (e-TeX) is a delimiter sized with the whole list. Before it, the spacing is the
+spacing before a closing atom. After it, the spacing is the spacing after an opening atom, and
+the style goes back to the style of the list.
 
 ## References
 
@@ -53,7 +61,7 @@ namespace LeAnTeX.TeXMath
 
 open LeAnTeX.Text (Glue KernKind)
 
-/-- The parameters the conversion reads, with LaTeX's values. -/
+/-- The parameters that the conversion reads, with the values of LaTeX. -/
 structure Params where
   /-- `\thinmuskip` (in mu, 2⁻¹⁶ mu units): 3mu. -/
   thinMuSkip : Glue := { width := 3 * 65536 }
@@ -86,24 +94,25 @@ structure Env where
 structure St where
   /-- Steps taken. -/
   work : Nat := 0
-  /-- The most steps allowed. -/
+  /-- The maximum number of steps. -/
   budget : Nat := 1000000
   /-- Warnings (missing characters), in order. -/
   warnings : Array String := #[]
 
-/-- The conversion's monad: the environment, the work and warnings, and an error. -/
+/-- The monad of the conversion: the environment, the work and warnings, and an error. -/
 abbrev M := ReaderT Env (StateT St (Except String))
 
 /-- The default bound on the steps of one formula. -/
 def Budget.default : Nat := 1000000
 
-/-- Charges `n` steps to the budget; an error past it. -/
+/-- Charges `n` steps to the budget. Past the budget, the result is an error. -/
 def charge (n : Nat := 1) : M Unit := do
   let s ← get
   if s.work + n > s.budget then throw "formula too costly to lay out (work budget)"
   set { s with work := s.work + n }
 
-/-- The font of a family at a size, with its index; an error when the family has none. -/
+/-- The font of a family at a size, with its index. The result is an error when the family has
+no font. -/
 def famFont (fam : Nat) (s : MathSize) : M (Nat × MathFont) := do
   let fs := (← read).fams
   match fs.index? fam s with
@@ -118,17 +127,17 @@ def mathsy (n : Nat) (s : MathSize) : M Int := do return (← famFont 2 s).2.par
 /-- `\fontdimen n` of family 3 at a size (TeX's `mathex`). -/
 def mathex (n : Nat) (s : MathSize) : M Int := do return (← famFont 3 s).2.param n
 
-/-- The axis height at a size (family 2's `\fontdimen22`). -/
+/-- The axis height at a size (the `\fontdimen22` of family 2). -/
 def axisHeight (s : MathSize) : M Int := mathsy 22 s
 
-/-- The default rule thickness at a size (family 3's `\fontdimen8`). -/
+/-- The default rule thickness at a size (the `\fontdimen8` of family 3). -/
 def ruleThickness (s : MathSize) : M Int := mathex 8 s
 
-/-- The math unit at a size: the quad of family 2 over 18, rounded toward zero. -/
+/-- The math unit at a size: the quad of family 2 divided by 18, rounded toward zero. -/
 def mathUnit (s : MathSize) : M Int := do return (xOverN (← mathsy 6 s) 18).1
 
-/-- A character of a family at a size: its font index, font and metrics; `none`, with TeX's
-warning, when the font has no such character. -/
+/-- A character of a family at a size: its font index, font and metrics. When the font does not
+have the character, the result is `none`, with the warning of TeX. -/
 def fetch (fam code : Nat) (s : MathSize) : M (Option (Nat × MathFont × CharMetrics)) := do
   let (i, f) ← famFont fam s
   match f.char? code with
@@ -141,7 +150,7 @@ def fetch (fam code : Nat) (s : MathSize) : M (Option (Nat × MathFont × CharMe
 /-- A character node. -/
 def newChar (i code : Nat) (m : CharMetrics) : Node := .char i code m.width m.height m.depth
 
-/-- A box holding one character, its width including the italic correction (TeX's
+/-- A box that holds one character. Its width includes the italic correction (TeX's
 `char_box`). -/
 def charBox (i code : Nat) (m : CharMetrics) : Node :=
   .box false (m.width + m.italic) m.height m.depth 0 {} #[newChar i code m]
@@ -151,9 +160,13 @@ def ssGlue : Node :=
   let g : Glue := { stretch := 65536, stretchOrder := 1, shrink := 65536, shrinkOrder := 1 }
   .glue g 0
 
-/-- A box centred in width `w` (TeX's `rebox`): a vertical box is first put in a horizontal
-one, a lone character gets a kern making up its box's width, and the list is put between
-`\hss` glue and set to `w`; an empty box only gets the width. -/
+/-- A box centered in width `w` (TeX's `rebox`). These steps make it:
+
+* A vertical box is first put in a horizontal box.
+* A lone character gets a kern that adds the rest of the width of its box.
+* The list is put between `\hss` glue and set to `w`.
+
+An empty box only gets the width. -/
 def rebox (b : Node) (w : Int) : Node :=
   match b with
   | .box vert bw _ _ _ _ l =>
@@ -173,19 +186,20 @@ def rebox (b : Node) (w : Int) : Node :=
 def fractionRule (t : Int) : Node := .rule none (some t) (some 0)
 
 /-- A box with a rule above it (TeX's `overbar`): kern `t`, a rule of thickness `t`, kern `k`,
-the box. -/
+and the box. -/
 def overbar (b : Node) (k t : Int) : Node :=
   vpack #[.kern t .font, fractionRule t, .kern k .font, b]
 
-/-- TeX's `math_glue`: glue in mu at the math unit `m`; infinite stretch or shrink is kept. -/
+/-- TeX's `math_glue`: glue in mu at the math unit `m`. Infinite stretch or shrink does not
+change. -/
 def mathGlue (g : Glue) (m : Int) : Glue :=
   { width := muMult m g.width, stretchOrder := g.stretchOrder, shrinkOrder := g.shrinkOrder,
     stretch := if g.stretchOrder == 0 then muMult m g.stretch else g.stretch,
     shrink := if g.shrinkOrder == 0 then muMult m g.shrink else g.shrink }
 
-/-- An extensible delimiter of character `c` of font `i` (TeX §713): its pieces stacked in a
-vertical box, the repeated piece used as often as it takes to reach `v`, as wide as the
-repeated piece with its italic correction. -/
+/-- An extensible delimiter of character `c` of font `i` (TeX §713). Its pieces are stacked in
+a vertical box, and the repeated piece is used as many times as necessary to reach `v`. The box
+is as wide as the repeated piece with its italic correction. -/
 def extensible (i : Nat) (f : MathFont) (c : Nat) (v : Int) : M Node := do
   let some r := f.recipe? c | return .box true 0 0 0 0 {} #[]
   let hd := fun (x : Nat) => match f.char? x with
@@ -222,12 +236,18 @@ def extensible (i : Nat) (f : MathFont) (c : Nat) (v : Int) : M Node := do
   -- rest as depth); the box is centred on the axis afterwards either way
   return .box true width w 0 0 {} l
 
-/-- TeX's `var_delimiter`: the delimiter `d` at size `s` at least `v` tall (height plus
-depth), or the largest there is: the small variant's family at `s` and the smaller sizes down
-to text size when `largerSizes` (TeX82 always; LuaTeX, which this follows, for a fraction's
-delimiters only), each with its chain of larger characters, then the large variant's; an
-extensible character ends the search. Centred on the axis; the empty box of a null delimiter
-too unless `centreNull` is false (LuaTeX leaves it unshifted for `\left.` and `\right.`). -/
+/-- TeX's `var_delimiter`: the delimiter `d` at size `s` that is at least `v` tall (height plus
+depth), or the largest delimiter there is. The search examines these fonts, each with its chain
+of larger characters:
+
+1. the family of the small variant at `s`, and when `largerSizes` is true, at the smaller sizes
+   down to text size. TeX82 always does this. LuaTeX, which this function follows, does this
+   only for the delimiters of a fraction.
+2. the family of the large variant, in the same way.
+
+An extensible character ends the search. The result is centered on the axis. The empty box of a
+null delimiter is also centered, unless `centreNull` is false. LuaTeX does not shift this box
+for `\left.` and `\right.`. -/
 def varDelimiter (d : Delim) (s : MathSize) (v : Int) (centreNull : Bool := true)
     (largerSizes : Bool := false) : M Node := do
   let fs := (← read).fams
@@ -277,15 +297,15 @@ def varDelimiter (d : Delim) (s : MathSize) (v : Int) (centreNull : Bool := true
 
 /-- The type of the previous noad in the first pass, for rules 5 and 6. -/
 inductive RType where
-  /-- An atom of this kind (a radical, an accent, a fraction count as ordinary). -/
+  /-- An atom of this kind (a radical, an accent and a fraction count as ordinary). -/
   | atom (k : AtomKind)
-  /-- `\left`, or `\middle` (after which a binary operation becomes ordinary, as after an
-  opening). -/
+  /-- `\left`, or `\middle`. After these, a binary operation becomes ordinary, as after an
+  opening. -/
   | left
   deriving BEq, Inhabited
 
-/-- An item after the first pass: a set atom (its spacing class, its penalty, its list), a
-delimiter waiting for the list's size, a style change, or a node passed through. -/
+/-- An item after the first pass: a set atom (its spacing class and its list), a delimiter that
+waits for the size of the list, a style change, or a node passed through. -/
 inductive Item where
   /-- An atom: its kind for spacing, and its horizontal list. -/
   | atom (kind : AtomKind) (hlist : Array Node)
@@ -297,12 +317,18 @@ inductive Item where
   | node (n : Node) (isPenalty : Bool)
   deriving Inhabited
 
-/-- The spacing between two atoms of the kinds with indices `l` and `r` (rows and columns
-ord, op, bin, rel, open, close, punct, inner), as *The TeXbook*'s table in Chapter 18 gives it
-(and *TeX: The Program* §764 encodes it): 0 none, 1 a thin space in display and text style, 2 a
-thin space, 3 a medium space in display and text style, 4 a thick space in display and text
-style. The pairs the table leaves blank
-(they cannot occur once rules 5 and 6 have run) are 0. -/
+/-- The spacing between two atoms of the kinds with indices `l` and `r`. The rows and columns
+are ord, op, bin, rel, open, close, punct and inner. The values are as the table of
+*The TeXbook* in Chapter 18 gives them (and as *TeX: The Program* §764 encodes them):
+
+* 0: no space
+* 1: a thin space in display and text style
+* 2: a thin space
+* 3: a medium space in display and text style
+* 4: a thick space in display and text style.
+
+The pairs that the table leaves blank are 0. These pairs cannot occur after rules 5 and 6 have
+run. -/
 def spacingTable (l r : Fin 8) : Fin 5 :=
   let row : Array (Fin 5) := match l.val with
     | 0 => #[0, 2, 3, 4, 0, 0, 0, 1]
@@ -316,7 +342,7 @@ def spacingTable (l r : Fin 8) : Fin 5 :=
   row.getD r.val 0
 
 /-- The glue between atoms of spacing indices `l` and `r` in style `s` at math unit `mu`, with
-LuaTeX's subtype (17 thin, 18 medium, 19 thick), or `none`. -/
+the subtype of LuaTeX (17 thin, 18 medium, 19 thick), or `none`. -/
 def interAtomGlue (p : Params) (l r : Fin 8) (s : Style) (mu : Int) : Option Node :=
   match spacingTable l r with
   | 1 => if s.isLarge then some (.glue (mathGlue p.thinMuSkip mu) 17) else none
@@ -325,12 +351,13 @@ def interAtomGlue (p : Params) (l r : Fin 8) (s : Style) (mu : Int) : Option Nod
   | 4 => if s.isLarge then some (.glue (mathGlue p.thickMuSkip mu) 19) else none
   | _ => none
 
-/-- The recursive call the rules use: a math list in a style to a horizontal list (without
-penalties, as for every list inside a formula). -/
+/-- The recursive call that the rules use. It changes a math list in a style into a horizontal
+list, without penalties, as for each list inside a formula. -/
 abbrev Rec := Array Noad → Style → M (Array Node)
 
-/-- TeX's `clean_box`: a field as a box in a style. A box with no shift is kept, other material
-is packed; a lone character's trailing kern is removed (the box keeps its width). -/
+/-- TeX's `clean_box`: a field as a box in a style. A box with no shift stays as it is, and
+other material is packed. If the box holds a lone character and a kern after it, the kern is
+removed, and the box keeps its width. -/
 def cleanBox (rec : Rec) (p : Field) (s : Style) : M Node := do
   let q : Array Node ← match p with
     | .mathChar f c => rec #[.atom .ord (.mathChar f c) .empty .empty] s
@@ -346,7 +373,8 @@ def cleanBox (rec : Rec) (p : Field) (s : Style) : M Node := do
   | x => return x
 
 /-- Attaches the superscript and subscript of an atom to its list (rule 18, TeX's
-`make_scripts`): `delta` is the italic correction the superscript is moved right by. -/
+`make_scripts`). `delta` is the italic correction by which the superscript moves to the
+right. -/
 def makeScripts (rec : Rec) (hl : Array Node) (sup sub : Field) (style : Style)
     (delta : Int) : M (Array Node) := do
   let p := (← read).params
@@ -392,9 +420,13 @@ def makeScripts (rec : Rec) (hl : Array Node) (sup sub : Field) (style : Style)
         pure ((vpack #[x.withShift delta, k, y]).withShift shiftDown)
   return hl.push x
 
-/-- The nucleus of an atom as a horizontal list (rule 17): a character with its italic
-correction as a kern unless a subscript follows (then returned as `delta`, the superscript's
-shift) or it is a text font's character inside a word; a list laid out and packed. -/
+/-- The nucleus of an atom as a horizontal list (rule 17). A character gets its italic
+correction as a kern, with two exceptions:
+
+* If a subscript follows, the correction is returned as `delta`, the shift of the superscript.
+* A character of a text font inside a word gets no kern.
+
+A list is laid out and packed. -/
 def nucleusList (rec : Rec) (nuc sub : Field) (style : Style) : M (Array Node × Int) := do
   match nuc with
   | .mathChar fam c | .textChar fam c =>
@@ -409,10 +441,11 @@ def nucleusList (rec : Rec) (nuc sub : Field) (style : Style) : M (Array Node ×
   | .box b => return (#[b], 0)
   | .list l => return (#[hpack (← rec l style)], 0)
 
-/-- A large operator (rule 13, TeX's `make_op`): the larger variant in display style, centred
-on the axis; with limits, the scripts above and below it in a vertical box. Returns the
-operator's list when it has limits (the scripts are then set), else the new nucleus and the
-italic correction `delta` for its scripts. -/
+/-- A large operator (rule 13, TeX's `make_op`). In display style it is the larger variant.
+The operator is centered on the axis. With limits, the scripts are above and below it in a
+vertical box. When the operator has limits, the result is the list of the operator, and the
+scripts are set. If not, the result is the new nucleus and the italic correction `delta` for
+its scripts. -/
 def makeOp (rec : Rec) (nuc sup sub : Field) (lim : Limits) (style : Style) :
     M (Sum (Array Node) (Field × Int)) := do
   let lim := if lim == .normal && style.isDisplay then Limits.limits else lim
@@ -461,7 +494,7 @@ def makeOp (rec : Rec) (nuc sup sub : Field) (lim : Limits) (style : Style) :
     d := d + bos5 + z.boxHeight + z.boxDepth + shiftDown
   return .inl #[.box true w h d 0 {} l]
 
-/-- A generalised fraction (rule 15, TeX's `make_fraction`), with its delimiters. -/
+/-- A generalized fraction (rule 15, TeX's `make_fraction`), with its delimiters. -/
 def makeFraction (rec : Rec) (num den : Field) (thick : Option Int) (left right : Delim)
     (style : Style) : M (Array Node) := do
   let cs := style.size
@@ -501,8 +534,8 @@ def makeFraction (rec : Rec) (num den : Field) (thick : Option Int) (left right 
   let rd ← varDelimiter right cs dl (largerSizes := true)
   return #[hpack #[ld, v, rd]]
 
-/-- A radical (rule 11, TeX's `make_radical`): the nucleus cramped under a rule, the radical
-sign a delimiter tall enough for it and the clearance. -/
+/-- A radical (rule 11, TeX's `make_radical`). The nucleus is cramped under a rule. The radical
+sign is a delimiter that is tall enough for the nucleus and the clearance. -/
 def makeRadical (rec : Rec) (nuc : Field) (d : Delim) (style : Style) : M Node := do
   let cs := style.size
   let x ← cleanBox rec nuc style.cramped
@@ -516,10 +549,10 @@ def makeRadical (rec : Rec) (nuc : Field) (d : Delim) (style : Style) : M Node :
   let y := y.withShift (-(x.height + clr))
   return hpack #[y, overbar x clr y.boxHeight]
 
-/-- A math accent (rule 12, TeX's `make_math_accent`): the accent over the cramped nucleus,
-moved by the nucleus's skew, the largest variant not wider than the nucleus; a character
-nucleus takes its scripts into the box. Returns the new nucleus and whether the scripts were
-taken. -/
+/-- A math accent (rule 12, TeX's `make_math_accent`). The accent is over the cramped nucleus,
+moved by the skew of the nucleus. It is the largest variant that is not wider than the
+nucleus. A character nucleus takes its scripts into the box. The result is the new nucleus, and
+`true` if the scripts were taken. -/
 def makeAccent (rec : Rec) (nuc sup sub : Field) (fam code : Nat) (style : Style) :
     M (Field × Bool) := do
   let cs := style.size
@@ -567,15 +600,15 @@ def makeAccent (rec : Rec) (nuc sup sub : Field) (fam code : Nat) (style : Style
     else y
   return (.box y, took)
 
-/-- The first pass's rule 14 on the ord atom at `i` of `l`: while its nucleus is a character
-followed by an atom whose nucleus is a character of the same family, the font's ligature or
-kern for the pair is applied. Returns the list and whether the atom's nucleus became a text
-character.
+/-- Rule 14 of the first pass on the ord atom at `i` of `l`. While the nucleus of the atom is a
+character, and the next atom has a nucleus that is a character of the same family, the ligature
+or kern of the font for the pair is applied. The result is the list, and `true` if the nucleus
+of the atom became a text character.
 
-Every round, every program step walked and every atom inserted is charged to the budget, and
-one atom takes at most `Tfm.maxLigChain` rounds that do not take the next atom into a
-ligature: past that its ligatures do not end (a font `Tfm.read` accepts never gets there) and
-the formula is an error. -/
+Each round, each program step walked and each atom inserted is charged to the budget. One atom
+takes at most `Tfm.maxLigChain` rounds that do not take the next atom into a ligature. After
+that limit, the ligatures of the atom do not end, and the formula is an error. A font that
+`Tfm.read` accepts never gets to this limit. -/
 def ligatureRule (l : Array Noad) (i : Nat) (style : Style) : M (Array Noad) := do
   let mut l := l
   let mut rounds := 0
@@ -615,8 +648,9 @@ def ligatureRule (l : Array Noad) (i : Nat) (style : Style) : M (Array Noad) := 
       | _ => pure ()
   return l
 
-/-- TeX's `make_left_right`: the delimiter sized to cover the list's maximum height and depth
-from the axis, at least `\delimiterfactor`/1000 of it and within `\delimitershortfall`. -/
+/-- TeX's `make_left_right`: the delimiter sized to cover the maximum height and depth of the
+list from the axis. Its size is at least `\delimiterfactor`/1000 of this extent, and short of
+it by at most `\delimitershortfall`. -/
 def makeLeftRight (d : Delim) (style : Style) (maxH maxD : Int) : M Node := do
   let p := (← read).params
   let cs := style.size
@@ -626,8 +660,8 @@ def makeLeftRight (d : Delim) (style : Style) (maxH maxD : Int) : M Node := do
   let delta := max ((delta1.tdiv 500) * p.delimiterFactor) (delta1 + delta1 - p.delimiterShortfall)
   varDelimiter d cs delta (centreNull := false)
 
-/-- The first pass: each item set in the style in force, with the list's largest height and
-depth. -/
+/-- The first pass: each item set in the current style, with the largest height and depth of
+the list. -/
 def firstPass (rec : Rec) (l : Array Noad) (style : Style) :
     M (Array Item × Int × Int) := do
   let p := (← read).params
@@ -755,8 +789,8 @@ def firstPass (rec : Rec) (l : Array Noad) (style : Style) :
   let _ := p
   return (out, maxH, maxD)
 
-/-- The second pass: delimiters sized, inter-atom spacing and (with `penalties`) the penalties
-after binary operations and relations. -/
+/-- The second pass: the delimiters sized, the spacing between atoms and (with `penalties`) the
+penalties after binary operations and relations. -/
 def secondPass (items : Array Item) (style : Style) (maxH maxD : Int) (penalties : Bool) :
     M (Array Node) := do
   let p := (← read).params
@@ -794,8 +828,9 @@ def secondPass (items : Array Item) (style : Style) (maxH maxD : Int) (penalties
         | _ => t)
   return out
 
-/-- A math list to a horizontal list in a style (Appendix G), `penalties` for a formula in a
-paragraph; `fuel` bounds the nesting of lists inside lists (an error beyond it). -/
+/-- A math list changed into a horizontal list in a style (Appendix G). `penalties` is true for
+a formula in a paragraph. `fuel` bounds the nesting of lists inside lists, and a deeper nesting
+is an error. -/
 def mlistToHlist : Nat → Array Noad → Style → Bool → M (Array Node)
   | 0, _, _, _ => throw "formula nested too deeply"
   | fuel + 1, l, style, penalties => do
@@ -803,11 +838,12 @@ def mlistToHlist : Nat → Array Noad → Style → Bool → M (Array Node)
     let (items, maxH, maxD) ← firstPass rec_ l style
     secondPass items style maxH maxD penalties
 
-/-- The deepest nesting `layout` allows. -/
+/-- The deepest nesting that `layoutList` allows. -/
 def maxNesting : Nat := 400
 
-/-- Lays out a math list in a style with the families and parameters, as TeX's `mlist_to_hlist`
-(`penalties` for a formula in a paragraph): the horizontal list, the warnings, or an error. -/
+/-- Lays out a math list in a style with the families and parameters, as TeX's
+`mlist_to_hlist` does. `penalties` is true for a formula in a paragraph. The result is the
+horizontal list and the warnings, or an error. -/
 def layoutList (env : Env) (l : Array Noad) (style : Style) (penalties : Bool := false)
     (budget : Nat := Budget.default) : Except String (Array Node × Array String) :=
   match (mlistToHlist maxNesting l style penalties).run env |>.run { budget } with

@@ -7,25 +7,27 @@ import LeAnTeX.TeXMath.Setup
 /-!
 # Metric files from a TeX installation
 
-The Computer Modern and AMS metric files are not part of this library; a program that wants
-TeX's formula boxes reads them from a TeX installation. `readTfmDirs` looks for each file of
-`mathTfmNames` in the directories given (the first that has it) and reads it, at most
-`maxTfmBytes` bytes; a file that fails the reader's checks is left out with its error.
+The Computer Modern and AMS metric files are not part of this library. A program that wants
+the formula boxes of TeX reads these files from a TeX installation. `readTfmDirs` looks for each
+file of `mathTfmNames` in the given directories and reads it from the first directory that has
+it. It reads at most `maxTfmBytes` bytes. If a file fails the checks of the reader,
+`readTfmDirs` leaves it out and records its error.
 
 ## Main definitions
 
 * `texLiveTfmDirs`: the directories of the metric files in `/usr/local/texlive/*`.
-* `readTfmDirs`: the metric files found, read and checked.
+* `readTfmDirs`: the metric files that it finds, reads and checks.
 -/
 
 namespace LeAnTeX.TeXMath
 
-/-- The largest metric file read (TeX's own limit on a font's words is far below). -/
+/-- The largest metric file that `readTfmDirs` reads, in bytes. The limit of TeX on the words
+of a font is much lower. -/
 def maxTfmBytes : Nat := 1048576
 
-/-- The directories of the Computer Modern and AMS metric files of every TeX Live under
-`root` (`/usr/local/texlive` by default): `texmf-dist/fonts/tfm/public/{cm, amsfonts/cmextra,
-amsfonts/symbols, amsfonts/euler}`. -/
+/-- The directories of the Computer Modern and AMS metric files of each TeX Live under `root`
+(`/usr/local/texlive` by default). These directories are
+`texmf-dist/fonts/tfm/public/{cm, amsfonts/cmextra, amsfonts/symbols, amsfonts/euler}`. -/
 def texLiveTfmDirs (root : System.FilePath := "/usr/local/texlive") :
     IO (Array System.FilePath) := do
   if !(← root.isDir) then return #[]
@@ -36,8 +38,8 @@ def texLiveTfmDirs (root : System.FilePath := "/usr/local/texlive") :
       if ← (t / sub).isDir then out := out.push (t / sub)
   return out
 
-/-- The metric files of `mathTfmNames` found in `dirs` (the first directory that has a file
-wins), read and checked, and the files that were refused, with the reason. -/
+/-- The metric files of `mathTfmNames` that are in `dirs`, read and checked, and the refused
+files with the reason. For each file, the first directory that has the file is used. -/
 def readTfmDirs (dirs : Array System.FilePath) :
     IO (Std.HashMap String Tfm × Array String) := do
   let mut out : Std.HashMap String Tfm := {}

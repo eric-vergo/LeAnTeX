@@ -7,17 +7,20 @@ import LeAnTeX.Text.Pack
 /-!
 # TeX's boxes
 
-The horizontal and vertical lists TeX's math layout builds: characters of fonts, boxes with
-their glue setting, rules, glue, kerns, penalties and the math nodes that open and close an
-inline formula. Lengths are sp. `hpack` and `vpack` are TeX's packaging of a list into a box at
-its natural size or to a given size; boxes keep their content, so a box can be drawn and its
-dimensions checked against its children.
+The horizontal and vertical lists that the math layout of TeX builds. Their nodes are these:
+characters of fonts, boxes with their glue setting, rules, glue, kerns, penalties, and the math
+nodes that open and close an inline formula. Lengths are in sp.
+
+`hpack` packs a list into a box at its natural size or to a given size, as TeX does. `vpack`
+packs a list at its natural size. Boxes keep their content, so it is possible to draw a box and
+to check its dimensions against its children.
 
 ## Main definitions
 
 * `Node`: a node of a list.
-* `hpack`, `vpack`: TeX's `hpack` and `vpackage` (natural, or exactly to a size).
-* `Node.width`, `height`, `depth`: a node's extent in a horizontal list.
+* `hpack`: TeX's `hpack` (natural, or exactly to a size).
+* `vpack`: TeX's `vpackage` (natural).
+* `Node.width`, `height`, `depth`: the extent of a node in a horizontal list.
 
 ## References
 
@@ -31,16 +34,19 @@ open LeAnTeX.Text (Glue KernKind GlueSet hpackGlue)
 
 /-- A node of a horizontal or vertical list. -/
 inductive Node where
-  /-- A character of a font (an index into the layout's font table), with its width, height
-  and depth. -/
+  /-- A character of a font, with its width, height and depth. The font is an index into the
+  font table of the layout. -/
   | char (font : Nat) (code : Nat) (width height depth : Int)
-  /-- A glyph of an OpenType font set by the text layer's shaping (text inside a formula): the
-  font's index, the character it shows, the glyph and its width, height and depth. -/
+  /-- A glyph of an OpenType font, set by the shaping of the text layer (for text in a
+  formula). It has the index of the font, the character that the glyph shows, the glyph, and
+  its width, height and depth. -/
   | glyph (font : Nat) (char : Char) (glyph : Nat) (width height depth : Int)
-  /-- A box: vertical or horizontal, its width, height, depth, its shift (down for a box in a
-  horizontal list, right in a vertical one), its glue setting and its content. -/
+  /-- A box. It has a direction (vertical or horizontal), its width, height and depth, its
+  shift, its glue setting and its content. The shift moves a box in a horizontal list down, and
+  a box in a vertical list to the right. -/
   | box (vertical : Bool) (width height depth shift : Int) (set : GlueSet) (list : Array Node)
-  /-- A rule; `none` for a running dimension (the enclosing box's). -/
+  /-- A rule. A dimension is `none` if it is running, that is, if it comes from the enclosing
+  box. -/
   | rule (width height depth : Option Int)
   /-- Glue, with LuaTeX's subtype (0 user glue, 17–19 `\thinmuskip`, `\medmuskip`,
   `\thickmuskip`, 99 math glue). -/
@@ -55,29 +61,30 @@ inductive Node where
 
 namespace Node
 
-/-- The width a node takes in a horizontal list (glue at its natural width). -/
+/-- The width of a node in a horizontal list (glue at its natural width). -/
 def width : Node → Int
   | char _ _ w _ _ | glyph _ _ _ w _ _ | box _ w _ _ _ _ _ | kern w _ | math _ w => w
   | rule w _ _ => w.getD 0
   | glue g _ => g.width
   | penalty _ => 0
 
-/-- The height of a node in a horizontal list (a box's less its shift). -/
+/-- The height of a node in a horizontal list. For a box, this is its height minus its
+shift. -/
 def height : Node → Int
   | char _ _ _ h _ | glyph _ _ _ _ h _ => h
   | box _ _ h _ s _ _ => h - s
   | rule _ h _ => h.getD 0
   | _ => 0
 
-/-- The depth of a node in a horizontal list (a box's plus its shift). -/
+/-- The depth of a node in a horizontal list. For a box, this is its depth plus its shift. -/
 def depth : Node → Int
   | char _ _ _ _ d | glyph _ _ _ _ _ d => d
   | box _ _ _ d s _ _ => d + s
   | rule _ _ d => d.getD 0
   | _ => 0
 
-/-- The extent a node takes in a vertical list: its height plus depth for a box or rule, a
-kern's or glue's width. -/
+/-- The extent of a node in a vertical list. For a box or a rule, this is its height plus its
+depth. For a kern or glue, it is the width. -/
 def vSize : Node → Int
   | box _ _ h d _ _ _ => h + d
   | rule _ h d => h.getD 0 + d.getD 0
@@ -86,65 +93,65 @@ def vSize : Node → Int
   | char _ _ _ h d => h + d
   | _ => 0
 
-/-- The width a node takes in a vertical list (a box's plus its shift). -/
+/-- The width of a node in a vertical list. For a box, this is its width plus its shift. -/
 def vWidth : Node → Int
   | box _ w _ _ s _ _ => w + s
   | rule w _ _ => w.getD 0
   | char _ _ w _ _ => w
   | _ => 0
 
-/-- A box's shift set to `s` (other nodes unchanged). -/
+/-- A box with its shift set to `s` (other nodes do not change). -/
 def withShift (s : Int) : Node → Node
   | box v w h d _ g l => box v w h d s g l
   | n => n
 
-/-- A box's width set to `w` (other nodes unchanged), as TeX assigns `width(b)`. -/
+/-- A box with its width set to `w` (other nodes do not change), as TeX assigns `width(b)`. -/
 def withWidth (w : Int) : Node → Node
   | box v _ h d s g l => box v w h d s g l
   | n => n
 
-/-- A box's height and depth set (other nodes unchanged). -/
+/-- A box with its height and depth set (other nodes do not change). -/
 def withHD (h d : Int) : Node → Node
   | box v w _ _ s g l => box v w h d s g l
   | n => n
 
-/-- A box's own height, its shift not counted (a node's `height` otherwise). -/
+/-- The height of a box without its shift. For other nodes, this is `height`. -/
 def boxHeight : Node → Int
   | box _ _ h _ _ _ _ => h
   | n => n.height
 
-/-- A box's own depth, its shift not counted (a node's `depth` otherwise). -/
+/-- The depth of a box without its shift. For other nodes, this is `depth`. -/
 def boxDepth : Node → Int
   | box _ _ _ d _ _ _ => d
   | n => n.depth
 
-/-- A box's shift (0 for other nodes). -/
+/-- The shift of a box (0 for other nodes). -/
 def shift : Node → Int
   | box _ _ _ _ s _ _ => s
   | _ => 0
 
-/-- Whether the node is a box. -/
+/-- `true` if the node is a box. -/
 def isBox : Node → Bool
   | box .. => true
   | _ => false
 
-/-- A box's content (empty for other nodes). -/
+/-- The content of a box (empty for other nodes). -/
 def list : Node → Array Node
   | box _ _ _ _ _ _ l => l
   | _ => #[]
 
 end Node
 
-/-- The stretch and shrink totals of each order of a list's glue. -/
+/-- The totals of stretch and shrink for each order of the glue in a list. -/
 def glueTotals (l : Array Node) : Array Int × Array Int :=
   l.foldl (init := (#[0, 0, 0, 0], #[0, 0, 0, 0])) fun (st, sh) n => match n with
     | .glue g _ =>
       (st.modify g.stretchOrder (· + g.stretch), sh.modify g.shrinkOrder (· + g.shrink))
     | _ => (st, sh)
 
-/-- TeX's `hpack`: a horizontal box of the list, at its natural width (`to = none`) or exactly
-`to` wide with its glue set. Height and depth are the largest of the children's (with their
-shifts), never below 0. -/
+/-- TeX's `hpack`: a horizontal box of the list. Its width is the natural width (`to = none`),
+or exactly `to` with its glue set. The height and depth are the largest of the children
+(with their shifts), and never less than 0. -/
 def hpack (l : Array Node) (to : Option Int := none) : Node :=
   let w := l.foldl (init := 0) fun a n => a + n.width
   let h := l.foldl (init := 0) fun a n => max a n.height
@@ -155,9 +162,10 @@ def hpack (l : Array Node) (to : Option Int := none) : Node :=
     let (st, sh) := glueTotals l
     .box false t h d 0 (hpackGlue w t st sh) l
 
-/-- TeX's `vpackage` at natural height with no depth limit: a vertical box whose height is the
-sum of the children's sizes except the last box's depth, which is its depth (0 when the list
-ends with glue or a kern), and whose width is the largest of the children's (with shifts). -/
+/-- TeX's `vpackage` at natural height with no depth limit: a vertical box of the list. Its
+height is the sum of the sizes of the children, without the depth of the last box. That depth
+is the depth of the vertical box (0 when the list ends with glue or a kern). Its width is the
+largest width of the children (with shifts). -/
 def vpack (l : Array Node) : Node := Id.run do
   let mut w := 0
   let mut x := 0

@@ -9,12 +9,15 @@ import LeAnTeX.Text.Font
 /-!
 # The fonts of a formula
 
-A formula's characters come from math families, sixteen slots each holding a font for the
-three sizes (text, script, scriptscript), as in TeX. A font is a metric file at a size
-(`TfmFont`), or an OpenType font of the text layer at a size (the families LaTeX's `fontspec`
-gives `\mathrm`, `\mathbf`, `\operatorname` and the other alphabets): its characters are
-Unicode code points, measured from the font's advances and glyph boxes as luaotfload measures
-them, without italic corrections, ligatures or kerns.
+The characters of a formula come from math families, as in TeX. There are sixteen families,
+and each family holds a font for each of the three sizes (text, script, scriptscript). A font
+is one of these:
+
+* a metric file at a size (`TfmFont`)
+* an OpenType font of the text layer at a size. LaTeX's `fontspec` gives these families to
+  `\mathrm`, `\mathbf`, `\operatorname` and the other alphabets. The characters of such a font
+  are Unicode code points. Their metrics come from the advances and glyph boxes of the font, as
+  luaotfload measures them, without italic corrections, ligatures or kerns.
 
 ## Main definitions
 
@@ -31,13 +34,14 @@ open LeAnTeX.Text (TextFont)
 inductive MathFont where
   /-- A TeX metric file at a size. -/
   | tfm (f : TfmFont)
-  /-- An OpenType font of the text layer at a size (characters by code point). -/
+  /-- An OpenType font of the text layer at a size, with characters given by code point. -/
   | otf (f : TextFont)
   deriving Inhabited
 
-/-- The italic correction luaotfload gives a glyph of a slanted OpenType font (one whose `post`
-italic angle is not 0): the part of its outline right of its advance plus a fiftieth of the em,
-when that is positive; 0 for an upright font. Found against LuaTeX's lists. -/
+/-- The italic correction that luaotfload gives to a glyph of a slanted OpenType font, that is,
+a font whose `post` italic angle is not 0. The correction is the part of the outline to the
+right of the advance, plus a fiftieth of the em, when this sum is positive. For an upright font
+the correction is 0. This rule was found by comparison with the lists of LuaTeX. -/
 def italicOf (f : TextFont) (g : Nat) : Int :=
   let angle := (f.info.font.post.map (·.italicAngle)).getD 0
   if angle == 0 then 0
@@ -73,8 +77,8 @@ def char? : MathFont → Nat → Option CharMetrics
         some { width := f.scale (f.info.font.advance g), height := f.scale h,
                depth := f.scale d, italic := italicOf f g, tag := .none }
 
-/-- The ligature or kern between two characters of the font (none for an OpenType font), with
-the program steps walked to find it. -/
+/-- The ligature or kern between two characters of the font (none for an OpenType font), and
+the number of program steps that the search used. -/
 def ligKernSteps : MathFont → Nat → Nat → LigKern × Nat
   | tfm f, l, r => f.ligKernSteps l r
   | otf _, _, _ => (.none, 1)
@@ -82,27 +86,31 @@ def ligKernSteps : MathFont → Nat → Nat → LigKern × Nat
 /-- The ligature or kern between two characters of the font (none for an OpenType font). -/
 def ligKern (f : MathFont) (l r : Nat) : LigKern := (f.ligKernSteps l r).1
 
-/-- `\fontdimen n`: a metric file's parameter; for an OpenType font the interword space
-(`n = 2`, which is not 0, as TeX's rule for text fonts in formulas needs) and the x-height
-(`n = 5`, from the `OS/2` table), 0 otherwise. -/
+/-- `\fontdimen n`. For a metric file, this is the parameter of the file. For an OpenType font,
+it is one of these:
+
+* `n = 2`: the interword space. It is not 0, because the TeX rule for text fonts in formulas
+  must have a nonzero value.
+* `n = 5`: the x-height, from the `OS/2` table.
+* any other `n`: 0. -/
 def param : MathFont → Nat → Int
   | tfm f, n => f.param n
   | otf f, 2 => (f.space).width
   | otf f, 5 => f.scale (((f.info.font.os2.bind (·.xHeight)).getD 0))
   | otf _, _ => 0
 
-/-- The number of parameters (the seven of a text font for an OpenType font). -/
+/-- The number of parameters. For an OpenType font, this is 7, the number of a text font. -/
 def paramCount : MathFont → Nat
   | tfm f => f.paramCount
   | otf _ => 7
 
-/-- The kern before the font's skew character (0 for an OpenType font), with the program
-steps walked to find it. -/
+/-- The kern before the skew character of the font (0 for an OpenType font), and the number of
+program steps that the search used. -/
 def skewSteps : MathFont → Nat → Int × Nat
   | tfm f, c => f.skewSteps c
   | otf _, _ => (0, 1)
 
-/-- The kern before the font's skew character (0 for an OpenType font). -/
+/-- The kern before the skew character of the font (0 for an OpenType font). -/
 def skew (f : MathFont) (c : Nat) : Int := (f.skewSteps c).1
 
 /-- The extensible recipe of a character (none for an OpenType font). -/
@@ -115,12 +123,13 @@ end MathFont
 /-- A math size: text (0), script (1) or scriptscript (2). -/
 abbrev MathSize := Fin 3
 
-/-- The fonts of a formula: the table of fonts (glyph nodes name fonts by their index in it)
-and, for each of the sixteen families and three sizes, the font in that slot. -/
+/-- The fonts of a formula. These are the table of fonts, and the font for each of the
+sixteen families at each of the three sizes. Glyph nodes name a font by its index in the
+table. -/
 structure Families where
   /-- The fonts. -/
   fonts : Array MathFont := #[]
-  /-- For family `f` and size `s`, at index `3 * f + s`, the index of its font. -/
+  /-- The index of the font of family `f` at size `s`, at position `3 * f + s`. -/
   table : Array (Option Nat) := Array.replicate 48 none
   deriving Inhabited
 
@@ -138,8 +147,8 @@ def font? (fs : Families) (fam : Nat) (s : MathSize) : Option MathFont := do
 def set (fs : Families) (fam : Nat) (s : MathSize) (font : Nat) : Families :=
   if fam < 16 then { fs with table := fs.table.setIfInBounds (3 * fam + s.val) (some font) } else fs
 
-/-- Adds a font to the table, returning its index (an equal entry, by name and size, is
-reused). -/
+/-- Adds a font to the table and returns its index. If the table has an entry with the same
+name and size, `addFont` uses that entry again. -/
 def addFont (fs : Families) (f : MathFont) : Families × Nat :=
   match fs.fonts.findIdx? (fun g => g.name == f.name && g.size == f.size) with
   | some i => (fs, i)

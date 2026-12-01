@@ -6,38 +6,49 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 /-!
 # TeX font metric files
 
-A reader of TFM files, the metric files TeX sets type with, and the font they describe at a
-size: each character's width, height, depth and italic correction, its ligature and kern
-program, its chain of larger variants or its extensible recipe, and the font's parameters
-(`\fontdimen`). The Computer Modern math fonts' parameters σ and ξ come from here.
+A reader of TFM files, the metric files that TeX uses to set type. This module also gives the
+font that a TFM file describes at a size, with these data:
 
-A metric file is untrusted input. `Tfm.read` checks the file as TeX's `read_font_info` does:
-the twelve lengths of its header against each other and the file's size, the indices of every
-character into the width, height, depth and italic tables, the first entry of each table, every
-step of every ligature and kern program, every next-larger character and extensible recipe
-(their characters must exist), and the form of every scaled number (first byte 0 or 255). A
-file that fails a check is a `TfmError`, never a panic. Chains of larger characters are
-followed at most 256 steps, and ligature programs at most their length, so every query on a
-font returns; the queries that walk a program also return the steps they walked, for a
-caller that charges them to a budget.
+* the width, height, depth and italic correction of each character
+* the ligature and kern program of each character
+* the chain of larger variants or the extensible recipe of each character
+* the parameters of the font (`\fontdimen`).
 
-`Tfm.read` also refuses a font whose ligatures would not end, as `tftopl`'s check for an
-infinite ligature loop does: for every pair a program names, the ligatures that math's rule 14
-applies to the pair (and to what they make) are followed, and a pair still making ligatures
-after `maxLigChain` steps is refused (`Tfm.ligaturesEnd`).
+The parameters σ and ξ of the Computer Modern math fonts come from here.
+
+A metric file is untrusted input. `Tfm.read` checks the file as TeX's `read_font_info` does.
+It checks these items:
+
+* the twelve lengths of the header, against each other and against the size of the file
+* the indices of each character into the width, height, depth and italic tables
+* the first entry of each table
+* each step of each ligature and kern program
+* each next-larger character and extensible recipe (their characters must exist)
+* the form of each scaled number (first byte 0 or 255).
+
+A file that fails a check gives a `TfmError`, never a panic. The queries follow chains of
+larger characters for at most 256 steps, and ligature programs for at most their length. Thus
+each query on a font returns. The queries that walk a program also return the number of steps
+that they walked, for a caller that charges these steps to a budget.
+
+`Tfm.read` also refuses a font whose ligatures do not end, as the check of `tftopl` for an
+infinite ligature loop does. For each pair that a program names, the check follows the
+ligatures that rule 14 of math applies to the pair (and to the characters that they make). If
+a pair still makes ligatures after `maxLigChain` steps, `Tfm.read` refuses the font
+(`Tfm.ligaturesEnd`).
 
 ## Main definitions
 
-* `Tfm`, `Tfm.read`: the file's tables, unscaled.
-* `TfmFont`, `Tfm.at`: the font at a size, its numbers in sp as TeX scales them.
+* `Tfm`, `Tfm.read`: the tables of the file, unscaled.
+* `TfmFont`, `Tfm.at`: the font at a size, with its numbers in sp as TeX scales them.
 * `TfmFont.char?`, `TfmFont.ligKern`, `TfmFont.param`.
-* `Tfm.endlessLigature?`: the check that a font's ligatures end.
+* `Tfm.endlessLigature?`: the check that the ligatures of a font end.
 
 ## Implementation notes
 
-Scaling follows TeX exactly: a fix-word's four bytes are multiplied by the size in steps that
-keep every intermediate value below 2³¹, as `store_scaled` does, so the scaled widths are TeX's
-to the sp at every size, design size or not.
+The scaling is exactly the scaling of TeX. The four bytes of a fix-word are multiplied by the
+size in steps that keep each intermediate value below 2³¹, as `store_scaled` does. Thus the
+scaled widths are the widths of TeX to the sp at each size, design size or not.
 
 ## References
 
@@ -72,17 +83,20 @@ inductive Tag where
 /-- One step of a ligature and kern program: TeX's four bytes `skip_byte`, `next_char`,
 `op_byte`, `remainder`. -/
 structure LigStep where
-  /-- `skip_byte`: above 128 the last step; up to 128, the steps to skip to the next one. -/
+  /-- `skip_byte`: 128 or more for the last step, and above 128 the step does not apply. Below
+  128, the number of steps to skip to the next step. -/
   skip : Nat
-  /-- The character to the right this step applies to. -/
+  /-- The character to the right that this step applies to. -/
   next : Nat
-  /-- `op_byte`: 128 or more for a kern, below for a ligature of that kind. -/
+  /-- `op_byte`: 128 or more for a kern. Below 128, a ligature of that kind. -/
   op : Nat
-  /-- `remainder`: the ligature's character, or the low byte of the kern's index. -/
+  /-- `remainder`: the character of the ligature, or the low byte of the index of the
+  kern. -/
   rem : Nat
   deriving Inhabited, Repr
 
-/-- An extensible recipe: top, middle, bottom (0 when absent) and the repeated piece. -/
+/-- An extensible recipe: the top, middle and bottom pieces (0 when absent), and the repeated
+piece. -/
 structure Recipe where
   /-- The top piece. -/
   top : Nat
@@ -94,7 +108,7 @@ structure Recipe where
   rep : Nat
   deriving Inhabited, Repr
 
-/-- A character's entry: indices into the dimension tables and its tag. -/
+/-- The entry of a character: its indices into the dimension tables, and its tag. -/
 structure CharEntry where
   /-- Index into the widths. -/
   width : Nat
@@ -108,7 +122,8 @@ structure CharEntry where
   tag : Tag
   deriving Inhabited, Repr
 
-/-- A metric file read and checked; numbers are fix-words (signed, in 2⁻²⁰ of the size). -/
+/-- A metric file, read and checked. Its numbers are fix-words (signed, in 2⁻²⁰ of the
+size). -/
 structure Tfm where
   /-- The check sum. -/
   checksum : Nat
@@ -118,7 +133,7 @@ structure Tfm where
   bc : Nat
   /-- The largest character code. -/
   ec : Nat
-  /-- The characters `bc … ec`; `none` for a code the font does not have. -/
+  /-- The characters `bc … ec`. A code that the font does not have is `none`. -/
   chars : Array (Option CharEntry)
   /-- The widths. -/
   widths : Array Int
@@ -134,7 +149,8 @@ structure Tfm where
   kerns : Array Int
   /-- The extensible recipes. -/
   recipes : Array Recipe
-  /-- The parameters, `\fontdimen1` first (the slant unscaled, the others fix-words). -/
+  /-- The parameters, `\fontdimen1` first. The slant is unscaled, and the others are
+  fix-words. -/
   params : Array Int
   deriving Inhabited
 
@@ -157,17 +173,18 @@ private def fix (w : Nat × Nat × Nat × Nat) (what : String) : Except TfmError
 def entry? (t : Tfm) (c : Nat) : Option CharEntry :=
   if c < t.bc || c > t.ec then none else (t.chars[c - t.bc]?).join
 
-/-- The first step of a character's ligature and kern program, after TeX's restart for a
-program whose first step's `skip_byte` exceeds 128. -/
+/-- The first step of the ligature and kern program of a character. If the `skip_byte` of the
+first step is more than 128, TeX restarts the program, and the result is the step after the
+restart. -/
 def ligStart (t : Tfm) (c : Nat) : Option Nat := do
   let e ← t.entry? c
   let .lig start := e.tag | none
   let s ← t.ligKern[start]?
   if s.skip > 128 then some (256 * s.op + s.rem) else some start
 
-/-- The first step of the program from step `start` that satisfies `p`, not past the program's
-last step, with the number of steps walked to find it or to give up (at most the number of
-steps in the file, plus one). -/
+/-- The first step of the program from step `start` that satisfies `p`, not past the last step
+of the program. The result also has the number of steps walked to find the step or to stop
+the search. This number is at most the number of steps in the file, plus one. -/
 def findStep (t : Tfm) (start : Nat) (p : LigStep → Bool) : Option LigStep × Nat := Id.run do
   let mut k := start
   let mut walked := 0
@@ -179,21 +196,23 @@ def findStep (t : Tfm) (start : Nat) (p : LigStep → Bool) : Option LigStep × 
     k := k + s.skip + 1
   return (none, walked)
 
-/-- The step of `left`'s program for `right` (TeX's search of the program for the character to
-the right), with the steps walked. -/
+/-- The step of the program of `left` for `right`, and the number of steps walked. This is the
+search of TeX in the program for the character to the right. -/
 def ligStep (t : Tfm) (left right : Nat) : Option LigStep × Nat :=
   match t.ligStart left with
   | none => (none, 1)
   | some start => t.findStep start fun s => s.next == right && s.skip ≤ 128
 
-/-- The most ligature steps rule 14 takes on one pair of characters before a font is
-refused (`Tfm.ligaturesEnd`), and before the layout gives up on one atom. -/
+/-- The maximum number of ligature steps that rule 14 takes on one pair of characters. After
+this number, `Tfm.ligaturesEnd` refuses the font, and the layout stops with an error on one
+atom. -/
 def maxLigChain : Nat := 256
 
-/-- Whether the ligatures math's rule 14 makes from the pair `(x, y)` end within `maxLigChain`
-steps, with the steps walked in the programs. The characters after `y` are those the
-ligatures inserted (a stack, the next one last); a ligature `=:` that takes the character
-after the pair when there is none ends, as a formula's end does. -/
+/-- `true` if the ligatures that rule 14 of math makes from the pair `(x, y)` end in
+`maxLigChain` steps, and the number of steps walked in the programs. The characters after `y`
+are the characters that the ligatures inserted (a stack, with the next one last). A ligature
+`=:` that takes the character after the pair ends the chain when there is no such character,
+as the end of a formula does. -/
 def ligaturesEnd (t : Tfm) (x y : Nat) : Bool × Nat := Id.run do
   let mut x := x
   let mut y := y
@@ -216,13 +235,14 @@ def ligaturesEnd (t : Tfm) (x y : Nat) : Bool × Nat := Id.run do
     | _ => return (true, walked)
   return (false, walked)
 
-/-- The most program steps the check of a font's ligatures walks before it refuses the font
-as too costly to check; no font in use comes near it. -/
+/-- The maximum number of program steps that the check of the ligatures of a font walks.
+After this number, the check refuses the font as too costly to check. No font in use comes
+near this limit. -/
 def maxLigCheckWork : Nat := 4000000
 
-/-- A pair of characters (`x`, and a character its program names) whose ligatures do not end,
-if the font has one (also when checking the font's programs would walk more than
-`maxLigCheckWork` steps). -/
+/-- A pair of characters (`x`, and a character that its program names) whose ligatures do not
+end, if the font has one. The result is also a pair when the check of the programs of the font
+walks more than `maxLigCheckWork` steps. -/
 def endlessLigature? (t : Tfm) : Option (Nat × Nat) := Id.run do
   let mut work := 0
   for x in [t.bc:t.ec + 1] do
@@ -352,7 +372,7 @@ def read (b : ByteArray) : Except TfmError Tfm := do
 
 end Tfm
 
-/-- A character's metrics in sp at a font's size, with its tag. -/
+/-- The metrics of a character in sp at the size of a font, with its tag. -/
 structure CharMetrics where
   /-- The width. -/
   width : Int
@@ -366,20 +386,20 @@ structure CharMetrics where
   tag : Tag
   deriving Inhabited, Repr
 
-/-- The result of a ligature and kern program for a pair: a kern (sp), a ligature (TeX's kind
-`op_byte` and the character it makes), or nothing. -/
+/-- The result of a ligature and kern program for a pair: a kern (sp), a ligature (the kind
+`op_byte` of TeX and the character that it makes), or nothing. -/
 inductive LigKern where
   /-- No step for the pair. -/
   | none
   /-- A kern between the two. -/
   | kern (width : Int)
-  /-- A ligature of this kind making this character. -/
+  /-- A ligature of this kind that makes this character. -/
   | lig (op char : Nat)
   deriving BEq, Inhabited, Repr
 
-/-- A metric file at a size: its tables scaled to sp as TeX scales them. -/
+/-- A metric file at a size, with its tables scaled to sp as TeX scales them. -/
 structure TfmFont where
-  /-- The file's name without extension (`cmmi7`), for the display list and messages. -/
+  /-- The name of the file without extension (`cmmi7`), for the display list and messages. -/
   name : String
   /-- The size, in sp. -/
   size : Int
@@ -395,15 +415,15 @@ structure TfmFont where
   italics : Array Int
   /-- The kerns in sp. -/
   kerns : Array Int
-  /-- The parameters in sp (`\fontdimen1`, the slant, unscaled). -/
+  /-- The parameters in sp. `\fontdimen1`, the slant, is unscaled. -/
   params : Array Int
   /-- `\skewchar`, the character whose kerns place accents (`none` for -1). -/
   skewChar : Option Nat := none
   deriving Inhabited
 
-/-- TeX's scaling of a fix-word to a size in sp (`store_scaled`): the size is halved until it
-is below 2²³, and the bytes of the fix-word are multiplied in turn so no product exceeds 2³¹.
-`size` must be positive and below 2048 pt. -/
+/-- TeX's scaling of a fix-word to a size in sp (`store_scaled`). The size is halved until it is
+below 2²³. Then the bytes of the fix-word are multiplied in turn, so that no product is more
+than 2³¹. `size` must be positive and below 2048 pt. -/
 def scaleFix (size : Int) (fw : Int) : Int := Id.run do
   let mut z := size
   let mut alpha : Int := 16
@@ -421,11 +441,11 @@ def scaleFix (size : Int) (fw : Int) : Int := Id.run do
   let sw := ((((d * z) / 256) + (c * z)) / 256 + (b * z)) / beta
   return if neg then sw - whole else sw
 
-/-- The largest size a font may be loaded at (TeX's limit, 2048 pt, exclusive). -/
+/-- The limit on the size of a loaded font (the limit of TeX, 2048 pt, exclusive). -/
 def maxFontSize : Int := 2048 * 65536
 
-/-- The font at `size` sp (`none` for its design size). A size of 0 or less, or of 2048 pt or
-more, is refused, as TeX refuses it. -/
+/-- The font at `size` sp (`none` for its design size). As TeX does, `Tfm.at` refuses a size of
+0 or less, or of 2048 pt or more. -/
 def Tfm.at (t : Tfm) (name : String) (size : Option Int := none) (skewChar : Option Nat := none) :
     Except TfmError TfmFont := do
   let s := size.getD (t.designSize / 16)
@@ -444,15 +464,15 @@ def char? (f : TfmFont) (c : Nat) : Option CharMetrics := do
   return { width := f.widths.getD e.width 0, height := f.heights.getD e.height 0,
            depth := f.depths.getD e.depth 0, italic := f.italics.getD e.italic 0, tag := e.tag }
 
-/-- `\fontdimen n` (from 1), 0 when the font has fewer parameters. -/
+/-- `\fontdimen n` (from 1). The result is 0 when the font has fewer parameters. -/
 def param (f : TfmFont) (n : Nat) : Int := if n == 0 then 0 else f.params.getD (n - 1) 0
 
 /-- The number of parameters. -/
 def paramCount (f : TfmFont) : Nat := f.params.size
 
-/-- What the program of `left` does before `right`, with the program steps walked (at most
-the program's length): the first step for `right` that is not past the program's last
-step. -/
+/-- What the program of `left` does before `right`, and the number of program steps walked (at
+most the length of the program). The applicable step is the first step for `right` that is not
+past the last step of the program. -/
 def ligKernSteps (f : TfmFont) (left right : Nat) : LigKern × Nat :=
   match f.tfm.ligStep left right with
   | (none, n) => (.none, n)
@@ -463,9 +483,9 @@ def ligKernSteps (f : TfmFont) (left right : Nat) : LigKern × Nat :=
 /-- What the program of `left` does before `right` (`ligKernSteps` without the count). -/
 def ligKern (f : TfmFont) (left right : Nat) : LigKern := (f.ligKernSteps left right).1
 
-/-- The kern of `left`'s program before the skew character (TeX's skew of an accent), with the
-program steps walked: the first step naming the skew character decides; a ligature step there
-gives 0. -/
+/-- The kern of the program of `left` before the skew character (TeX's skew of an accent), and
+the number of program steps walked. The first step that names the skew character decides. If
+this step is a ligature step, the result is 0. -/
 def skewSteps (f : TfmFont) (left : Nat) : Int × Nat :=
   match f.skewChar with
   | none => (0, 0)
@@ -479,7 +499,7 @@ def skewSteps (f : TfmFont) (left : Nat) : Int × Nat :=
         else (0, n)
       | (none, n) => (0, n)
 
-/-- The kern of `left`'s program before the skew character (`skewSteps` without the
+/-- The kern of the program of `left` before the skew character (`skewSteps` without the
 count). -/
 def skew (f : TfmFont) (left : Nat) : Int := (f.skewSteps left).1
 

@@ -8,35 +8,41 @@ import LeAnTeX.Layout.Display
 import LeAnTeX.Layout.Metrics
 
 /-!
-# Drawing the TeX-rule layout's boxes
+# Drawings of the boxes of the TeX-rule layout
 
-A list of boxes as positioned drawing operations, as TeX's `hlist_out` and `vlist_out` place
-them (glue at its set size, the stretch or shrink of the set order accumulated and the running
-total rounded): glyphs and rules of the display list (`LeAnTeX.DisplayList`).
+This module changes a list of boxes into positioned drawing operations: the glyphs and rules of
+the display list (`LeAnTeX.DisplayList`). It places them as TeX's `hlist_out` and `vlist_out`
+place them. Glue is at its set size. The stretch or shrink of the set order accumulates, and the
+running total is rounded.
 
-The Computer Modern metric files have no outlines here: a character of a metric font is drawn
-with the glyph of New Computer Modern Math (`NewCMMath-Book.otf`) that shows the same symbol
-(`LeAnTeX.TeXMath.Data.Glyphs`), at the position and size TeX's metrics give it, a `cmex` size
-variant through the back ends' `Size1`–`Size4` faces (the math font's `MATH` variants); a
-character of an OpenType text font with that font. The drawing is a choice of shapes, not of
-positions: every box keeps TeX's dimensions.
+The Computer Modern metric files have no outlines here. Thus each character is drawn as
+follows:
+
+* A character of a metric font is drawn with the glyph of New Computer Modern Math
+  (`NewCMMath-Book.otf`) that shows the same symbol (`LeAnTeX.TeXMath.Data.Glyphs`). It is at
+  the position and size that the metrics of TeX give it.
+* A `cmex` size variant is drawn through the `Size1`–`Size4` faces of the back ends (the `MATH`
+  variants of the math font).
+* A character of an OpenType text font is drawn with that font.
+
+The drawing is a choice of shapes, not of positions: each box keeps the dimensions of TeX.
 
 ## Main definitions
 
-* `drawFont`: the face and character a font's character is drawn with.
-* `itemsOf`: a list's items at a position.
-* `displayListOf`: a formula's list as a display list in em of its size.
+* `drawFont`: the face and character that draw a character of a font.
+* `itemsOf`: the items of a list at a position.
+* `displayListOf`: the list of a formula as a display list in em of its size.
 -/
 
 namespace LeAnTeX.TeXMath
 
 open LeAnTeX.Text (GlueSet)
 
-/-- The file of the font metric characters are drawn with. -/
+/-- The file of the font that draws the characters of metric fonts. -/
 def mathDrawFont : String := "NewCMMath-Book.otf"
 
-/-- The face and character a font's character is drawn with: a metric font's by
-`Data.Glyphs.unicodeOf`, an OpenType font's as itself in that font. -/
+/-- The face and character that draw a character of a font. For a metric font, they come from
+`Data.Glyphs.unicodeOf`. A character of an OpenType font is drawn as itself in that font. -/
 def drawFont (f : MathFont) (code : Nat) : Option (Face × Char) :=
   match f with
   | .tfm t =>
@@ -52,18 +58,20 @@ def drawFont (f : MathFont) (code : Nat) : Option (Face × Char) :=
     some ({ font := some t.info.name, family := t.info.name, slant := t.info.slant,
             smallCaps := t.info.smallCaps }, Char.ofNat code)
 
-/-- How far right of its place a metric font's character drawn as `u` in the math font goes:
-`\not`'s slash (`cmsy`'s character 54, drawn as the combining long solidus U+0338) has no
-width in TeX's font and its ink over the relation to its right, centred 0.389 em right of
-the origin, while the math font's combining solidus is centred 0.2635 em left of its origin;
-it is moved 0.653 em of the size. Every other character: 0. -/
+/-- How far to the right of its place a character of a metric font goes, when it is drawn as
+`u` in the math font. The slash of `\not` is character 54 of `cmsy`, drawn as the combining
+long solidus U+0338. In the font of TeX, this slash has no width, and its ink is over the
+relation to its right, centered 0.389 em to the right of the origin. But the combining solidus
+of the math font is centered 0.2635 em to the left of its origin. Thus the slash moves 0.653 em
+of the size. For each other character, the result is 0. -/
 def combiningShift (u : Char) (size : Int) : Int :=
   if u.toNat == 0x0338 then Em.roundDiv (653 * size) 1000 else 0
 
-/-- Where a `cmex` character drawn through a `Size` face is put: that face's glyph (whose
-height and depth KaTeX's metrics give) centred on the box TeX's metrics give the character
-(baseline `base`, height `h`, depth `d`), since the math font's size variants stand on the axis
-while `cmex`'s hang from the baseline. -/
+/-- The baseline of a `cmex` character drawn through a `Size` face. The glyph of that face is
+centered on the box that the metrics of TeX give the character (baseline `base`, height `h`,
+depth `d`). The metrics of KaTeX give the height and depth of the glyph. This centering is
+necessary because the size variants of the math font stand on the axis, but the variants of
+`cmex` hang from the baseline. -/
 def sizeVariantBaseline (face : Face) (u : Char) (size base h d : Int) : Int :=
   match LeAnTeX.charMetrics u.toString face.katexName .math with
   | some m =>
@@ -73,14 +81,14 @@ def sizeVariantBaseline (face : Face) (u : Char) (size base h d : Int) : Int :=
     centre + (hk - dk) / 2
   | none => base
 
-/-- A float rounded to the nearest integer, within ±2³⁰ (TeX's glue bound). -/
+/-- A float rounded to the nearest integer, in the range ±2³⁰ (the glue bound of TeX). -/
 def roundGlueFloat (v : Float) : Int :=
   let v := if v > 1073741823 then 1073741823 else if v < -1073741823 then -1073741823 else v
   let r := (v.abs + 0.5).floor
   let n : Int := r.toUInt64.toNat
   if v < 0 then -n else n
 
-/-- The size each glue of a box set with `g` takes, in order. -/
+/-- The size of each glue of a box set with `g`, in order. -/
 def glueSizesOf (g : GlueSet) (l : Array Node) : Array Int := Id.run do
   let mut out := #[]
   let mut total : Float := 0
@@ -101,9 +109,10 @@ def glueSizesOf (g : GlueSet) (l : Array Node) : Array Int := Id.run do
       out := out.push w
   return out
 
-/-- The items of a list (lengths in sp): horizontal from `x` on the baseline `y`, or vertical
-from the top `y` at the left edge `x`, of a box `boxW` wide, `boxH` high and `boxD` deep (for
-running rules); boxes nested deeper than `fuel` are left out. -/
+/-- The items of a list, with lengths in sp. A horizontal list starts from `x` on the baseline
+`y`. A vertical list starts from the top `y` at the left edge `x`. The list is in a box `boxW`
+wide, `boxH` high and `boxD` deep (for running rules). Boxes nested deeper than `fuel` are left
+out. -/
 def itemsOf (fs : Families) : Nat → Bool → Array Node → GlueSet → Int → Int → Int → Int →
     Int → Array Item
   | 0, _, _, _, _, _, _, _, _ => #[]
@@ -163,8 +172,8 @@ def itemsOf (fs : Families) : Nat → Bool → Array Node → GlueSet → Int �
 /-- A length in sp as em of a formula of size `size` (sp), rounded. -/
 def emOf (size v : Int) : Em := ⟨Em.roundDiv (v * Em.unit) size⟩
 
-/-- A list (horizontal, at its natural width) as a display list in em of `size`: its items,
-width, height and depth. -/
+/-- A list (horizontal, at its natural width) as a display list in em of `size`. The display
+list has the items, width, height and depth of the list. -/
 def displayListOf (fs : Families) (l : Array Node) (size : Int) : DisplayList :=
   let b := hpack l
   let items := itemsOf fs 400 false l {} 0 0 b.width b.height b.depth
