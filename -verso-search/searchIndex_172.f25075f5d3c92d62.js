@@ -1,0 +1,1 @@
+window.docContents[172].resolve({"/Guide/Back-Ends/#back-ends-not":{"contents":"\n\n","context":"LeAnTeX\u0009Guide\u0009Back Ends","header":"2.5.5. What the Back Ends Do Not Do","id":"/Guide/Back-Ends/#back-ends-not"}});

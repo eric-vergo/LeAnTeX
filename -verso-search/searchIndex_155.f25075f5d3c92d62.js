@@ -1,0 +1,1 @@
+window.docContents[155].resolve({"/Licenses/#licences-patterns":{"contents":"\n\nThe module documentation of each pattern module contains the notice of its source file. The\npattern modules are LeAnTeX.Data.HyphenEnglish and LeAnTeX.Data.HyphenEnUs.\n\n","context":"LeAnTeX\u0009Licenses","header":"6.4. Hyphenation Patterns","id":"/Licenses/#licences-patterns"}});

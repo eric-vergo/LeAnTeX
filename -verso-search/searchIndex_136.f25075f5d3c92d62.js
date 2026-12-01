@@ -1,0 +1,1 @@
+window.docContents[136].resolve({"/Guide/Macros/#macros":{"contents":"You can give macros in three places:\n\n* to the math parser, as settings* in a formula* in the text of a paragraph or a document.\n\nThe formulas of a text can use the macros that the text defines.\n\n\n\n\n\n","context":"LeAnTeX\u0009Guide","header":"2.6. Macros","id":"/Guide/Macros/#macros"}});

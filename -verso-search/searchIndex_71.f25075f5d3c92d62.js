@@ -1,0 +1,1 @@
+window.docContents[71].resolve({"/Licenses/#licences-katex":{"contents":"\n\nThe file LICENSE-KaTeX (below) contains the full MIT license of KaTeX.\n\n","context":"LeAnTeX\u0009Licenses","header":"6.1. Derived from KaTeX","id":"/Licenses/#licences-katex"}});

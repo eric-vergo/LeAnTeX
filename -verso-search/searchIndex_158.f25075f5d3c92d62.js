@@ -1,0 +1,1 @@
+window.docContents[158].resolve({"/Licenses/#licences-katex-fonts":{"contents":"\n\n","context":"LeAnTeX\u0009Licenses","header":"6.2. Data from KaTeX's Fonts","id":"/Licenses/#licences-katex-fonts"}});

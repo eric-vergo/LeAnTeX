@@ -1,0 +1,1 @@
+window.docContents[76].resolve({"/Licenses/#licences-other":{"contents":"\n\n\n\n\n\n\n\n","context":"LeAnTeX\u0009Licenses","header":"6.5. TeX's Metric Files and Other Sources","id":"/Licenses/#licences-other"}});

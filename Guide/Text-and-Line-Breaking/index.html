@@ -1,0 +1,1968 @@
+<!DOCTYPE html>
+<html><head><script>(function(){
+  const {protocol:proto, host:hostName, pathname:path, search:srch, hash:hsh} = window.location;
+  if (!(path.endsWith("/") || path.endsWith(".html"))) {
+    window.location.replace(`${proto}//${hostName}${path}/${srch}${hsh}`);
+  }
+})()</script><script>// Enable TypeScript checking.
+// @ts-check
+
+// Applies a saved table-of-contents width before the first paint.
+//
+// This is a tiny inline counterpart to toc-resize.js: it runs in the page head so that
+// returning desktop readers do not see the default width flash to their saved width.
+// It only records the width in the --verso-toc-user-width custom property; the
+// stylesheet clamps it and ignores it on mobile, and toc-resize.js then takes over the
+// interactive resizing. Keep the storage key in sync with toc-resize.js.
+
+(function () {
+    try {
+        const saved = localStorage.getItem("verso-toc-width");
+        // Parse to a number (as toc-resize.js does) and write that back, so a stored
+        // value with stray whitespace becomes a valid length rather than `" 420 px"`.
+        const width = saved === null ? NaN : Number(saved);
+        if (Number.isFinite(width)) {
+            document.documentElement.style.setProperty("--verso-toc-user-width", `${width}px`);
+        }
+    } catch (_) {
+        // Leave the default width in place when local storage is unavailable.
+    }
+})();
+</script><script>/**
+ * Copyright (c) 2026 Lean FRO LLC. All rights reserved.
+ * Released under Apache 2.0 license as described in the file LICENSE.
+ * Author: Eric Vergo
+ */
+
+// Enable TypeScript checking.
+// @ts-check
+
+// Applies a saved color theme before the first paint.
+//
+// This is the inline counterpart to theme-toggle.js: it runs in the page head so that a reader
+// who chose a theme does not see the page flash in the system's theme first. A saved choice of
+// "light" or "dark" becomes the root element's data-theme attribute; without one, the stylesheet
+// follows the system's color scheme. Keep the storage key in sync with theme-toggle.js.
+
+(function () {
+    try {
+        const saved = localStorage.getItem("verso-theme");
+        if (saved === "light" || saved === "dark") {
+            document.documentElement.setAttribute("data-theme", saved);
+        }
+    } catch (_) {
+        // Follow the system's color scheme when local storage is unavailable.
+    }
+})();
+</script><base href="./../../"/><meta charset="utf-8"/><meta name="viewport" content="height=device-height, width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1"/><title>Text and Line Breaking</title><link rel="stylesheet" href="book.css"/><link rel="stylesheet" href="verso-vars.css"/><script defer="defer" src="-verso-search/elasticlunr.min.js"></script><script defer="defer" src="-verso-search/fuzzysort.min.js"></script><script defer="defer" src="-verso-search/searchIndex.js"></script><script defer="defer" src="-verso-search/search-config.js"></script><script type="module" src="-verso-search/search-init.js"></script><link rel="stylesheet" href="-verso-search/search-box.css"/><link rel="stylesheet" href="-verso-search/search-page.css"/><link rel="stylesheet" href="-verso-search/search-highlight.css"/><link rel="stylesheet" href="-verso-search/domain-display.css"/><script src="-verso-search/search-highlight.js" defer="defer"></script><script src="toc-resize.js" defer="defer"></script><script src="theme-toggle.js" defer="defer"></script><script src="-verso-data/katex/katex.js" defer="defer"></script><script src="-verso-data/katex/math.js" defer="defer"></script><script src="-verso-data/popper.min.js"></script><script src="-verso-data/tippy-bundle.umd.min.js"></script><link rel="stylesheet" href="-verso-data/tippy-border.css"/><link rel="stylesheet" href="-verso-data/katex/katex.css"/><style>
+.ltx-sample { margin: 1.25em 0; }
+.ltx-sample .ltx-paper {
+  background: #fff; border: 1px solid #d0d0d0; border-radius: 4px; padding: 0.75em;
+  display: flex; flex-wrap: wrap; gap: 1em; align-items: flex-start; overflow-x: auto;
+}
+.ltx-sample.ltx-pages .ltx-paper { background: #ececec; }
+.ltx-sample.ltx-pages .ltx-picture { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25);
+  max-width: min(100%, 460px); height: auto; }
+.ltx-picture { max-width: 100%; height: auto; }
+.ltx-sample figcaption { font-size: 0.9em; color: #555; margin-top: 0.4em; }
+.ltx-frame { width: 100%; border: 1px solid #d0d0d0; border-radius: 4px; background: #fff; }
+.ltx-quote { border-left: 3px solid #b8c4d6; padding: 0.2em 0 0.2em 1em; margin: 1.25em 0; }
+.ltx-quote-source { font-size: 0.85em; color: #555; margin-bottom: 0.5em; }
+.ltx-table-wrap { overflow-x: auto; }
+.ltx-quote-table { border-collapse: collapse; font-size: 0.9em; }
+.ltx-quote-table th, .ltx-quote-table td { border: 1px solid #ccc; padding: 0.3em 0.5em;
+  vertical-align: top; text-align: left; }
+.ltx-quote-table th { background: #f2f4f7; color: #1f2328; }
+p code, li code, td code { overflow-wrap: anywhere; }
+.ltx-quote-code, .ltx-licence pre { overflow-x: auto; font-size: 0.85em; }
+.ltx-licence { margin: 0.75em 0; }
+.ltx-licence summary { cursor: pointer; }
+.ltx-licence pre { white-space: pre-wrap; background: #f7f7f7; padding: 0.75em; }
+.ltx-footer { font-size: 0.85em; color: #666; margin: 3em 0 1em; }
+.ltx-run { font-size: 0.85em; }
+</style><style>
+
+.hl.lean {
+  white-space: pre;
+  font-weight: normal;
+  font-style: normal;
+  font-size: inherit;
+}
+
+.hl.lean .keyword {
+  color: var(--verso-code-keyword-color,);
+  font-weight: var(--verso-code-keyword-weight, bold);
+  font-style: var(--verso-code-keyword-style, normal);
+  font-family: var(--verso-code-keyword-font-family,);
+}
+
+.hl.lean .const {
+  color: var(--verso-code-const-color,);
+  font-weight: var(--verso-code-const-weight, normal);
+  font-style: var(--verso-code-const-style, normal);
+  font-family: var(--verso-code-const-font-family,);
+}
+
+.hl.lean .var {
+  color: var(--verso-code-var-color,);
+  font-weight: var(--verso-code-var-weight, normal);
+  font-style: var(--verso-code-var-style, italic);
+  font-family: var(--verso-code-var-font-family,);
+
+  position: relative;
+}
+
+.hl.lean .literal, .hl.lean .unknown {
+  color: var(--verso-code-color,);
+  font-weight: normal;
+  font-style: normal;
+  font-family: var(--verso-code-font-family,);
+}
+
+/* These lexically-classified token kinds default to the `.unknown` appearance. The rule follows
+   `.const` so it wins for the `anon-ctor` tokens, which also carry the `const` class. */
+.hl.lean .anon-ctor,
+.hl.lean .number,
+.hl.lean .char,
+.hl.lean .comment,
+.hl.lean .punctuation,
+.hl.lean .delim,
+.hl.lean .wildcard {
+  color: var(--verso-code-color,);
+  font-weight: normal;
+  font-style: normal;
+  font-family: var(--verso-code-font-family,);
+}
+
+.hover-container {
+  width: 0;
+  height: 0;
+  position: relative;
+  display: inline;
+}
+
+.hl.lean a {
+  color: inherit;
+  text-decoration: currentcolor underline dotted;
+}
+
+.hl.lean a:hover {
+  text-decoration: currentcolor underline solid;
+}
+
+/* Links inside tooltips show their underline only when hovered. */
+.tippy-box .hl.lean a {
+  text-decoration: none;
+}
+
+.hl.lean .hover-info {
+  white-space: normal;
+}
+
+.hl.lean .token .hover-info {
+  display: none;
+  position: absolute;
+  color: var(--verso-tooltip-color, black);
+  background-color: var(--verso-tooltip-bg-color, #e5e5e5);
+  border: 1px solid var(--verso-tooltip-border-color, black);
+  padding: 0.5rem;
+  z-index: 300;
+}
+
+.hl.lean .hover-info.messages {
+  max-height: 10rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  padding: 0 0.5rem 0 0;
+  display: block;
+}
+
+.hl.lean .hover-info code {
+  white-space: pre-wrap;
+  background: none;
+}
+
+.hl.lean .hover-info code:not(.verso-message) {
+  color: var(--verso-tooltip-color, black);
+}
+
+.hl.lean .hover-info.messages > code {
+  padding: 0.5rem;
+  display: block;
+  width: fit-content;
+}
+
+.hl.lean .hover-info.messages > code:only-child {
+  margin: 0;
+}
+
+.hl.lean .hover-info.messages > code {
+  margin: 0.1rem;
+}
+
+.hl.lean .hover-info.messages > code:not(:first-child) {
+  margin-top: 0rem;
+}
+
+.hl.lean {
+}
+
+.hl.lean.block {
+  display: block;
+}
+
+.hl.lean.inline {
+  display: inline;
+  white-space: pre-wrap;
+}
+
+.hl.lean * {
+}
+
+.hl.lean .token {
+  transition: all 0.25s; /* Slight fade for highlights */
+}
+
+@media (hover: hover) {
+  /* Hovered content nested in a collapsed tactic region keeps its plain background: the
+     region's proof state is the tooltip that appears there, and its label is what
+     highlights. `:where` keeps the exclusion out of the specificity computation. */
+  .hl.lean .token.binding-hl,
+  .hl.lean :is(.literal, .token.typed, .token[data-verso-hover]):hover:not(:where(.tactic:has(> .tactic-toggle:not(:checked)) > label *)) {
+    background-color: var(--verso-code-hover-bg-color, #eeeeee);
+    border-radius: 2px;
+    transition: none;
+  }
+
+  /* Within a hovered message span, token hover backgrounds are removed so the span's own
+     hover background shows across the whole span. The exception is a hovered documented
+     token, which keeps its background because its tooltip is the one shown. */
+  .hl.lean .has-info:hover .token.binding-hl:not(:hover),
+  .hl.lean .has-info:hover .token.binding-hl:not([data-verso-hover]),
+  .hl.lean .has-info:hover .literal:hover:not([data-verso-hover]),
+  .hl.lean .has-info:hover .token.typed:hover:not([data-verso-hover]) {
+    background-color: transparent;
+  }
+}
+
+
+.hl.lean .has-info .token:not(.tactic-state):not(.tactic-state *), .hl.lean .has-info .inter-text:not(.tactic-state):not(.tactic-state *) {
+  text-decoration-style: wavy;
+  text-decoration-line: underline;
+  text-decoration-thickness: from-font;
+  text-decoration-skip-ink: none;
+}
+
+/*
+The underline color comes from the nearest enclosing message span: each severity's span rule
+sets `--verso--region-indicator-color`, which inherits, so a region nested inside one of
+another severity keeps its own indicator color.
+*/
+.hl.lean .has-info :not(.tactic-state):not(.tactic-state *) {
+  text-decoration-color: var(--verso--region-indicator-color);
+}
+
+.hl.lean .has-info .hover-info {
+  display: none;
+  position: absolute;
+  transform: translate(0.25rem, 0.3rem);
+  color: var(--verso-tooltip-color, black);
+  border: 1px solid var(--verso-tooltip-border-color, black);
+  padding: 0.5rem;
+  z-index: 400;
+  text-align: left;
+}
+
+.hl.lean .has-info.error {
+  --verso--region-indicator-color: var(--verso-error-indicator-color, #ff0000);
+  --verso--region-hover-color: var(--verso-code-error-hover-color, currentcolor);
+  --verso--region-hover-bg-color: var(--verso-code-error-hover-bg-color, #ffb3b3);
+  color: var(--verso-code-error-color, currentcolor);
+  background-color: var(--verso-code-error-bg-color, transparent);
+}
+
+/*
+The hover highlight follows the tooltip: a message span highlights only when its own tooltip
+is the one that appears. When a hovered nested message span, a hovered documented token, or
+a hovered collapsed tactic label shows its own tooltip instead, the message span does not
+highlight. A span nested in a collapsed tactic region likewise stays plain, because hovering
+it shows the region's proof state; `:where` keeps that exclusion out of the specificity
+computation.
+
+The hover colors come from `--verso--region-hover-color` and `--verso--region-hover-bg-color`,
+which each severity's span rule sets. This keeps the hover conditions in this one rule, and
+because the properties inherit, a region nested inside one of another severity keeps its own
+hover colors.
+*/
+@media (hover: hover) {
+  .hl.lean .has-info:hover:not(:has(.has-info:hover)):not(:has([data-verso-hover]:hover)):not(:has(.tactic > label:hover + .tactic-toggle:not(:checked))):not(:where(.tactic:has(> .tactic-toggle:not(:checked)) > label *)) {
+    color: var(--verso--region-hover-color, currentcolor);
+    background-color: var(--verso--region-hover-bg-color, transparent);
+  }
+}
+
+.hl.lean .hover-info.messages > code.error {
+  background-color: var(--verso-tooltip-error-bg-color, #e5e5e5);
+  border-left: 0.2rem solid var(--verso-tooltip-error-border-color, #ffb3b3);
+}
+
+/*
+A tooltip that shows only messages of the box's own severity leaves severity styling to the
+box itself. When messages of several severities share the tooltip, or a `mixed` tooltip
+combines messages with other content (such as documentation), each message keeps its
+severity accent to distinguish them.
+*/
+.tippy-box .hl.lean.mixed > .hover-info.messages {
+  margin-bottom: 0.5rem;
+}
+
+.tippy-box[data-theme~='error'] .hl.lean:not(.mixed) .hover-info.messages:not(:has(> code.warning)):not(:has(> code.information)) > code.error {
+  background: none;
+  border: none;
+}
+
+.error .verso-message, .error .verso-message .token, .error .verso-message label {
+  color: var(--verso-message-error-color, #cc0000);
+}
+
+.error .verso-message .case-label:has(input[type="checkbox"])::before {
+  background-color: var(--verso-message-error-color, #cc0000) !important;
+}
+
+.hl.lean .has-info.warning {
+  --verso--region-indicator-color: var(--verso-warning-indicator-color, #e7a71d);
+  --verso--region-hover-color: var(--verso-code-warning-hover-color, currentcolor);
+  --verso--region-hover-bg-color: var(--verso-code-warning-hover-bg-color, #ffd580);
+  color: var(--verso-code-warning-color, currentcolor);
+  background-color: var(--verso-code-warning-bg-color, transparent);
+}
+
+.hl.lean .hover-info.messages > code.warning {
+  background-color: var(--verso-tooltip-warning-bg-color, #e5e5e5);
+  border-left: 0.2rem solid var(--verso-tooltip-warning-border-color, #ffd580);
+}
+
+.lean-output {
+  border-left: 0.2em solid transparent;
+  padding: 0 0 0 0.5em;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.lean-output.error {
+  border-color: var(--verso-output-error-color, var(--verso-error-indicator-color, #ff0000));
+}
+
+.lean-output.information {
+  border-color: var(--verso-output-info-color, var(--verso-info-indicator-color, #4777ff));
+}
+
+.lean-output.warning {
+  border-color: var(--verso-output-warning-color, var(--verso-warning-indicator-color, #e7a71d));
+}
+
+.tippy-box[data-theme~='warning'] .hl.lean:not(.mixed) .hover-info.messages:not(:has(> code.error)):not(:has(> code.information)) > code.warning {
+  background: none;
+  border: none;
+}
+
+.warning .verso-message, .warning .verso-message .token, .warning .verso-message label {
+  color: var(--verso-message-warning-color, currentcolor);
+}
+
+.warning .verso-message .case-label:has(input[type="checkbox"])::before {
+  background-color: var(--verso-message-warning-color, currentcolor) !important;
+}
+
+
+.hl.lean .has-info.information {
+  --verso--region-indicator-color: var(--verso-info-indicator-color, #4777ff);
+  --verso--region-hover-color: var(--verso-code-info-hover-color, currentcolor);
+  --verso--region-hover-bg-color: var(--verso-code-info-hover-bg-color, #4777ff);
+  color: var(--verso-code-info-color, currentcolor);
+  background-color: var(--verso-code-info-bg-color, transparent);
+}
+
+
+.hl.lean .hover-info.messages > code.information {
+  background-color: var(--verso-tooltip-info-bg-color, #e5e5e5);
+  border-left: 0.2rem solid var(--verso-tooltip-info-border-color, #4777ff);
+}
+
+.tippy-box[data-theme~='info'] .hl.lean:not(.mixed) .hover-info.messages:not(:has(> code.error)):not(:has(> code.warning)) > code.information {
+  background: none;
+  border: none;
+}
+
+.information .verso-message, .information .verso-message .token, .information .verso-message label {
+  color: var(--verso-message-info-color, currentcolor);
+}
+
+.information .verso-message .case-label:has(input[type="checkbox"])::before {
+  background-color: var(--verso-message-info-color, currentcolor) !important;
+}
+
+.hl.lean div.docstring {
+  font-family: var(--verso-text-font-family, sans-serif);
+  white-space: normal;
+  max-width: calc(min(40rem, 90vw));
+  width: max-content;
+}
+
+.hl.lean div.docstring > :last-child {
+  margin-bottom: 0;
+}
+
+.hl.lean div.docstring > :first-child {
+  margin-top: 0;
+}
+
+.hl.lean .hover-info .sep {
+  display: block;
+  width: auto;
+  margin-left: 1rem;
+  margin-right: 1rem;
+  margin-top: 0.5rem;
+  margin-bottom: 0.5rem;
+  padding: 0;
+  height: 1px;
+  border-top: 1px solid var(--verso-tooltip-separator-color, #ccc);
+}
+
+.hl.lean code {
+  font-family: var(--verso-code-font-family);
+}
+
+.hl.lean .tactic-state {
+  display: none;
+  position: relative;
+  width: fit-content;
+  border: 1px solid var(--verso-tactic-state-border-color, #888888);
+  border-radius: 0.1rem;
+  padding: 0.5rem;
+  font-family: sans-serif;
+  color: var(--verso-tactic-state-color, black);
+  background-color: var(--verso-tactic-state-bg-color, white);
+}
+
+.hl.lean.popup .tactic-state {
+  position: static;
+  display: block;
+  width: auto;
+  border: none;
+  padding: 0.5rem;
+  font-family: sans-serif;
+  background-color: var(--verso-tactic-state-bg-color, white);
+}
+
+
+.hl.lean .tactic {
+  position: relative;
+  display: inline;
+  vertical-align: top;
+  /* Without these, mobile Safari will start making font sizes inconsistent when its text size adjustment feature is triggered.*/
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+.hl.lean .tactic:has(> .tactic-toggle:checked) {
+  display: inline-grid;
+  grid-template-columns: 1fr;
+}
+
+.hl.lean .tactic-toggle:checked ~ .tactic-state {
+  display: inline-block;
+  vertical-align: top;
+  grid-row: 2;
+  justify-self: start;
+}
+
+.hl.lean .tactic > label {
+  position: relative;
+  grid-row: 1;
+  display: inline;
+}
+
+@media (hover: hover) {
+  /* Highlight a region on hover only when its own toggle is unchecked, and only the innermost
+     hovered region: `label:hover` bubbles to ancestor labels, so suppress the highlight on a region
+     whose label contains a more deeply nested hovered tactic label. The region's proof state is the
+     tooltip for everything else in its label, so the label keeps its highlight while any of that
+     content is hovered. */
+  .hl.lean .tactic:has(> .tactic-toggle:not(:checked)) > label:hover:not(:has(.tactic > label:hover)) {
+    background-color: var(--verso-code-hover-bg-color, #eeeeee);
+  }
+}
+
+.hl.lean .tactic-toggle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  height: 0;
+  width: 0;
+  z-index: -10;
+}
+
+.hl.lean .tactic > label::after {
+  content: "";
+  border: 1px solid var(--verso-tactic-toggle-color, #bbbbbb);
+  /* These need to be em, not rem, to scale with the font */
+  border-radius: 1em;
+  height: 0.25em;
+  vertical-align: middle;
+  width: 0.6em;
+  margin-left: 0.1em;
+  margin-right: 0.1em;
+  display: inline-block;
+  transition: all 0.5s;
+}
+
+/*
+@media (hover: hover) {
+  .hl.lean .tactic > label:hover::after {
+    border: 1px solid #aaaaaa;
+    background-color: #aaaaaa;
+    transition: all 0.5s;
+  }
+}
+*/
+
+.hl.lean .tactic > label:has(+ .tactic-toggle:checked)::after {
+  border: 1px solid var(--verso-tactic-toggle-checked-color, #999999);
+  background-color: var(--verso-tactic-toggle-checked-color, #999999);
+  transition: all 0.5s;
+}
+
+.hl.lean .tactic-state .goal + .goal {
+  margin-top: 1.5em;
+}
+
+/*
+Some CSS frameworks customize details/summary in ways not compatible with Verso's output.
+*/
+
+.hl.lean details {
+  display: block !important;
+  margin: 0;
+}
+
+.hl.lean details summary {
+  display: list-item !important;
+  margin: 0;
+}
+
+.hl.lean details summary:focus {
+  outline: none;
+  outline-offset: none;
+  color: inherit;
+}
+
+.hl.lean ul > li {
+  margin-bottom: 0;
+}
+
+.hl.lean details summary::marker {
+  display: inline !important;
+}
+
+.hl.lean details > summary:first-of-type {
+  list-style-type: disclosure-closed;
+  list-style-position: inside;
+}
+
+.hl.lean details[open] > summary:first-of-type {
+  list-style-type: disclosure-open;
+}
+
+.hl.lean details summary::before, .hl.lean details summary::after {
+  content: "" !important;
+  background: none;
+  display: none;
+}
+
+.hl.lean .tactic-state summary {
+  /* These need to be em, not rem, to scale with the font */
+  margin-left: -0.5em;
+}
+
+.hl.lean .tactic-state details {
+  /* These need to be em, not rem, to scale with the font */
+  padding-left: 0.5em;
+}
+
+.hl.lean .case-label {
+  display: block;
+  position: relative;
+}
+
+.hl.lean .case-label input[type="checkbox"] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  height: 0;
+  width: 0;
+  z-index: -10;
+}
+
+.hl.lean .case-label:has(input[type="checkbox"])::before {
+  display: inline-block;
+  background-color: currentcolor;
+  content: ' ';
+  transition: ease 0.2s;
+  margin-right: 0.7em;
+  clip-path: polygon(100% 0, 0 0, 50% 100%);
+  width: 0.6em;
+  height: 0.6em;
+  vertical-align: middle;
+}
+
+.hl.lean .case-label:has(input[type="checkbox"]:not(:checked))::before {
+  transform: rotate(-90deg);
+}
+
+.hl.lean .case-label:has(input[type="checkbox"]) {
+
+}
+
+.hl.lean .case-label:has(input[type="checkbox"]:checked) {
+
+}
+
+
+.hl.lean .labeled-case > :not(:first-child) {
+  max-height: 0px;
+  display: block;
+  overflow: hidden;
+  transition: max-height 0.1s ease-in;
+  /* These need to be em, not rem, to scale with the font */
+  margin-left: 0.5em;
+  margin-top: 0.1em;
+}
+
+.hl.lean .labeled-case:has(.case-label input[type="checkbox"]:checked) > :not(:first-child) {
+  max-height: 100%;
+}
+
+
+.hl.lean .goal-name::before {
+  font-style: normal;
+  content: "case ";
+}
+
+.hl.lean .goal-name {
+  font-style: italic;
+  font-family: var(--verso-code-font-family);
+  color: inherit;
+}
+
+.hl.lean .hypotheses {
+  display: table;
+}
+
+.hl.lean .hypothesis {
+  display: table-row;
+}
+
+.hl.lean .hypothesis > * {
+  display: table-cell;
+}
+
+
+.hl.lean .hypotheses .colon {
+  text-align: center;
+  /* This needs to be em, not rem, to scale with the font */
+  min-width: 1em;
+}
+
+.hl.lean .hypotheses .name {
+  text-align: right;
+}
+
+.hl.lean .hypotheses .name,
+.hl.lean .hypotheses .type,
+.hl.lean .conclusion .type {
+  font-family: var(--verso-code-font-family);
+}
+
+.tippy-box {
+  /* Without these, mobile Safari will start making font sizes inconsistent when its text size adjustment feature is triggered.*/
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/*
+Tippy's stylesheet paints each arrow's fill triangle with the arrow element's `color` (its
+placement-specific `::before` rules use `border-color: initial`, which is `currentcolor`),
+and its border extension paints the outline triangle with the box's border color. Setting
+`color` on the arrow therefore matches it to the tooltip background for every placement.
+*/
+.tippy-box[data-theme~='lean'] {
+  background-color: var(--verso-tooltip-bg-color, #e5e5e5);
+  color: var(--verso-tooltip-color, black);
+  border: 1px solid var(--verso-tooltip-border-color, black);
+}
+.tippy-box[data-theme~='lean'] > .tippy-arrow {
+  color: var(--verso-tooltip-bg-color, #e5e5e5);
+}
+
+.tippy-box[data-theme~='message'][data-placement^='top'] > .tippy-arrow::before {
+  border-width: 11px 11px 0;
+}
+.tippy-box[data-theme~='message'][data-placement^='top'] > .tippy-arrow::after {
+  bottom: -11px;
+  border-width: 11px 11px 0;
+}
+.tippy-box[data-theme~='message'][data-placement^='bottom'] > .tippy-arrow::before {
+  border-width: 0 11px 11px;
+}
+.tippy-box[data-theme~='message'][data-placement^='bottom'] > .tippy-arrow::after {
+  top: -11px;
+  border-width: 0 11px 11px;
+}
+.tippy-box[data-theme~='message'][data-placement^='left'] > .tippy-arrow::before {
+  border-width: 11px 0 11px 11px;
+}
+.tippy-box[data-theme~='message'][data-placement^='left'] > .tippy-arrow::after {
+  right: -11px;
+  border-width: 11px 0 11px 11px;
+}
+
+.tippy-box[data-theme~='message'][data-placement^='right'] > .tippy-arrow::before {
+  border-width: 11px 11px 11px 0;
+}
+.tippy-box[data-theme~='message'][data-placement^='right'] > .tippy-arrow::after {
+  left: -11px;
+  border-width: 11px 11px 11px 0;
+}
+
+
+
+.tippy-box[data-theme~='warning'] {
+  background-color: var(--verso-tooltip-warning-bg-color, #e5e5e5);
+  color: var(--verso-tooltip-warning-color, black);
+  border: 3px solid var(--verso-tooltip-warning-border-color, #ffd580);
+}
+.tippy-box[data-theme~='warning'] > .tippy-arrow {
+  color: var(--verso-tooltip-warning-bg-color, #e5e5e5);
+}
+
+.tippy-box[data-theme~='error'] {
+  background-color: var(--verso-tooltip-error-bg-color, #e5e5e5);
+  color: var(--verso-tooltip-error-color, black);
+  border: 3px solid var(--verso-tooltip-error-border-color, #ffb3b3);
+}
+.tippy-box[data-theme~='error'] > .tippy-arrow {
+  color: var(--verso-tooltip-error-bg-color, #e5e5e5);
+}
+
+.tippy-box[data-theme~='info'] {
+  background-color: var(--verso-tooltip-info-bg-color, #e5e5e5);
+  color: var(--verso-tooltip-info-color, black);
+  border: 3px solid var(--verso-tooltip-info-border-color, #4777ff);
+}
+.tippy-box[data-theme~='info'] > .tippy-arrow {
+  color: var(--verso-tooltip-info-bg-color, #e5e5e5);
+}
+
+.tippy-box[data-theme~='tactic'] {
+  background-color: var(--verso-tactic-state-bg-color, white);
+  color: var(--verso-tactic-state-color, black);
+  border: 1px solid var(--verso-tactic-state-border-color, #888888);
+}
+.tippy-box[data-theme~='tactic'] > .tippy-arrow {
+  color: var(--verso-tactic-state-bg-color, white);
+}
+
+.extra-doc-links {
+  list-style-type: none;
+  margin-left: 0;
+  padding: 0;
+}
+
+.extra-doc-links > li {
+  display: inline-block;
+}
+
+.extra-doc-links > li:not(:last-child)::after {
+  content: '|';
+  display: inline-block;
+  margin: 0 0.25em;
+}
+
+.verso-message .trace {
+  display: block;
+}
+
+.verso-message .trace > summary::marker {
+  color: var(--verso-text-color, black);
+}
+
+.verso-message .trace-children {
+  margin: 0;
+  padding: 0;
+}
+
+.verso-message .trace-children > li {
+  list-style-type: none;
+  margin-left: 1.5em;
+}
+
+.verso-message .trace-children > li:not(:has(.trace)) {
+  margin-left: 0;
+}
+
+.verso-message .trace-class {
+  color: color-mix(in srgb, currentColor 70%, transparent);
+  font-weight: bold;
+  margin: 0;
+  padding: 0;
+}
+
+.verso-message .text {
+  white-space: pre-wrap;
+}
+
+</style><style>
+table.tabular {
+  margin: auto;
+  border-spacing: 1rem;
+}
+table.tabular.left-align {
+  margin-right: auto;
+  margin-left: 0;
+}
+table.tabular.center-align {
+  margin: auto;
+}
+table.tabular.right-align {
+  margin-left auto;
+  margin-right: 0;
+}
+table.tabular td, table.tabular th {
+  text-align: left;
+  vertical-align: top;
+}
+table.tabular td > p:first-child, table.tabular th > p:first-child {
+  margin-top: 0;
+}
+table.tabular td > p:last-child, table.tabular th > p:first-child {
+  margin-bottom: 0;
+}
+</style><style>
+.namedocs {
+  position: relative;
+  border: solid 1px var(--verso-docstring-border-color, #98B2C0);
+  border-radius: .5rem;
+  padding-top: var(--verso--box-padding);
+  margin-top: var(--verso--box-vertical-margin);
+  margin-bottom: var(--verso--box-vertical-margin);
+}
+
+.namedocs .text {
+  /* Causes margins on child elements to collapse inside the element, such
+     that the margins don't extend into parent with the background color.
+     The effect is that weird borders in the definition box don't happen anymore. */
+  display: flow-root;
+  /* Add a padding. this is the same as the margin applied to the first and last child.
+     The effect is that the padding looks the same size on all sides. */
+  padding: 0 var(--verso--box-padding);
+  border-top: 1px solid var(--verso-docstring-border-color, #98B2C0);
+}
+
+.namedocs .text > pre {
+  overflow-x: auto;
+}
+
+.namedocs .signature {
+  font-family: var(--verso-code-font-family);
+  margin-top: 0 !important;
+  margin-left: var(--verso--box-padding) !important;
+  margin-bottom: .75rem !important;
+}
+
+.namedocs .label {
+  display: block;
+  font-size: small;
+  font-family: var(--verso-structure-font-family);
+  position: absolute;
+  top: -0.65rem;
+  left: 1rem;
+  background: var(--verso-background-color, #fff);
+  padding: 0 .5rem .125rem;
+  border: 1px solid var(--verso-docstring-border-color, #98B2C0);
+  border-radius: 1rem;
+  color: var(--verso-muted-color, #555);
+}
+
+.namedocs .docstring-section {
+  margin-top: 1rem;
+  margin-bottom: 1rem;
+}
+
+.namedocs .docstring-section-label {
+  font-size: inherit;
+  font-weight: bold;
+  margin-top: 0;
+  margin-bottom: 1rem;
+}
+
+.namedocs > .text .constructor {
+  padding-top: 0;
+  padding-right: 0;
+  padding-bottom: 0;
+  margin-top: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.namedocs > .text .constructor::before {
+  content: '| ';
+  display: block;
+  font-family: var(--verso-code-font-family);
+  font-weight: bold;
+  float: left;
+  width: 0.5rem;
+  white-space: pre;
+}
+
+.namedocs > .text .constructor .name-and-type {
+  padding-left: 0.5rem;
+  float: left;
+  margin-top: 0;
+  max-width: calc(100% - 1rem);
+}
+.namedocs > .text .constructor .docs {
+  clear: both;
+  padding-left: 1rem;
+}
+
+/* These margins work together with the padding on .text */
+.namedocs .text > :first-child {
+  margin-top: var(--verso--box-padding);
+}
+.namedocs .text > :last-child {
+  margin-bottom: var(--verso--box-padding);
+}
+
+.namedocs .methods td, .namedocs .fields td {
+  vertical-align: top;
+}
+.namedocs .inheritance {
+  vertical-align: top;
+  font-size: smaller;
+  font-family: var(--verso-structure-font-family);
+}
+.namedocs .inheritance ol {
+  display: inline-block;
+  margin: 0;
+  padding: 0;
+}
+.namedocs .inheritance ol li {
+  list-style-type: none;
+  display: inline-block;
+}
+.namedocs .inheritance ol li::after {
+  content: " > "
+}
+.namedocs .inheritance ol li:last-child::after {
+  content: "";
+}
+
+.namedocs .extends {
+  display: inline;
+  margin: 0;
+  padding: 0;
+}
+
+.namedocs .extends li {
+  list-style-type: none;
+  display: inline-block;
+}
+
+.namedocs .extends li label {
+  padding-right: 1rem;
+}
+
+.namedocs .subdocs .name-and-type {
+  font-size: 1rem;
+  margin-left: 0;
+  margin-top: 0;
+  margin-right: 0;
+  margin-bottom: 0.5rem;
+}
+
+.namedocs .subdocs .docs {
+  margin-left: 1.5rem;
+  margin-top: 0;
+  margin-right: 0;
+  margin-bottom: 0.5rem;
+}
+
+.namedocs:has(input[data-parent-idx]) [data-inherited-from] {
+  transition-property: opacity, display;
+  transition-duration: 0.4s;
+  transition-behavior: allow-discrete;
+  @starting-style { opacity: 0 !important; }
+}
+
+#this-page-items .tactic-name { font-weight: bold; }
+.namedocs:has(input[data-parent-idx="0"]) [data-inherited-from="0"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="0"]:checked) [data-inherited-from="0"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="0"]:checked):has(.inheritance[data-inherited-from="0"]:hover) [data-inherited-from]:not([data-inherited-from="0"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="1"]) [data-inherited-from="1"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="1"]:checked) [data-inherited-from="1"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="1"]:checked):has(.inheritance[data-inherited-from="1"]:hover) [data-inherited-from]:not([data-inherited-from="1"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="2"]) [data-inherited-from="2"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="2"]:checked) [data-inherited-from="2"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="2"]:checked):has(.inheritance[data-inherited-from="2"]:hover) [data-inherited-from]:not([data-inherited-from="2"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="3"]) [data-inherited-from="3"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="3"]:checked) [data-inherited-from="3"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="3"]:checked):has(.inheritance[data-inherited-from="3"]:hover) [data-inherited-from]:not([data-inherited-from="3"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="4"]) [data-inherited-from="4"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="4"]:checked) [data-inherited-from="4"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="4"]:checked):has(.inheritance[data-inherited-from="4"]:hover) [data-inherited-from]:not([data-inherited-from="4"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="5"]) [data-inherited-from="5"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="5"]:checked) [data-inherited-from="5"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="5"]:checked):has(.inheritance[data-inherited-from="5"]:hover) [data-inherited-from]:not([data-inherited-from="5"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="6"]) [data-inherited-from="6"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="6"]:checked) [data-inherited-from="6"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="6"]:checked):has(.inheritance[data-inherited-from="6"]:hover) [data-inherited-from]:not([data-inherited-from="6"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="7"]) [data-inherited-from="7"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="7"]:checked) [data-inherited-from="7"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="7"]:checked):has(.inheritance[data-inherited-from="7"]:hover) [data-inherited-from]:not([data-inherited-from="7"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="8"]) [data-inherited-from="8"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="8"]:checked) [data-inherited-from="8"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="8"]:checked):has(.inheritance[data-inherited-from="8"]:hover) [data-inherited-from]:not([data-inherited-from="8"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="9"]) [data-inherited-from="9"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="9"]:checked) [data-inherited-from="9"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="9"]:checked):has(.inheritance[data-inherited-from="9"]:hover) [data-inherited-from]:not([data-inherited-from="9"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="10"]) [data-inherited-from="10"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="10"]:checked) [data-inherited-from="10"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="10"]:checked):has(.inheritance[data-inherited-from="10"]:hover) [data-inherited-from]:not([data-inherited-from="10"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="11"]) [data-inherited-from="11"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="11"]:checked) [data-inherited-from="11"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="11"]:checked):has(.inheritance[data-inherited-from="11"]:hover) [data-inherited-from]:not([data-inherited-from="11"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="12"]) [data-inherited-from="12"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="12"]:checked) [data-inherited-from="12"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="12"]:checked):has(.inheritance[data-inherited-from="12"]:hover) [data-inherited-from]:not([data-inherited-from="12"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="13"]) [data-inherited-from="13"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="13"]:checked) [data-inherited-from="13"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="13"]:checked):has(.inheritance[data-inherited-from="13"]:hover) [data-inherited-from]:not([data-inherited-from="13"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="14"]) [data-inherited-from="14"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="14"]:checked) [data-inherited-from="14"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="14"]:checked):has(.inheritance[data-inherited-from="14"]:hover) [data-inherited-from]:not([data-inherited-from="14"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="15"]) [data-inherited-from="15"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="15"]:checked) [data-inherited-from="15"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="15"]:checked):has(.inheritance[data-inherited-from="15"]:hover) [data-inherited-from]:not([data-inherited-from="15"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="16"]) [data-inherited-from="16"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="16"]:checked) [data-inherited-from="16"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="16"]:checked):has(.inheritance[data-inherited-from="16"]:hover) [data-inherited-from]:not([data-inherited-from="16"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="17"]) [data-inherited-from="17"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="17"]:checked) [data-inherited-from="17"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="17"]:checked):has(.inheritance[data-inherited-from="17"]:hover) [data-inherited-from]:not([data-inherited-from="17"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="18"]) [data-inherited-from="18"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="18"]:checked) [data-inherited-from="18"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="18"]:checked):has(.inheritance[data-inherited-from="18"]:hover) [data-inherited-from]:not([data-inherited-from="18"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="19"]) [data-inherited-from="19"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="19"]:checked) [data-inherited-from="19"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="19"]:checked):has(.inheritance[data-inherited-from="19"]:hover) [data-inherited-from]:not([data-inherited-from="19"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="20"]) [data-inherited-from="20"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="20"]:checked) [data-inherited-from="20"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="20"]:checked):has(.inheritance[data-inherited-from="20"]:hover) [data-inherited-from]:not([data-inherited-from="20"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="21"]) [data-inherited-from="21"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="21"]:checked) [data-inherited-from="21"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="21"]:checked):has(.inheritance[data-inherited-from="21"]:hover) [data-inherited-from]:not([data-inherited-from="21"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="22"]) [data-inherited-from="22"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="22"]:checked) [data-inherited-from="22"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="22"]:checked):has(.inheritance[data-inherited-from="22"]:hover) [data-inherited-from]:not([data-inherited-from="22"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="23"]) [data-inherited-from="23"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="23"]:checked) [data-inherited-from="23"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="23"]:checked):has(.inheritance[data-inherited-from="23"]:hover) [data-inherited-from]:not([data-inherited-from="23"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="24"]) [data-inherited-from="24"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="24"]:checked) [data-inherited-from="24"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="24"]:checked):has(.inheritance[data-inherited-from="24"]:hover) [data-inherited-from]:not([data-inherited-from="24"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="25"]) [data-inherited-from="25"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="25"]:checked) [data-inherited-from="25"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="25"]:checked):has(.inheritance[data-inherited-from="25"]:hover) [data-inherited-from]:not([data-inherited-from="25"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="26"]) [data-inherited-from="26"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="26"]:checked) [data-inherited-from="26"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="26"]:checked):has(.inheritance[data-inherited-from="26"]:hover) [data-inherited-from]:not([data-inherited-from="26"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="27"]) [data-inherited-from="27"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="27"]:checked) [data-inherited-from="27"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="27"]:checked):has(.inheritance[data-inherited-from="27"]:hover) [data-inherited-from]:not([data-inherited-from="27"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="28"]) [data-inherited-from="28"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="28"]:checked) [data-inherited-from="28"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="28"]:checked):has(.inheritance[data-inherited-from="28"]:hover) [data-inherited-from]:not([data-inherited-from="28"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="29"]) [data-inherited-from="29"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="29"]:checked) [data-inherited-from="29"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="29"]:checked):has(.inheritance[data-inherited-from="29"]:hover) [data-inherited-from]:not([data-inherited-from="29"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="30"]) [data-inherited-from="30"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="30"]:checked) [data-inherited-from="30"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="30"]:checked):has(.inheritance[data-inherited-from="30"]:hover) [data-inherited-from]:not([data-inherited-from="30"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="31"]) [data-inherited-from="31"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="31"]:checked) [data-inherited-from="31"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="31"]:checked):has(.inheritance[data-inherited-from="31"]:hover) [data-inherited-from]:not([data-inherited-from="31"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="32"]) [data-inherited-from="32"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="32"]:checked) [data-inherited-from="32"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="32"]:checked):has(.inheritance[data-inherited-from="32"]:hover) [data-inherited-from]:not([data-inherited-from="32"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="33"]) [data-inherited-from="33"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="33"]:checked) [data-inherited-from="33"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="33"]:checked):has(.inheritance[data-inherited-from="33"]:hover) [data-inherited-from]:not([data-inherited-from="33"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="34"]) [data-inherited-from="34"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="34"]:checked) [data-inherited-from="34"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="34"]:checked):has(.inheritance[data-inherited-from="34"]:hover) [data-inherited-from]:not([data-inherited-from="34"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="35"]) [data-inherited-from="35"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="35"]:checked) [data-inherited-from="35"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="35"]:checked):has(.inheritance[data-inherited-from="35"]:hover) [data-inherited-from]:not([data-inherited-from="35"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="36"]) [data-inherited-from="36"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="36"]:checked) [data-inherited-from="36"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="36"]:checked):has(.inheritance[data-inherited-from="36"]:hover) [data-inherited-from]:not([data-inherited-from="36"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="37"]) [data-inherited-from="37"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="37"]:checked) [data-inherited-from="37"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="37"]:checked):has(.inheritance[data-inherited-from="37"]:hover) [data-inherited-from]:not([data-inherited-from="37"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="38"]) [data-inherited-from="38"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="38"]:checked) [data-inherited-from="38"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="38"]:checked):has(.inheritance[data-inherited-from="38"]:hover) [data-inherited-from]:not([data-inherited-from="38"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="39"]) [data-inherited-from="39"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="39"]:checked) [data-inherited-from="39"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="39"]:checked):has(.inheritance[data-inherited-from="39"]:hover) [data-inherited-from]:not([data-inherited-from="39"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="40"]) [data-inherited-from="40"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="40"]:checked) [data-inherited-from="40"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="40"]:checked):has(.inheritance[data-inherited-from="40"]:hover) [data-inherited-from]:not([data-inherited-from="40"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="41"]) [data-inherited-from="41"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="41"]:checked) [data-inherited-from="41"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="41"]:checked):has(.inheritance[data-inherited-from="41"]:hover) [data-inherited-from]:not([data-inherited-from="41"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="42"]) [data-inherited-from="42"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="42"]:checked) [data-inherited-from="42"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="42"]:checked):has(.inheritance[data-inherited-from="42"]:hover) [data-inherited-from]:not([data-inherited-from="42"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="43"]) [data-inherited-from="43"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="43"]:checked) [data-inherited-from="43"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="43"]:checked):has(.inheritance[data-inherited-from="43"]:hover) [data-inherited-from]:not([data-inherited-from="43"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="44"]) [data-inherited-from="44"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="44"]:checked) [data-inherited-from="44"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="44"]:checked):has(.inheritance[data-inherited-from="44"]:hover) [data-inherited-from]:not([data-inherited-from="44"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="45"]) [data-inherited-from="45"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="45"]:checked) [data-inherited-from="45"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="45"]:checked):has(.inheritance[data-inherited-from="45"]:hover) [data-inherited-from]:not([data-inherited-from="45"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="46"]) [data-inherited-from="46"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="46"]:checked) [data-inherited-from="46"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="46"]:checked):has(.inheritance[data-inherited-from="46"]:hover) [data-inherited-from]:not([data-inherited-from="46"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="47"]) [data-inherited-from="47"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="47"]:checked) [data-inherited-from="47"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="47"]:checked):has(.inheritance[data-inherited-from="47"]:hover) [data-inherited-from]:not([data-inherited-from="47"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="48"]) [data-inherited-from="48"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="48"]:checked) [data-inherited-from="48"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="48"]:checked):has(.inheritance[data-inherited-from="48"]:hover) [data-inherited-from]:not([data-inherited-from="48"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="49"]) [data-inherited-from="49"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="49"]:checked) [data-inherited-from="49"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="49"]:checked):has(.inheritance[data-inherited-from="49"]:hover) [data-inherited-from]:not([data-inherited-from="49"]) {
+  opacity: 0.5;
+}
+</style><script>
+window.onload = async () => {
+
+    // Don't show hovers inside of closed tactic states
+    function blockedByTactic(elem) {
+      let parent = elem.parentNode;
+      while (parent && "classList" in parent) {
+        if (parent.classList.contains("tactic")) {
+          const toggle = parent.querySelector(":scope > input.tactic-toggle");
+          if (toggle) {
+            return !toggle.checked;
+          }
+        }
+        parent = parent.parentNode;
+      }
+      return false;
+    }
+
+    // The innermost element under the pointer, used to show only the most specific hover
+    let hoverTarget = null;
+    document.addEventListener('mouseover', (e) => { hoverTarget = e.target; }, true);
+
+    // Visible tippy references; a tooltip is blocked while an unrelated one is visible
+    const visibleTippies = new Set();
+    function blockedByTippy(elem) {
+      for (const ref of visibleTippies) {
+        if (!ref.contains(elem) && !elem.contains(ref)) return true;
+      }
+      return false;
+    }
+
+    // Whether the element's tooltip would have content to show. Content nested in a
+    // collapsed tactic region is covered by the region's proof-state tooltip, whether or
+    // not a tippy instance is currently attached to it.
+    function showsContent(el) {
+      if (!el._tippy) return false;
+      if (el.classList.contains('tactic')) {
+        const toggle = el.querySelector(':scope > input.tactic-toggle');
+        return !!toggle && !toggle.checked;
+      }
+      return (!!el.querySelector('.hover-info') || 'versoHover' in el.dataset) &&
+        !blockedByTactic(el);
+    }
+
+    // The nearest enclosing element whose tooltip has content
+    function innermostShowable(el) {
+      while (el && el.nodeType === Node.ELEMENT_NODE) {
+        if (showsContent(el)) return el;
+        el = el.parentElement;
+      }
+      return null;
+    }
+
+    // Binding highlights via event delegation with cached lookups
+    const bindingCache = new Map(); // context+binding -> [token elements]
+    let highlightedTokens = [];
+    function getBindingTokens(context, binding) {
+      const key = context + "\0" + binding;
+      let tokens = bindingCache.get(key);
+      if (!tokens) {
+        tokens = [];
+        for (const example of document.querySelectorAll(".hl.lean")) {
+          if (example.dataset.leanContext == context) {
+            for (const tok of example.querySelectorAll(".token[data-binding=\"" + CSS.escape(binding) + "\"]")) {
+              tokens.push(tok);
+            }
+          }
+        }
+        bindingCache.set(key, tokens);
+      }
+      return tokens;
+    }
+    for (const container of document.querySelectorAll(".hl.lean")) {
+      container.addEventListener("mouseover", (event) => {
+        const c = event.target.closest(".token");
+        if (!c || !c.dataset.binding || c.dataset.binding === "" || !container.contains(c)) return;
+        if (blockedByTactic(c)) return;
+        const tokens = getBindingTokens(container.dataset.leanContext, c.dataset.binding);
+        for (const tok of tokens) {
+          tok.classList.add("binding-hl");
+        }
+        highlightedTokens = tokens;
+      });
+      container.addEventListener("mouseout", (event) => {
+        const c = event.target.closest(".token");
+        if (!c || !container.contains(c)) return;
+        for (const tok of highlightedTokens) {
+          tok.classList.remove("binding-hl");
+        }
+        highlightedTokens = [];
+      });
+    }
+    // Add hovers
+    const versoDocData = await (fetch("-verso-docs.json").then((resp) => resp.json()));
+
+    function hideParentTooltips(element) {
+      let parent = element.parentElement;
+      while (parent) {
+        const tippyInstance = parent._tippy;
+        if (tippyInstance) {
+          tippyInstance.hide();
+        }
+        parent = parent.parentElement;
+      }
+    }
+
+    function hideDescendantTooltips(element) {
+      for (const ref of visibleTippies) {
+        if (ref !== element && element.contains(ref)) {
+          ref._tippy.hide();
+        }
+      }
+    }
+
+    // Renders the documentation for a hover ID from the doc table
+    function docHoverContent(hoverId) {
+      const info = document.createElement('span');
+      info.className = 'hover-info';
+      info.style.display = 'block';
+      const data = versoDocData[hoverId];
+      if (data) {
+        /* Verso generated the HTML from the Markdown at site build time. */
+        const parsed = new DOMParser().parseFromString(data, 'text/html');
+        info.append(...parsed.body.childNodes);
+        if (typeof versoRenderMath === 'function') versoRenderMath(info);
+      } else {
+        info.textContent = 'Failed to load doc ID: ' + hoverId;
+      }
+      return info;
+    }
+
+
+
+
+    const defaultTippyProps = {
+      /* DEBUG -- remove the space: * /
+      onHide(any) { return false; },
+      trigger: "click",
+      // */
+      /* theme: "lean", */
+      maxWidth: "none",
+      appendTo: () => document.body,
+      interactive: true,
+      delay: [100, null],
+      /* ignoreAttributes: true, */
+      followCursor: 'initial',
+      onShow(inst) {
+        const ref = inst.reference;
+        if (ref.className == 'tactic') {
+          const toggle = ref.querySelector(":scope > input.tactic-toggle");
+          if (toggle && toggle.checked) {
+            return false;
+          }
+        } else if (ref.querySelector(".hover-info") || "versoHover" in ref.dataset) {
+          if (blockedByTactic(ref)) { return false };
+        } else { // Nothing to show here!
+          return false;
+        }
+        // Show only the most specific hover under the pointer
+        if (hoverTarget && ref.contains(hoverTarget) && innermostShowable(hoverTarget) !== ref) {
+          return false;
+        }
+        hideParentTooltips(ref);
+        hideDescendantTooltips(ref);
+        if (blockedByTippy(ref)) { return false; }
+      },
+      onShown(inst) { visibleTippies.add(inst.reference); },
+      onHidden(inst) { visibleTippies.delete(inst.reference); },
+      content (tgt) {
+        const content = document.createElement("span");
+        if (tgt.className == 'tactic') {
+          const state = tgt.querySelector(":scope > .tactic-state").cloneNode(true);
+          state.style.display = "block";
+          content.appendChild(state);
+          content.style.display = "block";
+          content.className = "hl lean popup";
+        } else {
+          content.className = "hl lean";
+          content.style.display = "block";
+          content.style.maxHeight = "300px";
+          content.style.overflowY = "auto";
+          content.style.overflowX = "hidden";
+          // Messages come from the inline hover-info; documentation comes from the doc
+          // table. An element with both (a message span sharing a documented token's
+          // extent) shows both in one tooltip.
+          const hoverId = tgt.dataset.versoHover;
+          const hoverInfo = tgt.querySelector(".hover-info");
+          if (hoverInfo) {
+            content.appendChild(hoverInfo.cloneNode(true));
+          }
+          if (hoverId) {
+            // TODO stop doing an implicit conversion from string to number here
+            content.appendChild(docHoverContent(hoverId));
+          }
+          if (hoverInfo && hoverId) {
+            content.classList.add('mixed');
+          }
+          const extraLinks = tgt.dataset['versoLinks'] || tgt.parentElement.dataset['versoLinks'];
+          if (extraLinks) {
+            try {
+              const extras = JSON.parse(extraLinks);
+              const links = document.createElement('ul');
+              links.className = 'extra-doc-links';
+              extras.forEach((l) => {
+                const li = document.createElement('li');
+                const a = document.createElement('a');
+                a.href = l['href'];
+                a.title = l.long;
+                a.textContent = l.short;
+                li.appendChild(a);
+                links.appendChild(li);
+              });
+              content.appendChild(links);
+            } catch (error) {
+              console.error(error);
+            }
+          }
+        }
+        return content;
+      }
+    };
+
+
+    document.querySelectorAll('.hl.lean .const.token, .hl.lean .keyword.token, .hl.lean .literal.token, .hl.lean .option.token, .hl.lean .var.token, .hl.lean .typed.token, .hl.lean .level-var, .hl.lean .level-const, .hl.lean .level-op, .hl.lean .sort').forEach(element => {
+      element.setAttribute('data-tippy-theme', 'lean');
+    });
+    document.querySelectorAll('.hl.lean .has-info.warning').forEach(element => {
+      element.setAttribute('data-tippy-theme', 'warning message');
+    });
+    document.querySelectorAll('.hl.lean .has-info.information').forEach(element => {
+      element.setAttribute('data-tippy-theme', 'info message');
+    });
+    document.querySelectorAll('.hl.lean .has-info.error').forEach(element => {
+      element.setAttribute('data-tippy-theme', 'error message');
+    });
+    document.querySelectorAll('.hl.lean .tactic').forEach(element => {
+      element.setAttribute('data-tippy-theme', 'tactic');
+    });
+    // Skip tokens inside closed tactics — they interfere with tactic tippys
+    const closedTactics = new Set();
+    document.querySelectorAll('.hl.lean .tactic').forEach(tactic => {
+      const toggle = tactic.querySelector(':scope > input.tactic-toggle');
+      if (toggle && !toggle.checked) closedTactics.add(tactic);
+    });
+    function isInsideClosedTactic(el) {
+      const tactic = el.closest('.tactic');
+      return tactic && tactic !== el && closedTactics.has(tactic);
+    }
+
+    const tokenSelector = '.hl.lean .const.token, .hl.lean .keyword.token, .hl.lean .literal.token, .hl.lean .option.token, .hl.lean .var.token, .hl.lean .typed.token, .hl.lean .has-info, .hl.lean .tactic, .hl.lean .level-var, .hl.lean .level-const, .hl.lean .level-op, .hl.lean .sort';
+    tippy(Array.from(document.querySelectorAll(tokenSelector)).filter(el => !isInsideClosedTactic(el)), defaultTippyProps);
+
+    // Create/destroy token tippys when tactic checkbox toggles
+    const tacticTippySelector = '.const.token, .keyword.token, .literal.token, .option.token, .var.token, .typed.token, .has-info, .level-var, .level-const, .level-op, .sort';
+    document.querySelectorAll('.hl.lean .tactic').forEach(tactic => {
+      const toggle = tactic.querySelector(':scope > input.tactic-toggle');
+      if (toggle) toggle.addEventListener('change', () => {
+        if (toggle.checked) {
+          closedTactics.delete(tactic);
+          tactic.querySelectorAll(tacticTippySelector).forEach(el => {
+            if (!el._tippy) {
+              tippy(el, defaultTippyProps);
+            }
+          });
+        } else {
+          closedTactics.add(tactic);
+          tactic.querySelectorAll(tacticTippySelector).forEach(el => {
+            if (el._tippy) el._tippy.destroy();
+          });
+        }
+        // The toggle changes which element's tooltip belongs to the pointer's position,
+        // but the pointer stays put, so no hover event announces the change. Show the
+        // right tooltip once the click that flipped the toggle has hidden the old one.
+        setTimeout(() => {
+          if (hoverTarget && hoverTarget.isConnected) {
+            const showable = innermostShowable(hoverTarget);
+            if (showable && showable._tippy) showable._tippy.show();
+          }
+        }, 0);
+      });
+  });
+}
+</script></head><body><header><div class="header-logo-wrapper"></div><div class="header-title-wrapper"><a href class="header-title"><h1>LeAnTeX</h1></a></div></header><label for="toggle-toc" id="toggle-toc-click"><span class="line line1"></span><span class="line line2"></span><span class="line line3"></span></label><div class="with-toc"><div class="toc-backdrop" onclick="document.getElementById('toggle-toc-click')?.click()"></div><nav id="toc"><input type="checkbox" id="toggle-toc"/><div class="first"><a href class="toc-title"><h1>LeAnTeX</h1></a><div class="split-tocs"><div class="split-toc book"><div class="title"><label for="--verso-manual-toc-----bookRoot" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-----bookRoot"/></label><span class>Table of Contents</span></div><table><tr class="numbered"><td class="num">1.</td><td><a href="Getting-Started/#getting-started">Getting Started</a></td></tr><tr class="current numbered"><td class="num">2.</td><td><a href="Guide/#guide">Guide</a></td></tr><tr class="numbered"><td class="num">3.</td><td><a href="Agreement-with-TeX-and-KaTeX/#agreement">Agreement with TeX and KaTeX</a></td></tr><tr class="numbered"><td class="num">4.</td><td><a href="What-Is-Proved/#proofs">What Is Proved</a></td></tr><tr class="numbered"><td class="num">5.</td><td><a href="API-Reference/#api-reference">API Reference</a></td></tr><tr class="numbered"><td class="num">6.</td><td><a href="Licenses/#licences">Licenses</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-guide" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-guide" checked="checked"/></label><span class="number">2.</span> <span class><a href="Guide/#guide">Guide</a></span></div><table><tr class="numbered"><td class="num">2.1.</td><td><a href="Guide/Math/#math">Math</a></td></tr><tr class="current numbered"><td class="num">2.2.</td><td><a href="Guide/Text-and-Line-Breaking/#text">Text and Line Breaking</a></td></tr><tr class="numbered"><td class="num">2.3.</td><td><a href="Guide/Documents/#documents">Documents</a></td></tr><tr class="numbered"><td class="num">2.4.</td><td><a href="Guide/Fonts-and-Metrics/#fonts">Fonts and Metrics</a></td></tr><tr class="numbered"><td class="num">2.5.</td><td><a href="Guide/Back-Ends/#back-ends">Back Ends</a></td></tr><tr class="numbered"><td class="num">2.6.</td><td><a href="Guide/Macros/#macros">Macros</a></td></tr><tr class="numbered"><td class="num">2.7.</td><td><a href="Guide/Untrusted-Input/#untrusted">Untrusted Input</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-text" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-text" checked="checked"/></label><span class="number">2.2.</span> <span class="current"><a href="Guide/Text-and-Line-Breaking/#text">Text and Line Breaking</a></span></div><table><tr class="numbered"><td class="num">2.2.1.</td><td><a href="Guide/Text-and-Line-Breaking/#text-typeset">Typesetting a Fragment</a></td></tr><tr class="numbered"><td class="num">2.2.2.</td><td><a href="Guide/Text-and-Line-Breaking/#line-breaking">The Line Breaker</a></td></tr><tr class="numbered"><td class="num">2.2.3.</td><td><a href="Guide/Text-and-Line-Breaking/#hyphenation">Hyphenation</a></td></tr><tr class="numbered"><td class="num">2.2.4.</td><td><a href="Guide/Text-and-Line-Breaking/#text-supported">What the Front End Understands</a></td></tr><tr class="numbered"><td class="num">2.2.5.</td><td><a href="Guide/Text-and-Line-Breaking/#text-unsupported">What It Does Not Do</a></td></tr></table></div></div></div><div class="last"><ul id="meta-links"><li><a href="https://github.com/eric-vergo/LeAnTeX">Source Code</a></li><li><a href="https://github.com/eric-vergo/LeAnTeX/issues">Report Issues</a></li></ul><div class="theme-toggle" role="radiogroup" aria-label="Color theme" data-verso-theme-toggle hidden="hidden"><button type="button" role="radio" aria-checked="false" data-theme-choice="light" title="Light theme">☀ Light</button><button type="button" role="radio" aria-checked="false" data-theme-choice="dark" title="Dark theme">☾ Dark</button><button type="button" role="radio" aria-checked="false" data-theme-choice="auto" title="Follow the system's color scheme">Auto</button></div></div></nav><div class="toc-resize-handle"></div><main><div class="content-wrapper"><nav class="prev-next-buttons"><a class="local-button active" href="Guide/Math/#math" rel="prev" title="2.1. Math"><span class="arrow">←</span><span class="where">2.1. Math</span></a><a class="local-button active" href="Guide/Documents/#documents" rel="next" title="2.3. Documents"><span class="where">2.3. Documents</span><span class="arrow">→</span></a></nav><section><h1 id="text">2.2. Text and Line Breaking<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=text" title="Permalink">🔗</a></span></h1><p>The text layer sets paragraphs of LaTeX source into lines with the algorithms of TeX:</p><ul><li><p>the hyphenation of Liang, with the patterns of TeX</p></li><li><p>the Knuth–Plass line breaker</p></li><li><p>the space factor and the interword glue of TeX</p></li><li><p>the interline glue of TeX between the lines.</p></li></ul><p>Each length is an integer number of scaled points, calculated with the rounding of TeX.</p><section><h2 id="text-typeset">2.2.1. Typesetting a Fragment<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=text-typeset" title="Permalink">🔗</a></span></h2><p><code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Doc___Front/#LeAnTeX___Text___typeset" title="Documentation for LeAnTeX.Text.typeset"><span class="const token" data-binding="const-LeAnTeX.Text.typeset" data-verso-hover="123">LeAnTeX.Text.typeset</span></a></code> takes a source and a font resolver. The font resolver is a
+function from a font key to a font that <code>LeAnTeX.OpenType</code> read. The font key is the family,
+series, shape and size that LaTeX selects. The function returns a document of lines, or an
+error with its position.</p><p>The <code>Fonts.load</code> function of the back ends builds the resolver for New Computer Modern.
+<code>LeAnTeX.Text.latinModernFile</code> names the Latin Modern files instead. <code>Document.toDisplayList</code>
+gives the display list of the lines.</p><code class="hl lean block" data-lean-context="examples"><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.open-1288" data-verso-hover="0">open</span><span class="inter-text"> </span><span class="unknown token" data-binding>LeAnTeX.Backend</span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.in-1288">in</span><span class="inter-text">
+</span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.definition-1312">def</span><span class="inter-text"> </span><span class="const token" data-binding="const-raggedSvg" data-verso-hover="124" id="raggedSvg">raggedSvg</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-1326">(</span><span class="var token" data-binding="var-_uniq.2" data-verso-hover="2">fonts</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-1326">:</span><span class="inter-text"> </span><a href="API-Reference/LeAnTeX___Backend___Setup/#LeAnTeX___Backend___Fonts___mk" title="Documentation for LeAnTeX.Backend.Fonts"><span class="const token" data-binding="const-LeAnTeX.Backend.Fonts" data-verso-hover="3">Fonts</span></a><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-1326">)</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.typeSpec-1342">:</span><span class="inter-text"> </span><span class="const token" data-binding="const-Except" data-verso-hover="4">Except</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-1351">(</span><span class="const token" data-binding="const-Nat" data-verso-hover="5">Nat</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_×_»-1352">×</span><span class="inter-text"> </span><span class="const token" data-binding="const-String" data-verso-hover="6">String</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.paren-1351">)</span><span class="inter-text"> </span><span class="const token" data-binding="const-String" data-verso-hover="6">String</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Command.declValSimple-1374">:=</span><span class="inter-text">
+  </span><a href="API-Reference/LeAnTeX___Backend___Render/#LeAnTeX___Backend___render" title="Documentation for LeAnTeX.Backend.render"><span class="const token" data-binding="const-LeAnTeX.Backend.render" data-verso-hover="7">render</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.2" data-verso-hover="2">fonts</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="125">r#"\hsize=220pt \rightskip=0pt plus 40pt
+Stretchable glue at the right of every line lets the margin vary while
+the interword spaces stay close to their natural width; the line
+breaker still chooses all the breaks of the paragraph together.\par
+\hsize=220pt \parindent=0pt \hangindent=30pt \hangafter=1
+Hanging indentation: every line after the first is indented by thirty
+points, a form often used for lists of references and glossaries."#</span><span class="inter-text">
+</span><span class="unknown token" data-binding></span></code><figure class="ltx-sample ltx-svg"><div class="ltx-paper"><img class="ltx-picture" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB3aWR0aD0iMjIzLjE2M3B0IiBoZWlnaHQ9Ijg0Ljc5MnB0IiB2aWV3Qm94PSItMiAtOS4wNSAyMjQgODUuMTEiIHJvbGU9ImltZyI+Cjx0aXRsZT5caHNpemU9MjIwcHQgXHJpZ2h0c2tpcD0wcHQgcGx1cyA0MHB0ClN0cmV0Y2hhYmxlIGdsdWUgYXQgdGhlIHJpZ2h0IG9mIGV2ZXJ5IGxpbmUgbGV0cyB0aGUgbWFyZ2luIHZhcnkgd2hpbGUKdGhlIGludGVyd29yZCBzcGFjZXMgc3RheSBjbG9zZSB0byB0aGVpciBuYXR1cmFsIHdpZHRoOyB0aGUgbGluZQpicmVha2VyIHN0aWxsIGNob29zZXMgYWxsIHRoZSBicmVha3Mgb2YgdGhlIHBhcmFncmFwaCB0b2dldGhlci5ccGFyClxoc2l6ZT0yMjBwdCBccGFyaW5kZW50PTBwdCBcaGFuZ2luZGVudD0zMHB0IFxoYW5nYWZ0ZXI9MQpIYW5naW5nIGluZGVudGF0aW9uOiBldmVyeSBsaW5lIGFmdGVyIHRoZSBmaXJzdCBpcyBpbmRlbnRlZCBieSB0aGlydHkKcG9pbnRzLCBhIGZvcm0gb2Z0ZW4gdXNlZCBmb3IgbGlzdHMgb2YgcmVmZXJlbmNlcyBhbmQgZ2xvc3Nhcmllcy48L3RpdGxlPjxkZXNjPlR5cGVzZXQgYnkgTGVBblRlWDwvZGVzYz4KPGRlZnM+CjxwYXRoIGlkPSJnMC01MiIgZD0iTTI1MiAtNjY5QzM1OSAtNjY5IDQyMiAtNjAxIDQ0MCAtNDY2QzQ0MSAtNDU2IDQ0NyAtNDUxIDQ1NiAtNDUxQzQ2NyAtNDUxIDQ3MiAtNDYwIDQ3MiAtNDc4TDQ3MiAtNjc3QzQ3MiAtNjk2IDQ2NyAtNzA1IDQ1OCAtNzA1QzQ1MiAtNzA1IDQ0NiAtNzAwIDQ0MCAtNjkwTDQwOCAtNjM4QzM2NCAtNjgwIDMyNCAtNzA1IDI1MSAtNzA1QzE0MiAtNzA1IDU2IC02MTcgNTYgLTUwOUM1NiAtNDE3IDExNiAtMzQ5IDE4NyAtMzI0TDMxNyAtMjkyQzM4NCAtMjc1IDQyOCAtMjI5IDQyOCAtMTU0QzQyOCAtNzkgMzc2IC0xNyAzMDEgLTE3QzE3MCAtMTcgOTMgLTkxIDg4IC0yMThDODggLTIyNyA4MyAtMjMyIDczIC0yMzJDNjIgLTIzMiA1NiAtMjIzIDU2IC0yMDRMNTYgLTZDNTYgMTMgNjEgMjIgNzEgMjJDNzcgMjIgODMgMTcgODkgN0wxMjEgLTQ1QzE2NCAwIDIyNCAyMiAzMDIgMjJDMzU5IDIyIDQwNiAxIDQ0MyAtNDBDNDgwIC04MSA0OTkgLTEzMCA0OTkgLTE4OEM0OTkgLTIzNSA0ODUgLTI3OCA0NTggLTMxN0M0MzEgLTM1NiAzOTQgLTM4MCAzNDkgLTM5MUwyMjMgLTQyMkMxNzAgLTQzNCAxMjcgLTQ4MSAxMjcgLTU0NEMxMjcgLTYxNCAxODIgLTY2OSAyNTIgLTY2OVoiLz4KPHBhdGggaWQ9ImcwLTg1IiBkPSJNMzMyIC0xMjZMMzMyIC0xODZMMzAwIC0xODZMMzAwIC0xMjhDMzAwIC03OCAyODIgLTIyIDIzOCAtMjJDMTk3IC0yMiAxNzcgLTU2IDE3NyAtMTI0TDE3NyAtMzk1TDMxNiAtMzk1TDMxNiAtNDMzTDE3NyAtNDMzTDE3NyAtNjE1TDE0NSAtNjE1QzE0NCAtNTgyIDE0MSAtNTUzIDEzNCAtNTI3QzExNyAtNDYxIDc4IC00MjcgMTkgLTQyNEwxOSAtMzk1TDEwMiAtMzk1TDEwMiAtMTI2QzEwMiAtNjcgMTIwIC0yOSAxNTUgLTEwQzE4MiA0IDIwNyAxMSAyMzIgMTFDMjk4IDExIDMzMiAtNTUgMzMyIC0xMjZaIi8+CjxwYXRoIGlkPSJnMC04MyIgZD0iTTM2NCAtMzc4QzM2NCAtNDE3IDMyNyAtNDQyIDI4OCAtNDQyQzIzNyAtNDQyIDE5OCAtNDEyIDE3MiAtMzUxTDE3MiAtNDQyTDI4IC00MzFMMjggLTM5M0M2MyAtMzkzIDg0IC0zOTAgOTIgLTM4NEMxMDAgLTM3OCAxMDQgLTM2NSAxMDQgLTM0MkwxMDQgLTc5QzEwNCAtNjAgMTAxIC00OCA5NCAtNDRDODcgLTQwIDY1IC0zOCAyOCAtMzhMMjggMEwxNDMgLTNDMTg1IC00IDIyOCAtMyAyNzEgMEwyNzEgLTM4TDI0NyAtMzhDMjE0IC0zOCAxOTMgLTQxIDE4NiAtNDZDMTc5IC01MSAxNzYgLTYzIDE3NiAtODFMMTc2IC0yMzJDMTc2IC0yNzUgMTg0IC0zMTQgMTk5IC0zNDdDMjE5IC0zOTAgMjQ4IC00MTIgMjg3IC00MTNDMjc3IC00MDMgMjcyIC0zOTEgMjcyIC0zNzdDMjcyIC0zNDYgMjg3IC0zMzEgMzE4IC0zMzFDMzQ1IC0zMzEgMzY0IC0zNTIgMzY0IC0zNzhaIi8+CjxwYXRoIGlkPSJnMC03MCIgZD0iTTQxNSAtMjUxQzQxNSAtMzY2IDM0OCAtNDQ4IDIzNiAtNDQ4QzE3NiAtNDQ4IDEyNiAtNDI1IDg1IC0zNzhDNDcgLTMzNCAyOCAtMjgxIDI4IC0yMjBDMjggLTE1NyA0OSAtMTAzIDkxIC01N0MxMzMgLTExIDE4NSAxMSAyNDcgMTFDMzA0IDExIDM0OCAtOSAzNzggLTQ4QzQwMyAtODEgNDE1IC0xMDUgNDE1IC0xMjFDNDE1IC0xMzEgNDA5IC0xMzYgMzk4IC0xMzZDMzkwIC0xMzYgMzg1IC0xMzEgMzgyIC0xMjBDMzYwIC01NCAzMTcgLTIxIDI1MyAtMjFDMjA4IC0yMSAxNzMgLTQyIDE0NiAtODVDMTI3IC0xMTYgMTE4IC0xNjMgMTE3IC0yMjdMMzg3IC0yMjdDNDA5IC0yMjcgNDE1IC0yMjkgNDE1IC0yNTFaTTMyNiAtMzQ5QzMzNyAtMzE2IDM0MiAtMjg0IDM0MiAtMjU1TDExOCAtMjU1QzEyMSAtMzIxIDEzOCAtMzY2IDE2OCAtMzg5QzE5MyAtNDA5IDIxNSAtNDE5IDIzNiAtNDE5QzI4MSAtNDE5IDMxMSAtMzk2IDMyNiAtMzQ5WiIvPgo8cGF0aCBpZD0iZzAtNjgiIGQ9Ik0yNTEgLTQxNkMyOTMgLTQxNiAzMjUgLTQwNiAzNDcgLTM4NkMzMjMgLTM4MyAzMDYgLTM2MSAzMDYgLTMzOEMzMDYgLTMwNSAzMjIgLTI4OSAzNTUgLTI4OUMzODggLTI4OSA0MDQgLTMwNiA0MDQgLTMzOUM0MDQgLTQxMCAzMjcgLTQ0OCAyNTAgLTQ0OEMxODggLTQ0OCAxMzcgLTQyNiA5NiAtMzgwQzU1IC0zMzQgMzQgLTI3OSAzNCAtMjE2QzM0IC0xNTUgNTUgLTEwMSA5NiAtNTZDMTM3IC0xMSAxODcgMTEgMjQ4IDExQzI5OCAxMSAzMzcgLTMgMzY1IC0zMkMzODggLTU1IDQwMyAtNzggNDExIC0xMDJDNDE0IC0xMTEgNDE1IC0xMTcgNDE1IC0xMjFDNDE1IC0xMzAgNDA5IC0xMzQgMzk4IC0xMzRDMzkwIC0xMzQgMzg1IC0xMzAgMzgyIC0xMjJDMzYxIC01NSAzMjAgLTIxIDI1NyAtMjFDMjI4IC0yMSAyMDAgLTM0IDE3MiAtNjFDMTM5IC05MiAxMjMgLTE0NCAxMjMgLTIxOEMxMjMgLTMxOCAxNjEgLTQxNiAyNTEgLTQxNloiLz4KPHBhdGggaWQ9ImcwLTczIiBkPSJNMzE0IC00MTVDMzU5IC00MTUgMzgyIC0zODAgMzgyIC0zMDlMMzgyIC03OUMzODIgLTYwIDM3OSAtNDggMzcyIC00NEMzNjUgLTQwIDM0MyAtMzkgMzA2IC0zOUwzMDYgMEw0MjEgLTNMNTM1IDBMNTM1IC0zOUM1MDMgLTM5IDQ4MiAtNDAgNDcyIC00M0M0NjIgLTQ2IDQ1OCAtNTMgNDU4IC02NEw0NTggLTI1M0M0NTggLTMwMSA0NTcgLTMzNCA0NTQgLTM1M0M0NDQgLTQxNCAzOTkgLTQ0NSAzMjAgLTQ0NUMyNTkgLTQ0NSAyMTMgLTQxNyAxODIgLTM2MUwxODIgLTY5NEwzMiAtNjgzTDMyIC02NDVDNjggLTY0NSA5MCAtNjQyIDk4IC02MzZDMTA2IC02MzAgMTA5IC02MTYgMTA5IC01OTNMMTA5IC03OUMxMDkgLTYwIDEwNSAtNDggOTggLTQ0QzkxIC00MCA2OSAtMzkgMzIgLTM5TDMyIDBMMTQ3IC0zTDI2MSAwTDI2MSAtMzlDMjI0IC0zOSAyMDMgLTQwIDE5NiAtNDRDMTg5IC00OCAxODUgLTYwIDE4NSAtNzlMMTg1IC0yNjFDMTg1IC0zNDIgMjM2IC00MTUgMzE0IC00MTVaIi8+CjxwYXRoIGlkPSJnMC02NiIgZD0iTTQ4MyAtOTFMNDgzIC0xNTBMNDUxIC0xNTBMNDUxIC05MUM0NTEgLTUyIDQ0MCAtMzIgNDE5IC0zMkMzOTkgLTMyIDM4NyAtNTcgMzg3IC03N0wzODcgLTI3NEMzODcgLTMwOSAzODMgLTMzNSAzNzYgLTM1M0MzNTIgLTQxMiAyODMgLTQ0OCAyMTMgLTQ0OEMxMzYgLTQ0OCA2MCAtNDA1IDYwIC0zMzNDNjAgLTMwMCA3NyAtMjgzIDExMCAtMjgzQzE0MyAtMjgzIDE1OSAtMjk5IDE1OSAtMzMyQzE1OSAtMzYxIDE0NCAtMzc4IDExMyAtMzgxQzEzNSAtNDA2IDE2OCAtNDE5IDIxMSAtNDE5QzI3MyAtNDE5IDMxMSAtMzYyIDMxMSAtMjk3TDMxMSAtMjY0QzIzMyAtMjU5IDE3NCAtMjQ3IDEzMyAtMjI4QzY2IC0xOTcgMzIgLTE1NCAzMiAtOTdDMzIgLTcxIDQyIC00OSA2MSAtMzJDOTMgLTMgMTM3IDExIDE5MyAxMUMyNTIgMTEgMjk0IC0xNCAzMjAgLTY1QzMyNyAtMjcgMzU1IDYgMzk4IDZDNDUxIDYgNDgzIC0zNiA0ODMgLTkxWk0yMDAgLTE4QzE1NCAtMTggMTE2IC01MiAxMTYgLTk4QzExNiAtMTkxIDIxMyAtMjMxIDMxMSAtMjM2TDMxMSAtMTQxQzMxMSAtNzQgMjY3IC0xOCAyMDAgLTE4WiIvPgo8cGF0aCBpZD0iZzAtNjciIGQ9Ik0yOTggMTFDMzYwIDExIDQxMyAtMTEgNDU2IC01NkM0OTkgLTEwMSA1MjEgLTE1NCA1MjEgLTIxN0M1MjEgLTI3OCA1MDEgLTMzMiA0NjAgLTM3N0M0MTkgLTQyMiAzNjkgLTQ0NSAzMDggLTQ0NUMyNTkgLTQ0NSAyMTUgLTQyNiAxNzggLTM4N0wxNzggLTY5NEwyOCAtNjgzTDI4IC02NDVDNjQgLTY0NSA4NiAtNjQyIDk0IC02MzZDMTAyIC02MzAgMTA1IC02MTYgMTA1IC01OTNMMTA1IDBMMTM2IDBMMTY5IC01OEMyMDEgLTEyIDI0NCAxMSAyOTggMTFaTTI5NCAtMTlDMjUzIC0xOSAyMTkgLTM4IDE5NCAtNzdDMTg1IC05MCAxODEgLTEwNCAxODEgLTExN0wxODEgLTMyMEMxODEgLTMzMyAxODQgLTM0NCAxOTEgLTM1NEMyMjAgLTM5NSAyNTcgLTQxNSAzMDQgLTQxNUMzNDUgLTQxNSAzNzggLTM5NSA0MDQgLTM1NEM0MjIgLTMyNCA0MzEgLTI3OSA0MzEgLTIxOEM0MzEgLTExMCAzOTMgLTE5IDI5NCAtMTlaIi8+CjxwYXRoIGlkPSJnMC03NyIgZD0iTTE0NCAtM0wyNTUgMEwyNTUgLTM5QzIxOSAtMzkgMTk3IC00MCAxOTAgLTQ0QzE4MyAtNDggMTgwIC02MCAxODAgLTc5TDE4MCAtNjk0TDMzIC02ODNMMzMgLTY0NUM2OCAtNjQ1IDkwIC02NDIgOTcgLTYzNkMxMDQgLTYzMCAxMDggLTYxNiAxMDggLTU5M0wxMDggLTc5QzEwOCAtNjAgMTA0IC00OCA5NyAtNDRDOTAgLTQwIDY5IC0zOSAzMyAtMzlMMzMgMFoiLz4KPHBhdGggaWQ9ImcwLTcyIiBkPSJNNDMxIC00NTNDMzkzIC00NTMgMzU4IC00MzggMzI2IC00MDhDMjk2IC00MzEgMjYyIC00NDIgMjIzIC00NDJDMTM3IC00NDIgNTkgLTM3OCA1OSAtMjk0QzU5IC0yNTIgNzQgLTIxOCAxMDQgLTE5MkM4NSAtMTY4IDc1IC0xNDEgNzUgLTExMEM3NSAtNzIgODggLTQzIDExMyAtMjRDNzEgLTEwIDI4IDI2IDI4IDc3QzI4IDEyMCA1NiAxNTQgMTExIDE3OEMxNTMgMTk3IDE5OSAyMDYgMjQ5IDIwNkMzMDAgMjA2IDM0NyAxOTcgMzg5IDE3OEM0NDQgMTU0IDQ3MSAxMjAgNDcxIDc1QzQ3MSAyMiA0NDkgLTE3IDQwNSAtNDJDMzU5IC02NyAzMDggLTcwIDIzNCAtNzBDMTkwIC03MCAxNjYgLTcwIDE2MSAtNzFDMTMzIC03NSAxMTMgLTEwMiAxMTMgLTEzM0MxMTMgLTE0OCAxMTcgLTE2MiAxMjYgLTE3NEMxNTQgLTE1NSAxODYgLTE0NSAyMjMgLTE0NUMzMDkgLTE0NSAzODYgLTIwOSAzODYgLTI5M0MzODYgLTMzMiAzNzMgLTM2NCAzNDcgLTM4OUMzNzIgLTQxMiAzOTkgLTQyMyA0MjggLTQyM0M0MjMgLTQxOCA0MjAgLTQxMCA0MjAgLTQwMEM0MjAgLTM3OCA0MzEgLTM2NyA0NTMgLTM2N0M0NzQgLTM2NyA0ODUgLTM3OCA0ODUgLTQwMUM0ODUgLTQzMiA0NjEgLTQ1MyA0MzEgLTQ1M1pNMjIzIC00MTFDMjc3IC00MTEgMzA0IC0zNzIgMzA0IC0yOTRDMzA0IC0yMTUgMjc3IC0xNzUgMjIzIC0xNzVDMTY4IC0xNzUgMTQxIC0yMTQgMTQxIC0yOTNDMTQxIC0zNzIgMTY4IC00MTEgMjIzIC00MTFaTTE2NCAtNEwyMjIgLTRDMjc0IC00IDMxNiAtMSAzNDggNkMzOTEgMTUgNDEyIDM5IDQxMiA3N0M0MTIgMTA5IDM5MiAxMzQgMzUyIDE1M0MzMjEgMTY4IDI4NyAxNzUgMjUwIDE3NUMyMTQgMTc1IDE4MCAxNjggMTQ4IDE1M0MxMDcgMTM0IDg3IDEwOSA4NyA3N0M4NyAzNSAxMjMgLTQgMTY0IC00WiIvPgo8cGF0aCBpZD0iZzAtODYiIGQ9Ik0yNjcgLTE4QzE5OCAtMTggMTg1IC00NyAxODUgLTExMkwxODUgLTQ0MkwzMiAtNDMxTDMyIC0zOTNDNzEgLTM5MyA5NCAtMzg5IDEwMCAtMzgyQzEwNiAtMzc1IDEwOSAtMzUwIDEwOSAtMzA2TDEwOSAtMTU5QzEwOSAtMTIwIDExMiAtOTAgMTE5IC02N0MxMzQgLTE1IDE4OSAxMSAyNjIgMTFDMzE2IDExIDM1NyAtMTQgMzg1IC02NUwzODUgMTFMNTM1IDBMNTM1IC0zOEM0OTkgLTM4IDQ3OCAtNDAgNDcwIC00NkM0NjIgLTUyIDQ1OCAtNjYgNDU4IC04OUw0NTggLTQ0MkwzMDYgLTQzMUwzMDYgLTM5M0MzNDEgLTM5MyAzNjIgLTM5MCAzNzAgLTM4NEMzNzggLTM3OCAzODIgLTM2NSAzODIgLTM0MkwzODIgLTE2N0MzODIgLTg4IDM0MCAtMTggMjY3IC0xOFoiLz4KPHBhdGggaWQ9ImcwLTc0IiBkPSJNMTk0IC02MDFDMTk0IC02MzEgMTY5IC02NTcgMTM5IC02NTdDMTA5IC02NTcgODMgLTYzMSA4MyAtNjAxQzgzIC01NzEgMTA4IC01NDQgMTM4IC01NDRDMTY5IC01NDQgMTk0IC01NzAgMTk0IC02MDFaTTE0MyAtM0wyNDcgMEwyNDcgLTM5QzIxNCAtMzkgMTk0IC00MSAxODggLTQ1QzE4MiAtNDkgMTgwIC02MCAxODAgLTc4TDE4MCAtNDQ1TDM3IC00MzNMMzcgLTM5NUM3MCAtMzk1IDkxIC0zOTIgOTggLTM4N0MxMDUgLTM4MiAxMDggLTM2OCAxMDggLTM0NUwxMDggLTc5QzEwOCAtNjAgMTA1IC00OCA5OCAtNDRDOTEgLTQwIDY5IC0zOSAzMyAtMzlMMzMgMFoiLz4KPHBhdGggaWQ9ImcwLTgwIiBkPSJNMjQ5IDExQzMxMSAxMSAzNjMgLTExIDQwNiAtNTVDNDQ5IC05OSA0NzEgLTE1MiA0NzEgLTIxNEM0NzEgLTI3NyA0NTAgLTMzMiA0MDggLTM3OEMzNjYgLTQyNCAzMTMgLTQ0OCAyNTAgLTQ0OEMxODcgLTQ0OCAxMzUgLTQyNCA5MiAtMzc4QzQ5IC0zMzIgMjggLTI3NyAyOCAtMjE0QzI4IC0xNTIgNDkgLTk5IDkyIC01NUMxMzUgLTExIDE4OCAxMSAyNDkgMTFaTTI1MCAtMjFDMjAyIC0yMSAxNjYgLTQyIDE0MSAtODVDMTI1IC0xMTMgMTE3IC0xNTkgMTE3IC0yMjJDMTE3IC0yODMgMTI1IC0zMjcgMTQwIC0zNTVDMTY0IC0zOTggMjAwIC00MTkgMjQ5IC00MTlDMjk2IC00MTkgMzMyIC0zOTggMzU3IC0zNTdDMzc0IC0zMjkgMzgyIC0yODQgMzgyIC0yMjJDMzgyIC0xMDYgMzQ4IC0yMSAyNTAgLTIxWiIvPgo8cGF0aCBpZD0iZzAtNzEiIGQ9Ik0yNjUgLTcwNUMxNzYgLTcwNSAxMTAgLTYzMyAxMTAgLTU0NEwxMTAgLTQzNEwzMyAtNDM0TDMzIC0zOTZMMTEwIC0zOTZMMTEwIC03OUMxMTAgLTYwIDEwNyAtNDggMTAwIC00NEM5MyAtNDAgNzEgLTM5IDM0IC0zOUwzNCAwTDE0OSAtM0MxOTEgLTQgMjM0IC0zIDI3NyAwTDI3NyAtMzlMMjUzIC0zOUMyMjAgLTM5IDE5OSAtNDEgMTkyIC00NkMxODUgLTUxIDE4MiAtNjMgMTgyIC04MUwxODIgLTM5NkwyOTQgLTM5NkwyOTQgLTQzNEwxNzkgLTQzNEwxNzkgLTU0NUMxNzkgLTYwNSAyMTAgLTY3NSAyNjUgLTY3NUMyNzMgLTY3NSAyODAgLTY3NCAyODcgLTY3MkMyNzIgLTY2NCAyNjQgLTY1MCAyNjQgLTYzMUMyNjQgLTYwMCAyNzkgLTU4NCAzMTAgLTU4NEMzNDEgLTU4NCAzNTcgLTYwMCAzNTcgLTYzMkMzNTcgLTY3NyAzMTAgLTcwNSAyNjUgLTcwNVoiLz4KPHBhdGggaWQ9ImcwLTg3IiBkPSJNMzg4IC0zNTRDMzg4IC0zNDkgMzg2IC0zNDIgMzgyIC0zMzJMMjg2IC05MUwxNzkgLTM1NkMxNzUgLTM2NSAxNzMgLTM3MCAxNzMgLTM3MUMxNzMgLTM4NiAxOTIgLTM5MyAyMzAgLTM5M0wyMzAgLTQzMUwxMTggLTQyOEM5NCAtNDI3IDYxIC00MjggMTkgLTQzMUwxOSAtMzkzQzc1IC0zOTMgODQgLTM5NSA5OCAtMzU5TDI0MCAtMTBDMjQ1IDQgMjUzIDExIDI2NCAxMUMyNzUgMTEgMjgzIDQgMjg4IC0xMEw0MTcgLTMyOUM0MjEgLTM0MCA0MjUgLTM0OSA0MzAgLTM1N0M0NDQgLTM4MSA0NzAgLTM5MyA1MDggLTM5M0w1MDggLTQzMUM0NzUgLTQyOCA0NDkgLTQyNyA0MzAgLTQyOEwzNDEgLTQzMUwzNDEgLTM5M0MzNzAgLTM5MiAzODggLTM4MCAzODggLTM1NFoiLz4KPHBhdGggaWQ9ImcwLTkwIiBkPSJNMTEzIDIwNUMxNjggMjA1IDIxMiAxNjcgMjQzIDkwTDQxNiAtMzMyQzQzMyAtMzcyIDQ2MyAtMzkyIDUwOCAtMzkyTDUwOCAtNDMxQzQ3NSAtNDI4IDQ0OSAtNDI3IDQzMCAtNDI4TDM0MSAtNDMxTDM0MSAtMzkzQzM3MiAtMzkyIDM4NyAtMzc5IDM4NyAtMzU0QzM4NyAtMzQ4IDM4NSAtMzQxIDM4MSAtMzMyTDI4NiAtOThMMTgwIC0zNTRDMTc3IC0zNjIgMTc1IC0zNjggMTc0IC0zNzFDMTc0IC0zODUgMTkzIC0zOTIgMjMwIC0zOTJMMjMwIC00MzFMMTE4IC00MjhDOTQgLTQyNyA2MSAtNDI4IDE5IC00MzFMMTkgLTM5MkM3MiAtMzkyIDg1IC0zOTQgOTkgLTM2MEwyNDYgLTFMMjIyIDU1QzE5NSAxMTkgMTc2IDE3NSAxMTMgMTc1Qzk5IDE3NSA4NyAxNzEgNzYgMTY0Qzk5IDE1OSAxMTAgMTQ0IDExMCAxMjBDMTEwIDkwIDk1IDc1IDY0IDc1QzM0IDc1IDE5IDkwIDE5IDEyMUMxOSAxNzAgNjQgMjA1IDExMyAyMDVaIi8+CjxwYXRoIGlkPSJnMC03OSIgZD0iTTMxNCAtNDEzQzM1OSAtNDEzIDM4MiAtMzc4IDM4MiAtMzA3TDM4MiAtNzlDMzgyIC02MCAzNzkgLTQ4IDM3MiAtNDRDMzY1IC00MCAzNDMgLTM4IDMwNiAtMzhMMzA2IDBMNDIxIC0zTDUzNSAwTDUzNSAtMzhDNTAzIC0zOCA0ODIgLTM5IDQ3MiAtNDJDNDYyIC00NSA0NTggLTUyIDQ1OCAtNjRMNDU4IC0yNTFDNDU4IC0yOTggNDU3IC0zMzEgNDU0IC0zNTBDNDQ0IC00MTEgMzk5IC00NDIgMzIwIC00NDJDMjU3IC00NDIgMjEwIC00MTIgMTc5IC0zNTJMMTc5IC00NDJMMzIgLTQzMUwzMiAtMzkzQzY4IC0zOTMgOTAgLTM5MCA5OCAtMzg0QzEwNiAtMzc4IDEwOSAtMzY1IDEwOSAtMzQyTDEwOSAtNzlDMTA5IC02MCAxMDUgLTQ4IDk4IC00NEM5MSAtNDAgNjkgLTM4IDMyIC0zOEwzMiAwTDE0NyAtM0wyNjEgMEwyNjEgLTM4QzIyNCAtMzggMjAzIC00MCAxOTYgLTQ0QzE4OSAtNDggMTg1IC02MCAxODUgLTc5TDE4NSAtMjU5QzE4NSAtMzQwIDIzNiAtNDEzIDMxNCAtNDEzWiIvPgo8cGF0aCBpZD0iZzAtODQiIGQ9Ik0zNjAgLTEzMEMzNjAgLTIwNiAzMDggLTI1NCAyMDUgLTI3NEMxNTggLTI4MyAxMjcgLTI5NCAxMTEgLTMwNUM5NSAtMzE2IDg4IC0zMzIgODggLTM1MUM4OCAtMzk4IDEyMyAtNDIxIDE5MyAtNDIxQzI2MSAtNDIxIDI5OCAtMzgzIDMwMyAtMzA2QzMwNCAtMjk4IDMwOSAtMjk0IDMxOSAtMjk0QzMzMCAtMjk0IDMzNiAtMzAzIDMzNiAtMzIxTDMzNiAtNDIwQzMzNiAtNDM5IDMzMSAtNDQ4IDMyMSAtNDQ4QzMxMCAtNDQ4IDI5NSAtNDMwIDI4NSAtNDIyQzI2MCAtNDM5IDIyOSAtNDQ4IDE5MyAtNDQ4QzEwNCAtNDQ4IDMzIC00MDggMzMgLTMyM0MzMyAtMjg5IDQ3IC0yNjAgNzYgLTIzN0MxMTEgLTIwOCAxNDQgLTIwMiAyMDcgLTE5MUMyNzIgLTE3OCAzMDUgLTE0OSAzMDUgLTEwNEMzMDUgLTQ3IDI3MCAtMTggMTk5IC0xOEMxMzAgLTE4IDg2IC02NCA2NyAtMTU1QzY0IC0xNjggNTkgLTE3NSA1MCAtMTc1QzM5IC0xNzUgMzMgLTE2NSAzMyAtMTQ2TDMzIC0xN0MzMyAyIDM4IDExIDQ4IDExQzUxIDExIDU1IDggNjMgMUM4MSAtMTUgNzQgLTEyIDkyIC0zMEMxMjEgLTMgMTU3IDExIDE5OSAxMUMyOTQgMTEgMzYwIC0zOCAzNjAgLTEzMFoiLz4KPHBhdGggaWQ9ImcwLTc4IiBkPSJNMzE1IC00MTNDMzYxIC00MTMgMzg0IC0zNzggMzg0IC0zMDdMMzg0IC03OUMzODQgLTYwIDM4MSAtNDggMzc0IC00NEMzNjcgLTQwIDM0NCAtMzggMzA3IC0zOEwzMDcgMEw0MjMgLTNMNTM4IDBMNTM4IC0zOEM1MDEgLTM4IDQ3OSAtNDAgNDcyIC00NEM0NjUgLTQ4IDQ2MSAtNjAgNDYxIC03OUw0NjEgLTI1OUM0NjEgLTMzOSA1MTMgLTQxMyA1OTAgLTQxM0M2MzcgLTQxMyA2NjAgLTM3OCA2NjAgLTMwN0w2NjAgLTc5QzY2MCAtNjAgNjU2IC00OCA2NDkgLTQ0QzY0MiAtNDAgNjE5IC0zOCA1ODIgLTM4TDU4MiAwTDY5OCAtM0w4MTMgMEw4MTMgLTM4Qzc4MSAtMzggNzYxIC0zOSA3NTEgLTQyQzc0MSAtNDUgNzM2IC01MiA3MzYgLTY0TDczNiAtMjUxQzczNiAtMjk4IDczNCAtMzMxIDczMSAtMzUwQzcyMSAtNDExIDY3NiAtNDQyIDU5NyAtNDQyQzUzNCAtNDQyIDQ4NyAtNDEzIDQ1NSAtMzU0QzQ0MSAtNDEzIDM5NyAtNDQyIDMyMiAtNDQyQzI1OSAtNDQyIDIxMSAtNDEyIDE3OSAtMzUyTDE3OSAtNDQyTDMyIC00MzFMMzIgLTM5M0M2OCAtMzkzIDkwIC0zOTAgOTggLTM4NEMxMDYgLTM3OCAxMDkgLTM2NSAxMDkgLTM0MkwxMDkgLTc5QzEwOSAtNjAgMTA1IC00OCA5OCAtNDRDOTEgLTQwIDY5IC0zOCAzMiAtMzhMMzIgMEwxNDggLTNMMjYzIDBMMjYzIC0zOEMyMjYgLTM4IDIwMyAtNDAgMTk2IC00NEMxODkgLTQ4IDE4NSAtNjAgMTg1IC03OUwxODUgLTI1OUMxODUgLTM0MCAyMzggLTQxMyAzMTUgLTQxM1oiLz4KPHBhdGggaWQ9ImcwLTg4IiBkPSJNNjIwIC0zMzJDNjM0IC0zNzEgNjYyIC0zOTIgNzAzIC0zOTNMNzAzIC00MzFDNjcyIC00MjggNjQ2IC00MjcgNjI3IC00MjhMNTMxIC00MzFMNTMxIC0zOTNDNTY5IC0zOTIgNTg4IC0zNzcgNTg4IC0zNDlDNTg4IC0zNDUgNTg3IC0zMzkgNTg0IC0zMzBMNDk3IC04OUw0MDMgLTM1M0M0MDAgLTM2MiAzOTkgLTM2NyAzOTkgLTM3MEMzOTkgLTM4NSA0MTggLTM5MyA0NTcgLTM5M0w0NTcgLTQzMUwzNTAgLTQyOEMzMzAgLTQyNyAyOTkgLTQyOCAyNTggLTQzMUwyNTggLTM5M0MyOTMgLTM5MyAzMTQgLTM4OCAzMjEgLTM3OUMzMjQgLTM3NiAzMzIgLTM1OSAzNDMgLTMyOEwyNjIgLTEwMkwxNzIgLTM1NEMxNjkgLTM2MyAxNjcgLTM2OCAxNjcgLTM3MEMxNjcgLTM4NSAxODcgLTM5MyAyMjYgLTM5M0wyMjYgLTQzMUwxMTQgLTQyOEwxOCAtNDMxTDE4IC0zOTNDNjcgLTM5MyA4MCAtMzk0IDkxIC0zNjFMMjE2IC0xM0MyMjIgMyAyMzAgMTEgMjQwIDExQzI1MSAxMSAyNTkgNCAyNjQgLTExTDM2MCAtMjc5TDQ1NyAtMTBDNDYyIDQgNDcwIDExIDQ4MSAxMUM0ODggMTAgNDk2IDMgNTA0IC0xMFoiLz4KPHBhdGggaWQ9ImcwLTY5IiBkPSJNMzc0IDExTDUyNyAwTDUyNyAtMzhDNDkxIC0zOCA0NzAgLTQwIDQ2MiAtNDZDNDU0IC01MiA0NTAgLTY3IDQ1MCAtOTBMNDUwIC02OTRMMzAxIC02ODNMMzAxIC02NDVDMzM2IC02NDUgMzU4IC02NDIgMzY2IC02MzZDMzc0IC02MzAgMzc3IC02MTYgMzc3IC01OTNMMzc3IC0zOTBDMzQ1IC00MjcgMzA1IC00NDUgMjU3IC00NDVDMTk1IC00NDUgMTQyIC00MjMgOTkgLTM3OEM1NiAtMzMzIDM0IC0yNzkgMzQgLTIxNkMzNCAtMTU1IDU0IC0xMDIgOTUgLTU3QzEzNiAtMTIgMTg2IDExIDI0NyAxMUMyOTggMTEgMzQxIC04IDM3NCAtNDdaTTI2MSAtNDE1QzMwNCAtNDE1IDMzOSAtMzk2IDM2NCAtMzU4QzM3MSAtMzQ3IDM3NCAtMzM2IDM3NCAtMzIzTDM3NCAtMTIxQzM3NCAtMTA4IDM3MSAtOTcgMzY0IC04NkMzMzYgLTQxIDI5OCAtMTkgMjUxIC0xOUMyMTAgLTE5IDE3NyAtMzkgMTUxIC04MEMxMzMgLTExMCAxMjQgLTE1NSAxMjQgLTIxNUMxMjQgLTMyNCAxNjEgLTQxNSAyNjEgLTQxNVoiLz4KPHBhdGggaWQ9ImcwLTgxIiBkPSJNMjk4IDEzQzM2MCAxMyA0MTMgLTkgNDU2IC01NEM0OTkgLTk5IDUyMSAtMTUyIDUyMSAtMjE1QzUyMSAtMjc2IDUwMSAtMzI4IDQ2MiAtMzcyQzQyMSAtNDE5IDM3MSAtNDQyIDMxMSAtNDQyQzI2MCAtNDQyIDIxNiAtNDIyIDE3OCAtMzgzTDE3OCAtNDQyTDI4IC00MzFMMjggLTM5M0M2NSAtMzkzIDg3IC0zOTEgOTQgLTM4NkMxMDEgLTM4MSAxMDUgLTM2OCAxMDUgLTM0N0wxMDUgMTE1QzEwNSAxMzQgMTAxIDE0NSA5NCAxNDlDODcgMTUzIDY1IDE1NSAyOCAxNTVMMjggMTk0TDE0MiAxOTFMMjU3IDE5NEwyNTcgMTU1QzIyMCAxNTUgMTk5IDE1MyAxOTIgMTQ5QzE4NSAxNDUgMTgxIDEzNCAxODEgMTE1TDE4MSAtNDRDMjAzIC0xMyAyNDYgMTMgMjk4IDEzWk0zMDQgLTQwOUMzNDUgLTQwOSAzNzcgLTM4NiA0MDIgLTM0MEM0MjEgLTMwMSA0MzEgLTI2MCA0MzEgLTIxNUM0MzEgLTE2OCA0MjAgLTEyNSAzOTggLTg2QzM3MiAtMzkgMzM3IC0xNiAyOTQgLTE2QzI1MiAtMTYgMjE5IC0zNiAxOTQgLTc1QzE4NSAtODggMTgxIC0xMDEgMTgxIC0xMTRMMTgxIC0zMzNDMjEwIC0zODQgMjUxIC00MDkgMzA0IC00MDlaIi8+CjxwYXRoIGlkPSJnMC0yOCIgZD0iTTE5MiAtMzc1QzE5MiAtNDA1IDE2OSAtNDMxIDEzOSAtNDMxQzEwOSAtNDMxIDg2IC00MDUgODYgLTM3NUM4NiAtMzQ0IDEwOSAtMzE4IDEzOSAtMzE4QzE2OSAtMzE4IDE5MiAtMzQ1IDE5MiAtMzc1Wk04NiAtNTRDODYgLTIyIDEwNyAyIDEzOSAyQzE1MCAyIDE2MCAtMSAxNjcgLTVDMTY2IDYxIDE0NiAxMTcgMTA4IDE2M0MxMDMgMTY5IDEwMSAxNzQgMTAxIDE3OEMxMDEgMTg4IDEwNSAxOTMgMTE0IDE5M0MxMTkgMTkzIDEyOCAxODUgMTQxIDE2OEMxNzcgMTIxIDE5NSA2NCAxOTUgLTRDMTk1IC03NSAxNzYgLTExMCAxMzkgLTExMEMxMDcgLTExMCA4NiAtODYgODYgLTU0WiIvPgo8cGF0aCBpZD0iZzAtNzYiIGQ9Ik00MjIgLTNDNDQyIC00IDQ3MiAtMyA1MTEgMEw1MTEgLTM5QzQ4NyAtMzkgNDY5IC00MiA0NTcgLTQ3QzQ0NSAtNTIgNDMxIC02NiA0MTUgLTg5TDI5MCAtMjY2QzI4NyAtMjc1IDI4NSAtMjc4IDI4NSAtMjc1QzI4NSAtMjc2IDI5NSAtMjg1IDMxNiAtMzAzQzM1MSAtMzM0IDM3NyAtMzU0IDM5NCAtMzY1QzQyNSAtMzg0IDQ1NiAtMzk0IDQ4OCAtMzk2TDQ4OCAtNDM0QzQ2NyAtNDMyIDQ0MyAtNDMxIDQxNiAtNDMxQzM3MCAtNDMxIDMzMiAtNDMyIDMwMSAtNDM0TDMwMSAtMzk2QzMyMCAtMzk1IDMzMCAtMzg4IDMzMCAtMzc1QzMzMCAtMzYzIDMyMyAtMzUxIDMxMCAtMzM5TDE3OCAtMjI0TDE3OCAtNjk0TDI4IC02ODNMMjggLTY0NUM2NCAtNjQ1IDg2IC02NDMgOTQgLTYzN0MxMDIgLTYzMSAxMDUgLTYxNiAxMDUgLTU5M0wxMDUgLTc5QzEwNSAtNjAgMTAxIC00OSA5NCAtNDVDODcgLTQxIDY1IC0zOSAyOCAtMzlMMjggMEwxMzkgLTNMMjUxIDBMMjUxIC0zOUMyMTQgLTM5IDE5MyAtNDEgMTg2IC00NUMxNzkgLTQ5IDE3NSAtNjAgMTc1IC03OUwxNzUgLTE3OUwyMzMgLTIzMEwyNDkgLTIwNkMzMTQgLTExNiAzNDcgLTY2IDM0NyAtNTdDMzQ3IC00NSAzMzUgLTM5IDMxMSAtMzlMMzExIDBaIi8+CjxwYXRoIGlkPSJnMC0xNSIgZD0iTTE5MiAtNTNDMTkyIC04MiAxNjggLTEwNiAxMzkgLTEwNkMxMTAgLTEwNiA4NiAtODIgODYgLTUzQzg2IC0yNCAxMTAgMCAxMzkgMEMxNjggMCAxOTIgLTI0IDE5MiAtNTNaIi8+CjxwYXRoIGlkPSJnMC00MSIgZD0iTTU2NiAtM0M2NDAgLTMgNjkwIC0yIDcxNiAwTDcxNiAtMzlMNjg4IC0zOUM2NTMgLTM5IDYzMiAtNDEgNjI1IC00NkM2MTggLTUxIDYxNCAtNjMgNjE0IC04MUw2MTQgLTYwMkM2MTQgLTYyMCA2MTggLTYzMSA2MjUgLTYzNkM2MzIgLTY0MSA2NTMgLTY0NCA2ODggLTY0NEw3MTYgLTY0NEw3MTYgLTY4M0M2OTAgLTY4MSA2NDAgLTY4MCA1NjcgLTY4MEM0OTIgLTY4MCA0NDIgLTY4MSA0MTcgLTY4M0w0MTcgLTY0NEw0NDQgLTY0NEM0NzkgLTY0NCA1MDAgLTY0MSA1MDcgLTYzNkM1MTQgLTYzMSA1MTggLTYyMCA1MTggLTYwMkw1MTggLTM3NUwyMzEgLTM3NUwyMzEgLTYwMkMyMzEgLTYyMCAyMzUgLTYzMSAyNDIgLTYzNkMyNDkgLTY0MSAyNzAgLTY0NCAzMDUgLTY0NEwzMzIgLTY0NEwzMzIgLTY4M0MzMDcgLTY4MSAyNTcgLTY4MCAxODMgLTY4MEMxMDkgLTY4MCA1OSAtNjgxIDMzIC02ODNMMzMgLTY0NEw2MSAtNjQ0Qzk2IC02NDQgMTE3IC02NDEgMTI0IC02MzZDMTMxIC02MzEgMTM1IC02MjAgMTM1IC02MDJMMTM1IC04MUMxMzUgLTYzIDEzMSAtNTEgMTI0IC00NkMxMTcgLTQxIDk2IC0zOSA2MSAtMzlMMzMgLTM5TDMzIDBDNTkgLTIgMTA5IC0zIDE4MiAtM0MyNTcgLTMgMzA3IC0yIDMzMiAwTDMzMiAtMzlMMzA1IC0zOUMyNzAgLTM5IDI0OSAtNDEgMjQyIC00NkMyMzUgLTUxIDIzMSAtNjMgMjMxIC04MUwyMzEgLTMzNkw1MTggLTMzNkw1MTggLTgxQzUxOCAtNjMgNTE0IC01MSA1MDcgLTQ2QzUwMCAtNDEgNDc5IC0zOSA0NDQgLTM5TDQxNyAtMzlMNDE3IDBDNDQyIC0yIDQ5MiAtMyA1NjYgLTNaIi8+CjxwYXRoIGlkPSJnMC0yNyIgZD0iTTE5MiAtMzc1QzE5MiAtNDA1IDE2OSAtNDMxIDEzOSAtNDMxQzEwOSAtNDMxIDg2IC00MDUgODYgLTM3NUM4NiAtMzQ1IDEwOSAtMzE5IDEzOSAtMzE5QzE2OSAtMzE5IDE5MiAtMzQ1IDE5MiAtMzc1Wk0xOTIgLTU2QzE5MiAtODYgMTY5IC0xMTIgMTM5IC0xMTJDMTA5IC0xMTIgODYgLTg2IDg2IC01NkM4NiAtMjYgMTA5IDAgMTM5IDBDMTY5IDAgMTkyIC0yNiAxOTIgLTU2WiIvPgo8cGF0aCBpZD0iZzAtMzExMiIgZD0iTTUyNyAxMUM1NjEgMTEgNTg3IC0yIDYwNCAtMzBDNjIxIC01OCA2MjkgLTkwIDYyOSAtMTI2TDYyOSAtMTg3TDU5NiAtMTg3TDU5NiAtMTI4QzU5NiAtMTAzIDU5MiAtODAgNTg0IC02MUM1NzMgLTM1IDU1NyAtMjIgNTM0IC0yMkM0OTMgLTIyIDQ3MiAtNTYgNDcyIC0xMjRMNDcyIC0zOTVMNjEzIC0zOTVMNjEzIC00MzRMNDcyIC00MzRMNDcyIC02MTZMNDQwIC02MTZDNDQwIC01NjggNDMxIC01MjcgNDE0IC00OTNDMzk1IC00NTQgMzYxIC00MzQgMzEyIC00MzRMMTgxIC00MzRMMTgxIC01NDVDMTgxIC01NzYgMTg4IC02MDUgMjAzIC02MzNDMjE4IC02NjEgMjM5IC02NzUgMjY4IC02NzVDMjc1IC02NzUgMjgzIC02NzQgMjkwIC02NzJDMjc1IC02NjQgMjY3IC02NTAgMjY3IC02MzFDMjY3IC02MDAgMjgzIC01ODQgMzE0IC01ODRDMzQ1IC01ODQgMzYwIC02MDAgMzYwIC02MzJDMzYwIC02NTQgMzUxIC02NzIgMzMyIC02ODVDMzEzIC02OTggMjkxIC03MDUgMjY4IC03MDVDMjIzIC03MDUgMTg2IC02ODkgMTU2IC02NThDMTI2IC02MjcgMTExIC01ODkgMTExIC01NDRMMTExIC00MzRMMzMgLTQzNEwzMyAtMzk1TDExMSAtMzk1TDExMSAtNzlDMTExIC02MCAxMDcgLTQ4IDEwMCAtNDRDOTMgLTQwIDcxIC0zOCAzNCAtMzhMMzQgMEwxNTAgLTNDMTkzIC00IDIzNiAtMyAyODAgMEwyODAgLTM4TDI1NSAtMzhDMjIyIC0zOCAyMDEgLTQxIDE5NCAtNDZDMTg3IC01MSAxODQgLTYzIDE4NCAtODFMMTg0IC0zOTVMMzk2IC0zOTVMMzk2IC0xMjZDMzk2IC02NyA0MTQgLTI5IDQ1MCAtMTBDNDc3IDQgNTAyIDExIDUyNyAxMVoiLz4KPHBhdGggaWQ9ImcwLTM3OTYiIGQ9Ik0zMTYgLTY3NUMzNDkgLTY3NSAzNzQgLTY2NyAzOTIgLTY1MEMzNjUgLTY0NiAzNTEgLTYzMCAzNTEgLTYwMUMzNTEgLTU3MyAzNzEgLTU1MiAzOTkgLTU1MkM0MjcgLTU1MiA0NDggLTU3MyA0NDggLTYwMUM0NDggLTY2NyAzODcgLTcwNSAzMTcgLTcwNUMyODQgLTcwNSAyNTIgLTY5OSAyMjEgLTY4OEMxNjMgLTY2OCAxMDUgLTYxNyAxMDUgLTU0M0wxMDUgLTQzNEwyNyAtNDM0TDI3IC0zOTZMMTA1IC0zOTZMMTA1IC03OUMxMDUgLTYwIDEwMSAtNDggOTQgLTQ0Qzg3IC00MCA2NSAtMzkgMjggLTM5TDI4IDBMMTQxIC0zTDI1NCAwTDI1NCAtMzlDMjE3IC0zOSAxOTUgLTQwIDE4OCAtNDRDMTgxIC00OCAxNzggLTYwIDE3OCAtNzlMMTc4IC0zOTZMMzI5IC0zOTZDMzcwIC0zOTYgMzc3IC0zODcgMzc3IC0zNDZMMzc3IC03OUMzNzcgLTYwIDM3MyAtNDggMzY2IC00NEMzNTkgLTQwIDMzOCAtMzkgMzAxIC0zOUwzMDEgMEw0MTQgLTNMNTI3IDBMNTI3IC0zOUM0OTAgLTM5IDQ2OCAtNDAgNDYxIC00NEM0NTQgLTQ4IDQ1MCAtNjAgNDUwIC03OUw0NTAgLTQ0NkwzMjIgLTQzN0MyOTUgLTQzNSAyODcgLTQzNCAyODcgLTQzNEwxNzUgLTQzNEwxNzUgLTU0MkMxNzUgLTYyMSAyMzcgLTY3NSAzMTYgLTY3NVoiLz4KPHBhdGggaWQ9ImcwLTEzIiBkPSJNODYgLTUwQzg2IC0yMCAxMDkgNSAxMzkgNUMxNTIgNSAxNjMgMSAxNzMgLTZDMTczIDYwIDE1MiAxMTcgMTA5IDE2NUMxMDQgMTcwIDEwMSAxNzUgMTAxIDE3OEMxMDEgMTg4IDEwNSAxOTMgMTE0IDE5M0MxMjAgMTkzIDEzMCAxODUgMTQ0IDE2OUMxNzQgMTM0IDIwMyA2MiAyMDMgMEMyMDMgLTcxIDE4MiAtMTA2IDEzOSAtMTA2QzEwOCAtMTA2IDg2IC04MSA4NiAtNTBaIi8+CjwvZGVmcz4KPHVzZSB4bGluazpocmVmPSIjZzAtNTIiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTUgMCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODUiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMjAuNTYgMCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODMiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMjQuNDUgMCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNzAiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMjguMzcgMCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODUiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMzIuODEgMCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNjgiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMzYuNyAwKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03MyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSA0MC44NiAwKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC02NiIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSA0Ni40MiAwKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC02NyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSA1MS40MiAwKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03NyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSA1Ni45OCAwKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03MCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSA1OS43NiAwKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03MiIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSA2Ny43MTcgMCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNzciIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgNzIuNzE3IDApIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTg2IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDc1LjQ5NyAwKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03MCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSA4MS4wNTcgMCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNjYiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgODkuMDEzIDApIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTg1IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDk0LjAxMyAwKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC04NSIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxMDEuNDIgMCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNzMiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTA1LjMxIDApIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTcwIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDExMC44NyAwKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC04MyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxMTguODI3IDApIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTc0IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDEyMi43NDcgMCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNzIiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTI1LjUyNyAwKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03MyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxMzAuNTI3IDApIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTg1IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDEzNS44MDcgMCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODAiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTQzLjIxNCAwKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03MSIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxNDguMjE0IDApIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTcwIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDE1NC43OSAwKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC04NyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxNTkuMjMgMCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNzAiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTY0LjIzIDApIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTgzIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDE2OC42NyAwKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC05MCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxNzIuNTkgMCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNzciIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTgxLjM4NyAwKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03NCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxODQuMTY3IDApIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTc5IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDE4Ni45NDcgMCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNzAiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTkyLjUwNyAwKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03NyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAyMDAuNDY0IDApIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTcwIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDIwMy4yNDQgMCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODUiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMjA3LjY4NCAwKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC04NCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAyMTEuNTc0IDApIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTg1IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDAgMTIpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTczIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDMuODkgMTIpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTcwIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDkuNDUgMTIpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTc4IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDE3LjUzNCAxMikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNjYiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMjUuODY0IDEyKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC04MyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAzMC44NjQgMTIpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTcyIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDM0Ljc4NCAxMikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNzQiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMzkuNzg0IDEyKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03OSIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSA0Mi41NjQgMTIpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTg3IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDUxLjc2OCAxMikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNjYiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgNTYuNDg4IDEyKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC04MyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSA2MS40ODggMTIpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTkwIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDY1LjQwOCAxMikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODgiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgNzQuMzMyIDEyKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03MyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSA4MS41NTIgMTIpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTc0IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDg3LjExMiAxMikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNzciIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgODkuODkyIDEyKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03MCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSA5Mi42NzIgMTIpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTg1IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDEwMC43NTYgMTIpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTczIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDEwNC42NDYgMTIpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTcwIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDExMC4yMDYgMTIpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTc0IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDExOC4yOSAxMikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNzkiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTIxLjA3IDEyKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC04NSIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxMjYuMzUgMTIpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTcwIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDEzMC4yNCAxMikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODMiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTM0LjY4IDEyKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC04OCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxMzguNiAxMikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODAiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTQ1LjU0IDEyKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC04MyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxNTAuNTQgMTIpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTY5IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDE1NC40NiAxMikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODQiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTYzLjY2NCAxMikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODEiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTY3LjYwNCAxMikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNjYiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTczLjE2NCAxMikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNjgiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTc4LjE2NCAxMikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNzAiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTgyLjYwNCAxMikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODQiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTg3LjA0NCAxMikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODQiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTk0LjYyOCAxMikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODUiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTk4LjU2OCAxMikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNjYiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMjAyLjQ1OCAxMikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtOTAiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMjA3LjE3OCAxMikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNjgiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMCAyNCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNzciIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgNC40NCAyNCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODAiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgNy4yMiAyNCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODQiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTIuMjIgMjQpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTcwIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDE2LjE2IDI0KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC04NSIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAyNC4xMTEgMjQpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTgwIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDI4LjAwMSAyNCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODUiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMzYuNTEyIDI0KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03MyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSA0MC40MDIgMjQpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTcwIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDQ1Ljk2MiAyNCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNzQiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgNTAuNDAyIDI0KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC04MyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSA1My4xODIgMjQpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTc5IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDYwLjYxMiAyNCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNjYiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgNjYuMTcyIDI0KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC04NSIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSA3MS4xNzIgMjQpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTg2IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDc1LjA2MiAyNCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODMiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgODAuNjIyIDI0KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC02NiIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSA4NC41NDIgMjQpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTc3IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDg5LjU0MiAyNCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODgiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgOTUuODMzIDI0KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03NCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxMDMuMDUzIDI0KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC02OSIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxMDUuODMzIDI0KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC04NSIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxMTEuMzkzIDI0KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03MyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxMTUuMjgzIDI0KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC0yOCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxMjAuODQzIDI0KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC04NSIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxMjcuMjI0IDI0KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03MyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxMzEuMTE0IDI0KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03MCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxMzYuNjc0IDI0KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03NyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxNDQuNjI1IDI0KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03NCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxNDcuNDA1IDI0KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03OSIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxNTAuMTg1IDI0KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03MCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxNTUuNzQ1IDI0KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC02NyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxNjMuNjk2IDI0KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC04MyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxNjkuMjU2IDI0KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03MCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxNzMuMTc2IDI0KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC02NiIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxNzcuNjE2IDI0KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03NiIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxODIuNjE2IDI0KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03MCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxODcuNjE2IDI0KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC04MyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxOTIuMDU2IDI0KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC04NCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxOTkuNDg3IDI0KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC04NSIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAyMDMuNDI3IDI0KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03NCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAyMDcuMzE3IDI0KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03NyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAyMTAuMDk3IDI0KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03NyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAyMTIuODc3IDI0KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC02OCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAwIDM2KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03MyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSA0LjE2IDM2KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC04MCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSA5LjcyIDM2KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC04MCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxNSAzNikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODQiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMjAgMzYpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTcwIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDIzLjk0IDM2KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC04NCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAyOC4zOCAzNikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNjYiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMzUuNjUgMzYpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTc3IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDQwLjY1IDM2KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03NyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSA0My40MyAzNikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODUiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgNDkuNTQgMzYpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTczIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDUzLjQzIDM2KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03MCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSA1OC45OSAzNikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNjciIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgNjYuNzYgMzYpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTgzIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDcyLjMyIDM2KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03MCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSA3Ni4yNCAzNikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNjYiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgODAuNjggMzYpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTc2IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDg1LjY4IDM2KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC04NCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSA5MC45NiAzNikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODAiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgOTguMjMgMzYpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTcxIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDEwMy4yMyAzNikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODUiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTA5LjYyIDM2KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03MyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxMTMuNTEgMzYpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTcwIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDExOS4wNyAzNikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODEiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTI2Ljg0IDM2KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC02NiIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxMzIuNCAzNikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODMiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTM3LjQgMzYpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTY2IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDE0MS4zMiAzNikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNzIiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTQ2LjMyIDM2KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC04MyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxNTEuMzIgMzYpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTY2IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDE1NS4yNCAzNikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODEiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTYwLjI0IDM2KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03MyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxNjUuOCAzNikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODUiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTc0LjY5IDM2KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC04MCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxNzguNTggMzYpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTcyIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDE4My41OCAzNikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNzAiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTg4LjU4IDM2KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC04NSIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxOTMuMDIgMzYpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTczIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDE5Ni45MSAzNikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNzAiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMjAyLjQ3IDM2KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC04MyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAyMDYuOTEgMzYpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTE1IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDIxMC44MyAzNikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNDEiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMCA0OCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNjYiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgNy41IDQ4KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03OSIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxMi41IDQ4KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03MiIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxOC4wNiA0OCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNzQiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMjMuMDYgNDgpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTc5IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDI1Ljg0IDQ4KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03MiIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAzMS40IDQ4KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03NCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSA0MC4wMzkgNDgpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTc5IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDQyLjgxOSA0OCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNjkiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgNDguMzc5IDQ4KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03MCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSA1My45MzkgNDgpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTc5IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDU4LjM3OSA0OCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODUiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgNjMuNjU5IDQ4KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC02NiIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSA2Ny41NDkgNDgpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTg1IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDcyLjU0OSA0OCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNzQiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgNzYuNDM5IDQ4KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC04MCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSA3OS4yMTkgNDgpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTc5IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDg0LjIxOSA0OCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtMjciIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgODkuNzc5IDQ4KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03MCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSA5Ny42MTYgNDgpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTg3IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDEwMi4wNTYgNDgpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTcwIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDEwNy4wNTYgNDgpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTgzIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDExMS40OTYgNDgpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTkwIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDExNS40MTYgNDgpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTc3IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDEyNC4zMzQgNDgpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTc0IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDEyNy4xMTQgNDgpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTc5IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDEyOS44OTQgNDgpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTcwIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDEzNS40NTQgNDgpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTY2IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDE0My41MzMgNDgpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTMxMTIiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTQ4LjUzMyA0OCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNzAiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTU1LjM5MyA0OCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODMiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTU5LjgzMyA0OCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODUiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTY3LjM5MSA0OCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNzMiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTcxLjI4MSA0OCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNzAiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTc2Ljg0MSA0OCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtMzc5NiIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxODQuOTIgNDgpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTgzIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDE5MC40OCA0OCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODQiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTk0LjQgNDgpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTg1IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDE5OC4zNCA0OCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNzQiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMjA1Ljg2OCA0OCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODQiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMjA4LjY0OCA0OCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNzQiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMzAgNjApIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTc5IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDMyLjc4IDYwKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC02OSIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAzOC4zNCA2MCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNzAiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgNDMuOSA2MCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNzkiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgNDguMzQgNjApIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTg1IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDUzLjYyIDYwKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03MCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSA1Ny41MSA2MCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNjkiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgNjEuOTUgNjApIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTY3IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDcwLjQ1OCA2MCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtOTAiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgNzUuNzM4IDYwKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC04NSIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSA4My45NjUgNjApIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTczIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDg3Ljg1NSA2MCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNzQiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgOTMuNDE1IDYwKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC04MyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSA5Ni4xOTUgNjApIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTg1IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDEwMC4xMTUgNjApIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTkwIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDEwMy43MjUgNjApIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTgxIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDExMS45NTMgNjApIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTgwIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDExNy43OTMgNjApIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTc0IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDEyMi43OTMgNjApIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTc5IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDEyNS41NzMgNjApIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTg1IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDEzMC44NTMgNjApIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTg0IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDEzNC43NDMgNjApIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTEzIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDEzOC42ODMgNjApIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTY2IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDE0NC40ODcgNjApIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTcxIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDE1Mi40MzUgNjApIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTgwIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDE1NS40OTUgNjApIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTgzIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDE2MC40OTUgNjApIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTc4IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDE2NC40MTUgNjApIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTgwIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDE3NS42OTIgNjApIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTMxMTIiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTgwLjY5MiA2MCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNzAiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTg3LjU1MiA2MCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNzkiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTkxLjk5MiA2MCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODYiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMjAwLjUgNjApIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTg0IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDIwNi4wNiA2MCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNzAiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMjEwIDYwKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC02OSIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAyMTQuNDQgNjApIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTcxIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDMwIDcyKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC04MCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAzMy4wNiA3MikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODMiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMzguMDYgNzIpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTc3IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDQ1LjMxIDcyKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03NCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSA0OC4wOSA3MikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODQiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgNTAuODcgNzIpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTg1IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDU0LjgxIDcyKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC04NCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSA1OC43IDcyKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC04MCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSA2NS45NyA3MikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNzEiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgNzAuOTcgNzIpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTgzIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDc3LjM2IDcyKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03MCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSA4MS4yOCA3MikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNzEiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgODUuNzIgNzIpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTcwIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDg4Ljc4IDcyKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC04MyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSA5My4yMiA3MikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNzAiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgOTcuMTQgNzIpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTc5IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDEwMS41OCA3MikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNjgiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTA3LjE0IDcyKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03MCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxMTEuNTggNzIpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTg0IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDExNi4wMiA3MikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNjYiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTIzLjI5IDcyKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03OSIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxMjguMjkgNzIpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTY5IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDEzMy44NSA3MikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNzIiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTQyLjc0IDcyKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03NyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxNDcuNzQgNzIpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTgwIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDE1MC41MiA3MikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODQiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTU1LjUyIDcyKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC04NCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxNTkuNDYgNzIpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTY2IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDE2My40IDcyKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC04MyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxNjguNCA3MikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNzQiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTcyLjMyIDcyKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03MCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxNzUuMSA3MikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODQiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTc5LjU0IDcyKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC0xNSIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxODMuNDggNzIpIi8+Cjwvc3ZnPgo=" alt="\hsize=220pt \rightskip=0pt plus 40pt
+Stretchable glue at the right of every line lets the margin vary while
+the interword spaces stay close to their natural width; the line
+breaker still chooses all the breaks of the paragraph together.\par
+\hsize=220pt \parindent=0pt \hangindent=30pt \hangafter=1
+Hanging indentation: every line after the first is indented by thirty
+points, a form often used for lists of references and glossaries." style="width: 446px"/></div><figcaption><p>Two paragraphs with TeX parameters that the source sets: a stretchable <code>\rightskip</code>, and
+hanging indentation.</p></figcaption></figure></section><section><h2 id="line-breaking">2.2.2. The Line Breaker<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=line-breaking" title="Permalink">🔗</a></span></h2><p><code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Text___LineBreak/#LeAnTeX___Text___breakParagraph" title="Documentation for LeAnTeX.Text.breakParagraph"><span class="const token" data-binding="const-LeAnTeX.Text.breakParagraph" data-verso-hover="126">LeAnTeX.Text.breakParagraph</span></a></code> is the algorithm of TeX. Its sources are the paper of Knuth
+and Plass, <strong>The TeXbook</strong>, and the algorithm that <strong>TeX: The Program</strong> documents. It has these
+parts:</p><ul><li><p>legal breakpoints, badness and fitness classes</p></li><li><p>demerits with the adjacent, double-hyphen and final-hyphen terms</p></li><li><p>the first pass without hyphenation, the second pass with hyphenation, and the third pass with
+<code>\emergencystretch</code></p></li><li><p>looseness, hanging indentation and <code>\parshape</code>.</p></li></ul><p>If two breaks are equally good, the line breaker selects one as TeX does.
+<code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Text___Pack/#LeAnTeX___Text___setLines" title="Documentation for LeAnTeX.Text.setLines"><span class="const token" data-binding="const-LeAnTeX.Text.setLines" data-verso-hover="127">LeAnTeX.Text.setLines</span></a></code> builds the lines from the breaks. It rounds their glue settings to
+single precision, as LuaTeX stores them.</p><p>The line breaker checks its own result before it returns the result. Each break must be a
+legal breakpoint or the end, the breaks must increase, and the last break must be the end of
+the paragraph. The theorems of <a href="What-Is-Proved/#proofs">What Is Proved</a> state these conditions exactly.
+They also tell what they do not cover. A comparison with TeX shows that the breaks are the
+breaks of TeX. This is not proved.</p></section><section><h2 id="hyphenation">2.2.3. Hyphenation<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=hyphenation" title="Permalink">🔗</a></span></h2><p><code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Text___Hyphen/#LeAnTeX___Text___Patterns___points" title="Documentation for LeAnTeX.Text.Patterns.points"><span class="const token" data-binding="const-LeAnTeX.Text.Patterns.points" data-verso-hover="128">LeAnTeX.Text.Patterns.points</span></a></code> applies the patterns of Liang as LuaTeX applies them. It
+uses the minima <code>\lefthyphenmin</code> and <code>\righthyphenmin</code> (2 and 3 by default). The library
+contains two sets of patterns:</p><ul><li><p>the English patterns of plain TeX, which LaTeX uses by default (<code>Patterns.english</code>)</p></li><li><p><code>usenglishmax</code> from hyph-utf8.</p></li></ul><code class="hl lean block" data-lean-context="examples"><span class="has-info information" data-verso-hover="11"><span class="hover-container"><span class="hover-info messages"><code class="verso-message information"><span class="text"></span><span class="highlighted"><span class="inter-text"></span><span class="const token" data-binding="const-List.toArray" data-verso-hover="106">#[</span><span class="inter-text"></span><span class="unknown token" data-binding>2</span><span class="const token" data-binding="const-List.cons" data-verso-hover="129">,</span><span class="inter-text"> </span><span class="unknown token" data-binding>6</span><span class="const token" data-binding="const-List.toArray" data-verso-hover="106">]</span></span></code></span></span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.eval-3527">#eval</span></span><span class="inter-text"> </span><a href="API-Reference/LeAnTeX___Text___Hyphen/#LeAnTeX___Text___Patterns___english" title="Documentation for LeAnTeX.Text.Patterns.english"><span class="const token" data-binding="const-LeAnTeX.Text.Patterns.english" data-verso-hover="130">LeAnTeX.Text.Patterns.english</span></a><span class="built-in delim token" data-binding>.</span><a href="API-Reference/LeAnTeX___Text___Hyphen/#LeAnTeX___Text___Patterns___points" title="Documentation for LeAnTeX.Text.Patterns.points"><span class="const token" data-binding="const-LeAnTeX.Text.Patterns.points" data-verso-hover="128">points</span></a><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="131">"hyphenation"</span><span class="inter-text"> </span><span class="literal number token" data-binding data-verso-hover="59">2</span><span class="inter-text"> </span><span class="literal number token" data-binding data-verso-hover="59">3</span><span class="inter-text">
+</span><span class="unknown token" data-binding></span></code><pre class="hl lean lean-output information"><span class="verso-message"><span class="text"></span><span class="text"></span><span class="highlighted"><span class="const token" data-binding="const-List.toArray" data-verso-hover="106">#[</span><span class="unknown token" data-binding>2</span><span class="const token" data-binding="const-List.cons" data-verso-hover="129">,</span><span class="inter-text"> </span><span class="unknown token" data-binding>6</span><span class="const token" data-binding="const-List.toArray" data-verso-hover="106">]</span></span></span></pre><p>The result lists the positions of the hyphenation points: <code>hy-phen-ation</code>.</p></section><section><h2 id="text-supported">2.2.4. What the Front End Understands<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=text-supported" title="Permalink">🔗</a></span></h2><p>The list below is quoted from the document of the text layer, as it is committed. Thus, the list
+is exactly what the code supports:</p><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/main/docs/text.md"><code>docs/text.md</code></a>, section “The front end: what it understands”, as committed</div><p>Paragraphs (an empty line, <code>\par</code>, <code>\noindent</code>, <code>\indent</code>), <code>\\</code> and <code>\newline</code>, <code>~</code>, <code>\ </code>,
+<code>\,</code>, <code>\quad</code>, <code>\qquad</code>, <code>\enspace</code>, <code>\hspace</code> (and <code>\hspace*</code>), <code>\vspace</code>, <code>\hfill</code>, <code>\hfil</code>,
+<code>\hss</code>, <code>\hskip</code>, <code>\kern</code>, <code>\penalty</code>, <code>\nobreak</code>, <code>\break</code>, <code>\allowbreak</code>, <code>\-</code>; the font
+commands <code>\textrm</code> <code>\textsf</code> <code>\texttt</code> <code>\textbf</code> <code>\textmd</code> <code>\textit</code> <code>\textsl</code> <code>\textsc</code>
+<code>\textup</code> <code>\textnormal</code> <code>\emph</code> and their declarations, <code>\em</code>, the sizes <code>\tiny</code> to <code>\Huge</code>
+(LaTeX&#39;s ten-point classes, with their <code>\baselineskip</code>), <code>\fontsize{…}{…}\selectfont</code>; <code>\hbox</code>,
+<code>\mbox</code>; formulas <code>$…$</code>, <code>\(…\)</code>, <code>\[…\]</code>, <code>$$…$$</code> at the text size, through the TeX-rule
+layout (<code>docs/math-boxes.md</code>) when <code>Settings.mathTfms</code> holds the Computer Modern metric files,
+else through the KaTeX-compatible math layout;
+<code>\newcommand</code>, <code>\renewcommand</code>, <code>\providecommand</code> (up to nine parameters, an optional first),
+<code>\def</code> with undelimited parameters, all local to groups and available in formulas; TeX&#39;s
+parameter assignments for the line breaker&#39;s parameters, <code>\hsize</code>, <code>\parindent</code>, <code>\parskip</code>,
+<code>\baselineskip</code>, <code>\leftskip</code>, <code>\rightskip</code>, <code>\parfillskip</code>, <code>\hangindent</code>, <code>\hangafter</code>,
+<code>\parshape</code>, and <code>\setlength</code>; the units <code>pt pc in bp cm mm dd cc sp em ex</code> and <code>fil</code>, <code>fill</code>,
+<code>filll</code>, converted as TeX converts them; <code>\%</code>, <code>\&amp;</code>, <code>\#</code>, <code>\$</code>, <code>\_</code>, <code>\{</code>, <code>\}</code>,
+<code>\textbackslash</code>; TeX&#39;s ligatures for dashes and quotes.</p>
+<p>The defaults are LaTeX&#39;s article class at ten points: <code>\hsize</code> 345 pt, <code>\parindent</code> 15 pt,
+<code>\baselineskip</code> 12 pt, <code>\parskip</code> 0 pt plus 1 pt, <code>\tolerance</code> 200, <code>\pretolerance</code> 100,
+<code>\hyphenpenalty</code> and <code>\exhyphenpenalty</code> 50.</p>
+</div></section><section><h2 id="text-unsupported">2.2.5. What It Does Not Do<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=text-unsupported" title="Permalink">🔗</a></span></h2><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/main/docs/text.md"><code>docs/text.md</code></a>, section “Not implemented, against a full LaTeX”, as committed</div><ul><li><p><strong>Document structure</strong> is the document layer&#39;s (<code>docs/documents.md</code>); in a fragment (no
+<code>\documentclass</code>) these are not available: environments (<code>\begin…\end</code>), lists, sectioning,
+counters, cross-references, footnotes, floats, tables, the title, page breaking and the page
+itself.</p>
+</li><li><p><strong>Vertical material</strong>: the lines are stacked with <code>\baselineskip</code>, <code>\lineskip</code> and
+<code>\lineskiplimit</code> and <code>\parskip</code> at its natural size; vertical glue is never stretched or
+shrunk. <code>\vspace</code> inside a paragraph takes effect after the paragraph, not after its line.
+Displayed formulas have LaTeX&#39;s 10 pt above and below at their natural size; the short skips,
+<code>\predisplaysize</code> and equation numbers placed by TeX&#39;s rules are left out (KaTeX&#39;s tags are
+drawn by the math layout). Spaces after a display are ignored, as TeX ignores them.</p>
+</li><li><p><strong>TeX&#39;s programming layer</strong>: <code>\let</code>, <code>\edef</code>, <code>\expandafter</code>, conditionals, registers,
+<code>\catcode</code>, delimited macro parameters, <code>\csname</code>; accents (<code>\&#39;e</code>, <code>\&quot;o</code>), <code>\char</code>,
+<code>\vadjust</code>, <code>\vbox</code>, <code>\raisebox</code>, rules (<code>\rule</code>), leaders, <code>\discretionary</code>, inserts and
+marks.</p>
+</li><li><p><strong>In the line breaker</strong>: <code>\lastlinefit</code>, margin kerning and font expansion (off in LaTeX).
+A formula of the KaTeX-compatible layout is an unbreakable box; one of the TeX-rule layout is
+TeX&#39;s list (math nodes as zero kerns, glue that does not break, penalties after relations
+and binary operations), so a line breaks inside it where TeX&#39;s would.</p>
+</li><li><p><strong>In the fonts</strong>: only <code>liga</code> and <code>kern</code> (and TeX&#39;s <code>tlig</code>); no other OpenType features, no
+contextual or script-specific shaping, no font fallback. A word split by a font change is
+hyphenated as two words.</p>
+</li></ul>
+</div></section></section><footer class="ltx-footer">LeAnTeX · <a href="https://github.com/eric-vergo/LeAnTeX">Source</a> · Apache License 2.0 · every picture in this manual was typeset by LeAnTeX when the manual was built</footer><nav class="prev-next-buttons"><a class="local-button active" href="Guide/Math/#math" rel="prev" title="2.1. Math"><span class="arrow">←</span><span class="where">2.1. Math</span></a><a class="local-button active" href="Guide/Documents/#documents" rel="next" title="2.3. Documents"><span class="where">2.3. Documents</span><span class="arrow">→</span></a></nav></div></main></div></body></html>

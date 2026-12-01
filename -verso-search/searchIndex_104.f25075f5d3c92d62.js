@@ -1,0 +1,1 @@
+window.docContents[104].resolve({"/Licenses/#licences-ncm":{"contents":"\n\nThe table shows the files as the manifest lists them, with their sizes, checksums and\nlicenses. The command lake test compares each file with the manifest.\n\n\n\n\n\n","context":"LeAnTeX\u0009Licenses","header":"6.3. New Computer Modern","id":"/Licenses/#licences-ncm"}});

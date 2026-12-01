@@ -1,0 +1,1 @@
+window.docContents[24].resolve({"/Guide/Documents/#documents-unsupported":{"contents":"\n\nLeAnTeX does not write PDF. The pages are SVG pictures and HTML sheets\n(Back Ends).\n\n","context":"LeAnTeX\u0009Guide\u0009Documents","header":"2.3.3. What a Full LaTeX Has That This Does Not","id":"/Guide/Documents/#documents-unsupported"}});

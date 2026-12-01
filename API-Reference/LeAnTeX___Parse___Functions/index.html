@@ -1,0 +1,1917 @@
+<!DOCTYPE html>
+<html><head><script>(function(){
+  const {protocol:proto, host:hostName, pathname:path, search:srch, hash:hsh} = window.location;
+  if (!(path.endsWith("/") || path.endsWith(".html"))) {
+    window.location.replace(`${proto}//${hostName}${path}/${srch}${hsh}`);
+  }
+})()</script><script>// Enable TypeScript checking.
+// @ts-check
+
+// Applies a saved table-of-contents width before the first paint.
+//
+// This is a tiny inline counterpart to toc-resize.js: it runs in the page head so that
+// returning desktop readers do not see the default width flash to their saved width.
+// It only records the width in the --verso-toc-user-width custom property; the
+// stylesheet clamps it and ignores it on mobile, and toc-resize.js then takes over the
+// interactive resizing. Keep the storage key in sync with toc-resize.js.
+
+(function () {
+    try {
+        const saved = localStorage.getItem("verso-toc-width");
+        // Parse to a number (as toc-resize.js does) and write that back, so a stored
+        // value with stray whitespace becomes a valid length rather than `" 420 px"`.
+        const width = saved === null ? NaN : Number(saved);
+        if (Number.isFinite(width)) {
+            document.documentElement.style.setProperty("--verso-toc-user-width", `${width}px`);
+        }
+    } catch (_) {
+        // Leave the default width in place when local storage is unavailable.
+    }
+})();
+</script><script>/**
+ * Copyright (c) 2026 Lean FRO LLC. All rights reserved.
+ * Released under Apache 2.0 license as described in the file LICENSE.
+ * Author: Eric Vergo
+ */
+
+// Enable TypeScript checking.
+// @ts-check
+
+// Applies a saved color theme before the first paint.
+//
+// This is the inline counterpart to theme-toggle.js: it runs in the page head so that a reader
+// who chose a theme does not see the page flash in the system's theme first. A saved choice of
+// "light" or "dark" becomes the root element's data-theme attribute; without one, the stylesheet
+// follows the system's color scheme. Keep the storage key in sync with theme-toggle.js.
+
+(function () {
+    try {
+        const saved = localStorage.getItem("verso-theme");
+        if (saved === "light" || saved === "dark") {
+            document.documentElement.setAttribute("data-theme", saved);
+        }
+    } catch (_) {
+        // Follow the system's color scheme when local storage is unavailable.
+    }
+})();
+</script><base href="./../../"/><meta charset="utf-8"/><meta name="viewport" content="height=device-height, width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1"/><title>LeAnTeX.Parse.Functions</title><link rel="stylesheet" href="book.css"/><link rel="stylesheet" href="verso-vars.css"/><script defer="defer" src="-verso-search/elasticlunr.min.js"></script><script defer="defer" src="-verso-search/fuzzysort.min.js"></script><script defer="defer" src="-verso-search/searchIndex.js"></script><script defer="defer" src="-verso-search/search-config.js"></script><script type="module" src="-verso-search/search-init.js"></script><link rel="stylesheet" href="-verso-search/search-box.css"/><link rel="stylesheet" href="-verso-search/search-page.css"/><link rel="stylesheet" href="-verso-search/search-highlight.css"/><link rel="stylesheet" href="-verso-search/domain-display.css"/><script src="-verso-search/search-highlight.js" defer="defer"></script><script src="toc-resize.js" defer="defer"></script><script src="theme-toggle.js" defer="defer"></script><script src="-verso-data/katex/katex.js" defer="defer"></script><script src="-verso-data/katex/math.js" defer="defer"></script><script src="-verso-data/popper.min.js"></script><script src="-verso-data/tippy-bundle.umd.min.js"></script><link rel="stylesheet" href="-verso-data/tippy-border.css"/><link rel="stylesheet" href="-verso-data/katex/katex.css"/><style>
+.ltx-sample { margin: 1.25em 0; }
+.ltx-sample .ltx-paper {
+  background: #fff; border: 1px solid #d0d0d0; border-radius: 4px; padding: 0.75em;
+  display: flex; flex-wrap: wrap; gap: 1em; align-items: flex-start; overflow-x: auto;
+}
+.ltx-sample.ltx-pages .ltx-paper { background: #ececec; }
+.ltx-sample.ltx-pages .ltx-picture { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25);
+  max-width: min(100%, 460px); height: auto; }
+.ltx-picture { max-width: 100%; height: auto; }
+.ltx-sample figcaption { font-size: 0.9em; color: #555; margin-top: 0.4em; }
+.ltx-frame { width: 100%; border: 1px solid #d0d0d0; border-radius: 4px; background: #fff; }
+.ltx-quote { border-left: 3px solid #b8c4d6; padding: 0.2em 0 0.2em 1em; margin: 1.25em 0; }
+.ltx-quote-source { font-size: 0.85em; color: #555; margin-bottom: 0.5em; }
+.ltx-table-wrap { overflow-x: auto; }
+.ltx-quote-table { border-collapse: collapse; font-size: 0.9em; }
+.ltx-quote-table th, .ltx-quote-table td { border: 1px solid #ccc; padding: 0.3em 0.5em;
+  vertical-align: top; text-align: left; }
+.ltx-quote-table th { background: #f2f4f7; color: #1f2328; }
+p code, li code, td code { overflow-wrap: anywhere; }
+.ltx-quote-code, .ltx-licence pre { overflow-x: auto; font-size: 0.85em; }
+.ltx-licence { margin: 0.75em 0; }
+.ltx-licence summary { cursor: pointer; }
+.ltx-licence pre { white-space: pre-wrap; background: #f7f7f7; padding: 0.75em; }
+.ltx-footer { font-size: 0.85em; color: #666; margin: 3em 0 1em; }
+.ltx-run { font-size: 0.85em; }
+</style><style>
+
+.hl.lean {
+  white-space: pre;
+  font-weight: normal;
+  font-style: normal;
+  font-size: inherit;
+}
+
+.hl.lean .keyword {
+  color: var(--verso-code-keyword-color,);
+  font-weight: var(--verso-code-keyword-weight, bold);
+  font-style: var(--verso-code-keyword-style, normal);
+  font-family: var(--verso-code-keyword-font-family,);
+}
+
+.hl.lean .const {
+  color: var(--verso-code-const-color,);
+  font-weight: var(--verso-code-const-weight, normal);
+  font-style: var(--verso-code-const-style, normal);
+  font-family: var(--verso-code-const-font-family,);
+}
+
+.hl.lean .var {
+  color: var(--verso-code-var-color,);
+  font-weight: var(--verso-code-var-weight, normal);
+  font-style: var(--verso-code-var-style, italic);
+  font-family: var(--verso-code-var-font-family,);
+
+  position: relative;
+}
+
+.hl.lean .literal, .hl.lean .unknown {
+  color: var(--verso-code-color,);
+  font-weight: normal;
+  font-style: normal;
+  font-family: var(--verso-code-font-family,);
+}
+
+/* These lexically-classified token kinds default to the `.unknown` appearance. The rule follows
+   `.const` so it wins for the `anon-ctor` tokens, which also carry the `const` class. */
+.hl.lean .anon-ctor,
+.hl.lean .number,
+.hl.lean .char,
+.hl.lean .comment,
+.hl.lean .punctuation,
+.hl.lean .delim,
+.hl.lean .wildcard {
+  color: var(--verso-code-color,);
+  font-weight: normal;
+  font-style: normal;
+  font-family: var(--verso-code-font-family,);
+}
+
+.hover-container {
+  width: 0;
+  height: 0;
+  position: relative;
+  display: inline;
+}
+
+.hl.lean a {
+  color: inherit;
+  text-decoration: currentcolor underline dotted;
+}
+
+.hl.lean a:hover {
+  text-decoration: currentcolor underline solid;
+}
+
+/* Links inside tooltips show their underline only when hovered. */
+.tippy-box .hl.lean a {
+  text-decoration: none;
+}
+
+.hl.lean .hover-info {
+  white-space: normal;
+}
+
+.hl.lean .token .hover-info {
+  display: none;
+  position: absolute;
+  color: var(--verso-tooltip-color, black);
+  background-color: var(--verso-tooltip-bg-color, #e5e5e5);
+  border: 1px solid var(--verso-tooltip-border-color, black);
+  padding: 0.5rem;
+  z-index: 300;
+}
+
+.hl.lean .hover-info.messages {
+  max-height: 10rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  padding: 0 0.5rem 0 0;
+  display: block;
+}
+
+.hl.lean .hover-info code {
+  white-space: pre-wrap;
+  background: none;
+}
+
+.hl.lean .hover-info code:not(.verso-message) {
+  color: var(--verso-tooltip-color, black);
+}
+
+.hl.lean .hover-info.messages > code {
+  padding: 0.5rem;
+  display: block;
+  width: fit-content;
+}
+
+.hl.lean .hover-info.messages > code:only-child {
+  margin: 0;
+}
+
+.hl.lean .hover-info.messages > code {
+  margin: 0.1rem;
+}
+
+.hl.lean .hover-info.messages > code:not(:first-child) {
+  margin-top: 0rem;
+}
+
+.hl.lean {
+}
+
+.hl.lean.block {
+  display: block;
+}
+
+.hl.lean.inline {
+  display: inline;
+  white-space: pre-wrap;
+}
+
+.hl.lean * {
+}
+
+.hl.lean .token {
+  transition: all 0.25s; /* Slight fade for highlights */
+}
+
+@media (hover: hover) {
+  /* Hovered content nested in a collapsed tactic region keeps its plain background: the
+     region's proof state is the tooltip that appears there, and its label is what
+     highlights. `:where` keeps the exclusion out of the specificity computation. */
+  .hl.lean .token.binding-hl,
+  .hl.lean :is(.literal, .token.typed, .token[data-verso-hover]):hover:not(:where(.tactic:has(> .tactic-toggle:not(:checked)) > label *)) {
+    background-color: var(--verso-code-hover-bg-color, #eeeeee);
+    border-radius: 2px;
+    transition: none;
+  }
+
+  /* Within a hovered message span, token hover backgrounds are removed so the span's own
+     hover background shows across the whole span. The exception is a hovered documented
+     token, which keeps its background because its tooltip is the one shown. */
+  .hl.lean .has-info:hover .token.binding-hl:not(:hover),
+  .hl.lean .has-info:hover .token.binding-hl:not([data-verso-hover]),
+  .hl.lean .has-info:hover .literal:hover:not([data-verso-hover]),
+  .hl.lean .has-info:hover .token.typed:hover:not([data-verso-hover]) {
+    background-color: transparent;
+  }
+}
+
+
+.hl.lean .has-info .token:not(.tactic-state):not(.tactic-state *), .hl.lean .has-info .inter-text:not(.tactic-state):not(.tactic-state *) {
+  text-decoration-style: wavy;
+  text-decoration-line: underline;
+  text-decoration-thickness: from-font;
+  text-decoration-skip-ink: none;
+}
+
+/*
+The underline color comes from the nearest enclosing message span: each severity's span rule
+sets `--verso--region-indicator-color`, which inherits, so a region nested inside one of
+another severity keeps its own indicator color.
+*/
+.hl.lean .has-info :not(.tactic-state):not(.tactic-state *) {
+  text-decoration-color: var(--verso--region-indicator-color);
+}
+
+.hl.lean .has-info .hover-info {
+  display: none;
+  position: absolute;
+  transform: translate(0.25rem, 0.3rem);
+  color: var(--verso-tooltip-color, black);
+  border: 1px solid var(--verso-tooltip-border-color, black);
+  padding: 0.5rem;
+  z-index: 400;
+  text-align: left;
+}
+
+.hl.lean .has-info.error {
+  --verso--region-indicator-color: var(--verso-error-indicator-color, #ff0000);
+  --verso--region-hover-color: var(--verso-code-error-hover-color, currentcolor);
+  --verso--region-hover-bg-color: var(--verso-code-error-hover-bg-color, #ffb3b3);
+  color: var(--verso-code-error-color, currentcolor);
+  background-color: var(--verso-code-error-bg-color, transparent);
+}
+
+/*
+The hover highlight follows the tooltip: a message span highlights only when its own tooltip
+is the one that appears. When a hovered nested message span, a hovered documented token, or
+a hovered collapsed tactic label shows its own tooltip instead, the message span does not
+highlight. A span nested in a collapsed tactic region likewise stays plain, because hovering
+it shows the region's proof state; `:where` keeps that exclusion out of the specificity
+computation.
+
+The hover colors come from `--verso--region-hover-color` and `--verso--region-hover-bg-color`,
+which each severity's span rule sets. This keeps the hover conditions in this one rule, and
+because the properties inherit, a region nested inside one of another severity keeps its own
+hover colors.
+*/
+@media (hover: hover) {
+  .hl.lean .has-info:hover:not(:has(.has-info:hover)):not(:has([data-verso-hover]:hover)):not(:has(.tactic > label:hover + .tactic-toggle:not(:checked))):not(:where(.tactic:has(> .tactic-toggle:not(:checked)) > label *)) {
+    color: var(--verso--region-hover-color, currentcolor);
+    background-color: var(--verso--region-hover-bg-color, transparent);
+  }
+}
+
+.hl.lean .hover-info.messages > code.error {
+  background-color: var(--verso-tooltip-error-bg-color, #e5e5e5);
+  border-left: 0.2rem solid var(--verso-tooltip-error-border-color, #ffb3b3);
+}
+
+/*
+A tooltip that shows only messages of the box's own severity leaves severity styling to the
+box itself. When messages of several severities share the tooltip, or a `mixed` tooltip
+combines messages with other content (such as documentation), each message keeps its
+severity accent to distinguish them.
+*/
+.tippy-box .hl.lean.mixed > .hover-info.messages {
+  margin-bottom: 0.5rem;
+}
+
+.tippy-box[data-theme~='error'] .hl.lean:not(.mixed) .hover-info.messages:not(:has(> code.warning)):not(:has(> code.information)) > code.error {
+  background: none;
+  border: none;
+}
+
+.error .verso-message, .error .verso-message .token, .error .verso-message label {
+  color: var(--verso-message-error-color, #cc0000);
+}
+
+.error .verso-message .case-label:has(input[type="checkbox"])::before {
+  background-color: var(--verso-message-error-color, #cc0000) !important;
+}
+
+.hl.lean .has-info.warning {
+  --verso--region-indicator-color: var(--verso-warning-indicator-color, #e7a71d);
+  --verso--region-hover-color: var(--verso-code-warning-hover-color, currentcolor);
+  --verso--region-hover-bg-color: var(--verso-code-warning-hover-bg-color, #ffd580);
+  color: var(--verso-code-warning-color, currentcolor);
+  background-color: var(--verso-code-warning-bg-color, transparent);
+}
+
+.hl.lean .hover-info.messages > code.warning {
+  background-color: var(--verso-tooltip-warning-bg-color, #e5e5e5);
+  border-left: 0.2rem solid var(--verso-tooltip-warning-border-color, #ffd580);
+}
+
+.lean-output {
+  border-left: 0.2em solid transparent;
+  padding: 0 0 0 0.5em;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.lean-output.error {
+  border-color: var(--verso-output-error-color, var(--verso-error-indicator-color, #ff0000));
+}
+
+.lean-output.information {
+  border-color: var(--verso-output-info-color, var(--verso-info-indicator-color, #4777ff));
+}
+
+.lean-output.warning {
+  border-color: var(--verso-output-warning-color, var(--verso-warning-indicator-color, #e7a71d));
+}
+
+.tippy-box[data-theme~='warning'] .hl.lean:not(.mixed) .hover-info.messages:not(:has(> code.error)):not(:has(> code.information)) > code.warning {
+  background: none;
+  border: none;
+}
+
+.warning .verso-message, .warning .verso-message .token, .warning .verso-message label {
+  color: var(--verso-message-warning-color, currentcolor);
+}
+
+.warning .verso-message .case-label:has(input[type="checkbox"])::before {
+  background-color: var(--verso-message-warning-color, currentcolor) !important;
+}
+
+
+.hl.lean .has-info.information {
+  --verso--region-indicator-color: var(--verso-info-indicator-color, #4777ff);
+  --verso--region-hover-color: var(--verso-code-info-hover-color, currentcolor);
+  --verso--region-hover-bg-color: var(--verso-code-info-hover-bg-color, #4777ff);
+  color: var(--verso-code-info-color, currentcolor);
+  background-color: var(--verso-code-info-bg-color, transparent);
+}
+
+
+.hl.lean .hover-info.messages > code.information {
+  background-color: var(--verso-tooltip-info-bg-color, #e5e5e5);
+  border-left: 0.2rem solid var(--verso-tooltip-info-border-color, #4777ff);
+}
+
+.tippy-box[data-theme~='info'] .hl.lean:not(.mixed) .hover-info.messages:not(:has(> code.error)):not(:has(> code.warning)) > code.information {
+  background: none;
+  border: none;
+}
+
+.information .verso-message, .information .verso-message .token, .information .verso-message label {
+  color: var(--verso-message-info-color, currentcolor);
+}
+
+.information .verso-message .case-label:has(input[type="checkbox"])::before {
+  background-color: var(--verso-message-info-color, currentcolor) !important;
+}
+
+.hl.lean div.docstring {
+  font-family: var(--verso-text-font-family, sans-serif);
+  white-space: normal;
+  max-width: calc(min(40rem, 90vw));
+  width: max-content;
+}
+
+.hl.lean div.docstring > :last-child {
+  margin-bottom: 0;
+}
+
+.hl.lean div.docstring > :first-child {
+  margin-top: 0;
+}
+
+.hl.lean .hover-info .sep {
+  display: block;
+  width: auto;
+  margin-left: 1rem;
+  margin-right: 1rem;
+  margin-top: 0.5rem;
+  margin-bottom: 0.5rem;
+  padding: 0;
+  height: 1px;
+  border-top: 1px solid var(--verso-tooltip-separator-color, #ccc);
+}
+
+.hl.lean code {
+  font-family: var(--verso-code-font-family);
+}
+
+.hl.lean .tactic-state {
+  display: none;
+  position: relative;
+  width: fit-content;
+  border: 1px solid var(--verso-tactic-state-border-color, #888888);
+  border-radius: 0.1rem;
+  padding: 0.5rem;
+  font-family: sans-serif;
+  color: var(--verso-tactic-state-color, black);
+  background-color: var(--verso-tactic-state-bg-color, white);
+}
+
+.hl.lean.popup .tactic-state {
+  position: static;
+  display: block;
+  width: auto;
+  border: none;
+  padding: 0.5rem;
+  font-family: sans-serif;
+  background-color: var(--verso-tactic-state-bg-color, white);
+}
+
+
+.hl.lean .tactic {
+  position: relative;
+  display: inline;
+  vertical-align: top;
+  /* Without these, mobile Safari will start making font sizes inconsistent when its text size adjustment feature is triggered.*/
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+.hl.lean .tactic:has(> .tactic-toggle:checked) {
+  display: inline-grid;
+  grid-template-columns: 1fr;
+}
+
+.hl.lean .tactic-toggle:checked ~ .tactic-state {
+  display: inline-block;
+  vertical-align: top;
+  grid-row: 2;
+  justify-self: start;
+}
+
+.hl.lean .tactic > label {
+  position: relative;
+  grid-row: 1;
+  display: inline;
+}
+
+@media (hover: hover) {
+  /* Highlight a region on hover only when its own toggle is unchecked, and only the innermost
+     hovered region: `label:hover` bubbles to ancestor labels, so suppress the highlight on a region
+     whose label contains a more deeply nested hovered tactic label. The region's proof state is the
+     tooltip for everything else in its label, so the label keeps its highlight while any of that
+     content is hovered. */
+  .hl.lean .tactic:has(> .tactic-toggle:not(:checked)) > label:hover:not(:has(.tactic > label:hover)) {
+    background-color: var(--verso-code-hover-bg-color, #eeeeee);
+  }
+}
+
+.hl.lean .tactic-toggle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  height: 0;
+  width: 0;
+  z-index: -10;
+}
+
+.hl.lean .tactic > label::after {
+  content: "";
+  border: 1px solid var(--verso-tactic-toggle-color, #bbbbbb);
+  /* These need to be em, not rem, to scale with the font */
+  border-radius: 1em;
+  height: 0.25em;
+  vertical-align: middle;
+  width: 0.6em;
+  margin-left: 0.1em;
+  margin-right: 0.1em;
+  display: inline-block;
+  transition: all 0.5s;
+}
+
+/*
+@media (hover: hover) {
+  .hl.lean .tactic > label:hover::after {
+    border: 1px solid #aaaaaa;
+    background-color: #aaaaaa;
+    transition: all 0.5s;
+  }
+}
+*/
+
+.hl.lean .tactic > label:has(+ .tactic-toggle:checked)::after {
+  border: 1px solid var(--verso-tactic-toggle-checked-color, #999999);
+  background-color: var(--verso-tactic-toggle-checked-color, #999999);
+  transition: all 0.5s;
+}
+
+.hl.lean .tactic-state .goal + .goal {
+  margin-top: 1.5em;
+}
+
+/*
+Some CSS frameworks customize details/summary in ways not compatible with Verso's output.
+*/
+
+.hl.lean details {
+  display: block !important;
+  margin: 0;
+}
+
+.hl.lean details summary {
+  display: list-item !important;
+  margin: 0;
+}
+
+.hl.lean details summary:focus {
+  outline: none;
+  outline-offset: none;
+  color: inherit;
+}
+
+.hl.lean ul > li {
+  margin-bottom: 0;
+}
+
+.hl.lean details summary::marker {
+  display: inline !important;
+}
+
+.hl.lean details > summary:first-of-type {
+  list-style-type: disclosure-closed;
+  list-style-position: inside;
+}
+
+.hl.lean details[open] > summary:first-of-type {
+  list-style-type: disclosure-open;
+}
+
+.hl.lean details summary::before, .hl.lean details summary::after {
+  content: "" !important;
+  background: none;
+  display: none;
+}
+
+.hl.lean .tactic-state summary {
+  /* These need to be em, not rem, to scale with the font */
+  margin-left: -0.5em;
+}
+
+.hl.lean .tactic-state details {
+  /* These need to be em, not rem, to scale with the font */
+  padding-left: 0.5em;
+}
+
+.hl.lean .case-label {
+  display: block;
+  position: relative;
+}
+
+.hl.lean .case-label input[type="checkbox"] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  height: 0;
+  width: 0;
+  z-index: -10;
+}
+
+.hl.lean .case-label:has(input[type="checkbox"])::before {
+  display: inline-block;
+  background-color: currentcolor;
+  content: ' ';
+  transition: ease 0.2s;
+  margin-right: 0.7em;
+  clip-path: polygon(100% 0, 0 0, 50% 100%);
+  width: 0.6em;
+  height: 0.6em;
+  vertical-align: middle;
+}
+
+.hl.lean .case-label:has(input[type="checkbox"]:not(:checked))::before {
+  transform: rotate(-90deg);
+}
+
+.hl.lean .case-label:has(input[type="checkbox"]) {
+
+}
+
+.hl.lean .case-label:has(input[type="checkbox"]:checked) {
+
+}
+
+
+.hl.lean .labeled-case > :not(:first-child) {
+  max-height: 0px;
+  display: block;
+  overflow: hidden;
+  transition: max-height 0.1s ease-in;
+  /* These need to be em, not rem, to scale with the font */
+  margin-left: 0.5em;
+  margin-top: 0.1em;
+}
+
+.hl.lean .labeled-case:has(.case-label input[type="checkbox"]:checked) > :not(:first-child) {
+  max-height: 100%;
+}
+
+
+.hl.lean .goal-name::before {
+  font-style: normal;
+  content: "case ";
+}
+
+.hl.lean .goal-name {
+  font-style: italic;
+  font-family: var(--verso-code-font-family);
+  color: inherit;
+}
+
+.hl.lean .hypotheses {
+  display: table;
+}
+
+.hl.lean .hypothesis {
+  display: table-row;
+}
+
+.hl.lean .hypothesis > * {
+  display: table-cell;
+}
+
+
+.hl.lean .hypotheses .colon {
+  text-align: center;
+  /* This needs to be em, not rem, to scale with the font */
+  min-width: 1em;
+}
+
+.hl.lean .hypotheses .name {
+  text-align: right;
+}
+
+.hl.lean .hypotheses .name,
+.hl.lean .hypotheses .type,
+.hl.lean .conclusion .type {
+  font-family: var(--verso-code-font-family);
+}
+
+.tippy-box {
+  /* Without these, mobile Safari will start making font sizes inconsistent when its text size adjustment feature is triggered.*/
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/*
+Tippy's stylesheet paints each arrow's fill triangle with the arrow element's `color` (its
+placement-specific `::before` rules use `border-color: initial`, which is `currentcolor`),
+and its border extension paints the outline triangle with the box's border color. Setting
+`color` on the arrow therefore matches it to the tooltip background for every placement.
+*/
+.tippy-box[data-theme~='lean'] {
+  background-color: var(--verso-tooltip-bg-color, #e5e5e5);
+  color: var(--verso-tooltip-color, black);
+  border: 1px solid var(--verso-tooltip-border-color, black);
+}
+.tippy-box[data-theme~='lean'] > .tippy-arrow {
+  color: var(--verso-tooltip-bg-color, #e5e5e5);
+}
+
+.tippy-box[data-theme~='message'][data-placement^='top'] > .tippy-arrow::before {
+  border-width: 11px 11px 0;
+}
+.tippy-box[data-theme~='message'][data-placement^='top'] > .tippy-arrow::after {
+  bottom: -11px;
+  border-width: 11px 11px 0;
+}
+.tippy-box[data-theme~='message'][data-placement^='bottom'] > .tippy-arrow::before {
+  border-width: 0 11px 11px;
+}
+.tippy-box[data-theme~='message'][data-placement^='bottom'] > .tippy-arrow::after {
+  top: -11px;
+  border-width: 0 11px 11px;
+}
+.tippy-box[data-theme~='message'][data-placement^='left'] > .tippy-arrow::before {
+  border-width: 11px 0 11px 11px;
+}
+.tippy-box[data-theme~='message'][data-placement^='left'] > .tippy-arrow::after {
+  right: -11px;
+  border-width: 11px 0 11px 11px;
+}
+
+.tippy-box[data-theme~='message'][data-placement^='right'] > .tippy-arrow::before {
+  border-width: 11px 11px 11px 0;
+}
+.tippy-box[data-theme~='message'][data-placement^='right'] > .tippy-arrow::after {
+  left: -11px;
+  border-width: 11px 11px 11px 0;
+}
+
+
+
+.tippy-box[data-theme~='warning'] {
+  background-color: var(--verso-tooltip-warning-bg-color, #e5e5e5);
+  color: var(--verso-tooltip-warning-color, black);
+  border: 3px solid var(--verso-tooltip-warning-border-color, #ffd580);
+}
+.tippy-box[data-theme~='warning'] > .tippy-arrow {
+  color: var(--verso-tooltip-warning-bg-color, #e5e5e5);
+}
+
+.tippy-box[data-theme~='error'] {
+  background-color: var(--verso-tooltip-error-bg-color, #e5e5e5);
+  color: var(--verso-tooltip-error-color, black);
+  border: 3px solid var(--verso-tooltip-error-border-color, #ffb3b3);
+}
+.tippy-box[data-theme~='error'] > .tippy-arrow {
+  color: var(--verso-tooltip-error-bg-color, #e5e5e5);
+}
+
+.tippy-box[data-theme~='info'] {
+  background-color: var(--verso-tooltip-info-bg-color, #e5e5e5);
+  color: var(--verso-tooltip-info-color, black);
+  border: 3px solid var(--verso-tooltip-info-border-color, #4777ff);
+}
+.tippy-box[data-theme~='info'] > .tippy-arrow {
+  color: var(--verso-tooltip-info-bg-color, #e5e5e5);
+}
+
+.tippy-box[data-theme~='tactic'] {
+  background-color: var(--verso-tactic-state-bg-color, white);
+  color: var(--verso-tactic-state-color, black);
+  border: 1px solid var(--verso-tactic-state-border-color, #888888);
+}
+.tippy-box[data-theme~='tactic'] > .tippy-arrow {
+  color: var(--verso-tactic-state-bg-color, white);
+}
+
+.extra-doc-links {
+  list-style-type: none;
+  margin-left: 0;
+  padding: 0;
+}
+
+.extra-doc-links > li {
+  display: inline-block;
+}
+
+.extra-doc-links > li:not(:last-child)::after {
+  content: '|';
+  display: inline-block;
+  margin: 0 0.25em;
+}
+
+.verso-message .trace {
+  display: block;
+}
+
+.verso-message .trace > summary::marker {
+  color: var(--verso-text-color, black);
+}
+
+.verso-message .trace-children {
+  margin: 0;
+  padding: 0;
+}
+
+.verso-message .trace-children > li {
+  list-style-type: none;
+  margin-left: 1.5em;
+}
+
+.verso-message .trace-children > li:not(:has(.trace)) {
+  margin-left: 0;
+}
+
+.verso-message .trace-class {
+  color: color-mix(in srgb, currentColor 70%, transparent);
+  font-weight: bold;
+  margin: 0;
+  padding: 0;
+}
+
+.verso-message .text {
+  white-space: pre-wrap;
+}
+
+</style><style>
+table.tabular {
+  margin: auto;
+  border-spacing: 1rem;
+}
+table.tabular.left-align {
+  margin-right: auto;
+  margin-left: 0;
+}
+table.tabular.center-align {
+  margin: auto;
+}
+table.tabular.right-align {
+  margin-left auto;
+  margin-right: 0;
+}
+table.tabular td, table.tabular th {
+  text-align: left;
+  vertical-align: top;
+}
+table.tabular td > p:first-child, table.tabular th > p:first-child {
+  margin-top: 0;
+}
+table.tabular td > p:last-child, table.tabular th > p:first-child {
+  margin-bottom: 0;
+}
+</style><style>
+.namedocs {
+  position: relative;
+  border: solid 1px var(--verso-docstring-border-color, #98B2C0);
+  border-radius: .5rem;
+  padding-top: var(--verso--box-padding);
+  margin-top: var(--verso--box-vertical-margin);
+  margin-bottom: var(--verso--box-vertical-margin);
+}
+
+.namedocs .text {
+  /* Causes margins on child elements to collapse inside the element, such
+     that the margins don't extend into parent with the background color.
+     The effect is that weird borders in the definition box don't happen anymore. */
+  display: flow-root;
+  /* Add a padding. this is the same as the margin applied to the first and last child.
+     The effect is that the padding looks the same size on all sides. */
+  padding: 0 var(--verso--box-padding);
+  border-top: 1px solid var(--verso-docstring-border-color, #98B2C0);
+}
+
+.namedocs .text > pre {
+  overflow-x: auto;
+}
+
+.namedocs .signature {
+  font-family: var(--verso-code-font-family);
+  margin-top: 0 !important;
+  margin-left: var(--verso--box-padding) !important;
+  margin-bottom: .75rem !important;
+}
+
+.namedocs .label {
+  display: block;
+  font-size: small;
+  font-family: var(--verso-structure-font-family);
+  position: absolute;
+  top: -0.65rem;
+  left: 1rem;
+  background: var(--verso-background-color, #fff);
+  padding: 0 .5rem .125rem;
+  border: 1px solid var(--verso-docstring-border-color, #98B2C0);
+  border-radius: 1rem;
+  color: var(--verso-muted-color, #555);
+}
+
+.namedocs .docstring-section {
+  margin-top: 1rem;
+  margin-bottom: 1rem;
+}
+
+.namedocs .docstring-section-label {
+  font-size: inherit;
+  font-weight: bold;
+  margin-top: 0;
+  margin-bottom: 1rem;
+}
+
+.namedocs > .text .constructor {
+  padding-top: 0;
+  padding-right: 0;
+  padding-bottom: 0;
+  margin-top: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.namedocs > .text .constructor::before {
+  content: '| ';
+  display: block;
+  font-family: var(--verso-code-font-family);
+  font-weight: bold;
+  float: left;
+  width: 0.5rem;
+  white-space: pre;
+}
+
+.namedocs > .text .constructor .name-and-type {
+  padding-left: 0.5rem;
+  float: left;
+  margin-top: 0;
+  max-width: calc(100% - 1rem);
+}
+.namedocs > .text .constructor .docs {
+  clear: both;
+  padding-left: 1rem;
+}
+
+/* These margins work together with the padding on .text */
+.namedocs .text > :first-child {
+  margin-top: var(--verso--box-padding);
+}
+.namedocs .text > :last-child {
+  margin-bottom: var(--verso--box-padding);
+}
+
+.namedocs .methods td, .namedocs .fields td {
+  vertical-align: top;
+}
+.namedocs .inheritance {
+  vertical-align: top;
+  font-size: smaller;
+  font-family: var(--verso-structure-font-family);
+}
+.namedocs .inheritance ol {
+  display: inline-block;
+  margin: 0;
+  padding: 0;
+}
+.namedocs .inheritance ol li {
+  list-style-type: none;
+  display: inline-block;
+}
+.namedocs .inheritance ol li::after {
+  content: " > "
+}
+.namedocs .inheritance ol li:last-child::after {
+  content: "";
+}
+
+.namedocs .extends {
+  display: inline;
+  margin: 0;
+  padding: 0;
+}
+
+.namedocs .extends li {
+  list-style-type: none;
+  display: inline-block;
+}
+
+.namedocs .extends li label {
+  padding-right: 1rem;
+}
+
+.namedocs .subdocs .name-and-type {
+  font-size: 1rem;
+  margin-left: 0;
+  margin-top: 0;
+  margin-right: 0;
+  margin-bottom: 0.5rem;
+}
+
+.namedocs .subdocs .docs {
+  margin-left: 1.5rem;
+  margin-top: 0;
+  margin-right: 0;
+  margin-bottom: 0.5rem;
+}
+
+.namedocs:has(input[data-parent-idx]) [data-inherited-from] {
+  transition-property: opacity, display;
+  transition-duration: 0.4s;
+  transition-behavior: allow-discrete;
+  @starting-style { opacity: 0 !important; }
+}
+
+#this-page-items .tactic-name { font-weight: bold; }
+.namedocs:has(input[data-parent-idx="0"]) [data-inherited-from="0"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="0"]:checked) [data-inherited-from="0"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="0"]:checked):has(.inheritance[data-inherited-from="0"]:hover) [data-inherited-from]:not([data-inherited-from="0"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="1"]) [data-inherited-from="1"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="1"]:checked) [data-inherited-from="1"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="1"]:checked):has(.inheritance[data-inherited-from="1"]:hover) [data-inherited-from]:not([data-inherited-from="1"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="2"]) [data-inherited-from="2"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="2"]:checked) [data-inherited-from="2"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="2"]:checked):has(.inheritance[data-inherited-from="2"]:hover) [data-inherited-from]:not([data-inherited-from="2"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="3"]) [data-inherited-from="3"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="3"]:checked) [data-inherited-from="3"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="3"]:checked):has(.inheritance[data-inherited-from="3"]:hover) [data-inherited-from]:not([data-inherited-from="3"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="4"]) [data-inherited-from="4"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="4"]:checked) [data-inherited-from="4"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="4"]:checked):has(.inheritance[data-inherited-from="4"]:hover) [data-inherited-from]:not([data-inherited-from="4"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="5"]) [data-inherited-from="5"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="5"]:checked) [data-inherited-from="5"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="5"]:checked):has(.inheritance[data-inherited-from="5"]:hover) [data-inherited-from]:not([data-inherited-from="5"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="6"]) [data-inherited-from="6"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="6"]:checked) [data-inherited-from="6"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="6"]:checked):has(.inheritance[data-inherited-from="6"]:hover) [data-inherited-from]:not([data-inherited-from="6"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="7"]) [data-inherited-from="7"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="7"]:checked) [data-inherited-from="7"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="7"]:checked):has(.inheritance[data-inherited-from="7"]:hover) [data-inherited-from]:not([data-inherited-from="7"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="8"]) [data-inherited-from="8"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="8"]:checked) [data-inherited-from="8"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="8"]:checked):has(.inheritance[data-inherited-from="8"]:hover) [data-inherited-from]:not([data-inherited-from="8"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="9"]) [data-inherited-from="9"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="9"]:checked) [data-inherited-from="9"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="9"]:checked):has(.inheritance[data-inherited-from="9"]:hover) [data-inherited-from]:not([data-inherited-from="9"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="10"]) [data-inherited-from="10"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="10"]:checked) [data-inherited-from="10"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="10"]:checked):has(.inheritance[data-inherited-from="10"]:hover) [data-inherited-from]:not([data-inherited-from="10"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="11"]) [data-inherited-from="11"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="11"]:checked) [data-inherited-from="11"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="11"]:checked):has(.inheritance[data-inherited-from="11"]:hover) [data-inherited-from]:not([data-inherited-from="11"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="12"]) [data-inherited-from="12"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="12"]:checked) [data-inherited-from="12"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="12"]:checked):has(.inheritance[data-inherited-from="12"]:hover) [data-inherited-from]:not([data-inherited-from="12"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="13"]) [data-inherited-from="13"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="13"]:checked) [data-inherited-from="13"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="13"]:checked):has(.inheritance[data-inherited-from="13"]:hover) [data-inherited-from]:not([data-inherited-from="13"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="14"]) [data-inherited-from="14"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="14"]:checked) [data-inherited-from="14"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="14"]:checked):has(.inheritance[data-inherited-from="14"]:hover) [data-inherited-from]:not([data-inherited-from="14"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="15"]) [data-inherited-from="15"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="15"]:checked) [data-inherited-from="15"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="15"]:checked):has(.inheritance[data-inherited-from="15"]:hover) [data-inherited-from]:not([data-inherited-from="15"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="16"]) [data-inherited-from="16"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="16"]:checked) [data-inherited-from="16"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="16"]:checked):has(.inheritance[data-inherited-from="16"]:hover) [data-inherited-from]:not([data-inherited-from="16"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="17"]) [data-inherited-from="17"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="17"]:checked) [data-inherited-from="17"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="17"]:checked):has(.inheritance[data-inherited-from="17"]:hover) [data-inherited-from]:not([data-inherited-from="17"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="18"]) [data-inherited-from="18"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="18"]:checked) [data-inherited-from="18"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="18"]:checked):has(.inheritance[data-inherited-from="18"]:hover) [data-inherited-from]:not([data-inherited-from="18"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="19"]) [data-inherited-from="19"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="19"]:checked) [data-inherited-from="19"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="19"]:checked):has(.inheritance[data-inherited-from="19"]:hover) [data-inherited-from]:not([data-inherited-from="19"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="20"]) [data-inherited-from="20"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="20"]:checked) [data-inherited-from="20"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="20"]:checked):has(.inheritance[data-inherited-from="20"]:hover) [data-inherited-from]:not([data-inherited-from="20"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="21"]) [data-inherited-from="21"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="21"]:checked) [data-inherited-from="21"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="21"]:checked):has(.inheritance[data-inherited-from="21"]:hover) [data-inherited-from]:not([data-inherited-from="21"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="22"]) [data-inherited-from="22"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="22"]:checked) [data-inherited-from="22"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="22"]:checked):has(.inheritance[data-inherited-from="22"]:hover) [data-inherited-from]:not([data-inherited-from="22"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="23"]) [data-inherited-from="23"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="23"]:checked) [data-inherited-from="23"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="23"]:checked):has(.inheritance[data-inherited-from="23"]:hover) [data-inherited-from]:not([data-inherited-from="23"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="24"]) [data-inherited-from="24"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="24"]:checked) [data-inherited-from="24"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="24"]:checked):has(.inheritance[data-inherited-from="24"]:hover) [data-inherited-from]:not([data-inherited-from="24"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="25"]) [data-inherited-from="25"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="25"]:checked) [data-inherited-from="25"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="25"]:checked):has(.inheritance[data-inherited-from="25"]:hover) [data-inherited-from]:not([data-inherited-from="25"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="26"]) [data-inherited-from="26"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="26"]:checked) [data-inherited-from="26"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="26"]:checked):has(.inheritance[data-inherited-from="26"]:hover) [data-inherited-from]:not([data-inherited-from="26"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="27"]) [data-inherited-from="27"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="27"]:checked) [data-inherited-from="27"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="27"]:checked):has(.inheritance[data-inherited-from="27"]:hover) [data-inherited-from]:not([data-inherited-from="27"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="28"]) [data-inherited-from="28"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="28"]:checked) [data-inherited-from="28"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="28"]:checked):has(.inheritance[data-inherited-from="28"]:hover) [data-inherited-from]:not([data-inherited-from="28"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="29"]) [data-inherited-from="29"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="29"]:checked) [data-inherited-from="29"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="29"]:checked):has(.inheritance[data-inherited-from="29"]:hover) [data-inherited-from]:not([data-inherited-from="29"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="30"]) [data-inherited-from="30"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="30"]:checked) [data-inherited-from="30"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="30"]:checked):has(.inheritance[data-inherited-from="30"]:hover) [data-inherited-from]:not([data-inherited-from="30"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="31"]) [data-inherited-from="31"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="31"]:checked) [data-inherited-from="31"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="31"]:checked):has(.inheritance[data-inherited-from="31"]:hover) [data-inherited-from]:not([data-inherited-from="31"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="32"]) [data-inherited-from="32"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="32"]:checked) [data-inherited-from="32"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="32"]:checked):has(.inheritance[data-inherited-from="32"]:hover) [data-inherited-from]:not([data-inherited-from="32"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="33"]) [data-inherited-from="33"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="33"]:checked) [data-inherited-from="33"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="33"]:checked):has(.inheritance[data-inherited-from="33"]:hover) [data-inherited-from]:not([data-inherited-from="33"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="34"]) [data-inherited-from="34"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="34"]:checked) [data-inherited-from="34"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="34"]:checked):has(.inheritance[data-inherited-from="34"]:hover) [data-inherited-from]:not([data-inherited-from="34"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="35"]) [data-inherited-from="35"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="35"]:checked) [data-inherited-from="35"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="35"]:checked):has(.inheritance[data-inherited-from="35"]:hover) [data-inherited-from]:not([data-inherited-from="35"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="36"]) [data-inherited-from="36"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="36"]:checked) [data-inherited-from="36"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="36"]:checked):has(.inheritance[data-inherited-from="36"]:hover) [data-inherited-from]:not([data-inherited-from="36"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="37"]) [data-inherited-from="37"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="37"]:checked) [data-inherited-from="37"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="37"]:checked):has(.inheritance[data-inherited-from="37"]:hover) [data-inherited-from]:not([data-inherited-from="37"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="38"]) [data-inherited-from="38"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="38"]:checked) [data-inherited-from="38"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="38"]:checked):has(.inheritance[data-inherited-from="38"]:hover) [data-inherited-from]:not([data-inherited-from="38"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="39"]) [data-inherited-from="39"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="39"]:checked) [data-inherited-from="39"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="39"]:checked):has(.inheritance[data-inherited-from="39"]:hover) [data-inherited-from]:not([data-inherited-from="39"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="40"]) [data-inherited-from="40"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="40"]:checked) [data-inherited-from="40"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="40"]:checked):has(.inheritance[data-inherited-from="40"]:hover) [data-inherited-from]:not([data-inherited-from="40"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="41"]) [data-inherited-from="41"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="41"]:checked) [data-inherited-from="41"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="41"]:checked):has(.inheritance[data-inherited-from="41"]:hover) [data-inherited-from]:not([data-inherited-from="41"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="42"]) [data-inherited-from="42"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="42"]:checked) [data-inherited-from="42"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="42"]:checked):has(.inheritance[data-inherited-from="42"]:hover) [data-inherited-from]:not([data-inherited-from="42"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="43"]) [data-inherited-from="43"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="43"]:checked) [data-inherited-from="43"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="43"]:checked):has(.inheritance[data-inherited-from="43"]:hover) [data-inherited-from]:not([data-inherited-from="43"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="44"]) [data-inherited-from="44"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="44"]:checked) [data-inherited-from="44"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="44"]:checked):has(.inheritance[data-inherited-from="44"]:hover) [data-inherited-from]:not([data-inherited-from="44"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="45"]) [data-inherited-from="45"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="45"]:checked) [data-inherited-from="45"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="45"]:checked):has(.inheritance[data-inherited-from="45"]:hover) [data-inherited-from]:not([data-inherited-from="45"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="46"]) [data-inherited-from="46"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="46"]:checked) [data-inherited-from="46"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="46"]:checked):has(.inheritance[data-inherited-from="46"]:hover) [data-inherited-from]:not([data-inherited-from="46"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="47"]) [data-inherited-from="47"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="47"]:checked) [data-inherited-from="47"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="47"]:checked):has(.inheritance[data-inherited-from="47"]:hover) [data-inherited-from]:not([data-inherited-from="47"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="48"]) [data-inherited-from="48"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="48"]:checked) [data-inherited-from="48"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="48"]:checked):has(.inheritance[data-inherited-from="48"]:hover) [data-inherited-from]:not([data-inherited-from="48"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="49"]) [data-inherited-from="49"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="49"]:checked) [data-inherited-from="49"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="49"]:checked):has(.inheritance[data-inherited-from="49"]:hover) [data-inherited-from]:not([data-inherited-from="49"]) {
+  opacity: 0.5;
+}
+</style><script>
+window.onload = async () => {
+
+    // Don't show hovers inside of closed tactic states
+    function blockedByTactic(elem) {
+      let parent = elem.parentNode;
+      while (parent && "classList" in parent) {
+        if (parent.classList.contains("tactic")) {
+          const toggle = parent.querySelector(":scope > input.tactic-toggle");
+          if (toggle) {
+            return !toggle.checked;
+          }
+        }
+        parent = parent.parentNode;
+      }
+      return false;
+    }
+
+    // The innermost element under the pointer, used to show only the most specific hover
+    let hoverTarget = null;
+    document.addEventListener('mouseover', (e) => { hoverTarget = e.target; }, true);
+
+    // Visible tippy references; a tooltip is blocked while an unrelated one is visible
+    const visibleTippies = new Set();
+    function blockedByTippy(elem) {
+      for (const ref of visibleTippies) {
+        if (!ref.contains(elem) && !elem.contains(ref)) return true;
+      }
+      return false;
+    }
+
+    // Whether the element's tooltip would have content to show. Content nested in a
+    // collapsed tactic region is covered by the region's proof-state tooltip, whether or
+    // not a tippy instance is currently attached to it.
+    function showsContent(el) {
+      if (!el._tippy) return false;
+      if (el.classList.contains('tactic')) {
+        const toggle = el.querySelector(':scope > input.tactic-toggle');
+        return !!toggle && !toggle.checked;
+      }
+      return (!!el.querySelector('.hover-info') || 'versoHover' in el.dataset) &&
+        !blockedByTactic(el);
+    }
+
+    // The nearest enclosing element whose tooltip has content
+    function innermostShowable(el) {
+      while (el && el.nodeType === Node.ELEMENT_NODE) {
+        if (showsContent(el)) return el;
+        el = el.parentElement;
+      }
+      return null;
+    }
+
+    // Binding highlights via event delegation with cached lookups
+    const bindingCache = new Map(); // context+binding -> [token elements]
+    let highlightedTokens = [];
+    function getBindingTokens(context, binding) {
+      const key = context + "\0" + binding;
+      let tokens = bindingCache.get(key);
+      if (!tokens) {
+        tokens = [];
+        for (const example of document.querySelectorAll(".hl.lean")) {
+          if (example.dataset.leanContext == context) {
+            for (const tok of example.querySelectorAll(".token[data-binding=\"" + CSS.escape(binding) + "\"]")) {
+              tokens.push(tok);
+            }
+          }
+        }
+        bindingCache.set(key, tokens);
+      }
+      return tokens;
+    }
+    for (const container of document.querySelectorAll(".hl.lean")) {
+      container.addEventListener("mouseover", (event) => {
+        const c = event.target.closest(".token");
+        if (!c || !c.dataset.binding || c.dataset.binding === "" || !container.contains(c)) return;
+        if (blockedByTactic(c)) return;
+        const tokens = getBindingTokens(container.dataset.leanContext, c.dataset.binding);
+        for (const tok of tokens) {
+          tok.classList.add("binding-hl");
+        }
+        highlightedTokens = tokens;
+      });
+      container.addEventListener("mouseout", (event) => {
+        const c = event.target.closest(".token");
+        if (!c || !container.contains(c)) return;
+        for (const tok of highlightedTokens) {
+          tok.classList.remove("binding-hl");
+        }
+        highlightedTokens = [];
+      });
+    }
+    // Add hovers
+    const versoDocData = await (fetch("-verso-docs.json").then((resp) => resp.json()));
+
+    function hideParentTooltips(element) {
+      let parent = element.parentElement;
+      while (parent) {
+        const tippyInstance = parent._tippy;
+        if (tippyInstance) {
+          tippyInstance.hide();
+        }
+        parent = parent.parentElement;
+      }
+    }
+
+    function hideDescendantTooltips(element) {
+      for (const ref of visibleTippies) {
+        if (ref !== element && element.contains(ref)) {
+          ref._tippy.hide();
+        }
+      }
+    }
+
+    // Renders the documentation for a hover ID from the doc table
+    function docHoverContent(hoverId) {
+      const info = document.createElement('span');
+      info.className = 'hover-info';
+      info.style.display = 'block';
+      const data = versoDocData[hoverId];
+      if (data) {
+        /* Verso generated the HTML from the Markdown at site build time. */
+        const parsed = new DOMParser().parseFromString(data, 'text/html');
+        info.append(...parsed.body.childNodes);
+        if (typeof versoRenderMath === 'function') versoRenderMath(info);
+      } else {
+        info.textContent = 'Failed to load doc ID: ' + hoverId;
+      }
+      return info;
+    }
+
+
+
+
+    const defaultTippyProps = {
+      /* DEBUG -- remove the space: * /
+      onHide(any) { return false; },
+      trigger: "click",
+      // */
+      /* theme: "lean", */
+      maxWidth: "none",
+      appendTo: () => document.body,
+      interactive: true,
+      delay: [100, null],
+      /* ignoreAttributes: true, */
+      followCursor: 'initial',
+      onShow(inst) {
+        const ref = inst.reference;
+        if (ref.className == 'tactic') {
+          const toggle = ref.querySelector(":scope > input.tactic-toggle");
+          if (toggle && toggle.checked) {
+            return false;
+          }
+        } else if (ref.querySelector(".hover-info") || "versoHover" in ref.dataset) {
+          if (blockedByTactic(ref)) { return false };
+        } else { // Nothing to show here!
+          return false;
+        }
+        // Show only the most specific hover under the pointer
+        if (hoverTarget && ref.contains(hoverTarget) && innermostShowable(hoverTarget) !== ref) {
+          return false;
+        }
+        hideParentTooltips(ref);
+        hideDescendantTooltips(ref);
+        if (blockedByTippy(ref)) { return false; }
+      },
+      onShown(inst) { visibleTippies.add(inst.reference); },
+      onHidden(inst) { visibleTippies.delete(inst.reference); },
+      content (tgt) {
+        const content = document.createElement("span");
+        if (tgt.className == 'tactic') {
+          const state = tgt.querySelector(":scope > .tactic-state").cloneNode(true);
+          state.style.display = "block";
+          content.appendChild(state);
+          content.style.display = "block";
+          content.className = "hl lean popup";
+        } else {
+          content.className = "hl lean";
+          content.style.display = "block";
+          content.style.maxHeight = "300px";
+          content.style.overflowY = "auto";
+          content.style.overflowX = "hidden";
+          // Messages come from the inline hover-info; documentation comes from the doc
+          // table. An element with both (a message span sharing a documented token's
+          // extent) shows both in one tooltip.
+          const hoverId = tgt.dataset.versoHover;
+          const hoverInfo = tgt.querySelector(".hover-info");
+          if (hoverInfo) {
+            content.appendChild(hoverInfo.cloneNode(true));
+          }
+          if (hoverId) {
+            // TODO stop doing an implicit conversion from string to number here
+            content.appendChild(docHoverContent(hoverId));
+          }
+          if (hoverInfo && hoverId) {
+            content.classList.add('mixed');
+          }
+          const extraLinks = tgt.dataset['versoLinks'] || tgt.parentElement.dataset['versoLinks'];
+          if (extraLinks) {
+            try {
+              const extras = JSON.parse(extraLinks);
+              const links = document.createElement('ul');
+              links.className = 'extra-doc-links';
+              extras.forEach((l) => {
+                const li = document.createElement('li');
+                const a = document.createElement('a');
+                a.href = l['href'];
+                a.title = l.long;
+                a.textContent = l.short;
+                li.appendChild(a);
+                links.appendChild(li);
+              });
+              content.appendChild(links);
+            } catch (error) {
+              console.error(error);
+            }
+          }
+        }
+        return content;
+      }
+    };
+
+
+    document.querySelectorAll('.hl.lean .const.token, .hl.lean .keyword.token, .hl.lean .literal.token, .hl.lean .option.token, .hl.lean .var.token, .hl.lean .typed.token, .hl.lean .level-var, .hl.lean .level-const, .hl.lean .level-op, .hl.lean .sort').forEach(element => {
+      element.setAttribute('data-tippy-theme', 'lean');
+    });
+    document.querySelectorAll('.hl.lean .has-info.warning').forEach(element => {
+      element.setAttribute('data-tippy-theme', 'warning message');
+    });
+    document.querySelectorAll('.hl.lean .has-info.information').forEach(element => {
+      element.setAttribute('data-tippy-theme', 'info message');
+    });
+    document.querySelectorAll('.hl.lean .has-info.error').forEach(element => {
+      element.setAttribute('data-tippy-theme', 'error message');
+    });
+    document.querySelectorAll('.hl.lean .tactic').forEach(element => {
+      element.setAttribute('data-tippy-theme', 'tactic');
+    });
+    // Skip tokens inside closed tactics — they interfere with tactic tippys
+    const closedTactics = new Set();
+    document.querySelectorAll('.hl.lean .tactic').forEach(tactic => {
+      const toggle = tactic.querySelector(':scope > input.tactic-toggle');
+      if (toggle && !toggle.checked) closedTactics.add(tactic);
+    });
+    function isInsideClosedTactic(el) {
+      const tactic = el.closest('.tactic');
+      return tactic && tactic !== el && closedTactics.has(tactic);
+    }
+
+    const tokenSelector = '.hl.lean .const.token, .hl.lean .keyword.token, .hl.lean .literal.token, .hl.lean .option.token, .hl.lean .var.token, .hl.lean .typed.token, .hl.lean .has-info, .hl.lean .tactic, .hl.lean .level-var, .hl.lean .level-const, .hl.lean .level-op, .hl.lean .sort';
+    tippy(Array.from(document.querySelectorAll(tokenSelector)).filter(el => !isInsideClosedTactic(el)), defaultTippyProps);
+
+    // Create/destroy token tippys when tactic checkbox toggles
+    const tacticTippySelector = '.const.token, .keyword.token, .literal.token, .option.token, .var.token, .typed.token, .has-info, .level-var, .level-const, .level-op, .sort';
+    document.querySelectorAll('.hl.lean .tactic').forEach(tactic => {
+      const toggle = tactic.querySelector(':scope > input.tactic-toggle');
+      if (toggle) toggle.addEventListener('change', () => {
+        if (toggle.checked) {
+          closedTactics.delete(tactic);
+          tactic.querySelectorAll(tacticTippySelector).forEach(el => {
+            if (!el._tippy) {
+              tippy(el, defaultTippyProps);
+            }
+          });
+        } else {
+          closedTactics.add(tactic);
+          tactic.querySelectorAll(tacticTippySelector).forEach(el => {
+            if (el._tippy) el._tippy.destroy();
+          });
+        }
+        // The toggle changes which element's tooltip belongs to the pointer's position,
+        // but the pointer stays put, so no hover event announces the change. Show the
+        // right tooltip once the click that flipped the toggle has hidden the old one.
+        setTimeout(() => {
+          if (hoverTarget && hoverTarget.isConnected) {
+            const showable = innermostShowable(hoverTarget);
+            if (showable && showable._tippy) showable._tippy.show();
+          }
+        }, 0);
+      });
+  });
+}
+</script></head><body><header><div class="header-logo-wrapper"></div><div class="header-title-wrapper"><a href class="header-title"><h1>LeAnTeX</h1></a></div></header><label for="toggle-toc" id="toggle-toc-click"><span class="line line1"></span><span class="line line2"></span><span class="line line3"></span></label><div class="with-toc"><div class="toc-backdrop" onclick="document.getElementById('toggle-toc-click')?.click()"></div><nav id="toc"><input type="checkbox" id="toggle-toc"/><div class="first"><a href class="toc-title"><h1>LeAnTeX</h1></a><div class="split-tocs"><div class="split-toc book"><div class="title"><label for="--verso-manual-toc-----bookRoot" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-----bookRoot"/></label><span class>Table of Contents</span></div><table><tr class="numbered"><td class="num">1.</td><td><a href="Getting-Started/#getting-started">Getting Started</a></td></tr><tr class="numbered"><td class="num">2.</td><td><a href="Guide/#guide">Guide</a></td></tr><tr class="numbered"><td class="num">3.</td><td><a href="Agreement-with-TeX-and-KaTeX/#agreement">Agreement with TeX and KaTeX</a></td></tr><tr class="numbered"><td class="num">4.</td><td><a href="What-Is-Proved/#proofs">What Is Proved</a></td></tr><tr class="current numbered"><td class="num">5.</td><td><a href="API-Reference/#api-reference">API Reference</a></td></tr><tr class="numbered"><td class="num">6.</td><td><a href="Licenses/#licences">Licenses</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-api-reference" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-api-reference" checked="checked"/></label><span class="number">5.</span> <span class><a href="API-Reference/#api-reference">API Reference</a></span></div><table><tr class="numbered"><td class="num">5.1.</td><td><a href="API-Reference/LeAnTeX/#api-LeAnTeX">LeAnTeX</a></td></tr><tr class="numbered"><td class="num">5.2.</td><td><a href="API-Reference/LeAnTeX___Backend/#api-LeAnTeX___Backend">LeAnTeX.Backend</a></td></tr><tr class="numbered"><td class="num">5.3.</td><td><a href="API-Reference/LeAnTeX___Backend___Document/#api-LeAnTeX___Backend___Document">LeAnTeX.Backend.Document</a></td></tr><tr class="numbered"><td class="num">5.4.</td><td><a href="API-Reference/LeAnTeX___Backend___Escape/#api-LeAnTeX___Backend___Escape">LeAnTeX.Backend.Escape</a></td></tr><tr class="numbered"><td class="num">5.5.</td><td><a href="API-Reference/LeAnTeX___Backend___Fonts/#api-LeAnTeX___Backend___Fonts">LeAnTeX.Backend.Fonts</a></td></tr><tr class="numbered"><td class="num">5.6.</td><td><a href="API-Reference/LeAnTeX___Backend___Html/#api-LeAnTeX___Backend___Html">LeAnTeX.Backend.Html</a></td></tr><tr class="numbered"><td class="num">5.7.</td><td><a href="API-Reference/LeAnTeX___Backend___MathML/#api-LeAnTeX___Backend___MathML">LeAnTeX.Backend.MathML</a></td></tr><tr class="numbered"><td class="num">5.8.</td><td><a href="API-Reference/LeAnTeX___Backend___Proofs/#api-LeAnTeX___Backend___Proofs">LeAnTeX.Backend.Proofs</a></td></tr><tr class="numbered"><td class="num">5.9.</td><td><a href="API-Reference/LeAnTeX___Backend___Render/#api-LeAnTeX___Backend___Render">LeAnTeX.Backend.Render</a></td></tr><tr class="numbered"><td class="num">5.10.</td><td><a href="API-Reference/LeAnTeX___Backend___Setup/#api-LeAnTeX___Backend___Setup">LeAnTeX.Backend.Setup</a></td></tr><tr class="numbered"><td class="num">5.11.</td><td><a href="API-Reference/LeAnTeX___Backend___Svg/#api-LeAnTeX___Backend___Svg">LeAnTeX.Backend.Svg</a></td></tr><tr class="numbered"><td class="num">5.12.</td><td><a href="API-Reference/LeAnTeX___Data___Environments/#api-LeAnTeX___Data___Environments">LeAnTeX.Data.Environments</a></td></tr><tr class="numbered"><td class="num">5.13.</td><td><a href="API-Reference/LeAnTeX___Data___FontAdvances/#api-LeAnTeX___Data___FontAdvances">LeAnTeX.Data.FontAdvances</a></td></tr><tr class="numbered"><td class="num">5.14.</td><td><a href="API-Reference/LeAnTeX___Data___FontMetrics/#api-LeAnTeX___Data___FontMetrics">LeAnTeX.Data.FontMetrics</a></td></tr><tr class="numbered"><td class="num">5.15.</td><td><a href="API-Reference/LeAnTeX___Data___FontParams/#api-LeAnTeX___Data___FontParams">LeAnTeX.Data.FontParams</a></td></tr><tr class="numbered"><td class="num">5.16.</td><td><a href="API-Reference/LeAnTeX___Data___Functions/#api-LeAnTeX___Data___Functions">LeAnTeX.Data.Functions</a></td></tr><tr class="numbered"><td class="num">5.17.</td><td><a href="API-Reference/LeAnTeX___Data___HyphenEnUs/#api-LeAnTeX___Data___HyphenEnUs">LeAnTeX.Data.HyphenEnUs</a></td></tr><tr class="numbered"><td class="num">5.18.</td><td><a href="API-Reference/LeAnTeX___Data___HyphenEnglish/#api-LeAnTeX___Data___HyphenEnglish">LeAnTeX.Data.HyphenEnglish</a></td></tr><tr class="numbered"><td class="num">5.19.</td><td><a href="API-Reference/LeAnTeX___Data___Macros/#api-LeAnTeX___Data___Macros">LeAnTeX.Data.Macros</a></td></tr><tr class="numbered"><td class="num">5.20.</td><td><a href="API-Reference/LeAnTeX___Data___SvgPaths/#api-LeAnTeX___Data___SvgPaths">LeAnTeX.Data.SvgPaths</a></td></tr><tr class="numbered"><td class="num">5.21.</td><td><a href="API-Reference/LeAnTeX___Data___Symbols/#api-LeAnTeX___Data___Symbols">LeAnTeX.Data.Symbols</a></td></tr><tr class="numbered"><td class="num">5.22.</td><td><a href="API-Reference/LeAnTeX___Data___Unicode/#api-LeAnTeX___Data___Unicode">LeAnTeX.Data.Unicode</a></td></tr><tr class="numbered"><td class="num">5.23.</td><td><a href="API-Reference/LeAnTeX___Doc/#api-LeAnTeX___Doc">LeAnTeX.Doc</a></td></tr><tr class="numbered"><td class="num">5.24.</td><td><a href="API-Reference/LeAnTeX___Doc___Blocks/#api-LeAnTeX___Doc___Blocks">LeAnTeX.Doc.Blocks</a></td></tr><tr class="numbered"><td class="num">5.25.</td><td><a href="API-Reference/LeAnTeX___Doc___Class/#api-LeAnTeX___Doc___Class">LeAnTeX.Doc.Class</a></td></tr><tr class="numbered"><td class="num">5.26.</td><td><a href="API-Reference/LeAnTeX___Doc___Commands/#api-LeAnTeX___Doc___Commands">LeAnTeX.Doc.Commands</a></td></tr><tr class="numbered"><td class="num">5.27.</td><td><a href="API-Reference/LeAnTeX___Doc___Counters/#api-LeAnTeX___Doc___Counters">LeAnTeX.Doc.Counters</a></td></tr><tr class="numbered"><td class="num">5.28.</td><td><a href="API-Reference/LeAnTeX___Doc___Environments/#api-LeAnTeX___Doc___Environments">LeAnTeX.Doc.Environments</a></td></tr><tr class="numbered"><td class="num">5.29.</td><td><a href="API-Reference/LeAnTeX___Doc___Front/#api-LeAnTeX___Doc___Front">LeAnTeX.Doc.Front</a></td></tr><tr class="numbered"><td class="num">5.30.</td><td><a href="API-Reference/LeAnTeX___Doc___Graphics/#api-LeAnTeX___Doc___Graphics">LeAnTeX.Doc.Graphics</a></td></tr><tr class="numbered"><td class="num">5.31.</td><td><a href="API-Reference/LeAnTeX___Doc___Lists/#api-LeAnTeX___Doc___Lists">LeAnTeX.Doc.Lists</a></td></tr><tr class="numbered"><td class="num">5.32.</td><td><a href="API-Reference/LeAnTeX___Doc___Output/#api-LeAnTeX___Doc___Output">LeAnTeX.Doc.Output</a></td></tr><tr class="numbered"><td class="num">5.33.</td><td><a href="API-Reference/LeAnTeX___Doc___PageBuilder/#api-LeAnTeX___Doc___PageBuilder">LeAnTeX.Doc.PageBuilder</a></td></tr><tr class="numbered"><td class="num">5.34.</td><td><a href="API-Reference/LeAnTeX___Doc___Proofs/#api-LeAnTeX___Doc___Proofs">LeAnTeX.Doc.Proofs</a></td></tr><tr class="numbered"><td class="num">5.35.</td><td><a href="API-Reference/LeAnTeX___Doc___State/#api-LeAnTeX___Doc___State">LeAnTeX.Doc.State</a></td></tr><tr class="numbered"><td class="num">5.36.</td><td><a href="API-Reference/LeAnTeX___Doc___Tables/#api-LeAnTeX___Doc___Tables">LeAnTeX.Doc.Tables</a></td></tr><tr class="numbered"><td class="num">5.37.</td><td><a href="API-Reference/LeAnTeX___Doc___VList/#api-LeAnTeX___Doc___VList">LeAnTeX.Doc.VList</a></td></tr><tr class="numbered"><td class="num">5.38.</td><td><a href="API-Reference/LeAnTeX___Json/#api-LeAnTeX___Json">LeAnTeX.Json</a></td></tr><tr class="numbered"><td class="num">5.39.</td><td><a href="API-Reference/LeAnTeX___Layout___Box/#api-LeAnTeX___Layout___Box">LeAnTeX.Layout.Box</a></td></tr><tr class="numbered"><td class="num">5.40.</td><td><a href="API-Reference/LeAnTeX___Layout___BoxJson/#api-LeAnTeX___Layout___BoxJson">LeAnTeX.Layout.BoxJson</a></td></tr><tr class="numbered"><td class="num">5.41.</td><td><a href="API-Reference/LeAnTeX___Layout___Build/#api-LeAnTeX___Layout___Build">LeAnTeX.Layout.Build</a></td></tr><tr class="numbered"><td class="num">5.42.</td><td><a href="API-Reference/LeAnTeX___Layout___Builders___Accents/#api-LeAnTeX___Layout___Builders___Accents">LeAnTeX.Layout.Builders.Accents</a></td></tr><tr class="numbered"><td class="num">5.43.</td><td><a href="API-Reference/LeAnTeX___Layout___Builders___Array/#api-LeAnTeX___Layout___Builders___Array">LeAnTeX.Layout.Builders.Array</a></td></tr><tr class="numbered"><td class="num">5.44.</td><td><a href="API-Reference/LeAnTeX___Layout___Builders___Basic/#api-LeAnTeX___Layout___Builders___Basic">LeAnTeX.Layout.Builders.Basic</a></td></tr><tr class="numbered"><td class="num">5.45.</td><td><a href="API-Reference/LeAnTeX___Layout___Builders___Enclose/#api-LeAnTeX___Layout___Builders___Enclose">LeAnTeX.Layout.Builders.Enclose</a></td></tr><tr class="numbered"><td class="num">5.46.</td><td><a href="API-Reference/LeAnTeX___Layout___Builders___Misc/#api-LeAnTeX___Layout___Builders___Misc">LeAnTeX.Layout.Builders.Misc</a></td></tr><tr class="numbered"><td class="num">5.47.</td><td><a href="API-Reference/LeAnTeX___Layout___Builders___Scripts/#api-LeAnTeX___Layout___Builders___Scripts">LeAnTeX.Layout.Builders.Scripts</a></td></tr><tr class="numbered"><td class="num">5.48.</td><td><a href="API-Reference/LeAnTeX___Layout___Common/#api-LeAnTeX___Layout___Common">LeAnTeX.Layout.Common</a></td></tr><tr class="numbered"><td class="num">5.49.</td><td><a href="API-Reference/LeAnTeX___Layout___Delimiter/#api-LeAnTeX___Layout___Delimiter">LeAnTeX.Layout.Delimiter</a></td></tr><tr class="numbered"><td class="num">5.50.</td><td><a href="API-Reference/LeAnTeX___Layout___Display/#api-LeAnTeX___Layout___Display">LeAnTeX.Layout.Display</a></td></tr><tr class="numbered"><td class="num">5.51.</td><td><a href="API-Reference/LeAnTeX___Layout___Em/#api-LeAnTeX___Layout___Em">LeAnTeX.Layout.Em</a></td></tr><tr class="numbered"><td class="num">5.52.</td><td><a href="API-Reference/LeAnTeX___Layout___Html/#api-LeAnTeX___Layout___Html">LeAnTeX.Layout.Html</a></td></tr><tr class="numbered"><td class="num">5.53.</td><td><a href="API-Reference/LeAnTeX___Layout___Metrics/#api-LeAnTeX___Layout___Metrics">LeAnTeX.Layout.Metrics</a></td></tr><tr class="numbered"><td class="num">5.54.</td><td><a href="API-Reference/LeAnTeX___Layout___Options/#api-LeAnTeX___Layout___Options">LeAnTeX.Layout.Options</a></td></tr><tr class="numbered"><td class="num">5.55.</td><td><a href="API-Reference/LeAnTeX___Layout___Stretchy/#api-LeAnTeX___Layout___Stretchy">LeAnTeX.Layout.Stretchy</a></td></tr><tr class="numbered"><td class="num">5.56.</td><td><a href="API-Reference/LeAnTeX___OpenType/#api-LeAnTeX___OpenType">LeAnTeX.OpenType</a></td></tr><tr class="numbered"><td class="num">5.57.</td><td><a href="API-Reference/LeAnTeX___OpenType___Binary/#api-LeAnTeX___OpenType___Binary">LeAnTeX.OpenType.Binary</a></td></tr><tr class="numbered"><td class="num">5.58.</td><td><a href="API-Reference/LeAnTeX___OpenType___Cff/#api-LeAnTeX___OpenType___Cff">LeAnTeX.OpenType.Cff</a></td></tr><tr class="numbered"><td class="num">5.59.</td><td><a href="API-Reference/LeAnTeX___OpenType___Display/#api-LeAnTeX___OpenType___Display">LeAnTeX.OpenType.Display</a></td></tr><tr class="numbered"><td class="num">5.60.</td><td><a href="API-Reference/LeAnTeX___OpenType___Glyf/#api-LeAnTeX___OpenType___Glyf">LeAnTeX.OpenType.Glyf</a></td></tr><tr class="numbered"><td class="num">5.61.</td><td><a href="API-Reference/LeAnTeX___OpenType___Layout/#api-LeAnTeX___OpenType___Layout">LeAnTeX.OpenType.Layout</a></td></tr><tr class="numbered"><td class="num">5.62.</td><td><a href="API-Reference/LeAnTeX___OpenType___Math/#api-LeAnTeX___OpenType___Math">LeAnTeX.OpenType.Math</a></td></tr><tr class="numbered"><td class="num">5.63.</td><td><a href="API-Reference/LeAnTeX___OpenType___Tables/#api-LeAnTeX___OpenType___Tables">LeAnTeX.OpenType.Tables</a></td></tr><tr class="numbered"><td class="num">5.64.</td><td><a href="API-Reference/LeAnTeX___Parse___Base/#api-LeAnTeX___Parse___Base">LeAnTeX.Parse.Base</a></td></tr><tr class="numbered"><td class="num">5.65.</td><td><a href="API-Reference/LeAnTeX___Parse___Environments/#api-LeAnTeX___Parse___Environments">LeAnTeX.Parse.Environments</a></td></tr><tr class="current numbered"><td class="num">5.66.</td><td><a href="API-Reference/LeAnTeX___Parse___Functions/#api-LeAnTeX___Parse___Functions">LeAnTeX.Parse.Functions</a></td></tr><tr class="numbered"><td class="num">5.67.</td><td><a href="API-Reference/LeAnTeX___Parse___Lexer/#api-LeAnTeX___Parse___Lexer">LeAnTeX.Parse.Lexer</a></td></tr><tr class="numbered"><td class="num">5.68.</td><td><a href="API-Reference/LeAnTeX___Parse___MacroExpander/#api-LeAnTeX___Parse___MacroExpander">LeAnTeX.Parse.MacroExpander</a></td></tr><tr class="numbered"><td class="num">5.69.</td><td><a href="API-Reference/LeAnTeX___Parse___Node/#api-LeAnTeX___Parse___Node">LeAnTeX.Parse.Node</a></td></tr><tr class="numbered"><td class="num">5.70.</td><td><a href="API-Reference/LeAnTeX___Parse___NodeJson/#api-LeAnTeX___Parse___NodeJson">LeAnTeX.Parse.NodeJson</a></td></tr><tr class="numbered"><td class="num">5.71.</td><td><a href="API-Reference/LeAnTeX___Parse___Ops/#api-LeAnTeX___Parse___Ops">LeAnTeX.Parse.Ops</a></td></tr><tr class="numbered"><td class="num">5.72.</td><td><a href="API-Reference/LeAnTeX___Parse___Parser/#api-LeAnTeX___Parse___Parser">LeAnTeX.Parse.Parser</a></td></tr><tr class="numbered"><td class="num">5.73.</td><td><a href="API-Reference/LeAnTeX___Parse___State/#api-LeAnTeX___Parse___State">LeAnTeX.Parse.State</a></td></tr><tr class="numbered"><td class="num">5.74.</td><td><a href="API-Reference/LeAnTeX___Parse___Tables/#api-LeAnTeX___Parse___Tables">LeAnTeX.Parse.Tables</a></td></tr><tr class="numbered"><td class="num">5.75.</td><td><a href="API-Reference/LeAnTeX___Path/#api-LeAnTeX___Path">LeAnTeX.Path</a></td></tr><tr class="numbered"><td class="num">5.76.</td><td><a href="API-Reference/LeAnTeX___Spec/#api-LeAnTeX___Spec">LeAnTeX.Spec</a></td></tr><tr class="numbered"><td class="num">5.77.</td><td><a href="API-Reference/LeAnTeX___TeXMath/#api-LeAnTeX___TeXMath">LeAnTeX.TeXMath</a></td></tr><tr class="numbered"><td class="num">5.78.</td><td><a href="API-Reference/LeAnTeX___TeXMath___Arith/#api-LeAnTeX___TeXMath___Arith">LeAnTeX.TeXMath.Arith</a></td></tr><tr class="numbered"><td class="num">5.79.</td><td><a href="API-Reference/LeAnTeX___TeXMath___Data___Glyphs/#api-LeAnTeX___TeXMath___Data___Glyphs">LeAnTeX.TeXMath.Data.Glyphs</a></td></tr><tr class="numbered"><td class="num">5.80.</td><td><a href="API-Reference/LeAnTeX___TeXMath___Data___MathCodes/#api-LeAnTeX___TeXMath___Data___MathCodes">LeAnTeX.TeXMath.Data.MathCodes</a></td></tr><tr class="numbered"><td class="num">5.81.</td><td><a href="API-Reference/LeAnTeX___TeXMath___Display/#api-LeAnTeX___TeXMath___Display">LeAnTeX.TeXMath.Display</a></td></tr><tr class="numbered"><td class="num">5.82.</td><td><a href="API-Reference/LeAnTeX___TeXMath___Files/#api-LeAnTeX___TeXMath___Files">LeAnTeX.TeXMath.Files</a></td></tr><tr class="numbered"><td class="num">5.83.</td><td><a href="API-Reference/LeAnTeX___TeXMath___Font/#api-LeAnTeX___TeXMath___Font">LeAnTeX.TeXMath.Font</a></td></tr><tr class="numbered"><td class="num">5.84.</td><td><a href="API-Reference/LeAnTeX___TeXMath___Front/#api-LeAnTeX___TeXMath___Front">LeAnTeX.TeXMath.Front</a></td></tr><tr class="numbered"><td class="num">5.85.</td><td><a href="API-Reference/LeAnTeX___TeXMath___MList/#api-LeAnTeX___TeXMath___MList">LeAnTeX.TeXMath.MList</a></td></tr><tr class="numbered"><td class="num">5.86.</td><td><a href="API-Reference/LeAnTeX___TeXMath___Noad/#api-LeAnTeX___TeXMath___Noad">LeAnTeX.TeXMath.Noad</a></td></tr><tr class="numbered"><td class="num">5.87.</td><td><a href="API-Reference/LeAnTeX___TeXMath___Node/#api-LeAnTeX___TeXMath___Node">LeAnTeX.TeXMath.Node</a></td></tr><tr class="numbered"><td class="num">5.88.</td><td><a href="API-Reference/LeAnTeX___TeXMath___Proofs/#api-LeAnTeX___TeXMath___Proofs">LeAnTeX.TeXMath.Proofs</a></td></tr><tr class="numbered"><td class="num">5.89.</td><td><a href="API-Reference/LeAnTeX___TeXMath___Setup/#api-LeAnTeX___TeXMath___Setup">LeAnTeX.TeXMath.Setup</a></td></tr><tr class="numbered"><td class="num">5.90.</td><td><a href="API-Reference/LeAnTeX___TeXMath___Tfm/#api-LeAnTeX___TeXMath___Tfm">LeAnTeX.TeXMath.Tfm</a></td></tr><tr class="numbered"><td class="num">5.91.</td><td><a href="API-Reference/LeAnTeX___Text/#api-LeAnTeX___Text">LeAnTeX.Text</a></td></tr><tr class="numbered"><td class="num">5.92.</td><td><a href="API-Reference/LeAnTeX___Text___Font/#api-LeAnTeX___Text___Font">LeAnTeX.Text.Font</a></td></tr><tr class="numbered"><td class="num">5.93.</td><td><a href="API-Reference/LeAnTeX___Text___Hyphen/#api-LeAnTeX___Text___Hyphen">LeAnTeX.Text.Hyphen</a></td></tr><tr class="numbered"><td class="num">5.94.</td><td><a href="API-Reference/LeAnTeX___Text___LatinModern/#api-LeAnTeX___Text___LatinModern">LeAnTeX.Text.LatinModern</a></td></tr><tr class="numbered"><td class="num">5.95.</td><td><a href="API-Reference/LeAnTeX___Text___LineBreak/#api-LeAnTeX___Text___LineBreak">LeAnTeX.Text.LineBreak</a></td></tr><tr class="numbered"><td class="num">5.96.</td><td><a href="API-Reference/LeAnTeX___Text___NewComputerModern/#api-LeAnTeX___Text___NewComputerModern">LeAnTeX.Text.NewComputerModern</a></td></tr><tr class="numbered"><td class="num">5.97.</td><td><a href="API-Reference/LeAnTeX___Text___Node/#api-LeAnTeX___Text___Node">LeAnTeX.Text.Node</a></td></tr><tr class="numbered"><td class="num">5.98.</td><td><a href="API-Reference/LeAnTeX___Text___Output/#api-LeAnTeX___Text___Output">LeAnTeX.Text.Output</a></td></tr><tr class="numbered"><td class="num">5.99.</td><td><a href="API-Reference/LeAnTeX___Text___Pack/#api-LeAnTeX___Text___Pack">LeAnTeX.Text.Pack</a></td></tr><tr class="numbered"><td class="num">5.100.</td><td><a href="API-Reference/LeAnTeX___Text___Proofs/#api-LeAnTeX___Text___Proofs">LeAnTeX.Text.Proofs</a></td></tr><tr class="numbered"><td class="num">5.101.</td><td><a href="API-Reference/LeAnTeX___Text___Source/#api-LeAnTeX___Text___Source">LeAnTeX.Text.Source</a></td></tr><tr class="numbered"><td class="num">5.102.</td><td><a href="API-Reference/LeAnTeX___Text___Typeset/#api-LeAnTeX___Text___Typeset">LeAnTeX.Text.Typeset</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-api-LeAnTeX___Parse___Functions" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-api-LeAnTeX___Parse___Functions" checked="checked"/></label><span class="number">5.66.</span> <span class="current"><a href="API-Reference/LeAnTeX___Parse___Functions/#api-LeAnTeX___Parse___Functions">LeAnTeX.Parse.Functions</a></span></div><ol><li><a href="API-Reference/LeAnTeX___Parse___Functions/#LeAnTeX___getBaseElem"><code>getBaseElem</code></a></li><li><a href="API-Reference/LeAnTeX___Parse___Functions/#LeAnTeX___isCharacterBox"><code>isCharacterBox</code></a></li><li><a href="API-Reference/LeAnTeX___Parse___Functions/#LeAnTeX___binrelClass"><code>binrelClass</code></a></li><li><a href="API-Reference/LeAnTeX___Parse___Functions/#LeAnTeX___delimiters"><code>delimiters</code></a></li><li><a href="API-Reference/LeAnTeX___Parse___Functions/#LeAnTeX___checkDelimiter"><code>checkDelimiter</code></a></li><li><a href="API-Reference/LeAnTeX___Parse___Functions/#LeAnTeX___jsParseInt"><code>jsParseInt</code></a></li><li><a href="API-Reference/LeAnTeX___Parse___Functions/#LeAnTeX___sizeFuncs"><code>sizeFuncs</code></a></li><li><a href="API-Reference/LeAnTeX___Parse___Functions/#LeAnTeX___functionHandler"><code>functionHandler</code></a></li><li><a href="API-Reference/LeAnTeX___Parse___Functions/#LeAnTeX___functionHandler___htmlData"><code>htmlData</code></a></li></ol></div></div></div><div class="last"><ul id="meta-links"><li><a href="https://github.com/eric-vergo/LeAnTeX">Source Code</a></li><li><a href="https://github.com/eric-vergo/LeAnTeX/issues">Report Issues</a></li></ul><div class="theme-toggle" role="radiogroup" aria-label="Color theme" data-verso-theme-toggle hidden="hidden"><button type="button" role="radio" aria-checked="false" data-theme-choice="light" title="Light theme">☀ Light</button><button type="button" role="radio" aria-checked="false" data-theme-choice="dark" title="Dark theme">☾ Dark</button><button type="button" role="radio" aria-checked="false" data-theme-choice="auto" title="Follow the system's color scheme">Auto</button></div></div></nav><div class="toc-resize-handle"></div><main><div class="content-wrapper"><nav class="prev-next-buttons"><a class="local-button active" href="API-Reference/LeAnTeX___Parse___Environments/#api-LeAnTeX___Parse___Environments" rel="prev" title="5.65. LeAnTeX.Parse.Environments"><span class="arrow">←</span><span class="where">5.65. LeAnTeX.Parse.Environments</span></a><a class="local-button active" href="API-Reference/LeAnTeX___Parse___Lexer/#api-LeAnTeX___Parse___Lexer" rel="next" title="5.67. LeAnTeX.Parse.Lexer"><span class="where">5.67. LeAnTeX.Parse.Lexer</span><span class="arrow">→</span></a></nav><section><h1 id="api-LeAnTeX___Parse___Functions">5.66. LeAnTeX.Parse.Functions<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=api-LeAnTeX.Parse.Functions" title="Permalink">🔗</a></span></h1><div class="ltx-src">source: <a href="https://github.com/eric-vergo/LeAnTeX/blob/main/LeAnTeX/Parse/Functions.lean"><code>LeAnTeX/Parse/Functions.lean</code></a></div><p><strong>Function handlers</strong></p><p>The handlers of the functions of KaTeX. A handler gets the parsed arguments and builds the parse
+node. Some handlers (<code class="hl lean inline" data-lean-context="docstring-examples"><span class="unknown token" data-binding>\</span><span class="keyword token" data-binding>left</span></code>, <code class="hl lean inline" data-lean-context="docstring-examples"><span class="unknown token" data-binding>\</span><span class="unknown token" data-binding>color</span></code>, <code class="hl lean inline" data-lean-context="docstring-examples"><span class="unknown token" data-binding>\</span><span class="keyword token" data-binding>def</span></code>, <code class="hl lean inline" data-lean-context="docstring-examples"><span class="unknown token" data-binding>\</span><span class="unknown token" data-binding>begin</span></code>, the style and size switches) also read
+more of the input. The key of each handler is the first name of the KaTeX definition that the
+handler ports (the <code class="hl lean inline" data-lean-context="docstring-examples"><span class="unknown token" data-binding>handler</span></code> field of <code class="hl lean inline" data-lean-context="docstring-examples"><a href="API-Reference/LeAnTeX___Data___Functions/#LeAnTeX___Data___functionList" title="Documentation for LeAnTeX.Data.functionList"><span class="const token" data-binding="const-LeAnTeX.Data.functionList" data-verso-hover="634">LeAnTeX.Data.functionList</span></a></code>).</p><p><strong>Main definitions</strong></p><ul><li><p><code class="hl lean inline" data-lean-context="docstring-examples"><span class="unknown token" data-binding>functionHandler</span></code>: the handler for a key, if there is one.</p></li><li><p><code class="hl lean inline" data-lean-context="docstring-examples"><span class="unknown token" data-binding>isCharacterBox</span></code>, <code class="hl lean inline" data-lean-context="docstring-examples"><span class="unknown token" data-binding>binrelClass</span></code>, <code class="hl lean inline" data-lean-context="docstring-examples"><span class="unknown token" data-binding>checkDelimiter</span></code>: helpers that more than one handler uses.</p></li></ul><p><strong>Implementation notes</strong></p><p>Errors keep the classes of KaTeX: a <code class="hl lean inline" data-lean-context="docstring-examples"><span class="unknown token" data-binding>ParseError</span></code> where KaTeX throws one, and an internal <code class="hl lean inline" data-lean-context="docstring-examples"><span class="unknown token" data-binding>Error</span></code>
+where KaTeX's <code class="hl lean inline" data-lean-context="docstring-examples"><span class="unknown token" data-binding>assertNodeType</span></code> fails. Reports of strict mode have no location, as in KaTeX.</p><p><strong>References</strong></p><ul><li><p>KaTeX's <code class="hl lean inline" data-lean-context="docstring-examples"><span class="unknown token" data-binding>src</span><span class="punctuation operator token" data-binding>/</span><span class="unknown token" data-binding>functions</span><span class="punctuation operator token" data-binding>/</span><span class="punctuation operator token" data-binding>*</span><span class="built-in delim token" data-binding>.</span><span class="unknown token" data-binding>ts</span></code> (accent, accentunder, arrow, char, color, cr, def, delimsizing,
+enclose, environment, font, genfrac, hbox, horizBrace, href, html, htmlmathml,
+includegraphics, kern, lap, math, mathchoice, mclass, op, operatorname, overline, phantom,
+pmb, raisebox, reflectbox, relax, rule, sizing, smash, sqrt, styling, text, underline,
+vcenter, verb), <code class="hl lean inline" data-lean-context="docstring-examples"><span class="unknown token" data-binding>src</span><span class="punctuation operator token" data-binding="kw-occ-«term_/_»-0">/</span><span class="unknown token" data-binding>environments</span><span class="punctuation operator token" data-binding="kw-occ-«term_/_»-0">/</span><span class="unknown token" data-binding>cd.ts</span></code> (the label functions), <code class="hl lean inline" data-lean-context="docstring-examples"><span class="unknown token" data-binding>src</span><span class="punctuation operator token" data-binding="kw-occ-«term_/_»-0">/</span><span class="unknown token" data-binding>parseNode.ts</span></code> and
+<code class="hl lean inline" data-lean-context="docstring-examples"><span class="unknown token" data-binding>src</span><span class="punctuation operator token" data-binding="kw-occ-«term_/_»-0">/</span><span class="unknown token" data-binding>utils.ts</span></code> (MIT license, see <code class="hl lean inline" data-lean-context="docstring-examples"><span class="unknown token" data-binding>LICENSE</span><span class="punctuation operator token" data-binding="kw-occ-«term_-_»-0">-</span><span class="unknown token" data-binding>KaTeX</span></code>).</p></li></ul><div class="ltx-src">source: <a href="https://github.com/eric-vergo/LeAnTeX/blob/main/LeAnTeX/Parse/Functions.lean#L39"><code>LeAnTeX/Parse/Functions.lean:39</code></a></div><div class="namedocs" id="LeAnTeX___getBaseElem"><span class="permalink-widget block"><a href="find/?domain=Verso.Genre.Manual.doc&amp;name=LeAnTeX.getBaseElem" title="Permalink">🔗</a></span><span class="label">def</span><pre class="signature hl lean block"><div class="wide-only"><a href="API-Reference/LeAnTeX___Parse___Functions/#LeAnTeX___getBaseElem" title="Documentation for LeAnTeX.getBaseElem"><span class="const token" data-binding="const-LeAnTeX.getBaseElem" data-verso-hover="2201">LeAnTeX.getBaseElem</span></a><span class="inter-text"> </span><span class="unknown token" data-binding>:</span><span class="inter-text"> </span><a href="API-Reference/LeAnTeX___Parse___Node/#LeAnTeX___Node___array" title="Documentation for LeAnTeX.Node"><span class="const token" data-binding="const-LeAnTeX.Node" data-verso-hover="503">LeAnTeX.Node</span></a><span class="inter-text"> </span><span class="unknown token" data-binding>→</span><span class="inter-text"> </span><a href="API-Reference/LeAnTeX___Parse___Node/#LeAnTeX___Node___array" title="Documentation for LeAnTeX.Node"><span class="const token" data-binding="const-LeAnTeX.Node" data-verso-hover="503">LeAnTeX.Node</span></a></div><div class="narrow-only"><a href="API-Reference/LeAnTeX___Parse___Functions/#LeAnTeX___getBaseElem" title="Documentation for LeAnTeX.getBaseElem"><span class="const token" data-binding="const-LeAnTeX.getBaseElem" data-verso-hover="2201">LeAnTeX.getBaseElem</span></a><span class="inter-text"> </span><span class="unknown token" data-binding>:</span><span class="inter-text">
+  </span><a href="API-Reference/LeAnTeX___Parse___Node/#LeAnTeX___Node___array" title="Documentation for LeAnTeX.Node"><span class="const token" data-binding="const-LeAnTeX.Node" data-verso-hover="503">LeAnTeX.Node</span></a><span class="inter-text"> </span><span class="unknown token" data-binding>→</span><span class="inter-text"> </span><a href="API-Reference/LeAnTeX___Parse___Node/#LeAnTeX___Node___array" title="Documentation for LeAnTeX.Node"><span class="const token" data-binding="const-LeAnTeX.Node" data-verso-hover="503">LeAnTeX.Node</span></a></div></pre><div class="text"><p>The innermost group of a node, through groups of one element, colors and fonts
+(KaTeX's <code class="hl lean inline" data-lean-context="docstring-examples"><span class="unknown token" data-binding>getBaseElem</span></code>).</p></div></div><div class="ltx-src">source: <a href="https://github.com/eric-vergo/LeAnTeX/blob/main/LeAnTeX/Parse/Functions.lean#L53"><code>LeAnTeX/Parse/Functions.lean:53</code></a></div><div class="namedocs" id="LeAnTeX___isCharacterBox"><span class="permalink-widget block"><a href="find/?domain=Verso.Genre.Manual.doc&amp;name=LeAnTeX.isCharacterBox" title="Permalink">🔗</a></span><span class="label">def</span><pre class="signature hl lean block"><div class="wide-only"><a href="API-Reference/LeAnTeX___Parse___Functions/#LeAnTeX___isCharacterBox" title="Documentation for LeAnTeX.isCharacterBox"><span class="const token" data-binding="const-LeAnTeX.isCharacterBox" data-verso-hover="2202">LeAnTeX.isCharacterBox</span></a><span class="inter-text"> </span><span class="unknown token" data-binding>(</span><span class="var token" data-binding="var-_uniq.969" data-verso-hover="1354">n</span><span class="inter-text"> </span><span class="unknown token" data-binding>:</span><span class="inter-text"> </span><a href="API-Reference/LeAnTeX___Parse___Node/#LeAnTeX___Node___array" title="Documentation for LeAnTeX.Node"><span class="const token" data-binding="const-LeAnTeX.Node" data-verso-hover="503">LeAnTeX.Node</span></a><span class="unknown token" data-binding>)</span><span class="inter-text"> </span><span class="unknown token" data-binding>:</span><span class="inter-text"> </span><span class="const token" data-binding="const-Bool" data-verso-hover="318">Bool</span></div><div class="narrow-only"><a href="API-Reference/LeAnTeX___Parse___Functions/#LeAnTeX___isCharacterBox" title="Documentation for LeAnTeX.isCharacterBox"><span class="const token" data-binding="const-LeAnTeX.isCharacterBox" data-verso-hover="2202">LeAnTeX.isCharacterBox</span></a><span class="inter-text">
+  </span><span class="unknown token" data-binding>(</span><span class="var token" data-binding="var-_uniq.969" data-verso-hover="1354">n</span><span class="inter-text"> </span><span class="unknown token" data-binding>:</span><span class="inter-text"> </span><a href="API-Reference/LeAnTeX___Parse___Node/#LeAnTeX___Node___array" title="Documentation for LeAnTeX.Node"><span class="const token" data-binding="const-LeAnTeX.Node" data-verso-hover="503">LeAnTeX.Node</span></a><span class="unknown token" data-binding>)</span><span class="inter-text"> </span><span class="unknown token" data-binding>:</span><span class="inter-text"> </span><span class="const token" data-binding="const-Bool" data-verso-hover="318">Bool</span></div></pre><div class="text"><p><code class="hl lean inline" data-lean-context="docstring-examples"><span class="const token" data-binding="const-Bool.true" data-verso-hover="10">true</span></code> if a node is a single character, for the character-box rules of TeX (KaTeX's
+<code class="hl lean inline" data-lean-context="docstring-examples"><span class="unknown token" data-binding>isCharacterBox</span></code>).</p></div></div><div class="ltx-src">source: <a href="https://github.com/eric-vergo/LeAnTeX/blob/main/LeAnTeX/Parse/Functions.lean#L60"><code>LeAnTeX/Parse/Functions.lean:60</code></a></div><div class="namedocs" id="LeAnTeX___binrelClass"><span class="permalink-widget block"><a href="find/?domain=Verso.Genre.Manual.doc&amp;name=LeAnTeX.binrelClass" title="Permalink">🔗</a></span><span class="label">def</span><pre class="signature hl lean block"><div class="wide-only"><a href="API-Reference/LeAnTeX___Parse___Functions/#LeAnTeX___binrelClass" title="Documentation for LeAnTeX.binrelClass"><span class="const token" data-binding="const-LeAnTeX.binrelClass" data-verso-hover="2203">LeAnTeX.binrelClass</span></a><span class="inter-text"> </span><span class="unknown token" data-binding>(</span><span class="var token" data-binding="var-_uniq.998" data-verso-hover="1354">arg</span><span class="inter-text"> </span><span class="unknown token" data-binding>:</span><span class="inter-text"> </span><a href="API-Reference/LeAnTeX___Parse___Node/#LeAnTeX___Node___array" title="Documentation for LeAnTeX.Node"><span class="const token" data-binding="const-LeAnTeX.Node" data-verso-hover="503">LeAnTeX.Node</span></a><span class="unknown token" data-binding>)</span><span class="inter-text"> </span><span class="unknown token" data-binding>:</span><span class="inter-text"> </span><span class="const token" data-binding="const-String" data-verso-hover="6">String</span></div><div class="narrow-only"><a href="API-Reference/LeAnTeX___Parse___Functions/#LeAnTeX___binrelClass" title="Documentation for LeAnTeX.binrelClass"><span class="const token" data-binding="const-LeAnTeX.binrelClass" data-verso-hover="2203">LeAnTeX.binrelClass</span></a><span class="inter-text"> </span><span class="unknown token" data-binding>(</span><span class="var token" data-binding="var-_uniq.998" data-verso-hover="1354">arg</span><span class="inter-text"> </span><span class="unknown token" data-binding>:</span><span class="inter-text"> </span><a href="API-Reference/LeAnTeX___Parse___Node/#LeAnTeX___Node___array" title="Documentation for LeAnTeX.Node"><span class="const token" data-binding="const-LeAnTeX.Node" data-verso-hover="503">LeAnTeX.Node</span></a><span class="unknown token" data-binding>)</span><span class="inter-text"> </span><span class="unknown token" data-binding>:</span><span class="inter-text">
+  </span><span class="const token" data-binding="const-String" data-verso-hover="6">String</span></div></pre><div class="text"><p>The class that <code class="hl lean inline" data-lean-context="docstring-examples"><span class="unknown token" data-binding>\</span><span class="unknown token" data-binding>binrel</span><span class="built-in delim token" data-binding>@</span></code> gives: <code class="hl lean inline" data-lean-context="docstring-examples"><span class="unknown token" data-binding>mbin</span></code> or <code class="hl lean inline" data-lean-context="docstring-examples"><span class="unknown token" data-binding>mrel</span></code> after a binary or relation atom, and
+<code class="hl lean inline" data-lean-context="docstring-examples"><span class="unknown token" data-binding>mord</span></code> after other nodes.</p></div></div><div class="ltx-src">source: <a href="https://github.com/eric-vergo/LeAnTeX/blob/main/LeAnTeX/Parse/Functions.lean#L71"><code>LeAnTeX/Parse/Functions.lean:71</code></a></div><div class="namedocs" id="LeAnTeX___delimiters"><span class="permalink-widget block"><a href="find/?domain=Verso.Genre.Manual.doc&amp;name=LeAnTeX.delimiters" title="Permalink">🔗</a></span><span class="label">def</span><pre class="signature hl lean block"><div class="wide-only"><a href="API-Reference/LeAnTeX___Parse___Functions/#LeAnTeX___delimiters" title="Documentation for LeAnTeX.delimiters"><span class="const token" data-binding="const-LeAnTeX.delimiters" data-verso-hover="2204">LeAnTeX.delimiters</span></a><span class="inter-text"> </span><span class="unknown token" data-binding>:</span><span class="inter-text"> </span><span class="const token" data-binding="const-Std.HashSet" data-verso-hover="2205">Std.HashSet</span><span class="inter-text"> </span><span class="const token" data-binding="const-String" data-verso-hover="6">String</span></div><div class="narrow-only"><a href="API-Reference/LeAnTeX___Parse___Functions/#LeAnTeX___delimiters" title="Documentation for LeAnTeX.delimiters"><span class="const token" data-binding="const-LeAnTeX.delimiters" data-verso-hover="2204">LeAnTeX.delimiters</span></a><span class="inter-text"> </span><span class="unknown token" data-binding>:</span><span class="inter-text"> </span><span class="const token" data-binding="const-Std.HashSet" data-verso-hover="2205">Std.HashSet</span><span class="inter-text"> </span><span class="const token" data-binding="const-String" data-verso-hover="6">String</span></div></pre><div class="text"><p>The delimiters that <code class="hl lean inline" data-lean-context="docstring-examples"><span class="unknown token" data-binding>\</span><span class="unknown token" data-binding>big</span></code>, <code class="hl lean inline" data-lean-context="docstring-examples"><span class="unknown token" data-binding>\</span><span class="keyword token" data-binding>left</span></code>, <code class="hl lean inline" data-lean-context="docstring-examples"><span class="unknown token" data-binding>\</span><span class="keyword token" data-binding>right</span></code> and <code class="hl lean inline" data-lean-context="docstring-examples"><span class="unknown token" data-binding>\</span><span class="unknown token" data-binding>middle</span></code> accept.</p></div></div><div class="ltx-src">source: <a href="https://github.com/eric-vergo/LeAnTeX/blob/main/LeAnTeX/Parse/Functions.lean#L80"><code>LeAnTeX/Parse/Functions.lean:80</code></a></div><div class="namedocs" id="LeAnTeX___checkDelimiter"><span class="permalink-widget block"><a href="find/?domain=Verso.Genre.Manual.doc&amp;name=LeAnTeX.checkDelimiter" title="Permalink">🔗</a></span><span class="label">def</span><pre class="signature hl lean block"><div class="wide-only"><a href="API-Reference/LeAnTeX___Parse___Functions/#LeAnTeX___checkDelimiter" title="Documentation for LeAnTeX.checkDelimiter"><span class="const token" data-binding="const-LeAnTeX.checkDelimiter" data-verso-hover="2206">LeAnTeX.checkDelimiter</span></a><span class="inter-text"> </span><span class="unknown token" data-binding>(</span><span class="var token" data-binding="var-_uniq.1005" data-verso-hover="1354">delim</span><span class="inter-text"> </span><span class="unknown token" data-binding>:</span><span class="inter-text"> </span><a href="API-Reference/LeAnTeX___Parse___Node/#LeAnTeX___Node___array" title="Documentation for LeAnTeX.Node"><span class="const token" data-binding="const-LeAnTeX.Node" data-verso-hover="503">LeAnTeX.Node</span></a><span class="unknown token" data-binding>)</span><span class="inter-text"> </span><span class="unknown token" data-binding>(</span><span class="var token" data-binding="var-_uniq.1006" data-verso-hover="56">funcName</span><span class="inter-text"> </span><span class="unknown token" data-binding>:</span><span class="inter-text"> </span><span class="const token" data-binding="const-String" data-verso-hover="6">String</span><span class="unknown token" data-binding>)</span><span class="inter-text"> </span><span class="unknown token" data-binding>:</span><span class="inter-text">
+  </span><a href="API-Reference/LeAnTeX___Parse___State/#LeAnTeX___M" title="Documentation for LeAnTeX.M"><span class="const token" data-binding="const-LeAnTeX.M" data-verso-hover="2192">LeAnTeX.M</span></a><span class="inter-text"> </span><span class="const token" data-binding="const-String" data-verso-hover="6">String</span></div><div class="narrow-only"><a href="API-Reference/LeAnTeX___Parse___Functions/#LeAnTeX___checkDelimiter" title="Documentation for LeAnTeX.checkDelimiter"><span class="const token" data-binding="const-LeAnTeX.checkDelimiter" data-verso-hover="2206">LeAnTeX.checkDelimiter</span></a><span class="inter-text">
+  </span><span class="unknown token" data-binding>(</span><span class="var token" data-binding="var-_uniq.1005" data-verso-hover="1354">delim</span><span class="inter-text"> </span><span class="unknown token" data-binding>:</span><span class="inter-text"> </span><a href="API-Reference/LeAnTeX___Parse___Node/#LeAnTeX___Node___array" title="Documentation for LeAnTeX.Node"><span class="const token" data-binding="const-LeAnTeX.Node" data-verso-hover="503">LeAnTeX.Node</span></a><span class="unknown token" data-binding>)</span><span class="inter-text">
+  </span><span class="unknown token" data-binding>(</span><span class="var token" data-binding="var-_uniq.1006" data-verso-hover="56">funcName</span><span class="inter-text"> </span><span class="unknown token" data-binding>:</span><span class="inter-text"> </span><span class="const token" data-binding="const-String" data-verso-hover="6">String</span><span class="unknown token" data-binding>)</span><span class="inter-text"> </span><span class="unknown token" data-binding>:</span><span class="inter-text"> </span><a href="API-Reference/LeAnTeX___Parse___State/#LeAnTeX___M" title="Documentation for LeAnTeX.M"><span class="const token" data-binding="const-LeAnTeX.M" data-verso-hover="2192">LeAnTeX.M</span></a><span class="inter-text"> </span><span class="const token" data-binding="const-String" data-verso-hover="6">String</span></div></pre><div class="text"><p>The text of a delimiter argument. For a node that is not a delimiter, the error of
+KaTeX.</p></div></div><div class="ltx-src">source: <a href="https://github.com/eric-vergo/LeAnTeX/blob/main/LeAnTeX/Parse/Functions.lean#L155"><code>LeAnTeX/Parse/Functions.lean:155</code></a></div><div class="namedocs" id="LeAnTeX___jsParseInt"><span class="permalink-widget block"><a href="find/?domain=Verso.Genre.Manual.doc&amp;name=LeAnTeX.jsParseInt" title="Permalink">🔗</a></span><span class="label">def</span><pre class="signature hl lean block"><div class="wide-only"><a href="API-Reference/LeAnTeX___Parse___Functions/#LeAnTeX___jsParseInt" title="Documentation for LeAnTeX.jsParseInt"><span class="const token" data-binding="const-LeAnTeX.jsParseInt" data-verso-hover="2207">LeAnTeX.jsParseInt</span></a><span class="inter-text"> </span><span class="unknown token" data-binding>(</span><span class="var token" data-binding="var-_uniq.1009" data-verso-hover="56">s</span><span class="inter-text"> </span><span class="unknown token" data-binding>:</span><span class="inter-text"> </span><span class="const token" data-binding="const-String" data-verso-hover="6">String</span><span class="unknown token" data-binding>)</span><span class="inter-text"> </span><span class="unknown token" data-binding>:</span><span class="inter-text"> </span><span class="const token" data-binding="const-Option" data-verso-hover="415">Option</span><span class="inter-text"> </span><span class="const token" data-binding="const-Int" data-verso-hover="287">Int</span></div><div class="narrow-only"><a href="API-Reference/LeAnTeX___Parse___Functions/#LeAnTeX___jsParseInt" title="Documentation for LeAnTeX.jsParseInt"><span class="const token" data-binding="const-LeAnTeX.jsParseInt" data-verso-hover="2207">LeAnTeX.jsParseInt</span></a><span class="inter-text"> </span><span class="unknown token" data-binding>(</span><span class="var token" data-binding="var-_uniq.1009" data-verso-hover="56">s</span><span class="inter-text"> </span><span class="unknown token" data-binding>:</span><span class="inter-text"> </span><span class="const token" data-binding="const-String" data-verso-hover="6">String</span><span class="unknown token" data-binding>)</span><span class="inter-text"> </span><span class="unknown token" data-binding>:</span><span class="inter-text">
+  </span><span class="const token" data-binding="const-Option" data-verso-hover="415">Option</span><span class="inter-text"> </span><span class="const token" data-binding="const-Int" data-verso-hover="287">Int</span></div></pre><div class="text"><p>JavaScript's <code class="hl lean inline" data-lean-context="docstring-examples"><span class="unknown token" data-binding>parseInt</span><span class="punctuation bracket token" data-binding>(</span><span class="unknown token" data-binding>s</span><span class="punctuation bracket token" data-binding>)</span></code> in base 10. The <code>0x</code> prefix gives base 16.</p></div></div><div class="ltx-src">source: <a href="https://github.com/eric-vergo/LeAnTeX/blob/main/LeAnTeX/Parse/Functions.lean#L227"><code>LeAnTeX/Parse/Functions.lean:227</code></a></div><div class="namedocs" id="LeAnTeX___sizeFuncs"><span class="permalink-widget block"><a href="find/?domain=Verso.Genre.Manual.doc&amp;name=LeAnTeX.sizeFuncs" title="Permalink">🔗</a></span><span class="label">def</span><pre class="signature hl lean block"><div class="wide-only"><a href="API-Reference/LeAnTeX___Parse___Functions/#LeAnTeX___sizeFuncs" title="Documentation for LeAnTeX.sizeFuncs"><span class="const token" data-binding="const-LeAnTeX.sizeFuncs" data-verso-hover="2208">LeAnTeX.sizeFuncs</span></a><span class="inter-text"> </span><span class="unknown token" data-binding>:</span><span class="inter-text"> </span><span class="const token" data-binding="const-Array" data-verso-hover="66">Array</span><span class="inter-text"> </span><span class="const token" data-binding="const-String" data-verso-hover="6">String</span></div><div class="narrow-only"><a href="API-Reference/LeAnTeX___Parse___Functions/#LeAnTeX___sizeFuncs" title="Documentation for LeAnTeX.sizeFuncs"><span class="const token" data-binding="const-LeAnTeX.sizeFuncs" data-verso-hover="2208">LeAnTeX.sizeFuncs</span></a><span class="inter-text"> </span><span class="unknown token" data-binding>:</span><span class="inter-text"> </span><span class="const token" data-binding="const-Array" data-verso-hover="66">Array</span><span class="inter-text"> </span><span class="const token" data-binding="const-String" data-verso-hover="6">String</span></div></pre><div class="text"><p>The size switches, in sequence (size 1 to 11).</p></div></div><div class="ltx-src">source: <a href="https://github.com/eric-vergo/LeAnTeX/blob/main/LeAnTeX/Parse/Functions.lean#L232"><code>LeAnTeX/Parse/Functions.lean:232</code></a></div><div class="namedocs" id="LeAnTeX___functionHandler"><span class="permalink-widget block"><a href="find/?domain=Verso.Genre.Manual.doc&amp;name=LeAnTeX.functionHandler" title="Permalink">🔗</a></span><span class="label">def</span><pre class="signature hl lean block"><div class="wide-only"><a href="API-Reference/LeAnTeX___Parse___Functions/#LeAnTeX___functionHandler" title="Documentation for LeAnTeX.functionHandler"><span class="const token" data-binding="const-LeAnTeX.functionHandler" data-verso-hover="2209">LeAnTeX.functionHandler</span></a><span class="inter-text"> </span><span class="unknown token" data-binding>(</span><span class="var token" data-binding="var-_uniq.1011" data-verso-hover="56">key</span><span class="inter-text"> </span><span class="unknown token" data-binding>:</span><span class="inter-text"> </span><span class="const token" data-binding="const-String" data-verso-hover="6">String</span><span class="unknown token" data-binding>)</span><span class="inter-text"> </span><span class="unknown token" data-binding>:</span><span class="inter-text"> </span><span class="const token" data-binding="const-Option" data-verso-hover="415">Option</span><span class="inter-text"> </span><a href="API-Reference/LeAnTeX___Parse___Ops/#LeAnTeX___Handler" title="Documentation for LeAnTeX.Handler"><span class="const token" data-binding="const-LeAnTeX.Handler" data-verso-hover="2210">LeAnTeX.Handler</span></a></div><div class="narrow-only"><a href="API-Reference/LeAnTeX___Parse___Functions/#LeAnTeX___functionHandler" title="Documentation for LeAnTeX.functionHandler"><span class="const token" data-binding="const-LeAnTeX.functionHandler" data-verso-hover="2209">LeAnTeX.functionHandler</span></a><span class="inter-text"> </span><span class="unknown token" data-binding>(</span><span class="var token" data-binding="var-_uniq.1011" data-verso-hover="56">key</span><span class="inter-text"> </span><span class="unknown token" data-binding>:</span><span class="inter-text"> </span><span class="const token" data-binding="const-String" data-verso-hover="6">String</span><span class="unknown token" data-binding>)</span><span class="inter-text"> </span><span class="unknown token" data-binding>:</span><span class="inter-text">
+  </span><span class="const token" data-binding="const-Option" data-verso-hover="415">Option</span><span class="inter-text"> </span><a href="API-Reference/LeAnTeX___Parse___Ops/#LeAnTeX___Handler" title="Documentation for LeAnTeX.Handler"><span class="const token" data-binding="const-LeAnTeX.Handler" data-verso-hover="2210">LeAnTeX.Handler</span></a></div></pre><div class="text"><p>The handler for a function key, if LeAnTeX has one.</p></div></div><div class="ltx-src">source: <a href="https://github.com/eric-vergo/LeAnTeX/blob/main/LeAnTeX/Parse/Functions.lean#L633"><code>LeAnTeX/Parse/Functions.lean:633</code></a></div><div class="namedocs" id="LeAnTeX___functionHandler___htmlData"><span class="permalink-widget block"><a href="find/?domain=Verso.Genre.Manual.doc&amp;name=LeAnTeX.functionHandler.htmlData" title="Permalink">🔗</a></span><span class="label">def</span><pre class="signature hl lean block"><div class="wide-only"><a href="API-Reference/LeAnTeX___Parse___Functions/#LeAnTeX___functionHandler___htmlData" title="Documentation for LeAnTeX.functionHandler.htmlData"><span class="const token" data-binding="const-LeAnTeX.functionHandler.htmlData" data-verso-hover="2211">LeAnTeX.functionHandler.htmlData</span></a><span class="inter-text"> </span><span class="unknown token" data-binding>(</span><span class="var token" data-binding="var-_uniq.1029" data-verso-hover="56">value</span><span class="inter-text"> </span><span class="unknown token" data-binding>:</span><span class="inter-text"> </span><span class="const token" data-binding="const-String" data-verso-hover="6">String</span><span class="unknown token" data-binding>)</span><span class="inter-text"> </span><span class="unknown token" data-binding>:</span><span class="inter-text">
+  </span><a href="API-Reference/LeAnTeX___Parse___State/#LeAnTeX___M" title="Documentation for LeAnTeX.M"><span class="const token" data-binding="const-LeAnTeX.M" data-verso-hover="2192">LeAnTeX.M</span></a><span class="inter-text"> </span><span class="unknown token" data-binding>(</span><span class="const token" data-binding="const-Array" data-verso-hover="66">Array</span><span class="inter-text"> </span><span class="const token" data-binding="const-Prod" data-verso-hover="388">(</span><span class="const token" data-binding="const-String" data-verso-hover="6">String</span><span class="inter-text"> </span><span class="const token" data-binding="const-Prod" data-verso-hover="388">×</span><span class="inter-text"> </span><span class="const token" data-binding="const-String" data-verso-hover="6">String</span><span class="const token" data-binding="const-Prod" data-verso-hover="388">)</span><span class="unknown token" data-binding>)</span></div><div class="narrow-only"><a href="API-Reference/LeAnTeX___Parse___Functions/#LeAnTeX___functionHandler___htmlData" title="Documentation for LeAnTeX.functionHandler.htmlData"><span class="const token" data-binding="const-LeAnTeX.functionHandler.htmlData" data-verso-hover="2211">LeAnTeX.functionHandler.htmlData</span></a><span class="inter-text">
+  </span><span class="unknown token" data-binding>(</span><span class="var token" data-binding="var-_uniq.1029" data-verso-hover="56">value</span><span class="inter-text"> </span><span class="unknown token" data-binding>:</span><span class="inter-text"> </span><span class="const token" data-binding="const-String" data-verso-hover="6">String</span><span class="unknown token" data-binding>)</span><span class="inter-text"> </span><span class="unknown token" data-binding>:</span><span class="inter-text">
+  </span><a href="API-Reference/LeAnTeX___Parse___State/#LeAnTeX___M" title="Documentation for LeAnTeX.M"><span class="const token" data-binding="const-LeAnTeX.M" data-verso-hover="2192">LeAnTeX.M</span></a><span class="inter-text"> </span><span class="unknown token" data-binding>(</span><span class="const token" data-binding="const-Array" data-verso-hover="66">Array</span><span class="inter-text"> </span><span class="const token" data-binding="const-Prod" data-verso-hover="388">(</span><span class="const token" data-binding="const-String" data-verso-hover="6">String</span><span class="inter-text"> </span><span class="const token" data-binding="const-Prod" data-verso-hover="388">×</span><span class="inter-text"> </span><span class="const token" data-binding="const-String" data-verso-hover="6">String</span><span class="const token" data-binding="const-Prod" data-verso-hover="388">)</span><span class="unknown token" data-binding>)</span></div></pre><div class="text"><p>The comma-separated <code class="hl lean inline" data-lean-context="docstring-examples"><span class="unknown token" data-binding>key</span><span class="punctuation operator token" data-binding="kw-occ-«term_=_»-0">=</span><span class="var token" data-binding="var-_uniq.1012" data-verso-hover="56">value</span></code> list of <code class="hl lean inline" data-lean-context="docstring-examples"><span class="unknown token" data-binding>\</span><span class="unknown token" data-binding>htmlData</span></code>. <code class="hl lean inline" data-lean-context="docstring-examples"><span class="punctuation bracket token" data-binding>{</span><span class="punctuation separator token" data-binding>,</span><span class="punctuation bracket token" data-binding>}</span></code> is a literal comma.</p></div></div></section><footer class="ltx-footer">LeAnTeX · <a href="https://github.com/eric-vergo/LeAnTeX">Source</a> · Apache License 2.0 · every picture in this manual was typeset by LeAnTeX when the manual was built</footer><nav class="prev-next-buttons"><a class="local-button active" href="API-Reference/LeAnTeX___Parse___Environments/#api-LeAnTeX___Parse___Environments" rel="prev" title="5.65. LeAnTeX.Parse.Environments"><span class="arrow">←</span><span class="where">5.65. LeAnTeX.Parse.Environments</span></a><a class="local-button active" href="API-Reference/LeAnTeX___Parse___Lexer/#api-LeAnTeX___Parse___Lexer" rel="next" title="5.67. LeAnTeX.Parse.Lexer"><span class="where">5.67. LeAnTeX.Parse.Lexer</span><span class="arrow">→</span></a></nav></div></main></div></body></html>

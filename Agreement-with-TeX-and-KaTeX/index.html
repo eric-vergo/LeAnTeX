@@ -1,0 +1,2059 @@
+<!DOCTYPE html>
+<html><head><script>(function(){
+  const {protocol:proto, host:hostName, pathname:path, search:srch, hash:hsh} = window.location;
+  if (!(path.endsWith("/") || path.endsWith(".html"))) {
+    window.location.replace(`${proto}//${hostName}${path}/${srch}${hsh}`);
+  }
+})()</script><script>// Enable TypeScript checking.
+// @ts-check
+
+// Applies a saved table-of-contents width before the first paint.
+//
+// This is a tiny inline counterpart to toc-resize.js: it runs in the page head so that
+// returning desktop readers do not see the default width flash to their saved width.
+// It only records the width in the --verso-toc-user-width custom property; the
+// stylesheet clamps it and ignores it on mobile, and toc-resize.js then takes over the
+// interactive resizing. Keep the storage key in sync with toc-resize.js.
+
+(function () {
+    try {
+        const saved = localStorage.getItem("verso-toc-width");
+        // Parse to a number (as toc-resize.js does) and write that back, so a stored
+        // value with stray whitespace becomes a valid length rather than `" 420 px"`.
+        const width = saved === null ? NaN : Number(saved);
+        if (Number.isFinite(width)) {
+            document.documentElement.style.setProperty("--verso-toc-user-width", `${width}px`);
+        }
+    } catch (_) {
+        // Leave the default width in place when local storage is unavailable.
+    }
+})();
+</script><script>/**
+ * Copyright (c) 2026 Lean FRO LLC. All rights reserved.
+ * Released under Apache 2.0 license as described in the file LICENSE.
+ * Author: Eric Vergo
+ */
+
+// Enable TypeScript checking.
+// @ts-check
+
+// Applies a saved color theme before the first paint.
+//
+// This is the inline counterpart to theme-toggle.js: it runs in the page head so that a reader
+// who chose a theme does not see the page flash in the system's theme first. A saved choice of
+// "light" or "dark" becomes the root element's data-theme attribute; without one, the stylesheet
+// follows the system's color scheme. Keep the storage key in sync with theme-toggle.js.
+
+(function () {
+    try {
+        const saved = localStorage.getItem("verso-theme");
+        if (saved === "light" || saved === "dark") {
+            document.documentElement.setAttribute("data-theme", saved);
+        }
+    } catch (_) {
+        // Follow the system's color scheme when local storage is unavailable.
+    }
+})();
+</script><base href="./../"/><meta charset="utf-8"/><meta name="viewport" content="height=device-height, width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1"/><title>Agreement with TeX and KaTeX</title><link rel="stylesheet" href="book.css"/><link rel="stylesheet" href="verso-vars.css"/><script defer="defer" src="-verso-search/elasticlunr.min.js"></script><script defer="defer" src="-verso-search/fuzzysort.min.js"></script><script defer="defer" src="-verso-search/searchIndex.js"></script><script defer="defer" src="-verso-search/search-config.js"></script><script type="module" src="-verso-search/search-init.js"></script><link rel="stylesheet" href="-verso-search/search-box.css"/><link rel="stylesheet" href="-verso-search/search-page.css"/><link rel="stylesheet" href="-verso-search/search-highlight.css"/><link rel="stylesheet" href="-verso-search/domain-display.css"/><script src="-verso-search/search-highlight.js" defer="defer"></script><script src="toc-resize.js" defer="defer"></script><script src="theme-toggle.js" defer="defer"></script><script src="-verso-data/katex/katex.js" defer="defer"></script><script src="-verso-data/katex/math.js" defer="defer"></script><script src="-verso-data/popper.min.js"></script><script src="-verso-data/tippy-bundle.umd.min.js"></script><link rel="stylesheet" href="-verso-data/tippy-border.css"/><link rel="stylesheet" href="-verso-data/katex/katex.css"/><style>
+.ltx-sample { margin: 1.25em 0; }
+.ltx-sample .ltx-paper {
+  background: #fff; border: 1px solid #d0d0d0; border-radius: 4px; padding: 0.75em;
+  display: flex; flex-wrap: wrap; gap: 1em; align-items: flex-start; overflow-x: auto;
+}
+.ltx-sample.ltx-pages .ltx-paper { background: #ececec; }
+.ltx-sample.ltx-pages .ltx-picture { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25);
+  max-width: min(100%, 460px); height: auto; }
+.ltx-picture { max-width: 100%; height: auto; }
+.ltx-sample figcaption { font-size: 0.9em; color: #555; margin-top: 0.4em; }
+.ltx-frame { width: 100%; border: 1px solid #d0d0d0; border-radius: 4px; background: #fff; }
+.ltx-quote { border-left: 3px solid #b8c4d6; padding: 0.2em 0 0.2em 1em; margin: 1.25em 0; }
+.ltx-quote-source { font-size: 0.85em; color: #555; margin-bottom: 0.5em; }
+.ltx-table-wrap { overflow-x: auto; }
+.ltx-quote-table { border-collapse: collapse; font-size: 0.9em; }
+.ltx-quote-table th, .ltx-quote-table td { border: 1px solid #ccc; padding: 0.3em 0.5em;
+  vertical-align: top; text-align: left; }
+.ltx-quote-table th { background: #f2f4f7; color: #1f2328; }
+p code, li code, td code { overflow-wrap: anywhere; }
+.ltx-quote-code, .ltx-licence pre { overflow-x: auto; font-size: 0.85em; }
+.ltx-licence { margin: 0.75em 0; }
+.ltx-licence summary { cursor: pointer; }
+.ltx-licence pre { white-space: pre-wrap; background: #f7f7f7; padding: 0.75em; }
+.ltx-footer { font-size: 0.85em; color: #666; margin: 3em 0 1em; }
+.ltx-run { font-size: 0.85em; }
+</style><style>
+
+.hl.lean {
+  white-space: pre;
+  font-weight: normal;
+  font-style: normal;
+  font-size: inherit;
+}
+
+.hl.lean .keyword {
+  color: var(--verso-code-keyword-color,);
+  font-weight: var(--verso-code-keyword-weight, bold);
+  font-style: var(--verso-code-keyword-style, normal);
+  font-family: var(--verso-code-keyword-font-family,);
+}
+
+.hl.lean .const {
+  color: var(--verso-code-const-color,);
+  font-weight: var(--verso-code-const-weight, normal);
+  font-style: var(--verso-code-const-style, normal);
+  font-family: var(--verso-code-const-font-family,);
+}
+
+.hl.lean .var {
+  color: var(--verso-code-var-color,);
+  font-weight: var(--verso-code-var-weight, normal);
+  font-style: var(--verso-code-var-style, italic);
+  font-family: var(--verso-code-var-font-family,);
+
+  position: relative;
+}
+
+.hl.lean .literal, .hl.lean .unknown {
+  color: var(--verso-code-color,);
+  font-weight: normal;
+  font-style: normal;
+  font-family: var(--verso-code-font-family,);
+}
+
+/* These lexically-classified token kinds default to the `.unknown` appearance. The rule follows
+   `.const` so it wins for the `anon-ctor` tokens, which also carry the `const` class. */
+.hl.lean .anon-ctor,
+.hl.lean .number,
+.hl.lean .char,
+.hl.lean .comment,
+.hl.lean .punctuation,
+.hl.lean .delim,
+.hl.lean .wildcard {
+  color: var(--verso-code-color,);
+  font-weight: normal;
+  font-style: normal;
+  font-family: var(--verso-code-font-family,);
+}
+
+.hover-container {
+  width: 0;
+  height: 0;
+  position: relative;
+  display: inline;
+}
+
+.hl.lean a {
+  color: inherit;
+  text-decoration: currentcolor underline dotted;
+}
+
+.hl.lean a:hover {
+  text-decoration: currentcolor underline solid;
+}
+
+/* Links inside tooltips show their underline only when hovered. */
+.tippy-box .hl.lean a {
+  text-decoration: none;
+}
+
+.hl.lean .hover-info {
+  white-space: normal;
+}
+
+.hl.lean .token .hover-info {
+  display: none;
+  position: absolute;
+  color: var(--verso-tooltip-color, black);
+  background-color: var(--verso-tooltip-bg-color, #e5e5e5);
+  border: 1px solid var(--verso-tooltip-border-color, black);
+  padding: 0.5rem;
+  z-index: 300;
+}
+
+.hl.lean .hover-info.messages {
+  max-height: 10rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  padding: 0 0.5rem 0 0;
+  display: block;
+}
+
+.hl.lean .hover-info code {
+  white-space: pre-wrap;
+  background: none;
+}
+
+.hl.lean .hover-info code:not(.verso-message) {
+  color: var(--verso-tooltip-color, black);
+}
+
+.hl.lean .hover-info.messages > code {
+  padding: 0.5rem;
+  display: block;
+  width: fit-content;
+}
+
+.hl.lean .hover-info.messages > code:only-child {
+  margin: 0;
+}
+
+.hl.lean .hover-info.messages > code {
+  margin: 0.1rem;
+}
+
+.hl.lean .hover-info.messages > code:not(:first-child) {
+  margin-top: 0rem;
+}
+
+.hl.lean {
+}
+
+.hl.lean.block {
+  display: block;
+}
+
+.hl.lean.inline {
+  display: inline;
+  white-space: pre-wrap;
+}
+
+.hl.lean * {
+}
+
+.hl.lean .token {
+  transition: all 0.25s; /* Slight fade for highlights */
+}
+
+@media (hover: hover) {
+  /* Hovered content nested in a collapsed tactic region keeps its plain background: the
+     region's proof state is the tooltip that appears there, and its label is what
+     highlights. `:where` keeps the exclusion out of the specificity computation. */
+  .hl.lean .token.binding-hl,
+  .hl.lean :is(.literal, .token.typed, .token[data-verso-hover]):hover:not(:where(.tactic:has(> .tactic-toggle:not(:checked)) > label *)) {
+    background-color: var(--verso-code-hover-bg-color, #eeeeee);
+    border-radius: 2px;
+    transition: none;
+  }
+
+  /* Within a hovered message span, token hover backgrounds are removed so the span's own
+     hover background shows across the whole span. The exception is a hovered documented
+     token, which keeps its background because its tooltip is the one shown. */
+  .hl.lean .has-info:hover .token.binding-hl:not(:hover),
+  .hl.lean .has-info:hover .token.binding-hl:not([data-verso-hover]),
+  .hl.lean .has-info:hover .literal:hover:not([data-verso-hover]),
+  .hl.lean .has-info:hover .token.typed:hover:not([data-verso-hover]) {
+    background-color: transparent;
+  }
+}
+
+
+.hl.lean .has-info .token:not(.tactic-state):not(.tactic-state *), .hl.lean .has-info .inter-text:not(.tactic-state):not(.tactic-state *) {
+  text-decoration-style: wavy;
+  text-decoration-line: underline;
+  text-decoration-thickness: from-font;
+  text-decoration-skip-ink: none;
+}
+
+/*
+The underline color comes from the nearest enclosing message span: each severity's span rule
+sets `--verso--region-indicator-color`, which inherits, so a region nested inside one of
+another severity keeps its own indicator color.
+*/
+.hl.lean .has-info :not(.tactic-state):not(.tactic-state *) {
+  text-decoration-color: var(--verso--region-indicator-color);
+}
+
+.hl.lean .has-info .hover-info {
+  display: none;
+  position: absolute;
+  transform: translate(0.25rem, 0.3rem);
+  color: var(--verso-tooltip-color, black);
+  border: 1px solid var(--verso-tooltip-border-color, black);
+  padding: 0.5rem;
+  z-index: 400;
+  text-align: left;
+}
+
+.hl.lean .has-info.error {
+  --verso--region-indicator-color: var(--verso-error-indicator-color, #ff0000);
+  --verso--region-hover-color: var(--verso-code-error-hover-color, currentcolor);
+  --verso--region-hover-bg-color: var(--verso-code-error-hover-bg-color, #ffb3b3);
+  color: var(--verso-code-error-color, currentcolor);
+  background-color: var(--verso-code-error-bg-color, transparent);
+}
+
+/*
+The hover highlight follows the tooltip: a message span highlights only when its own tooltip
+is the one that appears. When a hovered nested message span, a hovered documented token, or
+a hovered collapsed tactic label shows its own tooltip instead, the message span does not
+highlight. A span nested in a collapsed tactic region likewise stays plain, because hovering
+it shows the region's proof state; `:where` keeps that exclusion out of the specificity
+computation.
+
+The hover colors come from `--verso--region-hover-color` and `--verso--region-hover-bg-color`,
+which each severity's span rule sets. This keeps the hover conditions in this one rule, and
+because the properties inherit, a region nested inside one of another severity keeps its own
+hover colors.
+*/
+@media (hover: hover) {
+  .hl.lean .has-info:hover:not(:has(.has-info:hover)):not(:has([data-verso-hover]:hover)):not(:has(.tactic > label:hover + .tactic-toggle:not(:checked))):not(:where(.tactic:has(> .tactic-toggle:not(:checked)) > label *)) {
+    color: var(--verso--region-hover-color, currentcolor);
+    background-color: var(--verso--region-hover-bg-color, transparent);
+  }
+}
+
+.hl.lean .hover-info.messages > code.error {
+  background-color: var(--verso-tooltip-error-bg-color, #e5e5e5);
+  border-left: 0.2rem solid var(--verso-tooltip-error-border-color, #ffb3b3);
+}
+
+/*
+A tooltip that shows only messages of the box's own severity leaves severity styling to the
+box itself. When messages of several severities share the tooltip, or a `mixed` tooltip
+combines messages with other content (such as documentation), each message keeps its
+severity accent to distinguish them.
+*/
+.tippy-box .hl.lean.mixed > .hover-info.messages {
+  margin-bottom: 0.5rem;
+}
+
+.tippy-box[data-theme~='error'] .hl.lean:not(.mixed) .hover-info.messages:not(:has(> code.warning)):not(:has(> code.information)) > code.error {
+  background: none;
+  border: none;
+}
+
+.error .verso-message, .error .verso-message .token, .error .verso-message label {
+  color: var(--verso-message-error-color, #cc0000);
+}
+
+.error .verso-message .case-label:has(input[type="checkbox"])::before {
+  background-color: var(--verso-message-error-color, #cc0000) !important;
+}
+
+.hl.lean .has-info.warning {
+  --verso--region-indicator-color: var(--verso-warning-indicator-color, #e7a71d);
+  --verso--region-hover-color: var(--verso-code-warning-hover-color, currentcolor);
+  --verso--region-hover-bg-color: var(--verso-code-warning-hover-bg-color, #ffd580);
+  color: var(--verso-code-warning-color, currentcolor);
+  background-color: var(--verso-code-warning-bg-color, transparent);
+}
+
+.hl.lean .hover-info.messages > code.warning {
+  background-color: var(--verso-tooltip-warning-bg-color, #e5e5e5);
+  border-left: 0.2rem solid var(--verso-tooltip-warning-border-color, #ffd580);
+}
+
+.lean-output {
+  border-left: 0.2em solid transparent;
+  padding: 0 0 0 0.5em;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.lean-output.error {
+  border-color: var(--verso-output-error-color, var(--verso-error-indicator-color, #ff0000));
+}
+
+.lean-output.information {
+  border-color: var(--verso-output-info-color, var(--verso-info-indicator-color, #4777ff));
+}
+
+.lean-output.warning {
+  border-color: var(--verso-output-warning-color, var(--verso-warning-indicator-color, #e7a71d));
+}
+
+.tippy-box[data-theme~='warning'] .hl.lean:not(.mixed) .hover-info.messages:not(:has(> code.error)):not(:has(> code.information)) > code.warning {
+  background: none;
+  border: none;
+}
+
+.warning .verso-message, .warning .verso-message .token, .warning .verso-message label {
+  color: var(--verso-message-warning-color, currentcolor);
+}
+
+.warning .verso-message .case-label:has(input[type="checkbox"])::before {
+  background-color: var(--verso-message-warning-color, currentcolor) !important;
+}
+
+
+.hl.lean .has-info.information {
+  --verso--region-indicator-color: var(--verso-info-indicator-color, #4777ff);
+  --verso--region-hover-color: var(--verso-code-info-hover-color, currentcolor);
+  --verso--region-hover-bg-color: var(--verso-code-info-hover-bg-color, #4777ff);
+  color: var(--verso-code-info-color, currentcolor);
+  background-color: var(--verso-code-info-bg-color, transparent);
+}
+
+
+.hl.lean .hover-info.messages > code.information {
+  background-color: var(--verso-tooltip-info-bg-color, #e5e5e5);
+  border-left: 0.2rem solid var(--verso-tooltip-info-border-color, #4777ff);
+}
+
+.tippy-box[data-theme~='info'] .hl.lean:not(.mixed) .hover-info.messages:not(:has(> code.error)):not(:has(> code.warning)) > code.information {
+  background: none;
+  border: none;
+}
+
+.information .verso-message, .information .verso-message .token, .information .verso-message label {
+  color: var(--verso-message-info-color, currentcolor);
+}
+
+.information .verso-message .case-label:has(input[type="checkbox"])::before {
+  background-color: var(--verso-message-info-color, currentcolor) !important;
+}
+
+.hl.lean div.docstring {
+  font-family: var(--verso-text-font-family, sans-serif);
+  white-space: normal;
+  max-width: calc(min(40rem, 90vw));
+  width: max-content;
+}
+
+.hl.lean div.docstring > :last-child {
+  margin-bottom: 0;
+}
+
+.hl.lean div.docstring > :first-child {
+  margin-top: 0;
+}
+
+.hl.lean .hover-info .sep {
+  display: block;
+  width: auto;
+  margin-left: 1rem;
+  margin-right: 1rem;
+  margin-top: 0.5rem;
+  margin-bottom: 0.5rem;
+  padding: 0;
+  height: 1px;
+  border-top: 1px solid var(--verso-tooltip-separator-color, #ccc);
+}
+
+.hl.lean code {
+  font-family: var(--verso-code-font-family);
+}
+
+.hl.lean .tactic-state {
+  display: none;
+  position: relative;
+  width: fit-content;
+  border: 1px solid var(--verso-tactic-state-border-color, #888888);
+  border-radius: 0.1rem;
+  padding: 0.5rem;
+  font-family: sans-serif;
+  color: var(--verso-tactic-state-color, black);
+  background-color: var(--verso-tactic-state-bg-color, white);
+}
+
+.hl.lean.popup .tactic-state {
+  position: static;
+  display: block;
+  width: auto;
+  border: none;
+  padding: 0.5rem;
+  font-family: sans-serif;
+  background-color: var(--verso-tactic-state-bg-color, white);
+}
+
+
+.hl.lean .tactic {
+  position: relative;
+  display: inline;
+  vertical-align: top;
+  /* Without these, mobile Safari will start making font sizes inconsistent when its text size adjustment feature is triggered.*/
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+.hl.lean .tactic:has(> .tactic-toggle:checked) {
+  display: inline-grid;
+  grid-template-columns: 1fr;
+}
+
+.hl.lean .tactic-toggle:checked ~ .tactic-state {
+  display: inline-block;
+  vertical-align: top;
+  grid-row: 2;
+  justify-self: start;
+}
+
+.hl.lean .tactic > label {
+  position: relative;
+  grid-row: 1;
+  display: inline;
+}
+
+@media (hover: hover) {
+  /* Highlight a region on hover only when its own toggle is unchecked, and only the innermost
+     hovered region: `label:hover` bubbles to ancestor labels, so suppress the highlight on a region
+     whose label contains a more deeply nested hovered tactic label. The region's proof state is the
+     tooltip for everything else in its label, so the label keeps its highlight while any of that
+     content is hovered. */
+  .hl.lean .tactic:has(> .tactic-toggle:not(:checked)) > label:hover:not(:has(.tactic > label:hover)) {
+    background-color: var(--verso-code-hover-bg-color, #eeeeee);
+  }
+}
+
+.hl.lean .tactic-toggle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  height: 0;
+  width: 0;
+  z-index: -10;
+}
+
+.hl.lean .tactic > label::after {
+  content: "";
+  border: 1px solid var(--verso-tactic-toggle-color, #bbbbbb);
+  /* These need to be em, not rem, to scale with the font */
+  border-radius: 1em;
+  height: 0.25em;
+  vertical-align: middle;
+  width: 0.6em;
+  margin-left: 0.1em;
+  margin-right: 0.1em;
+  display: inline-block;
+  transition: all 0.5s;
+}
+
+/*
+@media (hover: hover) {
+  .hl.lean .tactic > label:hover::after {
+    border: 1px solid #aaaaaa;
+    background-color: #aaaaaa;
+    transition: all 0.5s;
+  }
+}
+*/
+
+.hl.lean .tactic > label:has(+ .tactic-toggle:checked)::after {
+  border: 1px solid var(--verso-tactic-toggle-checked-color, #999999);
+  background-color: var(--verso-tactic-toggle-checked-color, #999999);
+  transition: all 0.5s;
+}
+
+.hl.lean .tactic-state .goal + .goal {
+  margin-top: 1.5em;
+}
+
+/*
+Some CSS frameworks customize details/summary in ways not compatible with Verso's output.
+*/
+
+.hl.lean details {
+  display: block !important;
+  margin: 0;
+}
+
+.hl.lean details summary {
+  display: list-item !important;
+  margin: 0;
+}
+
+.hl.lean details summary:focus {
+  outline: none;
+  outline-offset: none;
+  color: inherit;
+}
+
+.hl.lean ul > li {
+  margin-bottom: 0;
+}
+
+.hl.lean details summary::marker {
+  display: inline !important;
+}
+
+.hl.lean details > summary:first-of-type {
+  list-style-type: disclosure-closed;
+  list-style-position: inside;
+}
+
+.hl.lean details[open] > summary:first-of-type {
+  list-style-type: disclosure-open;
+}
+
+.hl.lean details summary::before, .hl.lean details summary::after {
+  content: "" !important;
+  background: none;
+  display: none;
+}
+
+.hl.lean .tactic-state summary {
+  /* These need to be em, not rem, to scale with the font */
+  margin-left: -0.5em;
+}
+
+.hl.lean .tactic-state details {
+  /* These need to be em, not rem, to scale with the font */
+  padding-left: 0.5em;
+}
+
+.hl.lean .case-label {
+  display: block;
+  position: relative;
+}
+
+.hl.lean .case-label input[type="checkbox"] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  height: 0;
+  width: 0;
+  z-index: -10;
+}
+
+.hl.lean .case-label:has(input[type="checkbox"])::before {
+  display: inline-block;
+  background-color: currentcolor;
+  content: ' ';
+  transition: ease 0.2s;
+  margin-right: 0.7em;
+  clip-path: polygon(100% 0, 0 0, 50% 100%);
+  width: 0.6em;
+  height: 0.6em;
+  vertical-align: middle;
+}
+
+.hl.lean .case-label:has(input[type="checkbox"]:not(:checked))::before {
+  transform: rotate(-90deg);
+}
+
+.hl.lean .case-label:has(input[type="checkbox"]) {
+
+}
+
+.hl.lean .case-label:has(input[type="checkbox"]:checked) {
+
+}
+
+
+.hl.lean .labeled-case > :not(:first-child) {
+  max-height: 0px;
+  display: block;
+  overflow: hidden;
+  transition: max-height 0.1s ease-in;
+  /* These need to be em, not rem, to scale with the font */
+  margin-left: 0.5em;
+  margin-top: 0.1em;
+}
+
+.hl.lean .labeled-case:has(.case-label input[type="checkbox"]:checked) > :not(:first-child) {
+  max-height: 100%;
+}
+
+
+.hl.lean .goal-name::before {
+  font-style: normal;
+  content: "case ";
+}
+
+.hl.lean .goal-name {
+  font-style: italic;
+  font-family: var(--verso-code-font-family);
+  color: inherit;
+}
+
+.hl.lean .hypotheses {
+  display: table;
+}
+
+.hl.lean .hypothesis {
+  display: table-row;
+}
+
+.hl.lean .hypothesis > * {
+  display: table-cell;
+}
+
+
+.hl.lean .hypotheses .colon {
+  text-align: center;
+  /* This needs to be em, not rem, to scale with the font */
+  min-width: 1em;
+}
+
+.hl.lean .hypotheses .name {
+  text-align: right;
+}
+
+.hl.lean .hypotheses .name,
+.hl.lean .hypotheses .type,
+.hl.lean .conclusion .type {
+  font-family: var(--verso-code-font-family);
+}
+
+.tippy-box {
+  /* Without these, mobile Safari will start making font sizes inconsistent when its text size adjustment feature is triggered.*/
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/*
+Tippy's stylesheet paints each arrow's fill triangle with the arrow element's `color` (its
+placement-specific `::before` rules use `border-color: initial`, which is `currentcolor`),
+and its border extension paints the outline triangle with the box's border color. Setting
+`color` on the arrow therefore matches it to the tooltip background for every placement.
+*/
+.tippy-box[data-theme~='lean'] {
+  background-color: var(--verso-tooltip-bg-color, #e5e5e5);
+  color: var(--verso-tooltip-color, black);
+  border: 1px solid var(--verso-tooltip-border-color, black);
+}
+.tippy-box[data-theme~='lean'] > .tippy-arrow {
+  color: var(--verso-tooltip-bg-color, #e5e5e5);
+}
+
+.tippy-box[data-theme~='message'][data-placement^='top'] > .tippy-arrow::before {
+  border-width: 11px 11px 0;
+}
+.tippy-box[data-theme~='message'][data-placement^='top'] > .tippy-arrow::after {
+  bottom: -11px;
+  border-width: 11px 11px 0;
+}
+.tippy-box[data-theme~='message'][data-placement^='bottom'] > .tippy-arrow::before {
+  border-width: 0 11px 11px;
+}
+.tippy-box[data-theme~='message'][data-placement^='bottom'] > .tippy-arrow::after {
+  top: -11px;
+  border-width: 0 11px 11px;
+}
+.tippy-box[data-theme~='message'][data-placement^='left'] > .tippy-arrow::before {
+  border-width: 11px 0 11px 11px;
+}
+.tippy-box[data-theme~='message'][data-placement^='left'] > .tippy-arrow::after {
+  right: -11px;
+  border-width: 11px 0 11px 11px;
+}
+
+.tippy-box[data-theme~='message'][data-placement^='right'] > .tippy-arrow::before {
+  border-width: 11px 11px 11px 0;
+}
+.tippy-box[data-theme~='message'][data-placement^='right'] > .tippy-arrow::after {
+  left: -11px;
+  border-width: 11px 11px 11px 0;
+}
+
+
+
+.tippy-box[data-theme~='warning'] {
+  background-color: var(--verso-tooltip-warning-bg-color, #e5e5e5);
+  color: var(--verso-tooltip-warning-color, black);
+  border: 3px solid var(--verso-tooltip-warning-border-color, #ffd580);
+}
+.tippy-box[data-theme~='warning'] > .tippy-arrow {
+  color: var(--verso-tooltip-warning-bg-color, #e5e5e5);
+}
+
+.tippy-box[data-theme~='error'] {
+  background-color: var(--verso-tooltip-error-bg-color, #e5e5e5);
+  color: var(--verso-tooltip-error-color, black);
+  border: 3px solid var(--verso-tooltip-error-border-color, #ffb3b3);
+}
+.tippy-box[data-theme~='error'] > .tippy-arrow {
+  color: var(--verso-tooltip-error-bg-color, #e5e5e5);
+}
+
+.tippy-box[data-theme~='info'] {
+  background-color: var(--verso-tooltip-info-bg-color, #e5e5e5);
+  color: var(--verso-tooltip-info-color, black);
+  border: 3px solid var(--verso-tooltip-info-border-color, #4777ff);
+}
+.tippy-box[data-theme~='info'] > .tippy-arrow {
+  color: var(--verso-tooltip-info-bg-color, #e5e5e5);
+}
+
+.tippy-box[data-theme~='tactic'] {
+  background-color: var(--verso-tactic-state-bg-color, white);
+  color: var(--verso-tactic-state-color, black);
+  border: 1px solid var(--verso-tactic-state-border-color, #888888);
+}
+.tippy-box[data-theme~='tactic'] > .tippy-arrow {
+  color: var(--verso-tactic-state-bg-color, white);
+}
+
+.extra-doc-links {
+  list-style-type: none;
+  margin-left: 0;
+  padding: 0;
+}
+
+.extra-doc-links > li {
+  display: inline-block;
+}
+
+.extra-doc-links > li:not(:last-child)::after {
+  content: '|';
+  display: inline-block;
+  margin: 0 0.25em;
+}
+
+.verso-message .trace {
+  display: block;
+}
+
+.verso-message .trace > summary::marker {
+  color: var(--verso-text-color, black);
+}
+
+.verso-message .trace-children {
+  margin: 0;
+  padding: 0;
+}
+
+.verso-message .trace-children > li {
+  list-style-type: none;
+  margin-left: 1.5em;
+}
+
+.verso-message .trace-children > li:not(:has(.trace)) {
+  margin-left: 0;
+}
+
+.verso-message .trace-class {
+  color: color-mix(in srgb, currentColor 70%, transparent);
+  font-weight: bold;
+  margin: 0;
+  padding: 0;
+}
+
+.verso-message .text {
+  white-space: pre-wrap;
+}
+
+</style><style>
+table.tabular {
+  margin: auto;
+  border-spacing: 1rem;
+}
+table.tabular.left-align {
+  margin-right: auto;
+  margin-left: 0;
+}
+table.tabular.center-align {
+  margin: auto;
+}
+table.tabular.right-align {
+  margin-left auto;
+  margin-right: 0;
+}
+table.tabular td, table.tabular th {
+  text-align: left;
+  vertical-align: top;
+}
+table.tabular td > p:first-child, table.tabular th > p:first-child {
+  margin-top: 0;
+}
+table.tabular td > p:last-child, table.tabular th > p:first-child {
+  margin-bottom: 0;
+}
+</style><style>
+.namedocs {
+  position: relative;
+  border: solid 1px var(--verso-docstring-border-color, #98B2C0);
+  border-radius: .5rem;
+  padding-top: var(--verso--box-padding);
+  margin-top: var(--verso--box-vertical-margin);
+  margin-bottom: var(--verso--box-vertical-margin);
+}
+
+.namedocs .text {
+  /* Causes margins on child elements to collapse inside the element, such
+     that the margins don't extend into parent with the background color.
+     The effect is that weird borders in the definition box don't happen anymore. */
+  display: flow-root;
+  /* Add a padding. this is the same as the margin applied to the first and last child.
+     The effect is that the padding looks the same size on all sides. */
+  padding: 0 var(--verso--box-padding);
+  border-top: 1px solid var(--verso-docstring-border-color, #98B2C0);
+}
+
+.namedocs .text > pre {
+  overflow-x: auto;
+}
+
+.namedocs .signature {
+  font-family: var(--verso-code-font-family);
+  margin-top: 0 !important;
+  margin-left: var(--verso--box-padding) !important;
+  margin-bottom: .75rem !important;
+}
+
+.namedocs .label {
+  display: block;
+  font-size: small;
+  font-family: var(--verso-structure-font-family);
+  position: absolute;
+  top: -0.65rem;
+  left: 1rem;
+  background: var(--verso-background-color, #fff);
+  padding: 0 .5rem .125rem;
+  border: 1px solid var(--verso-docstring-border-color, #98B2C0);
+  border-radius: 1rem;
+  color: var(--verso-muted-color, #555);
+}
+
+.namedocs .docstring-section {
+  margin-top: 1rem;
+  margin-bottom: 1rem;
+}
+
+.namedocs .docstring-section-label {
+  font-size: inherit;
+  font-weight: bold;
+  margin-top: 0;
+  margin-bottom: 1rem;
+}
+
+.namedocs > .text .constructor {
+  padding-top: 0;
+  padding-right: 0;
+  padding-bottom: 0;
+  margin-top: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.namedocs > .text .constructor::before {
+  content: '| ';
+  display: block;
+  font-family: var(--verso-code-font-family);
+  font-weight: bold;
+  float: left;
+  width: 0.5rem;
+  white-space: pre;
+}
+
+.namedocs > .text .constructor .name-and-type {
+  padding-left: 0.5rem;
+  float: left;
+  margin-top: 0;
+  max-width: calc(100% - 1rem);
+}
+.namedocs > .text .constructor .docs {
+  clear: both;
+  padding-left: 1rem;
+}
+
+/* These margins work together with the padding on .text */
+.namedocs .text > :first-child {
+  margin-top: var(--verso--box-padding);
+}
+.namedocs .text > :last-child {
+  margin-bottom: var(--verso--box-padding);
+}
+
+.namedocs .methods td, .namedocs .fields td {
+  vertical-align: top;
+}
+.namedocs .inheritance {
+  vertical-align: top;
+  font-size: smaller;
+  font-family: var(--verso-structure-font-family);
+}
+.namedocs .inheritance ol {
+  display: inline-block;
+  margin: 0;
+  padding: 0;
+}
+.namedocs .inheritance ol li {
+  list-style-type: none;
+  display: inline-block;
+}
+.namedocs .inheritance ol li::after {
+  content: " > "
+}
+.namedocs .inheritance ol li:last-child::after {
+  content: "";
+}
+
+.namedocs .extends {
+  display: inline;
+  margin: 0;
+  padding: 0;
+}
+
+.namedocs .extends li {
+  list-style-type: none;
+  display: inline-block;
+}
+
+.namedocs .extends li label {
+  padding-right: 1rem;
+}
+
+.namedocs .subdocs .name-and-type {
+  font-size: 1rem;
+  margin-left: 0;
+  margin-top: 0;
+  margin-right: 0;
+  margin-bottom: 0.5rem;
+}
+
+.namedocs .subdocs .docs {
+  margin-left: 1.5rem;
+  margin-top: 0;
+  margin-right: 0;
+  margin-bottom: 0.5rem;
+}
+
+.namedocs:has(input[data-parent-idx]) [data-inherited-from] {
+  transition-property: opacity, display;
+  transition-duration: 0.4s;
+  transition-behavior: allow-discrete;
+  @starting-style { opacity: 0 !important; }
+}
+
+#this-page-items .tactic-name { font-weight: bold; }
+.namedocs:has(input[data-parent-idx="0"]) [data-inherited-from="0"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="0"]:checked) [data-inherited-from="0"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="0"]:checked):has(.inheritance[data-inherited-from="0"]:hover) [data-inherited-from]:not([data-inherited-from="0"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="1"]) [data-inherited-from="1"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="1"]:checked) [data-inherited-from="1"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="1"]:checked):has(.inheritance[data-inherited-from="1"]:hover) [data-inherited-from]:not([data-inherited-from="1"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="2"]) [data-inherited-from="2"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="2"]:checked) [data-inherited-from="2"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="2"]:checked):has(.inheritance[data-inherited-from="2"]:hover) [data-inherited-from]:not([data-inherited-from="2"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="3"]) [data-inherited-from="3"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="3"]:checked) [data-inherited-from="3"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="3"]:checked):has(.inheritance[data-inherited-from="3"]:hover) [data-inherited-from]:not([data-inherited-from="3"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="4"]) [data-inherited-from="4"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="4"]:checked) [data-inherited-from="4"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="4"]:checked):has(.inheritance[data-inherited-from="4"]:hover) [data-inherited-from]:not([data-inherited-from="4"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="5"]) [data-inherited-from="5"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="5"]:checked) [data-inherited-from="5"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="5"]:checked):has(.inheritance[data-inherited-from="5"]:hover) [data-inherited-from]:not([data-inherited-from="5"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="6"]) [data-inherited-from="6"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="6"]:checked) [data-inherited-from="6"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="6"]:checked):has(.inheritance[data-inherited-from="6"]:hover) [data-inherited-from]:not([data-inherited-from="6"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="7"]) [data-inherited-from="7"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="7"]:checked) [data-inherited-from="7"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="7"]:checked):has(.inheritance[data-inherited-from="7"]:hover) [data-inherited-from]:not([data-inherited-from="7"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="8"]) [data-inherited-from="8"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="8"]:checked) [data-inherited-from="8"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="8"]:checked):has(.inheritance[data-inherited-from="8"]:hover) [data-inherited-from]:not([data-inherited-from="8"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="9"]) [data-inherited-from="9"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="9"]:checked) [data-inherited-from="9"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="9"]:checked):has(.inheritance[data-inherited-from="9"]:hover) [data-inherited-from]:not([data-inherited-from="9"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="10"]) [data-inherited-from="10"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="10"]:checked) [data-inherited-from="10"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="10"]:checked):has(.inheritance[data-inherited-from="10"]:hover) [data-inherited-from]:not([data-inherited-from="10"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="11"]) [data-inherited-from="11"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="11"]:checked) [data-inherited-from="11"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="11"]:checked):has(.inheritance[data-inherited-from="11"]:hover) [data-inherited-from]:not([data-inherited-from="11"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="12"]) [data-inherited-from="12"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="12"]:checked) [data-inherited-from="12"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="12"]:checked):has(.inheritance[data-inherited-from="12"]:hover) [data-inherited-from]:not([data-inherited-from="12"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="13"]) [data-inherited-from="13"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="13"]:checked) [data-inherited-from="13"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="13"]:checked):has(.inheritance[data-inherited-from="13"]:hover) [data-inherited-from]:not([data-inherited-from="13"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="14"]) [data-inherited-from="14"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="14"]:checked) [data-inherited-from="14"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="14"]:checked):has(.inheritance[data-inherited-from="14"]:hover) [data-inherited-from]:not([data-inherited-from="14"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="15"]) [data-inherited-from="15"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="15"]:checked) [data-inherited-from="15"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="15"]:checked):has(.inheritance[data-inherited-from="15"]:hover) [data-inherited-from]:not([data-inherited-from="15"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="16"]) [data-inherited-from="16"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="16"]:checked) [data-inherited-from="16"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="16"]:checked):has(.inheritance[data-inherited-from="16"]:hover) [data-inherited-from]:not([data-inherited-from="16"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="17"]) [data-inherited-from="17"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="17"]:checked) [data-inherited-from="17"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="17"]:checked):has(.inheritance[data-inherited-from="17"]:hover) [data-inherited-from]:not([data-inherited-from="17"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="18"]) [data-inherited-from="18"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="18"]:checked) [data-inherited-from="18"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="18"]:checked):has(.inheritance[data-inherited-from="18"]:hover) [data-inherited-from]:not([data-inherited-from="18"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="19"]) [data-inherited-from="19"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="19"]:checked) [data-inherited-from="19"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="19"]:checked):has(.inheritance[data-inherited-from="19"]:hover) [data-inherited-from]:not([data-inherited-from="19"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="20"]) [data-inherited-from="20"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="20"]:checked) [data-inherited-from="20"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="20"]:checked):has(.inheritance[data-inherited-from="20"]:hover) [data-inherited-from]:not([data-inherited-from="20"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="21"]) [data-inherited-from="21"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="21"]:checked) [data-inherited-from="21"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="21"]:checked):has(.inheritance[data-inherited-from="21"]:hover) [data-inherited-from]:not([data-inherited-from="21"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="22"]) [data-inherited-from="22"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="22"]:checked) [data-inherited-from="22"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="22"]:checked):has(.inheritance[data-inherited-from="22"]:hover) [data-inherited-from]:not([data-inherited-from="22"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="23"]) [data-inherited-from="23"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="23"]:checked) [data-inherited-from="23"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="23"]:checked):has(.inheritance[data-inherited-from="23"]:hover) [data-inherited-from]:not([data-inherited-from="23"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="24"]) [data-inherited-from="24"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="24"]:checked) [data-inherited-from="24"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="24"]:checked):has(.inheritance[data-inherited-from="24"]:hover) [data-inherited-from]:not([data-inherited-from="24"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="25"]) [data-inherited-from="25"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="25"]:checked) [data-inherited-from="25"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="25"]:checked):has(.inheritance[data-inherited-from="25"]:hover) [data-inherited-from]:not([data-inherited-from="25"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="26"]) [data-inherited-from="26"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="26"]:checked) [data-inherited-from="26"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="26"]:checked):has(.inheritance[data-inherited-from="26"]:hover) [data-inherited-from]:not([data-inherited-from="26"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="27"]) [data-inherited-from="27"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="27"]:checked) [data-inherited-from="27"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="27"]:checked):has(.inheritance[data-inherited-from="27"]:hover) [data-inherited-from]:not([data-inherited-from="27"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="28"]) [data-inherited-from="28"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="28"]:checked) [data-inherited-from="28"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="28"]:checked):has(.inheritance[data-inherited-from="28"]:hover) [data-inherited-from]:not([data-inherited-from="28"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="29"]) [data-inherited-from="29"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="29"]:checked) [data-inherited-from="29"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="29"]:checked):has(.inheritance[data-inherited-from="29"]:hover) [data-inherited-from]:not([data-inherited-from="29"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="30"]) [data-inherited-from="30"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="30"]:checked) [data-inherited-from="30"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="30"]:checked):has(.inheritance[data-inherited-from="30"]:hover) [data-inherited-from]:not([data-inherited-from="30"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="31"]) [data-inherited-from="31"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="31"]:checked) [data-inherited-from="31"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="31"]:checked):has(.inheritance[data-inherited-from="31"]:hover) [data-inherited-from]:not([data-inherited-from="31"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="32"]) [data-inherited-from="32"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="32"]:checked) [data-inherited-from="32"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="32"]:checked):has(.inheritance[data-inherited-from="32"]:hover) [data-inherited-from]:not([data-inherited-from="32"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="33"]) [data-inherited-from="33"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="33"]:checked) [data-inherited-from="33"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="33"]:checked):has(.inheritance[data-inherited-from="33"]:hover) [data-inherited-from]:not([data-inherited-from="33"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="34"]) [data-inherited-from="34"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="34"]:checked) [data-inherited-from="34"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="34"]:checked):has(.inheritance[data-inherited-from="34"]:hover) [data-inherited-from]:not([data-inherited-from="34"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="35"]) [data-inherited-from="35"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="35"]:checked) [data-inherited-from="35"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="35"]:checked):has(.inheritance[data-inherited-from="35"]:hover) [data-inherited-from]:not([data-inherited-from="35"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="36"]) [data-inherited-from="36"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="36"]:checked) [data-inherited-from="36"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="36"]:checked):has(.inheritance[data-inherited-from="36"]:hover) [data-inherited-from]:not([data-inherited-from="36"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="37"]) [data-inherited-from="37"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="37"]:checked) [data-inherited-from="37"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="37"]:checked):has(.inheritance[data-inherited-from="37"]:hover) [data-inherited-from]:not([data-inherited-from="37"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="38"]) [data-inherited-from="38"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="38"]:checked) [data-inherited-from="38"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="38"]:checked):has(.inheritance[data-inherited-from="38"]:hover) [data-inherited-from]:not([data-inherited-from="38"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="39"]) [data-inherited-from="39"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="39"]:checked) [data-inherited-from="39"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="39"]:checked):has(.inheritance[data-inherited-from="39"]:hover) [data-inherited-from]:not([data-inherited-from="39"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="40"]) [data-inherited-from="40"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="40"]:checked) [data-inherited-from="40"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="40"]:checked):has(.inheritance[data-inherited-from="40"]:hover) [data-inherited-from]:not([data-inherited-from="40"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="41"]) [data-inherited-from="41"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="41"]:checked) [data-inherited-from="41"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="41"]:checked):has(.inheritance[data-inherited-from="41"]:hover) [data-inherited-from]:not([data-inherited-from="41"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="42"]) [data-inherited-from="42"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="42"]:checked) [data-inherited-from="42"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="42"]:checked):has(.inheritance[data-inherited-from="42"]:hover) [data-inherited-from]:not([data-inherited-from="42"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="43"]) [data-inherited-from="43"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="43"]:checked) [data-inherited-from="43"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="43"]:checked):has(.inheritance[data-inherited-from="43"]:hover) [data-inherited-from]:not([data-inherited-from="43"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="44"]) [data-inherited-from="44"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="44"]:checked) [data-inherited-from="44"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="44"]:checked):has(.inheritance[data-inherited-from="44"]:hover) [data-inherited-from]:not([data-inherited-from="44"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="45"]) [data-inherited-from="45"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="45"]:checked) [data-inherited-from="45"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="45"]:checked):has(.inheritance[data-inherited-from="45"]:hover) [data-inherited-from]:not([data-inherited-from="45"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="46"]) [data-inherited-from="46"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="46"]:checked) [data-inherited-from="46"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="46"]:checked):has(.inheritance[data-inherited-from="46"]:hover) [data-inherited-from]:not([data-inherited-from="46"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="47"]) [data-inherited-from="47"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="47"]:checked) [data-inherited-from="47"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="47"]:checked):has(.inheritance[data-inherited-from="47"]:hover) [data-inherited-from]:not([data-inherited-from="47"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="48"]) [data-inherited-from="48"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="48"]:checked) [data-inherited-from="48"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="48"]:checked):has(.inheritance[data-inherited-from="48"]:hover) [data-inherited-from]:not([data-inherited-from="48"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="49"]) [data-inherited-from="49"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="49"]:checked) [data-inherited-from="49"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="49"]:checked):has(.inheritance[data-inherited-from="49"]:hover) [data-inherited-from]:not([data-inherited-from="49"]) {
+  opacity: 0.5;
+}
+</style><script>
+window.onload = async () => {
+
+    // Don't show hovers inside of closed tactic states
+    function blockedByTactic(elem) {
+      let parent = elem.parentNode;
+      while (parent && "classList" in parent) {
+        if (parent.classList.contains("tactic")) {
+          const toggle = parent.querySelector(":scope > input.tactic-toggle");
+          if (toggle) {
+            return !toggle.checked;
+          }
+        }
+        parent = parent.parentNode;
+      }
+      return false;
+    }
+
+    // The innermost element under the pointer, used to show only the most specific hover
+    let hoverTarget = null;
+    document.addEventListener('mouseover', (e) => { hoverTarget = e.target; }, true);
+
+    // Visible tippy references; a tooltip is blocked while an unrelated one is visible
+    const visibleTippies = new Set();
+    function blockedByTippy(elem) {
+      for (const ref of visibleTippies) {
+        if (!ref.contains(elem) && !elem.contains(ref)) return true;
+      }
+      return false;
+    }
+
+    // Whether the element's tooltip would have content to show. Content nested in a
+    // collapsed tactic region is covered by the region's proof-state tooltip, whether or
+    // not a tippy instance is currently attached to it.
+    function showsContent(el) {
+      if (!el._tippy) return false;
+      if (el.classList.contains('tactic')) {
+        const toggle = el.querySelector(':scope > input.tactic-toggle');
+        return !!toggle && !toggle.checked;
+      }
+      return (!!el.querySelector('.hover-info') || 'versoHover' in el.dataset) &&
+        !blockedByTactic(el);
+    }
+
+    // The nearest enclosing element whose tooltip has content
+    function innermostShowable(el) {
+      while (el && el.nodeType === Node.ELEMENT_NODE) {
+        if (showsContent(el)) return el;
+        el = el.parentElement;
+      }
+      return null;
+    }
+
+    // Binding highlights via event delegation with cached lookups
+    const bindingCache = new Map(); // context+binding -> [token elements]
+    let highlightedTokens = [];
+    function getBindingTokens(context, binding) {
+      const key = context + "\0" + binding;
+      let tokens = bindingCache.get(key);
+      if (!tokens) {
+        tokens = [];
+        for (const example of document.querySelectorAll(".hl.lean")) {
+          if (example.dataset.leanContext == context) {
+            for (const tok of example.querySelectorAll(".token[data-binding=\"" + CSS.escape(binding) + "\"]")) {
+              tokens.push(tok);
+            }
+          }
+        }
+        bindingCache.set(key, tokens);
+      }
+      return tokens;
+    }
+    for (const container of document.querySelectorAll(".hl.lean")) {
+      container.addEventListener("mouseover", (event) => {
+        const c = event.target.closest(".token");
+        if (!c || !c.dataset.binding || c.dataset.binding === "" || !container.contains(c)) return;
+        if (blockedByTactic(c)) return;
+        const tokens = getBindingTokens(container.dataset.leanContext, c.dataset.binding);
+        for (const tok of tokens) {
+          tok.classList.add("binding-hl");
+        }
+        highlightedTokens = tokens;
+      });
+      container.addEventListener("mouseout", (event) => {
+        const c = event.target.closest(".token");
+        if (!c || !container.contains(c)) return;
+        for (const tok of highlightedTokens) {
+          tok.classList.remove("binding-hl");
+        }
+        highlightedTokens = [];
+      });
+    }
+    // Add hovers
+    const versoDocData = await (fetch("-verso-docs.json").then((resp) => resp.json()));
+
+    function hideParentTooltips(element) {
+      let parent = element.parentElement;
+      while (parent) {
+        const tippyInstance = parent._tippy;
+        if (tippyInstance) {
+          tippyInstance.hide();
+        }
+        parent = parent.parentElement;
+      }
+    }
+
+    function hideDescendantTooltips(element) {
+      for (const ref of visibleTippies) {
+        if (ref !== element && element.contains(ref)) {
+          ref._tippy.hide();
+        }
+      }
+    }
+
+    // Renders the documentation for a hover ID from the doc table
+    function docHoverContent(hoverId) {
+      const info = document.createElement('span');
+      info.className = 'hover-info';
+      info.style.display = 'block';
+      const data = versoDocData[hoverId];
+      if (data) {
+        /* Verso generated the HTML from the Markdown at site build time. */
+        const parsed = new DOMParser().parseFromString(data, 'text/html');
+        info.append(...parsed.body.childNodes);
+        if (typeof versoRenderMath === 'function') versoRenderMath(info);
+      } else {
+        info.textContent = 'Failed to load doc ID: ' + hoverId;
+      }
+      return info;
+    }
+
+
+
+
+    const defaultTippyProps = {
+      /* DEBUG -- remove the space: * /
+      onHide(any) { return false; },
+      trigger: "click",
+      // */
+      /* theme: "lean", */
+      maxWidth: "none",
+      appendTo: () => document.body,
+      interactive: true,
+      delay: [100, null],
+      /* ignoreAttributes: true, */
+      followCursor: 'initial',
+      onShow(inst) {
+        const ref = inst.reference;
+        if (ref.className == 'tactic') {
+          const toggle = ref.querySelector(":scope > input.tactic-toggle");
+          if (toggle && toggle.checked) {
+            return false;
+          }
+        } else if (ref.querySelector(".hover-info") || "versoHover" in ref.dataset) {
+          if (blockedByTactic(ref)) { return false };
+        } else { // Nothing to show here!
+          return false;
+        }
+        // Show only the most specific hover under the pointer
+        if (hoverTarget && ref.contains(hoverTarget) && innermostShowable(hoverTarget) !== ref) {
+          return false;
+        }
+        hideParentTooltips(ref);
+        hideDescendantTooltips(ref);
+        if (blockedByTippy(ref)) { return false; }
+      },
+      onShown(inst) { visibleTippies.add(inst.reference); },
+      onHidden(inst) { visibleTippies.delete(inst.reference); },
+      content (tgt) {
+        const content = document.createElement("span");
+        if (tgt.className == 'tactic') {
+          const state = tgt.querySelector(":scope > .tactic-state").cloneNode(true);
+          state.style.display = "block";
+          content.appendChild(state);
+          content.style.display = "block";
+          content.className = "hl lean popup";
+        } else {
+          content.className = "hl lean";
+          content.style.display = "block";
+          content.style.maxHeight = "300px";
+          content.style.overflowY = "auto";
+          content.style.overflowX = "hidden";
+          // Messages come from the inline hover-info; documentation comes from the doc
+          // table. An element with both (a message span sharing a documented token's
+          // extent) shows both in one tooltip.
+          const hoverId = tgt.dataset.versoHover;
+          const hoverInfo = tgt.querySelector(".hover-info");
+          if (hoverInfo) {
+            content.appendChild(hoverInfo.cloneNode(true));
+          }
+          if (hoverId) {
+            // TODO stop doing an implicit conversion from string to number here
+            content.appendChild(docHoverContent(hoverId));
+          }
+          if (hoverInfo && hoverId) {
+            content.classList.add('mixed');
+          }
+          const extraLinks = tgt.dataset['versoLinks'] || tgt.parentElement.dataset['versoLinks'];
+          if (extraLinks) {
+            try {
+              const extras = JSON.parse(extraLinks);
+              const links = document.createElement('ul');
+              links.className = 'extra-doc-links';
+              extras.forEach((l) => {
+                const li = document.createElement('li');
+                const a = document.createElement('a');
+                a.href = l['href'];
+                a.title = l.long;
+                a.textContent = l.short;
+                li.appendChild(a);
+                links.appendChild(li);
+              });
+              content.appendChild(links);
+            } catch (error) {
+              console.error(error);
+            }
+          }
+        }
+        return content;
+      }
+    };
+
+
+    document.querySelectorAll('.hl.lean .const.token, .hl.lean .keyword.token, .hl.lean .literal.token, .hl.lean .option.token, .hl.lean .var.token, .hl.lean .typed.token, .hl.lean .level-var, .hl.lean .level-const, .hl.lean .level-op, .hl.lean .sort').forEach(element => {
+      element.setAttribute('data-tippy-theme', 'lean');
+    });
+    document.querySelectorAll('.hl.lean .has-info.warning').forEach(element => {
+      element.setAttribute('data-tippy-theme', 'warning message');
+    });
+    document.querySelectorAll('.hl.lean .has-info.information').forEach(element => {
+      element.setAttribute('data-tippy-theme', 'info message');
+    });
+    document.querySelectorAll('.hl.lean .has-info.error').forEach(element => {
+      element.setAttribute('data-tippy-theme', 'error message');
+    });
+    document.querySelectorAll('.hl.lean .tactic').forEach(element => {
+      element.setAttribute('data-tippy-theme', 'tactic');
+    });
+    // Skip tokens inside closed tactics — they interfere with tactic tippys
+    const closedTactics = new Set();
+    document.querySelectorAll('.hl.lean .tactic').forEach(tactic => {
+      const toggle = tactic.querySelector(':scope > input.tactic-toggle');
+      if (toggle && !toggle.checked) closedTactics.add(tactic);
+    });
+    function isInsideClosedTactic(el) {
+      const tactic = el.closest('.tactic');
+      return tactic && tactic !== el && closedTactics.has(tactic);
+    }
+
+    const tokenSelector = '.hl.lean .const.token, .hl.lean .keyword.token, .hl.lean .literal.token, .hl.lean .option.token, .hl.lean .var.token, .hl.lean .typed.token, .hl.lean .has-info, .hl.lean .tactic, .hl.lean .level-var, .hl.lean .level-const, .hl.lean .level-op, .hl.lean .sort';
+    tippy(Array.from(document.querySelectorAll(tokenSelector)).filter(el => !isInsideClosedTactic(el)), defaultTippyProps);
+
+    // Create/destroy token tippys when tactic checkbox toggles
+    const tacticTippySelector = '.const.token, .keyword.token, .literal.token, .option.token, .var.token, .typed.token, .has-info, .level-var, .level-const, .level-op, .sort';
+    document.querySelectorAll('.hl.lean .tactic').forEach(tactic => {
+      const toggle = tactic.querySelector(':scope > input.tactic-toggle');
+      if (toggle) toggle.addEventListener('change', () => {
+        if (toggle.checked) {
+          closedTactics.delete(tactic);
+          tactic.querySelectorAll(tacticTippySelector).forEach(el => {
+            if (!el._tippy) {
+              tippy(el, defaultTippyProps);
+            }
+          });
+        } else {
+          closedTactics.add(tactic);
+          tactic.querySelectorAll(tacticTippySelector).forEach(el => {
+            if (el._tippy) el._tippy.destroy();
+          });
+        }
+        // The toggle changes which element's tooltip belongs to the pointer's position,
+        // but the pointer stays put, so no hover event announces the change. Show the
+        // right tooltip once the click that flipped the toggle has hidden the old one.
+        setTimeout(() => {
+          if (hoverTarget && hoverTarget.isConnected) {
+            const showable = innermostShowable(hoverTarget);
+            if (showable && showable._tippy) showable._tippy.show();
+          }
+        }, 0);
+      });
+  });
+}
+</script></head><body><header><div class="header-logo-wrapper"></div><div class="header-title-wrapper"><a href class="header-title"><h1>LeAnTeX</h1></a></div></header><label for="toggle-toc" id="toggle-toc-click"><span class="line line1"></span><span class="line line2"></span><span class="line line3"></span></label><div class="with-toc"><div class="toc-backdrop" onclick="document.getElementById('toggle-toc-click')?.click()"></div><nav id="toc"><input type="checkbox" id="toggle-toc"/><div class="first"><a href class="toc-title"><h1>LeAnTeX</h1></a><div class="split-tocs"><div class="split-toc book"><div class="title"><label for="--verso-manual-toc-----bookRoot" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-----bookRoot" checked="checked"/></label><span class>Table of Contents</span></div><table><tr class="numbered"><td class="num">1.</td><td><a href="Getting-Started/#getting-started">Getting Started</a></td></tr><tr class="numbered"><td class="num">2.</td><td><a href="Guide/#guide">Guide</a></td></tr><tr class="current numbered"><td class="num">3.</td><td><a href="Agreement-with-TeX-and-KaTeX/#agreement">Agreement with TeX and KaTeX</a></td></tr><tr class="numbered"><td class="num">4.</td><td><a href="What-Is-Proved/#proofs">What Is Proved</a></td></tr><tr class="numbered"><td class="num">5.</td><td><a href="API-Reference/#api-reference">API Reference</a></td></tr><tr class="numbered"><td class="num">6.</td><td><a href="Licenses/#licences">Licenses</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-agreement" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-agreement" checked="checked"/></label><span class="number">3.</span> <span class="current"><a href="Agreement-with-TeX-and-KaTeX/#agreement">Agreement with TeX and KaTeX</a></span></div><table><tr class="numbered"><td class="num">3.1.</td><td><a href="Agreement-with-TeX-and-KaTeX/#agreement-readme">The Figures as the README States Them</a></td></tr><tr class="numbered"><td class="num">3.2.</td><td><a href="Agreement-with-TeX-and-KaTeX/#agreement-this-build">The Figures in This Build</a></td></tr><tr class="numbered"><td class="num">3.3.</td><td><a href="Agreement-with-TeX-and-KaTeX/#agreement-text">Text</a></td></tr><tr class="numbered"><td class="num">3.4.</td><td><a href="Agreement-with-TeX-and-KaTeX/#agreement-math-boxes">Formula Boxes</a></td></tr><tr class="numbered"><td class="num">3.5.</td><td><a href="Agreement-with-TeX-and-KaTeX/#agreement-documents">Documents</a></td></tr></table></div></div></div><div class="last"><ul id="meta-links"><li><a href="https://github.com/eric-vergo/LeAnTeX">Source Code</a></li><li><a href="https://github.com/eric-vergo/LeAnTeX/issues">Report Issues</a></li></ul><div class="theme-toggle" role="radiogroup" aria-label="Color theme" data-verso-theme-toggle hidden="hidden"><button type="button" role="radio" aria-checked="false" data-theme-choice="light" title="Light theme">☀ Light</button><button type="button" role="radio" aria-checked="false" data-theme-choice="dark" title="Dark theme">☾ Dark</button><button type="button" role="radio" aria-checked="false" data-theme-choice="auto" title="Follow the system's color scheme">Auto</button></div></div></nav><div class="toc-resize-handle"></div><main><div class="content-wrapper"><nav class="prev-next-buttons"><a class="local-button active" href="Guide/Untrusted-Input/#untrusted" rel="prev" title="2.7. Untrusted Input"><span class="arrow">←</span><span class="where">2.7. Untrusted Input</span></a><a class="local-button active" href="What-Is-Proved/#proofs" rel="next" title="4. What Is Proved"><span class="where">4. What Is Proved</span><span class="arrow">→</span></a></nav><section><h1 id="agreement">3. Agreement with TeX and KaTeX<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=agreement" title="Permalink">🔗</a></span></h1><p>LeAnTeX is compared with three reference programs:</p><ul><li><p>KaTeX 0.19.1, for the parser and the KaTeX-compatible layout</p></li><li><p>LuaLaTeX of TeX Live 2025, for the text layer, the TeX-rule layout and the document layer</p></li><li><p>fontTools, for the font reader.</p></li></ul><p>The comparisons use the answers of the reference programs as they were recorded and committed
+in the repository. The tests do not run these programs. Each figure below is true only for the
+committed corpora.</p><p>The sets of inputs have different relations to the development of the library:</p><ul><li><p>The parser, layout and text figures are given for the committed corpora only.</p></li><li><p>The formula-box corpus and the reference documents were used while the code was written. The
+library was developed against them.</p></li><li><p>The ten fresh documents were written without a study of the library. But the library was
+corrected against them after that.</p></li><li><p>The first held-out set was written in the same way, before the TeX-rule layout was developed.
+Four of its fixtures were recorded again before its first recorded score. A defect that the
+set showed was corrected after that score. Thus, the first held-out set is not an untouched
+test.</p></li><li><p>Only the second held-out set was written blind and was never used to tune the library.</p></li></ul><p>For the lines of a document that contain a formula, the comparison uses only the position of
+the line. The table of the README gives these limits for each figure. This chapter quotes the
+table, and then adds the table of the output of this build.</p><section><h2 id="agreement-readme">3.1. The Figures as the README States Them<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=agreement-readme" title="Permalink">🔗</a></span></h2><p>The section below is quoted from the <code>README.md</code> of the repository when the manual was built:</p><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/main/README.md"><code>README.md</code></a>, section “The figures, and how to reproduce them”, as committed</div><p>Every figure in this file, in <code>STATUS.md</code> and in <code>docs/</code> is printed by the command beside it
+from the committed corpora and fixtures. The fixtures are the reference programs&#39; answers as
+recorded (KaTeX 0.19.1, LuaLaTeX of TeX Live 2025, fontTools); the tests compare with the
+recordings and run none of those programs. A comparison that says &quot;to the sp&quot; is exact:
+integers compared for equality.</p>
+<div class="ltx-table-wrap"><table class="ltx-quote-table"><thead><tr><th>Figure</th><th>Printed by</th><th>What it shows</th><th>What it does not show</th></tr></thead><tbody><tr><td>Parser: 11,885 of the 11,885 representable cases (11,886 recorded). Layout: 10,855 laid out as KaTeX does, the other 1,030 rejected by both</td><td><code>lake test</code> (its first lines); <code>parity/REPORT.md</code>, <code>parity/LAYOUT.md</code></td><td>the parse tree or the error (class, raw and full message, position, length), with the warnings, of an accepted and of a rejected formula; the box tree with its kinds, texts and classes exact and its numbers within three tolerances: 1e-4 em for unrounded numbers, one unit of KaTeX&#39;s four-decimal rounding (1e-4 em) for CSS lengths, one SVG unit (1/1000 em) for SVG data (<code>docs/layout.md</code>); for a formula both reject, KaTeX&#39;s error (class and message) and warnings. All equal KaTeX&#39;s recorded ones for every representable case of the committed corpora</td><td>anything about formulas outside the corpora, or about the recorded case with a lone surrogate, which is left out. A local corpus that <code>.gitignore</code> names (<code>corpus/NAME.jsonl</code>) is counted too, so a checkout with one prints larger totals (<code>LEANTEX_COMMITTED_CORPORA=1 lake test</code> leaves it out; the manual runs the driver that way); any other corpus file that <code>parity/required.txt</code> does not list fails <code>lake test</code></td></tr><tr><td>Text: 174 of 174 paragraphs, 1,691 of 1,691 words (2,686 hyphenation points), 72 boxes</td><td><code>lake exe leantex-test --text</code></td><td>LuaLaTeX&#39;s recorded horizontal lists, breaks, demerits, glue settings, hyphenation points and boxes, reproduced exactly</td><td>with Latin Modern only where TeX Live&#39;s fonts are installed (else those rows are skipped with a note; the New Computer Modern rows always run). 8 of the 80 recorded boxes are left out: they need TeX&#39;s own ligature characters or a character the font lacks</td></tr><tr><td>Formula boxes: 12,166 of 12,750 the same to the sp: 12,162 of the 12,174 the TeX-rule layout builds and 4 of the 576 it refuses</td><td><code>lake test</code>, <code>lake exe leantex-test --math-boxes</code>; <code>parity/MATHBOX.md</code></td><td>width, height and depth equal LuaLaTeX&#39;s for 2,125 formulas in two styles at three sizes (the whole node list, in every field the recorder writes, is TeX&#39;s for 9,402 of the 12,750 boxes: <code>docs/math-boxes.md</code>)</td><td>needs the Computer Modern metric files of a TeX installation (skipped with a note without them). The boxes of formulas the layout refuses are set by the KaTeX-compatible layout and are not TeX&#39;s but for 4. The formulas were chosen and generated here and the layout was developed against them</td></tr><tr><td>Documents developed with: 87 of 87 reference and regression documents (1,810 of 1,810 lines, 88 of them with a formula and compared by position only), 7 of 10 fresh documents (367 of 398 lines, 56 by position only)</td><td><code>lake test</code>, <code>lake exe leantex-test --doc-table</code>; <code>parity/DOC.md</code></td><td>every line of every page at LuaLaTeX&#39;s position to the sp, with its text but for a line with a formula (our text of it is its source, LuaLaTeX&#39;s the math fonts&#39; glyphs), a private-use character of either text read through the fonts&#39; own ligature and small-capital tables; the labels (keys, texts, pages; the bibliography&#39;s keys are not recorded); the contents (numbers, titles, pages) of a document that prints them; the counter steps of the sectioning, equation, float, footnote and list counters</td><td>how the layer does on documents it was not tuned on: these were written for it or it was corrected against them. The text of the lines with a formula. The 18 with formulas need the metric files</td></tr><tr><td>First held-out set: 9 of 20 documents, 398 of 469 lines (163 by position only)</td><td><code>lake test</code>, <code>lake exe leantex-test --doc-table heldout</code></td><td>the same comparison on twenty documents written without reading the library</td><td>an untouched test: the set was added (<code>3901e6f</code>) before the TeX-rule layout was developed; four of its fixtures were re-recorded for a recorder fix (<code>712bb28</code>) before its first recorded score with the TeX-rule layout, 8 of 20 and 397 lines (<code>e04b63b</code>, with that commit&#39;s comparison: <code>git checkout e04b63b &amp;&amp; lake test</code> prints it); a defect it showed was fixed after that (<code>496a40b</code>)</td></tr><tr><td>Second held-out set: 5 of 10 documents, 374 of 400 lines (157 by position only), page breaks 10 of 10 (5 by position only)</td><td><code>lake test</code>, <code>lake exe leantex-test --doc-table heldout-2</code></td><td>the same comparison on ten documents written blind after the first set was run; first recorded at <code>648d738</code> with the same scores as today, and no later change to the set&#39;s sources or fixtures (their files have that one commit)</td><td>more than ten short mathematical articles can show; nor that the pages are the same as at <code>648d738</code> (the same scores can come from different output). It is a small sample, and the figure to go by all the same</td></tr><tr><td>Display list against a browser; rendering against LuaLaTeX&#39;s (<code>STATUS.md</code>, <code>docs/display-list.md</code>, <code>docs/back-ends.md</code>)</td><td><code>tools/check-display.mjs</code>, <code>tools/tex-render-compare.sh</code>, <code>tools/doc-render-compare.sh</code></td><td>what those documents say</td><td>reproducible from the commit alone: they need KaTeX&#39;s built distribution and Chromium, or LuaLaTeX and macOS, and are not part of <code>lake test</code>; their figures are those of the last run</td></tr></tbody></table></div>
+<p>The theorems (<code>docs/text.md</code>, <code>docs/documents.md</code>, <code>docs/back-ends.md</code>, <code>docs/math-boxes.md</code>,
+each under <em>Proved and tested</em>) are stated about the functions the library calls;
+<code>lake build LeAnTeXTest.TextAxioms LeAnTeXTest.DocAxioms LeAnTeXTest.BackendAxioms LeAnTeXTest.TeXMathAxioms</code> prints the axioms of each (<code>propext</code>, <code>Classical.choice</code>,
+<code>Quot.sound</code> and no other).</p>
+<p>Without a TeX installation <code>lake test</code> still passes: the comparisons that need its metric files
+or Latin Modern are skipped, each with a note (<code>LEANTEX_TFM_DIRS=/nonexistent LEANTEX_FONT_DIRS=/nonexistent lake test</code> shows it on a machine that has one).</p>
+</div></section><section><h2 id="agreement-this-build">3.2. The Figures in This Build<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=agreement-this-build" title="Permalink">🔗</a></span></h2><p>When this site was written, its build ran the LeAnTeX test driver. The test driver is
+<code>leantex-test</code> in the root folder of the repository, the program that <code>lake test</code> runs. The
+build read the output of the driver: its sentences, and its totals as typed fields
+(<code>figure KEY VALUE</code>).</p><p>The table shows each figure of the README next to the sentence that the driver printed for it.
+The build compares the numbers of the figure with the fields. Some numbers must have files of a
+TeX installation: the Computer Modern metric files and the Latin Modern fonts. The build
+compares these numbers only if the computer that built the site had these files.</p><p>The status column tells how much the build checked:</p><ul><li><p><strong>Regenerated</strong>: each number in the README text is a field that this build checked.</p></li><li><p><strong>Partly regenerated</strong>: this build did not check some numbers. The status names these numbers.</p></li><li><p><strong>Not regenerated</strong>: this build checked no number. The README figure is then the committed
+record, not a result of this build.</p></li></ul><p>The build fails in these conditions:</p><ul><li><p>A field that the build can check is missing or has a different value.</p></li><li><p>The driver reports a regression against its committed baselines.</p></li><li><p>The README section does not contain the text of a figure on this page.</p></li></ul><p>The driver marks some lines as reported, not required. If one of these lines changes, the driver
+does not fail, but this build fails.</p><div class="ltx-table-wrap"><table class="ltx-quote-table"><thead><tr><th>The README's figure</th><th>What <code>lake test</code> printed in this build</th><th>Status</th></tr></thead><tbody><tr><td>Parser: 11,885 of the 11,885 representable cases (11,886 recorded)</td><td><code class="ltx-run">parity: 11885 of 11885 cases match KaTeX (11885 representable of 11886 recorded: a formula with a lone surrogate has no Lean string)</code></td><td><strong>Regenerated</strong> in this build: every number of the figure is a field the driver printed: <code>parser.match</code> = <code>11885</code>, <code>parser.cases</code> = <code>11885</code>, <code>parser.recorded</code> = <code>11886</code>.</td></tr><tr><td>Layout: 10,855 laid out as KaTeX does, the other 1,030 rejected by both</td><td><code class="ltx-run">layout: 10855 of 11885 cases laid out as KaTeX does</code></td><td><strong>Regenerated</strong> in this build: every number of the figure is a field the driver printed: <code>layout.same</code> = <code>10855</code>, <code>layout.bothReject</code> = <code>1030</code>.<br/>Rejected by both: KaTeX&#39;s recorded error and LeAnTeX&#39;s are the same (class and message), with the same warnings.</td></tr><tr><td>Text: 174 of 174 paragraphs</td><td><code class="ltx-run">line breaker: 174 of 174 paragraphs broken as TeX breaks them (breaks, demerits, line lengths and shifts, natural widths, glue)</code></td><td><strong>Regenerated</strong> in this build: every number of the figure is a field the driver printed: <code>linebreak.same</code> = <code>174</code>, <code>linebreak.cases</code> = <code>174</code>, <code>frontend.ncm.same</code> = <code>174</code>, <code>frontend.lm.same</code> = <code>174</code>.<br/>The line shown is the line breaker on TeX&#39;s own item lists (breaks, demerits, widths, glue). The front end&#39;s 174 paragraphs from the source are the fields frontend.ncm.same (New Computer Modern) and frontend.lm.same (Latin Modern, which needs TeX Live&#39;s fonts).</td></tr><tr><td>1,691 of 1,691 words (2,686 hyphenation points)</td><td><code class="ltx-run">hyphenation: 1691 of 1691 words hyphenated as TeX does (2686 points)</code></td><td><strong>Regenerated</strong> in this build: every number of the figure is a field the driver printed: <code>hyphenation.same</code> = <code>1691</code>, <code>hyphenation.words</code> = <code>1691</code>, <code>hyphenation.points</code> = <code>2686</code>.</td></tr><tr><td>72 boxes</td><td><code class="ltx-run">boxes: 72 of 72 TeX boxes reproduced (8 skipped)</code></td><td><strong>Regenerated</strong> in this build: every number of the figure is a field the driver printed: <code>boxes.same</code> = <code>72</code>, <code>boxes.compared</code> = <code>72</code>.<br/>Of the 80 recorded boxes; 8 are not compared (the README&#39;s last column says why).</td></tr><tr><td>Formula boxes: 12,166 of 12,750 the same to the sp: 12,162 of the 12,174 the TeX-rule layout builds and 4 of the 576 it refuses</td><td><code class="ltx-run">formula boxes against TeX (reported, not required): 12166 of 12750 the same to the sp (12162 of the 12174 the TeX-rule layout builds, 4 of the 576 it refuses), 12332 within 0.1 pt, 12459 within 1 pt; whole node lists TeX&#39;s in every recorded field 9402</code></td><td><strong>Regenerated</strong> in this build: every number of the figure is a field the driver printed: <code>mathbox.same</code> = <code>12166</code>, <code>mathbox.boxes</code> = <code>12750</code>, <code>mathbox.builtSame</code> = <code>12162</code>, <code>mathbox.built</code> = <code>12174</code>, <code>mathbox.refusedSame</code> = <code>4</code>, <code>mathbox.refused</code> = <code>576</code>.</td></tr><tr><td>87 of 87 reference and regression documents (1,810 of 1,810 lines, 88 of them with a formula and compared by position only), 7 of 10 fresh documents (367 of 398 lines, 56 by position only)</td><td><code class="ltx-run">documents: 94 of 97 agree with LuaLaTeX; lines at the same place 2177 of 2208 (144 of them with a formula, by position only), within 1 pt 2177; page breaks 30 of 30 (2 by position only); private-use characters matched without the fonts&#39; tables 0</code></td><td><strong>Regenerated</strong> in this build: every number of the figure is a field the driver printed: <code>reference.agree</code> = <code>87</code>, <code>reference.docs</code> = <code>87</code>, <code>reference.same</code> = <code>1810</code>, <code>reference.lines</code> = <code>1810</code>, <code>reference.positionOnly</code> = <code>88</code>, <code>fresh.agree</code> = <code>7</code>, <code>fresh.docs</code> = <code>10</code>, <code>fresh.same</code> = <code>367</code>, <code>fresh.lines</code> = <code>398</code>, <code>fresh.positionOnly</code> = <code>56</code>.<br/>Both sets were tuned on: this row says nothing about documents the layer was not developed with. The line shown is the driver&#39;s total of both sets; the fields hold each set&#39;s numbers. `lake exe leantex-test --doc-table` prints a line per document.</td></tr><tr><td>First held-out set: 9 of 20 documents, 398 of 469 lines (163 by position only)</td><td><code class="ltx-run">held-out documents (reported, not required): 9 of 20 agree; lines at the same place 398 of 469 (163 of them with a formula, by position only), within 1 pt 405; page breaks 3 of 3 (0 by position only); private-use characters matched without the fonts&#39; tables 0; formulas the TeX-rule layout refused: 2 (held-13@983, held-20@624)</code></td><td><strong>Regenerated</strong> in this build: every number of the figure is a field the driver printed: <code>heldout.agree</code> = <code>9</code>, <code>heldout.docs</code> = <code>20</code>, <code>heldout.same</code> = <code>398</code>, <code>heldout.lines</code> = <code>469</code>, <code>heldout.positionOnly</code> = <code>163</code>.<br/>Not an untouched test: the set existed before the TeX-rule layout was developed, four of its fixtures were re-recorded before its first recorded score (8 of 20) and a defect it showed was fixed after it (README).</td></tr><tr><td>Second held-out set: 5 of 10 documents, 374 of 400 lines (157 by position only), page breaks 10 of 10 (5 by position only)</td><td><code class="ltx-run">second held-out set (reported, not required): 5 of 10 agree; lines at the same place 374 of 400 (157 of them with a formula, by position only), within 1 pt 375; page breaks 10 of 10 (5 by position only); private-use characters matched without the fonts&#39; tables 0; formulas the TeX-rule layout refused: 1 (blind-06@1780)</code></td><td><strong>Regenerated</strong> in this build: every number of the figure is a field the driver printed: <code>heldout2.agree</code> = <code>5</code>, <code>heldout2.docs</code> = <code>10</code>, <code>heldout2.same</code> = <code>374</code>, <code>heldout2.lines</code> = <code>400</code>, <code>heldout2.positionOnly</code> = <code>157</code>, <code>heldout2.sameBreaks</code> = <code>10</code>, <code>heldout2.breaks</code> = <code>10</code>, <code>heldout2.breaksByPosition</code> = <code>5</code>.<br/>Written blind after the first set was run and first recorded at 648d738 with these scores; its sources and fixtures have not changed since. Ten short articles.</td></tr></tbody></table></div><p>The last row of the README table has two more comparisons. One compares the display list with
+KaTeX in a browser. The other compares the rendered output with the output of LuaLaTeX. These
+comparisons must have the built distribution of KaTeX and Chromium, or LuaLaTeX and macOS. They
+are not part of <code>lake test</code>, and this build does not run them. Their figures are from their
+last run. <a class="ltx-file" href="https://github.com/eric-vergo/LeAnTeX/blob/main/STATUS.md"><code>STATUS.md</code></a>, <a class="ltx-file" href="https://github.com/eric-vergo/LeAnTeX/blob/main/docs/display-list.md"><code>docs/display-list.md</code></a> and <a class="ltx-file" href="https://github.com/eric-vergo/LeAnTeX/blob/main/docs/back-ends.md"><code>docs/back-ends.md</code></a> record
+these figures. This page does not quote them.</p></section><section><h2 id="agreement-text">3.3. Text<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=agreement-text" title="Permalink">🔗</a></span></h2><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/main/docs/text.md"><code>docs/text.md</code></a>, section “Agreement with TeX”, as committed</div><div class="ltx-table-wrap"><table class="ltx-quote-table"><thead><tr><th>What</th><th>Cases</th><th>Agreement</th></tr></thead><tbody><tr><td>Hyphenation points (<code>Patterns.english</code>, minima 2 and 3)</td><td>1,691 words, 2,686 points</td><td>every point</td></tr><tr><td>Line breaker on TeX&#39;s own item lists (<code>breakParagraph</code>, <code>setLines</code>)</td><td>174 paragraphs</td><td>every break, total demerits, line length and shift, natural width, glue sign, order and ratio</td></tr><tr><td>Front end on the corpus source (<code>typeset</code>)</td><td>174 paragraphs</td><td>every node of the horizontal list TeX&#39;s line breaker received, every line, and the paragraph box&#39;s height and depth</td></tr><tr><td>Glyphs, ligatures, kerns and widths of boxes (font reader)</td><td>72 boxes</td><td>every glyph and kern</td></tr><tr><td>Front end with New Computer Modern (<code>fixtures/text/paragraphs-ncm.jsonl</code>)</td><td>174 paragraphs</td><td>every node, line and paragraph box, as with Latin Modern</td></tr></tbody></table></div>
+<p>The paragraphs cover running prose at seven widths, italic, bold, sans serif, typewriter and
+slanted fonts, three sizes, every line-breaking parameter (tolerance, pretolerance, looseness,
+emergency stretch, the demerits, the penalties), ragged and centred setting, hanging
+indentation, <code>\parshape</code>, overfull lines, ties, forced breaks, explicit glue, kerns, boxes and
+explicit hyphens.</p>
+</div></section><section><h2 id="agreement-math-boxes">3.4. Formula Boxes<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=agreement-math-boxes" title="Permalink">🔗</a></span></h2><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/main/docs/math-boxes.md"><code>docs/math-boxes.md</code></a>, section “How far apart they are”, as committed</div><p><code>tools/math-box-reference.sh</code> records TeX&#39;s box and whole node list for each formula of
+<code>corpus/math-box/formulas.tsv</code> (2,125 formulas: the first 209 hand-picked, then systematic
+families for every construct and the formulas of the reference documents,
+<code>tools/math-box-harvest.py</code>) in text and display style at 10, 11 and 12 points: 12,750 boxes.
+<code>lake test</code> compares the TeX-rule layout&#39;s boxes with them (<code>parity/MATHBOX.md</code>, per construct,
+with the first differing node of every box that is not TeX&#39;s) and fails when a box that was
+TeX&#39;s to the sp (<code>parity/mathbox-baseline.tsv</code>) no longer is.</p>
+<p>Of the 12,750 boxes the TeX-rule layout builds 12,174, and <strong>12,162 of those are TeX&#39;s to the
+sp</strong> in width, height and depth. The twelve it builds and misses are two formulas in both
+styles at the three sizes: a radical in scriptscript style inside a superscript (1,218 or
+2,435 sp in height) and <code>\genfrac</code> with <code>\|</code> delimiters in scriptscript style (TeX takes a
+wider delimiter). The other 576 boxes are of formulas it refuses; the KaTeX-compatible layout
+sets those, and 4 of them (two <code>\rule</code>s) come out as TeX&#39;s, so the total <code>lake test</code> prints is
+12,166 of 12,750. (The KaTeX-compatible layout on its own gives TeX&#39;s box for 10 of the
+12,750.) Of the 12,162 boxes the TeX-rule layout builds that are TeX&#39;s to the sp, 2,760 differ
+from TeX&#39;s in some field of their lists without a difference in the box&#39;s dimensions: most in
+a kern&#39;s subtype (an italic correction where TeX has an explicit kern, or the other way) or a
+glue&#39;s subtype, others in the structure (LuaTeX wraps some material in boxes of its own). The
+whole node list is TeX&#39;s for 9,402: every node&#39;s kind and subtype, a character&#39;s font, size
+and code, every dimension, glue&#39;s stretch and shrink orders, a box&#39;s glue sign, order and
+ratio (to one part in a million), as the recorder writes them (<code>MathBoxChecks.sameNode</code>).</p>
+<p>What the figure shows: for these formulas, chosen and generated in this repository and used
+while the layout was written, the boxes are LuaLaTeX&#39;s. It does not show how often a formula
+from elsewhere is built and right: in the thirty held-out documents the layout refused three
+formulas, and three of the documents that differ do so first at a displayed formula&#39;s width
+(<code>parity/DOC.md</code>).</p>
+</div></section><section><h2 id="agreement-documents">3.5. Documents<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=agreement-documents" title="Permalink">🔗</a></span></h2><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/main/docs/documents.md"><code>docs/documents.md</code></a>, section “Agreement with LuaLaTeX”, as committed</div><p><code>tools/doc-reference.sh</code> typesets every document of <code>corpus/doc/</code> (written by
+<code>tools/doc-corpus.py</code> and by hand) with LuaLaTeX and New Computer Modern and records each page&#39;s
+lines with their positions and text, the text body&#39;s vertical list, the counter steps, the labels
+and the contents (<code>fixtures/doc/</code>). <code>lake test</code> typesets the same documents and compares
+(<code>LeAnTeXTest/DocChecks.lean</code>, report <code>parity/DOC.md</code>): a document agrees when every page has
+the same lines in the same order at the same position (left edge and baseline, to the sp) with
+the same text, the same labels (their keys, texts and pages), the same counter steps and, when
+the document prints a table of contents, the same contents entries (number, title, page). What
+is not compared, and is counted where it applies: the text of a line with a formula (our text
+of it is its source, LuaLaTeX&#39;s the glyphs of the math fonts), which is compared by its
+position only; the bibliography&#39;s keys, which the recorder does not read; the steps of
+counters other than the sectioning, equation, float, footnote and list counters. A private-use
+character in either text (a ligature such as <code>ft</code>, LuaLaTeX&#39;s small capitals) is replaced by
+what the fonts&#39; own <code>liga</code> and <code>smcp</code> tables say it stands for; one they do not know would
+match one character and be counted (none is). A page break is at LuaLaTeX&#39;s place when the page
+after it begins with LuaLaTeX&#39;s line: with its text, or for a line with a formula at its
+position (counted apart).</p>
+<p>Four sets, which must be read together (<code>lake test</code> prints each row; <code>lake exe leantex-test --doc-table</code>, <code>--doc-table heldout</code> and <code>--doc-table heldout-2</code> print a line per document):</p>
+<div class="ltx-table-wrap"><table class="ltx-quote-table"><thead><tr><th>Set</th><th>Documents agreeing</th><th>Lines at the same place (to the sp)</th><th>Of them with a formula (position only)</th><th>Within 1 pt</th><th>Page breaks (by position only)</th></tr></thead><tbody><tr><td>reference and regression documents: 87 written to cover the features, the math ones included, or to hold a difference that was corrected (tuned on)</td><td>87 / 87</td><td>1810 / 1810</td><td>88</td><td>1810</td><td>20 / 20 (0)</td></tr><tr><td>fresh documents: 10 written without reading this library (corrected against afterwards)</td><td>7 / 10</td><td>367 / 398</td><td>56</td><td>367</td><td>10 / 10 (2)</td></tr><tr><td>first held-out set: 20 written without reading this library (8 / 20 at its first recorded score with the TeX-rule layout)</td><td>9 / 20</td><td>398 / 469</td><td>163</td><td>405</td><td>3 / 3 (0)</td></tr><tr><td><strong>second held-out set: 10 written blind after the first set was run, never tuned to</strong></td><td><strong>5 / 10</strong></td><td><strong>374 / 400</strong></td><td><strong>157</strong></td><td><strong>375</strong></td><td><strong>10 / 10 (5)</strong></td></tr></tbody></table></div>
+<p>The first held-out set is no untouched test. It was added at <code>3901e6f</code>, before the TeX-rule
+layout was developed. Four of its fixtures (<code>held-01</code>, <code>held-04</code>, <code>held-10</code>, <code>held-15</code>) were
+re-recorded at <code>712bb28</code> after a fix to the recorder (it had kept the counter steps amsmath
+makes while measuring), in the commit that also set amsmath&#39;s alignments row by row. Its first
+recorded score with the TeX-rule layout came after that: 8 / 20 (397 lines) at <code>e04b63b</code>, with
+the comparison of that commit (<code>git checkout e04b63b &amp;&amp; lake test</code> prints it). One defect it
+showed (a doubled thin space after <code>\cdots</code> before punctuation) was fixed after that, at
+<code>496a40b</code>, which made a ninth document agree. The fixture of <code>held-13</code> was recorded before
+the recorder gave <code>\today</code> a fixed date and holds the day it was recorded, so that document&#39;s
+date line cannot agree (one of its two lines that differ). The second set (<code>corpus/doc-heldout-2/</code>,
+<code>tools/doc-reference.sh --held-out-2</code>) was written blind after that and first recorded at
+<code>648d738</code> with the scores it has today; its sources and fixtures have not changed since (they
+have that single commit). The same scores do not show that the pages are the same as then.</p>
+<p>The figures are with the Computer Modern metric files installed (the TeX-rule math layout,
+<code>docs/math-boxes.md</code>). Without them formulas are set by the KaTeX-compatible layout, whose
+boxes are not TeX&#39;s, and no held-out document agrees: 0 / 20 with 194 of 469 lines at the place
+and 367 within 1 pt, and 0 / 10 with 202 of 400 and 329 (<code>LEANTEX_TFM_DIRS=/nonexistent lake test</code> prints these).</p>
+<p>The held-out sets (<code>corpus/doc-heldout/</code>, <code>bash tools/doc-reference.sh --held-out</code>, and the
+second) measure the layer on documents it was not written from: short mathematical articles
+with prose, lists, theorems and proofs, inline and displayed formulas, tables, footnotes and
+references, written from a list of the supported features only. <code>lake test</code> reports them and
+requires nothing of them.</p>
+<p><code>lake exe leantex-test --show-vlist NAME</code> prints, for each page, the first node of the text
+body&#39;s vertical list (glue, box, penalty, kern or rule) where it differs from LuaLaTeX&#39;s
+recorded list, with the nodes around it; <code>--dump-vlist NAME</code> every node side by side;
+<code>--show-paragraphs NAME</code> every paragraph&#39;s horizontal list; <code>--doc-table [heldout]</code> a line per
+document. <code>--probes</code> compares the list parameters (below).</p>
+<p><strong>List parameters.</strong> <code>tools/list-params.sh</code> records, at every probe of
+<code>corpus/doc-probe/lists.tex</code> (lists of every kind nested to four levels, <code>quote</code>, <code>quotation</code>,
+<code>verse</code>, <code>center</code>, <code>flushleft</code>, <code>flushright</code>, theorems of the kernel and of amsthm, <code>proof</code>,
+the abstract, lists in <code>\small</code> and <code>\footnotesize</code>, the bibliography), LuaLaTeX&#39;s <code>\topsep</code>,
+<code>\partopsep</code>, <code>\itemsep</code>, <code>\parsep</code>, <code>\parskip</code>, <code>\leftmargin</code>, <code>\rightmargin</code>,
+<code>\labelwidth</code>, <code>\labelsep</code>, <code>\itemindent</code>, <code>\listparindent</code>, <code>\@totalleftmargin</code>,
+<code>\linewidth</code>, <code>\parindent</code> and the display skips, for the class at 10, 11 and 12 points
+(<code>fixtures/doc/probe/</code>). The document layer records the same values for <code>\leantexprobe</code> when
+<code>Settings.probes</code> is on; all 105 probes agree except the bibliography&#39;s label width at 12
+points in that document (<code>[99]</code> measured 0.38 pt narrower by LaTeX there, where a document of
+its own measures it as here).</p>
+<p><strong>What the regression documents hold.</strong> The behaviour below was found by comparing vertical
+lists node by node; each item names the documents of the corpus that depend on it and, after
+the semicolon, the regression document written for it:</p>
+<ul><li><p>Floats: LaTeX&#39;s output routine leaves <code>\penalty\interlinepenalty</code> (10000 right after a
+heading) and <code>\penalty10000</code> where a float was given; a here float given between paragraphs
+is followed by <code>\vskip-\parskip</code>; a page with bottom floats ends without the page-depth
+correction of <code>\newpage</code>; a float in a paragraph after a space ends as <code>\@Esphack</code>
+(<code>\nobreak\hskip\z@skip</code>, spaces after it ignored); floats waiting for a page that no text
+reached go on a page of floats at <code>\clearpage</code>. <code>float-bottom</code>; <code>float-deferred</code>,
+<code>float-here-vertical</code>, <code>float-pagedepth</code>.</p>
+</li><li><p>Vertical material made among the glue a line break removes goes with the line before (as
+LuaTeX moves a <code>\vadjust</code>), and images are sized as graphicx computes it (<code>\Gscale@div</code>, the
+LuaTeX driver&#39;s natural size in big points): <code>article</code> (its <code>[ht]</code> table); <code>image-scale</code>.</p>
+</li><li><p>A <code>\label</code> written in vertical mode right after a heading is followed by two <code>\nobreak</code>
+penalties (<code>\protected@write</code>): <code>refs</code>; <code>label-heading</code>.</p>
+</li><li><p><code>verbatim</code> as <code>\@verbatim</code>: the item&#39;s label starts the first line, <code>\vskip\parskip</code> after
+the item, <code>\penalty\interlinepenalty</code> after every line: <code>verbatim-mixed</code>; <code>verbatim-lines</code>.</p>
+</li><li><p>The space after an environment&#39;s own <code>\item\relax</code> (and after a numbered <code>\bibitem</code>) is
+ignored, as TeX ignores it in vertical mode: <code>quote</code> (quotation&#39;s first line),
+<code>bib-numbered</code>, <code>fresh-05</code>; <code>env-item-space</code>, <code>bib-space</code>.</p>
+</li><li><p><code>description</code> labels as <code>\descriptionlabel</code> sets them (<code>\labelsep</code> of space, then bold):
+<code>description-long</code>, <code>fresh-03</code>; <code>description-label</code>.</p>
+</li><li><p>Lists follow LaTeX&#39;s depth rules (trivial lists outside the count of levels, <code>\labelwidth</code>
+kept at level 1, <code>\parindent</code> kept by trivial lists), <code>\small</code> and <code>\footnotesize</code> have their
+own <code>\@listi</code> and display skips, amsthm&#39;s theorems take <code>\topsep</code> alone above and below,
+<code>\partopsep</code> of levels 3 and 4 is 1 pt minus 1 pt: <code>abstract</code>, <code>article</code>; <code>lists-sizes</code>.</p>
+</li><li><p>A footnote made in the first paragraph after a heading keeps that paragraph&#39;s
+<code>\clubpenalty</code> of 10000: <code>article</code>; <code>footnote-club</code>.</p>
+</li><li><p><code>p{}</code> cells are <code>\sloppy</code>, without indentation or <code>\parskip</code> (<code>\@startpbox</code>), and have no
+1 sp beside them; a word after a strut is hyphenated: <code>tabular-para</code>, <code>tabular-mixed</code>,
+<code>tabular-multi</code>, <code>hyphen-hard</code>; <code>tabular-sloppy</code>, <code>hyphen-strut</code>.</p>
+</li><li><p>amsmath&#39;s <code>align</code>, <code>gather</code> and <code>multline</code> as amsmath builds them (below): <code>align</code>,
+<code>align-rows</code>, <code>align-pairs</code>.</p>
+</li><li><p>The comparison itself reads the recorded footnote symbol, LuaTeX&#39;s numbering of glue orders
+and its rule nodes as LuaTeX writes them: <code>title-thanks</code>, <code>footnotes</code>.</p>
+</li></ul>
+<p><strong>What is still different</strong>, by cause:</p>
+<div class="ltx-table-wrap"><table class="ltx-quote-table"><thead><tr><th>Cause</th><th>Documents</th><th>State</th></tr></thead><tbody><tr><td>Line breaking in two paragraphs and a bibliography entry: the breaks differ from LuaLaTeX&#39;s (cause not found)</td><td><code>fresh-04</code>, <code>fresh-09</code></td><td>open</td></tr><tr><td>A paragraph with an inline sum in a definition breaks one word earlier than LuaLaTeX&#39;s</td><td><code>fresh-02</code></td><td>open</td></tr><tr><td>The held-out documents that differ (11 of 20 and 5 of 10): the title block in some, <code>--</code> in bold headings, text accents, the width of some displays, line breaks in a few paragraphs, a page one line longer or shorter</td><td><code>parity/DOC.md</code> gives each one&#39;s first difference</td><td>open</td></tr><tr><td><code>\intertext</code>, <code>split</code>, <code>alignat</code>, <code>flalign</code></td><td>—</td><td>not modelled</td></tr></tbody></table></div>
+<p>Formulas are set by the TeX-rule layout when the Computer Modern metric files are installed
+(<code>docs/math-boxes.md</code>), inline formulas breaking after relations and binary operations as in
+TeX; a formula that layout refuses is one box of the KaTeX-compatible layout, and the document&#39;s
+warnings count such formulas and give the offsets of the first three (<code>DocResult.mathFallbacks</code>;
+<code>parity/DOC.md</code> lists them for the corpus).</p>
+</div></section></section><footer class="ltx-footer">LeAnTeX · <a href="https://github.com/eric-vergo/LeAnTeX">Source</a> · Apache License 2.0 · every picture in this manual was typeset by LeAnTeX when the manual was built</footer><nav class="prev-next-buttons"><a class="local-button active" href="Guide/Untrusted-Input/#untrusted" rel="prev" title="2.7. Untrusted Input"><span class="arrow">←</span><span class="where">2.7. Untrusted Input</span></a><a class="local-button active" href="What-Is-Proved/#proofs" rel="next" title="4. What Is Proved"><span class="where">4. What Is Proved</span><span class="arrow">→</span></a></nav></div></main></div></body></html>

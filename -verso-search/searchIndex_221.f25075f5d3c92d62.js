@@ -1,0 +1,1 @@
+window.docContents[221].resolve({"/Agreement-with-TeX-and-KaTeX/#agreement-readme":{"contents":"The section below is quoted from the README.md of the repository when the manual was built:\n\n\n\n","context":"LeAnTeX\u0009Agreement with TeX and KaTeX","header":"3.1. The Figures as the README States Them","id":"/Agreement-with-TeX-and-KaTeX/#agreement-readme"}});

@@ -1,0 +1,1995 @@
+<!DOCTYPE html>
+<html><head><script>(function(){
+  const {protocol:proto, host:hostName, pathname:path, search:srch, hash:hsh} = window.location;
+  if (!(path.endsWith("/") || path.endsWith(".html"))) {
+    window.location.replace(`${proto}//${hostName}${path}/${srch}${hsh}`);
+  }
+})()</script><script>// Enable TypeScript checking.
+// @ts-check
+
+// Applies a saved table-of-contents width before the first paint.
+//
+// This is a tiny inline counterpart to toc-resize.js: it runs in the page head so that
+// returning desktop readers do not see the default width flash to their saved width.
+// It only records the width in the --verso-toc-user-width custom property; the
+// stylesheet clamps it and ignores it on mobile, and toc-resize.js then takes over the
+// interactive resizing. Keep the storage key in sync with toc-resize.js.
+
+(function () {
+    try {
+        const saved = localStorage.getItem("verso-toc-width");
+        // Parse to a number (as toc-resize.js does) and write that back, so a stored
+        // value with stray whitespace becomes a valid length rather than `" 420 px"`.
+        const width = saved === null ? NaN : Number(saved);
+        if (Number.isFinite(width)) {
+            document.documentElement.style.setProperty("--verso-toc-user-width", `${width}px`);
+        }
+    } catch (_) {
+        // Leave the default width in place when local storage is unavailable.
+    }
+})();
+</script><script>/**
+ * Copyright (c) 2026 Lean FRO LLC. All rights reserved.
+ * Released under Apache 2.0 license as described in the file LICENSE.
+ * Author: Eric Vergo
+ */
+
+// Enable TypeScript checking.
+// @ts-check
+
+// Applies a saved color theme before the first paint.
+//
+// This is the inline counterpart to theme-toggle.js: it runs in the page head so that a reader
+// who chose a theme does not see the page flash in the system's theme first. A saved choice of
+// "light" or "dark" becomes the root element's data-theme attribute; without one, the stylesheet
+// follows the system's color scheme. Keep the storage key in sync with theme-toggle.js.
+
+(function () {
+    try {
+        const saved = localStorage.getItem("verso-theme");
+        if (saved === "light" || saved === "dark") {
+            document.documentElement.setAttribute("data-theme", saved);
+        }
+    } catch (_) {
+        // Follow the system's color scheme when local storage is unavailable.
+    }
+})();
+</script><base href="./../../"/><meta charset="utf-8"/><meta name="viewport" content="height=device-height, width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1"/><title>Math</title><link rel="stylesheet" href="book.css"/><link rel="stylesheet" href="verso-vars.css"/><script defer="defer" src="-verso-search/elasticlunr.min.js"></script><script defer="defer" src="-verso-search/fuzzysort.min.js"></script><script defer="defer" src="-verso-search/searchIndex.js"></script><script defer="defer" src="-verso-search/search-config.js"></script><script type="module" src="-verso-search/search-init.js"></script><link rel="stylesheet" href="-verso-search/search-box.css"/><link rel="stylesheet" href="-verso-search/search-page.css"/><link rel="stylesheet" href="-verso-search/search-highlight.css"/><link rel="stylesheet" href="-verso-search/domain-display.css"/><script src="-verso-search/search-highlight.js" defer="defer"></script><script src="toc-resize.js" defer="defer"></script><script src="theme-toggle.js" defer="defer"></script><script src="-verso-data/katex/katex.js" defer="defer"></script><script src="-verso-data/katex/math.js" defer="defer"></script><script src="-verso-data/popper.min.js"></script><script src="-verso-data/tippy-bundle.umd.min.js"></script><link rel="stylesheet" href="-verso-data/tippy-border.css"/><link rel="stylesheet" href="-verso-data/katex/katex.css"/><style>
+.ltx-sample { margin: 1.25em 0; }
+.ltx-sample .ltx-paper {
+  background: #fff; border: 1px solid #d0d0d0; border-radius: 4px; padding: 0.75em;
+  display: flex; flex-wrap: wrap; gap: 1em; align-items: flex-start; overflow-x: auto;
+}
+.ltx-sample.ltx-pages .ltx-paper { background: #ececec; }
+.ltx-sample.ltx-pages .ltx-picture { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25);
+  max-width: min(100%, 460px); height: auto; }
+.ltx-picture { max-width: 100%; height: auto; }
+.ltx-sample figcaption { font-size: 0.9em; color: #555; margin-top: 0.4em; }
+.ltx-frame { width: 100%; border: 1px solid #d0d0d0; border-radius: 4px; background: #fff; }
+.ltx-quote { border-left: 3px solid #b8c4d6; padding: 0.2em 0 0.2em 1em; margin: 1.25em 0; }
+.ltx-quote-source { font-size: 0.85em; color: #555; margin-bottom: 0.5em; }
+.ltx-table-wrap { overflow-x: auto; }
+.ltx-quote-table { border-collapse: collapse; font-size: 0.9em; }
+.ltx-quote-table th, .ltx-quote-table td { border: 1px solid #ccc; padding: 0.3em 0.5em;
+  vertical-align: top; text-align: left; }
+.ltx-quote-table th { background: #f2f4f7; color: #1f2328; }
+p code, li code, td code { overflow-wrap: anywhere; }
+.ltx-quote-code, .ltx-licence pre { overflow-x: auto; font-size: 0.85em; }
+.ltx-licence { margin: 0.75em 0; }
+.ltx-licence summary { cursor: pointer; }
+.ltx-licence pre { white-space: pre-wrap; background: #f7f7f7; padding: 0.75em; }
+.ltx-footer { font-size: 0.85em; color: #666; margin: 3em 0 1em; }
+.ltx-run { font-size: 0.85em; }
+</style><style>
+
+.hl.lean {
+  white-space: pre;
+  font-weight: normal;
+  font-style: normal;
+  font-size: inherit;
+}
+
+.hl.lean .keyword {
+  color: var(--verso-code-keyword-color,);
+  font-weight: var(--verso-code-keyword-weight, bold);
+  font-style: var(--verso-code-keyword-style, normal);
+  font-family: var(--verso-code-keyword-font-family,);
+}
+
+.hl.lean .const {
+  color: var(--verso-code-const-color,);
+  font-weight: var(--verso-code-const-weight, normal);
+  font-style: var(--verso-code-const-style, normal);
+  font-family: var(--verso-code-const-font-family,);
+}
+
+.hl.lean .var {
+  color: var(--verso-code-var-color,);
+  font-weight: var(--verso-code-var-weight, normal);
+  font-style: var(--verso-code-var-style, italic);
+  font-family: var(--verso-code-var-font-family,);
+
+  position: relative;
+}
+
+.hl.lean .literal, .hl.lean .unknown {
+  color: var(--verso-code-color,);
+  font-weight: normal;
+  font-style: normal;
+  font-family: var(--verso-code-font-family,);
+}
+
+/* These lexically-classified token kinds default to the `.unknown` appearance. The rule follows
+   `.const` so it wins for the `anon-ctor` tokens, which also carry the `const` class. */
+.hl.lean .anon-ctor,
+.hl.lean .number,
+.hl.lean .char,
+.hl.lean .comment,
+.hl.lean .punctuation,
+.hl.lean .delim,
+.hl.lean .wildcard {
+  color: var(--verso-code-color,);
+  font-weight: normal;
+  font-style: normal;
+  font-family: var(--verso-code-font-family,);
+}
+
+.hover-container {
+  width: 0;
+  height: 0;
+  position: relative;
+  display: inline;
+}
+
+.hl.lean a {
+  color: inherit;
+  text-decoration: currentcolor underline dotted;
+}
+
+.hl.lean a:hover {
+  text-decoration: currentcolor underline solid;
+}
+
+/* Links inside tooltips show their underline only when hovered. */
+.tippy-box .hl.lean a {
+  text-decoration: none;
+}
+
+.hl.lean .hover-info {
+  white-space: normal;
+}
+
+.hl.lean .token .hover-info {
+  display: none;
+  position: absolute;
+  color: var(--verso-tooltip-color, black);
+  background-color: var(--verso-tooltip-bg-color, #e5e5e5);
+  border: 1px solid var(--verso-tooltip-border-color, black);
+  padding: 0.5rem;
+  z-index: 300;
+}
+
+.hl.lean .hover-info.messages {
+  max-height: 10rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  padding: 0 0.5rem 0 0;
+  display: block;
+}
+
+.hl.lean .hover-info code {
+  white-space: pre-wrap;
+  background: none;
+}
+
+.hl.lean .hover-info code:not(.verso-message) {
+  color: var(--verso-tooltip-color, black);
+}
+
+.hl.lean .hover-info.messages > code {
+  padding: 0.5rem;
+  display: block;
+  width: fit-content;
+}
+
+.hl.lean .hover-info.messages > code:only-child {
+  margin: 0;
+}
+
+.hl.lean .hover-info.messages > code {
+  margin: 0.1rem;
+}
+
+.hl.lean .hover-info.messages > code:not(:first-child) {
+  margin-top: 0rem;
+}
+
+.hl.lean {
+}
+
+.hl.lean.block {
+  display: block;
+}
+
+.hl.lean.inline {
+  display: inline;
+  white-space: pre-wrap;
+}
+
+.hl.lean * {
+}
+
+.hl.lean .token {
+  transition: all 0.25s; /* Slight fade for highlights */
+}
+
+@media (hover: hover) {
+  /* Hovered content nested in a collapsed tactic region keeps its plain background: the
+     region's proof state is the tooltip that appears there, and its label is what
+     highlights. `:where` keeps the exclusion out of the specificity computation. */
+  .hl.lean .token.binding-hl,
+  .hl.lean :is(.literal, .token.typed, .token[data-verso-hover]):hover:not(:where(.tactic:has(> .tactic-toggle:not(:checked)) > label *)) {
+    background-color: var(--verso-code-hover-bg-color, #eeeeee);
+    border-radius: 2px;
+    transition: none;
+  }
+
+  /* Within a hovered message span, token hover backgrounds are removed so the span's own
+     hover background shows across the whole span. The exception is a hovered documented
+     token, which keeps its background because its tooltip is the one shown. */
+  .hl.lean .has-info:hover .token.binding-hl:not(:hover),
+  .hl.lean .has-info:hover .token.binding-hl:not([data-verso-hover]),
+  .hl.lean .has-info:hover .literal:hover:not([data-verso-hover]),
+  .hl.lean .has-info:hover .token.typed:hover:not([data-verso-hover]) {
+    background-color: transparent;
+  }
+}
+
+
+.hl.lean .has-info .token:not(.tactic-state):not(.tactic-state *), .hl.lean .has-info .inter-text:not(.tactic-state):not(.tactic-state *) {
+  text-decoration-style: wavy;
+  text-decoration-line: underline;
+  text-decoration-thickness: from-font;
+  text-decoration-skip-ink: none;
+}
+
+/*
+The underline color comes from the nearest enclosing message span: each severity's span rule
+sets `--verso--region-indicator-color`, which inherits, so a region nested inside one of
+another severity keeps its own indicator color.
+*/
+.hl.lean .has-info :not(.tactic-state):not(.tactic-state *) {
+  text-decoration-color: var(--verso--region-indicator-color);
+}
+
+.hl.lean .has-info .hover-info {
+  display: none;
+  position: absolute;
+  transform: translate(0.25rem, 0.3rem);
+  color: var(--verso-tooltip-color, black);
+  border: 1px solid var(--verso-tooltip-border-color, black);
+  padding: 0.5rem;
+  z-index: 400;
+  text-align: left;
+}
+
+.hl.lean .has-info.error {
+  --verso--region-indicator-color: var(--verso-error-indicator-color, #ff0000);
+  --verso--region-hover-color: var(--verso-code-error-hover-color, currentcolor);
+  --verso--region-hover-bg-color: var(--verso-code-error-hover-bg-color, #ffb3b3);
+  color: var(--verso-code-error-color, currentcolor);
+  background-color: var(--verso-code-error-bg-color, transparent);
+}
+
+/*
+The hover highlight follows the tooltip: a message span highlights only when its own tooltip
+is the one that appears. When a hovered nested message span, a hovered documented token, or
+a hovered collapsed tactic label shows its own tooltip instead, the message span does not
+highlight. A span nested in a collapsed tactic region likewise stays plain, because hovering
+it shows the region's proof state; `:where` keeps that exclusion out of the specificity
+computation.
+
+The hover colors come from `--verso--region-hover-color` and `--verso--region-hover-bg-color`,
+which each severity's span rule sets. This keeps the hover conditions in this one rule, and
+because the properties inherit, a region nested inside one of another severity keeps its own
+hover colors.
+*/
+@media (hover: hover) {
+  .hl.lean .has-info:hover:not(:has(.has-info:hover)):not(:has([data-verso-hover]:hover)):not(:has(.tactic > label:hover + .tactic-toggle:not(:checked))):not(:where(.tactic:has(> .tactic-toggle:not(:checked)) > label *)) {
+    color: var(--verso--region-hover-color, currentcolor);
+    background-color: var(--verso--region-hover-bg-color, transparent);
+  }
+}
+
+.hl.lean .hover-info.messages > code.error {
+  background-color: var(--verso-tooltip-error-bg-color, #e5e5e5);
+  border-left: 0.2rem solid var(--verso-tooltip-error-border-color, #ffb3b3);
+}
+
+/*
+A tooltip that shows only messages of the box's own severity leaves severity styling to the
+box itself. When messages of several severities share the tooltip, or a `mixed` tooltip
+combines messages with other content (such as documentation), each message keeps its
+severity accent to distinguish them.
+*/
+.tippy-box .hl.lean.mixed > .hover-info.messages {
+  margin-bottom: 0.5rem;
+}
+
+.tippy-box[data-theme~='error'] .hl.lean:not(.mixed) .hover-info.messages:not(:has(> code.warning)):not(:has(> code.information)) > code.error {
+  background: none;
+  border: none;
+}
+
+.error .verso-message, .error .verso-message .token, .error .verso-message label {
+  color: var(--verso-message-error-color, #cc0000);
+}
+
+.error .verso-message .case-label:has(input[type="checkbox"])::before {
+  background-color: var(--verso-message-error-color, #cc0000) !important;
+}
+
+.hl.lean .has-info.warning {
+  --verso--region-indicator-color: var(--verso-warning-indicator-color, #e7a71d);
+  --verso--region-hover-color: var(--verso-code-warning-hover-color, currentcolor);
+  --verso--region-hover-bg-color: var(--verso-code-warning-hover-bg-color, #ffd580);
+  color: var(--verso-code-warning-color, currentcolor);
+  background-color: var(--verso-code-warning-bg-color, transparent);
+}
+
+.hl.lean .hover-info.messages > code.warning {
+  background-color: var(--verso-tooltip-warning-bg-color, #e5e5e5);
+  border-left: 0.2rem solid var(--verso-tooltip-warning-border-color, #ffd580);
+}
+
+.lean-output {
+  border-left: 0.2em solid transparent;
+  padding: 0 0 0 0.5em;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.lean-output.error {
+  border-color: var(--verso-output-error-color, var(--verso-error-indicator-color, #ff0000));
+}
+
+.lean-output.information {
+  border-color: var(--verso-output-info-color, var(--verso-info-indicator-color, #4777ff));
+}
+
+.lean-output.warning {
+  border-color: var(--verso-output-warning-color, var(--verso-warning-indicator-color, #e7a71d));
+}
+
+.tippy-box[data-theme~='warning'] .hl.lean:not(.mixed) .hover-info.messages:not(:has(> code.error)):not(:has(> code.information)) > code.warning {
+  background: none;
+  border: none;
+}
+
+.warning .verso-message, .warning .verso-message .token, .warning .verso-message label {
+  color: var(--verso-message-warning-color, currentcolor);
+}
+
+.warning .verso-message .case-label:has(input[type="checkbox"])::before {
+  background-color: var(--verso-message-warning-color, currentcolor) !important;
+}
+
+
+.hl.lean .has-info.information {
+  --verso--region-indicator-color: var(--verso-info-indicator-color, #4777ff);
+  --verso--region-hover-color: var(--verso-code-info-hover-color, currentcolor);
+  --verso--region-hover-bg-color: var(--verso-code-info-hover-bg-color, #4777ff);
+  color: var(--verso-code-info-color, currentcolor);
+  background-color: var(--verso-code-info-bg-color, transparent);
+}
+
+
+.hl.lean .hover-info.messages > code.information {
+  background-color: var(--verso-tooltip-info-bg-color, #e5e5e5);
+  border-left: 0.2rem solid var(--verso-tooltip-info-border-color, #4777ff);
+}
+
+.tippy-box[data-theme~='info'] .hl.lean:not(.mixed) .hover-info.messages:not(:has(> code.error)):not(:has(> code.warning)) > code.information {
+  background: none;
+  border: none;
+}
+
+.information .verso-message, .information .verso-message .token, .information .verso-message label {
+  color: var(--verso-message-info-color, currentcolor);
+}
+
+.information .verso-message .case-label:has(input[type="checkbox"])::before {
+  background-color: var(--verso-message-info-color, currentcolor) !important;
+}
+
+.hl.lean div.docstring {
+  font-family: var(--verso-text-font-family, sans-serif);
+  white-space: normal;
+  max-width: calc(min(40rem, 90vw));
+  width: max-content;
+}
+
+.hl.lean div.docstring > :last-child {
+  margin-bottom: 0;
+}
+
+.hl.lean div.docstring > :first-child {
+  margin-top: 0;
+}
+
+.hl.lean .hover-info .sep {
+  display: block;
+  width: auto;
+  margin-left: 1rem;
+  margin-right: 1rem;
+  margin-top: 0.5rem;
+  margin-bottom: 0.5rem;
+  padding: 0;
+  height: 1px;
+  border-top: 1px solid var(--verso-tooltip-separator-color, #ccc);
+}
+
+.hl.lean code {
+  font-family: var(--verso-code-font-family);
+}
+
+.hl.lean .tactic-state {
+  display: none;
+  position: relative;
+  width: fit-content;
+  border: 1px solid var(--verso-tactic-state-border-color, #888888);
+  border-radius: 0.1rem;
+  padding: 0.5rem;
+  font-family: sans-serif;
+  color: var(--verso-tactic-state-color, black);
+  background-color: var(--verso-tactic-state-bg-color, white);
+}
+
+.hl.lean.popup .tactic-state {
+  position: static;
+  display: block;
+  width: auto;
+  border: none;
+  padding: 0.5rem;
+  font-family: sans-serif;
+  background-color: var(--verso-tactic-state-bg-color, white);
+}
+
+
+.hl.lean .tactic {
+  position: relative;
+  display: inline;
+  vertical-align: top;
+  /* Without these, mobile Safari will start making font sizes inconsistent when its text size adjustment feature is triggered.*/
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+.hl.lean .tactic:has(> .tactic-toggle:checked) {
+  display: inline-grid;
+  grid-template-columns: 1fr;
+}
+
+.hl.lean .tactic-toggle:checked ~ .tactic-state {
+  display: inline-block;
+  vertical-align: top;
+  grid-row: 2;
+  justify-self: start;
+}
+
+.hl.lean .tactic > label {
+  position: relative;
+  grid-row: 1;
+  display: inline;
+}
+
+@media (hover: hover) {
+  /* Highlight a region on hover only when its own toggle is unchecked, and only the innermost
+     hovered region: `label:hover` bubbles to ancestor labels, so suppress the highlight on a region
+     whose label contains a more deeply nested hovered tactic label. The region's proof state is the
+     tooltip for everything else in its label, so the label keeps its highlight while any of that
+     content is hovered. */
+  .hl.lean .tactic:has(> .tactic-toggle:not(:checked)) > label:hover:not(:has(.tactic > label:hover)) {
+    background-color: var(--verso-code-hover-bg-color, #eeeeee);
+  }
+}
+
+.hl.lean .tactic-toggle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  height: 0;
+  width: 0;
+  z-index: -10;
+}
+
+.hl.lean .tactic > label::after {
+  content: "";
+  border: 1px solid var(--verso-tactic-toggle-color, #bbbbbb);
+  /* These need to be em, not rem, to scale with the font */
+  border-radius: 1em;
+  height: 0.25em;
+  vertical-align: middle;
+  width: 0.6em;
+  margin-left: 0.1em;
+  margin-right: 0.1em;
+  display: inline-block;
+  transition: all 0.5s;
+}
+
+/*
+@media (hover: hover) {
+  .hl.lean .tactic > label:hover::after {
+    border: 1px solid #aaaaaa;
+    background-color: #aaaaaa;
+    transition: all 0.5s;
+  }
+}
+*/
+
+.hl.lean .tactic > label:has(+ .tactic-toggle:checked)::after {
+  border: 1px solid var(--verso-tactic-toggle-checked-color, #999999);
+  background-color: var(--verso-tactic-toggle-checked-color, #999999);
+  transition: all 0.5s;
+}
+
+.hl.lean .tactic-state .goal + .goal {
+  margin-top: 1.5em;
+}
+
+/*
+Some CSS frameworks customize details/summary in ways not compatible with Verso's output.
+*/
+
+.hl.lean details {
+  display: block !important;
+  margin: 0;
+}
+
+.hl.lean details summary {
+  display: list-item !important;
+  margin: 0;
+}
+
+.hl.lean details summary:focus {
+  outline: none;
+  outline-offset: none;
+  color: inherit;
+}
+
+.hl.lean ul > li {
+  margin-bottom: 0;
+}
+
+.hl.lean details summary::marker {
+  display: inline !important;
+}
+
+.hl.lean details > summary:first-of-type {
+  list-style-type: disclosure-closed;
+  list-style-position: inside;
+}
+
+.hl.lean details[open] > summary:first-of-type {
+  list-style-type: disclosure-open;
+}
+
+.hl.lean details summary::before, .hl.lean details summary::after {
+  content: "" !important;
+  background: none;
+  display: none;
+}
+
+.hl.lean .tactic-state summary {
+  /* These need to be em, not rem, to scale with the font */
+  margin-left: -0.5em;
+}
+
+.hl.lean .tactic-state details {
+  /* These need to be em, not rem, to scale with the font */
+  padding-left: 0.5em;
+}
+
+.hl.lean .case-label {
+  display: block;
+  position: relative;
+}
+
+.hl.lean .case-label input[type="checkbox"] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  height: 0;
+  width: 0;
+  z-index: -10;
+}
+
+.hl.lean .case-label:has(input[type="checkbox"])::before {
+  display: inline-block;
+  background-color: currentcolor;
+  content: ' ';
+  transition: ease 0.2s;
+  margin-right: 0.7em;
+  clip-path: polygon(100% 0, 0 0, 50% 100%);
+  width: 0.6em;
+  height: 0.6em;
+  vertical-align: middle;
+}
+
+.hl.lean .case-label:has(input[type="checkbox"]:not(:checked))::before {
+  transform: rotate(-90deg);
+}
+
+.hl.lean .case-label:has(input[type="checkbox"]) {
+
+}
+
+.hl.lean .case-label:has(input[type="checkbox"]:checked) {
+
+}
+
+
+.hl.lean .labeled-case > :not(:first-child) {
+  max-height: 0px;
+  display: block;
+  overflow: hidden;
+  transition: max-height 0.1s ease-in;
+  /* These need to be em, not rem, to scale with the font */
+  margin-left: 0.5em;
+  margin-top: 0.1em;
+}
+
+.hl.lean .labeled-case:has(.case-label input[type="checkbox"]:checked) > :not(:first-child) {
+  max-height: 100%;
+}
+
+
+.hl.lean .goal-name::before {
+  font-style: normal;
+  content: "case ";
+}
+
+.hl.lean .goal-name {
+  font-style: italic;
+  font-family: var(--verso-code-font-family);
+  color: inherit;
+}
+
+.hl.lean .hypotheses {
+  display: table;
+}
+
+.hl.lean .hypothesis {
+  display: table-row;
+}
+
+.hl.lean .hypothesis > * {
+  display: table-cell;
+}
+
+
+.hl.lean .hypotheses .colon {
+  text-align: center;
+  /* This needs to be em, not rem, to scale with the font */
+  min-width: 1em;
+}
+
+.hl.lean .hypotheses .name {
+  text-align: right;
+}
+
+.hl.lean .hypotheses .name,
+.hl.lean .hypotheses .type,
+.hl.lean .conclusion .type {
+  font-family: var(--verso-code-font-family);
+}
+
+.tippy-box {
+  /* Without these, mobile Safari will start making font sizes inconsistent when its text size adjustment feature is triggered.*/
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/*
+Tippy's stylesheet paints each arrow's fill triangle with the arrow element's `color` (its
+placement-specific `::before` rules use `border-color: initial`, which is `currentcolor`),
+and its border extension paints the outline triangle with the box's border color. Setting
+`color` on the arrow therefore matches it to the tooltip background for every placement.
+*/
+.tippy-box[data-theme~='lean'] {
+  background-color: var(--verso-tooltip-bg-color, #e5e5e5);
+  color: var(--verso-tooltip-color, black);
+  border: 1px solid var(--verso-tooltip-border-color, black);
+}
+.tippy-box[data-theme~='lean'] > .tippy-arrow {
+  color: var(--verso-tooltip-bg-color, #e5e5e5);
+}
+
+.tippy-box[data-theme~='message'][data-placement^='top'] > .tippy-arrow::before {
+  border-width: 11px 11px 0;
+}
+.tippy-box[data-theme~='message'][data-placement^='top'] > .tippy-arrow::after {
+  bottom: -11px;
+  border-width: 11px 11px 0;
+}
+.tippy-box[data-theme~='message'][data-placement^='bottom'] > .tippy-arrow::before {
+  border-width: 0 11px 11px;
+}
+.tippy-box[data-theme~='message'][data-placement^='bottom'] > .tippy-arrow::after {
+  top: -11px;
+  border-width: 0 11px 11px;
+}
+.tippy-box[data-theme~='message'][data-placement^='left'] > .tippy-arrow::before {
+  border-width: 11px 0 11px 11px;
+}
+.tippy-box[data-theme~='message'][data-placement^='left'] > .tippy-arrow::after {
+  right: -11px;
+  border-width: 11px 0 11px 11px;
+}
+
+.tippy-box[data-theme~='message'][data-placement^='right'] > .tippy-arrow::before {
+  border-width: 11px 11px 11px 0;
+}
+.tippy-box[data-theme~='message'][data-placement^='right'] > .tippy-arrow::after {
+  left: -11px;
+  border-width: 11px 11px 11px 0;
+}
+
+
+
+.tippy-box[data-theme~='warning'] {
+  background-color: var(--verso-tooltip-warning-bg-color, #e5e5e5);
+  color: var(--verso-tooltip-warning-color, black);
+  border: 3px solid var(--verso-tooltip-warning-border-color, #ffd580);
+}
+.tippy-box[data-theme~='warning'] > .tippy-arrow {
+  color: var(--verso-tooltip-warning-bg-color, #e5e5e5);
+}
+
+.tippy-box[data-theme~='error'] {
+  background-color: var(--verso-tooltip-error-bg-color, #e5e5e5);
+  color: var(--verso-tooltip-error-color, black);
+  border: 3px solid var(--verso-tooltip-error-border-color, #ffb3b3);
+}
+.tippy-box[data-theme~='error'] > .tippy-arrow {
+  color: var(--verso-tooltip-error-bg-color, #e5e5e5);
+}
+
+.tippy-box[data-theme~='info'] {
+  background-color: var(--verso-tooltip-info-bg-color, #e5e5e5);
+  color: var(--verso-tooltip-info-color, black);
+  border: 3px solid var(--verso-tooltip-info-border-color, #4777ff);
+}
+.tippy-box[data-theme~='info'] > .tippy-arrow {
+  color: var(--verso-tooltip-info-bg-color, #e5e5e5);
+}
+
+.tippy-box[data-theme~='tactic'] {
+  background-color: var(--verso-tactic-state-bg-color, white);
+  color: var(--verso-tactic-state-color, black);
+  border: 1px solid var(--verso-tactic-state-border-color, #888888);
+}
+.tippy-box[data-theme~='tactic'] > .tippy-arrow {
+  color: var(--verso-tactic-state-bg-color, white);
+}
+
+.extra-doc-links {
+  list-style-type: none;
+  margin-left: 0;
+  padding: 0;
+}
+
+.extra-doc-links > li {
+  display: inline-block;
+}
+
+.extra-doc-links > li:not(:last-child)::after {
+  content: '|';
+  display: inline-block;
+  margin: 0 0.25em;
+}
+
+.verso-message .trace {
+  display: block;
+}
+
+.verso-message .trace > summary::marker {
+  color: var(--verso-text-color, black);
+}
+
+.verso-message .trace-children {
+  margin: 0;
+  padding: 0;
+}
+
+.verso-message .trace-children > li {
+  list-style-type: none;
+  margin-left: 1.5em;
+}
+
+.verso-message .trace-children > li:not(:has(.trace)) {
+  margin-left: 0;
+}
+
+.verso-message .trace-class {
+  color: color-mix(in srgb, currentColor 70%, transparent);
+  font-weight: bold;
+  margin: 0;
+  padding: 0;
+}
+
+.verso-message .text {
+  white-space: pre-wrap;
+}
+
+</style><style>
+table.tabular {
+  margin: auto;
+  border-spacing: 1rem;
+}
+table.tabular.left-align {
+  margin-right: auto;
+  margin-left: 0;
+}
+table.tabular.center-align {
+  margin: auto;
+}
+table.tabular.right-align {
+  margin-left auto;
+  margin-right: 0;
+}
+table.tabular td, table.tabular th {
+  text-align: left;
+  vertical-align: top;
+}
+table.tabular td > p:first-child, table.tabular th > p:first-child {
+  margin-top: 0;
+}
+table.tabular td > p:last-child, table.tabular th > p:first-child {
+  margin-bottom: 0;
+}
+</style><style>
+.namedocs {
+  position: relative;
+  border: solid 1px var(--verso-docstring-border-color, #98B2C0);
+  border-radius: .5rem;
+  padding-top: var(--verso--box-padding);
+  margin-top: var(--verso--box-vertical-margin);
+  margin-bottom: var(--verso--box-vertical-margin);
+}
+
+.namedocs .text {
+  /* Causes margins on child elements to collapse inside the element, such
+     that the margins don't extend into parent with the background color.
+     The effect is that weird borders in the definition box don't happen anymore. */
+  display: flow-root;
+  /* Add a padding. this is the same as the margin applied to the first and last child.
+     The effect is that the padding looks the same size on all sides. */
+  padding: 0 var(--verso--box-padding);
+  border-top: 1px solid var(--verso-docstring-border-color, #98B2C0);
+}
+
+.namedocs .text > pre {
+  overflow-x: auto;
+}
+
+.namedocs .signature {
+  font-family: var(--verso-code-font-family);
+  margin-top: 0 !important;
+  margin-left: var(--verso--box-padding) !important;
+  margin-bottom: .75rem !important;
+}
+
+.namedocs .label {
+  display: block;
+  font-size: small;
+  font-family: var(--verso-structure-font-family);
+  position: absolute;
+  top: -0.65rem;
+  left: 1rem;
+  background: var(--verso-background-color, #fff);
+  padding: 0 .5rem .125rem;
+  border: 1px solid var(--verso-docstring-border-color, #98B2C0);
+  border-radius: 1rem;
+  color: var(--verso-muted-color, #555);
+}
+
+.namedocs .docstring-section {
+  margin-top: 1rem;
+  margin-bottom: 1rem;
+}
+
+.namedocs .docstring-section-label {
+  font-size: inherit;
+  font-weight: bold;
+  margin-top: 0;
+  margin-bottom: 1rem;
+}
+
+.namedocs > .text .constructor {
+  padding-top: 0;
+  padding-right: 0;
+  padding-bottom: 0;
+  margin-top: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.namedocs > .text .constructor::before {
+  content: '| ';
+  display: block;
+  font-family: var(--verso-code-font-family);
+  font-weight: bold;
+  float: left;
+  width: 0.5rem;
+  white-space: pre;
+}
+
+.namedocs > .text .constructor .name-and-type {
+  padding-left: 0.5rem;
+  float: left;
+  margin-top: 0;
+  max-width: calc(100% - 1rem);
+}
+.namedocs > .text .constructor .docs {
+  clear: both;
+  padding-left: 1rem;
+}
+
+/* These margins work together with the padding on .text */
+.namedocs .text > :first-child {
+  margin-top: var(--verso--box-padding);
+}
+.namedocs .text > :last-child {
+  margin-bottom: var(--verso--box-padding);
+}
+
+.namedocs .methods td, .namedocs .fields td {
+  vertical-align: top;
+}
+.namedocs .inheritance {
+  vertical-align: top;
+  font-size: smaller;
+  font-family: var(--verso-structure-font-family);
+}
+.namedocs .inheritance ol {
+  display: inline-block;
+  margin: 0;
+  padding: 0;
+}
+.namedocs .inheritance ol li {
+  list-style-type: none;
+  display: inline-block;
+}
+.namedocs .inheritance ol li::after {
+  content: " > "
+}
+.namedocs .inheritance ol li:last-child::after {
+  content: "";
+}
+
+.namedocs .extends {
+  display: inline;
+  margin: 0;
+  padding: 0;
+}
+
+.namedocs .extends li {
+  list-style-type: none;
+  display: inline-block;
+}
+
+.namedocs .extends li label {
+  padding-right: 1rem;
+}
+
+.namedocs .subdocs .name-and-type {
+  font-size: 1rem;
+  margin-left: 0;
+  margin-top: 0;
+  margin-right: 0;
+  margin-bottom: 0.5rem;
+}
+
+.namedocs .subdocs .docs {
+  margin-left: 1.5rem;
+  margin-top: 0;
+  margin-right: 0;
+  margin-bottom: 0.5rem;
+}
+
+.namedocs:has(input[data-parent-idx]) [data-inherited-from] {
+  transition-property: opacity, display;
+  transition-duration: 0.4s;
+  transition-behavior: allow-discrete;
+  @starting-style { opacity: 0 !important; }
+}
+
+#this-page-items .tactic-name { font-weight: bold; }
+.namedocs:has(input[data-parent-idx="0"]) [data-inherited-from="0"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="0"]:checked) [data-inherited-from="0"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="0"]:checked):has(.inheritance[data-inherited-from="0"]:hover) [data-inherited-from]:not([data-inherited-from="0"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="1"]) [data-inherited-from="1"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="1"]:checked) [data-inherited-from="1"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="1"]:checked):has(.inheritance[data-inherited-from="1"]:hover) [data-inherited-from]:not([data-inherited-from="1"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="2"]) [data-inherited-from="2"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="2"]:checked) [data-inherited-from="2"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="2"]:checked):has(.inheritance[data-inherited-from="2"]:hover) [data-inherited-from]:not([data-inherited-from="2"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="3"]) [data-inherited-from="3"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="3"]:checked) [data-inherited-from="3"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="3"]:checked):has(.inheritance[data-inherited-from="3"]:hover) [data-inherited-from]:not([data-inherited-from="3"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="4"]) [data-inherited-from="4"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="4"]:checked) [data-inherited-from="4"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="4"]:checked):has(.inheritance[data-inherited-from="4"]:hover) [data-inherited-from]:not([data-inherited-from="4"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="5"]) [data-inherited-from="5"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="5"]:checked) [data-inherited-from="5"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="5"]:checked):has(.inheritance[data-inherited-from="5"]:hover) [data-inherited-from]:not([data-inherited-from="5"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="6"]) [data-inherited-from="6"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="6"]:checked) [data-inherited-from="6"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="6"]:checked):has(.inheritance[data-inherited-from="6"]:hover) [data-inherited-from]:not([data-inherited-from="6"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="7"]) [data-inherited-from="7"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="7"]:checked) [data-inherited-from="7"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="7"]:checked):has(.inheritance[data-inherited-from="7"]:hover) [data-inherited-from]:not([data-inherited-from="7"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="8"]) [data-inherited-from="8"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="8"]:checked) [data-inherited-from="8"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="8"]:checked):has(.inheritance[data-inherited-from="8"]:hover) [data-inherited-from]:not([data-inherited-from="8"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="9"]) [data-inherited-from="9"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="9"]:checked) [data-inherited-from="9"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="9"]:checked):has(.inheritance[data-inherited-from="9"]:hover) [data-inherited-from]:not([data-inherited-from="9"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="10"]) [data-inherited-from="10"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="10"]:checked) [data-inherited-from="10"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="10"]:checked):has(.inheritance[data-inherited-from="10"]:hover) [data-inherited-from]:not([data-inherited-from="10"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="11"]) [data-inherited-from="11"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="11"]:checked) [data-inherited-from="11"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="11"]:checked):has(.inheritance[data-inherited-from="11"]:hover) [data-inherited-from]:not([data-inherited-from="11"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="12"]) [data-inherited-from="12"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="12"]:checked) [data-inherited-from="12"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="12"]:checked):has(.inheritance[data-inherited-from="12"]:hover) [data-inherited-from]:not([data-inherited-from="12"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="13"]) [data-inherited-from="13"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="13"]:checked) [data-inherited-from="13"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="13"]:checked):has(.inheritance[data-inherited-from="13"]:hover) [data-inherited-from]:not([data-inherited-from="13"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="14"]) [data-inherited-from="14"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="14"]:checked) [data-inherited-from="14"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="14"]:checked):has(.inheritance[data-inherited-from="14"]:hover) [data-inherited-from]:not([data-inherited-from="14"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="15"]) [data-inherited-from="15"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="15"]:checked) [data-inherited-from="15"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="15"]:checked):has(.inheritance[data-inherited-from="15"]:hover) [data-inherited-from]:not([data-inherited-from="15"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="16"]) [data-inherited-from="16"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="16"]:checked) [data-inherited-from="16"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="16"]:checked):has(.inheritance[data-inherited-from="16"]:hover) [data-inherited-from]:not([data-inherited-from="16"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="17"]) [data-inherited-from="17"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="17"]:checked) [data-inherited-from="17"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="17"]:checked):has(.inheritance[data-inherited-from="17"]:hover) [data-inherited-from]:not([data-inherited-from="17"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="18"]) [data-inherited-from="18"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="18"]:checked) [data-inherited-from="18"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="18"]:checked):has(.inheritance[data-inherited-from="18"]:hover) [data-inherited-from]:not([data-inherited-from="18"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="19"]) [data-inherited-from="19"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="19"]:checked) [data-inherited-from="19"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="19"]:checked):has(.inheritance[data-inherited-from="19"]:hover) [data-inherited-from]:not([data-inherited-from="19"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="20"]) [data-inherited-from="20"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="20"]:checked) [data-inherited-from="20"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="20"]:checked):has(.inheritance[data-inherited-from="20"]:hover) [data-inherited-from]:not([data-inherited-from="20"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="21"]) [data-inherited-from="21"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="21"]:checked) [data-inherited-from="21"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="21"]:checked):has(.inheritance[data-inherited-from="21"]:hover) [data-inherited-from]:not([data-inherited-from="21"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="22"]) [data-inherited-from="22"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="22"]:checked) [data-inherited-from="22"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="22"]:checked):has(.inheritance[data-inherited-from="22"]:hover) [data-inherited-from]:not([data-inherited-from="22"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="23"]) [data-inherited-from="23"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="23"]:checked) [data-inherited-from="23"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="23"]:checked):has(.inheritance[data-inherited-from="23"]:hover) [data-inherited-from]:not([data-inherited-from="23"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="24"]) [data-inherited-from="24"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="24"]:checked) [data-inherited-from="24"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="24"]:checked):has(.inheritance[data-inherited-from="24"]:hover) [data-inherited-from]:not([data-inherited-from="24"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="25"]) [data-inherited-from="25"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="25"]:checked) [data-inherited-from="25"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="25"]:checked):has(.inheritance[data-inherited-from="25"]:hover) [data-inherited-from]:not([data-inherited-from="25"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="26"]) [data-inherited-from="26"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="26"]:checked) [data-inherited-from="26"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="26"]:checked):has(.inheritance[data-inherited-from="26"]:hover) [data-inherited-from]:not([data-inherited-from="26"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="27"]) [data-inherited-from="27"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="27"]:checked) [data-inherited-from="27"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="27"]:checked):has(.inheritance[data-inherited-from="27"]:hover) [data-inherited-from]:not([data-inherited-from="27"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="28"]) [data-inherited-from="28"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="28"]:checked) [data-inherited-from="28"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="28"]:checked):has(.inheritance[data-inherited-from="28"]:hover) [data-inherited-from]:not([data-inherited-from="28"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="29"]) [data-inherited-from="29"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="29"]:checked) [data-inherited-from="29"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="29"]:checked):has(.inheritance[data-inherited-from="29"]:hover) [data-inherited-from]:not([data-inherited-from="29"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="30"]) [data-inherited-from="30"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="30"]:checked) [data-inherited-from="30"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="30"]:checked):has(.inheritance[data-inherited-from="30"]:hover) [data-inherited-from]:not([data-inherited-from="30"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="31"]) [data-inherited-from="31"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="31"]:checked) [data-inherited-from="31"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="31"]:checked):has(.inheritance[data-inherited-from="31"]:hover) [data-inherited-from]:not([data-inherited-from="31"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="32"]) [data-inherited-from="32"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="32"]:checked) [data-inherited-from="32"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="32"]:checked):has(.inheritance[data-inherited-from="32"]:hover) [data-inherited-from]:not([data-inherited-from="32"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="33"]) [data-inherited-from="33"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="33"]:checked) [data-inherited-from="33"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="33"]:checked):has(.inheritance[data-inherited-from="33"]:hover) [data-inherited-from]:not([data-inherited-from="33"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="34"]) [data-inherited-from="34"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="34"]:checked) [data-inherited-from="34"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="34"]:checked):has(.inheritance[data-inherited-from="34"]:hover) [data-inherited-from]:not([data-inherited-from="34"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="35"]) [data-inherited-from="35"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="35"]:checked) [data-inherited-from="35"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="35"]:checked):has(.inheritance[data-inherited-from="35"]:hover) [data-inherited-from]:not([data-inherited-from="35"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="36"]) [data-inherited-from="36"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="36"]:checked) [data-inherited-from="36"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="36"]:checked):has(.inheritance[data-inherited-from="36"]:hover) [data-inherited-from]:not([data-inherited-from="36"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="37"]) [data-inherited-from="37"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="37"]:checked) [data-inherited-from="37"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="37"]:checked):has(.inheritance[data-inherited-from="37"]:hover) [data-inherited-from]:not([data-inherited-from="37"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="38"]) [data-inherited-from="38"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="38"]:checked) [data-inherited-from="38"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="38"]:checked):has(.inheritance[data-inherited-from="38"]:hover) [data-inherited-from]:not([data-inherited-from="38"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="39"]) [data-inherited-from="39"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="39"]:checked) [data-inherited-from="39"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="39"]:checked):has(.inheritance[data-inherited-from="39"]:hover) [data-inherited-from]:not([data-inherited-from="39"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="40"]) [data-inherited-from="40"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="40"]:checked) [data-inherited-from="40"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="40"]:checked):has(.inheritance[data-inherited-from="40"]:hover) [data-inherited-from]:not([data-inherited-from="40"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="41"]) [data-inherited-from="41"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="41"]:checked) [data-inherited-from="41"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="41"]:checked):has(.inheritance[data-inherited-from="41"]:hover) [data-inherited-from]:not([data-inherited-from="41"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="42"]) [data-inherited-from="42"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="42"]:checked) [data-inherited-from="42"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="42"]:checked):has(.inheritance[data-inherited-from="42"]:hover) [data-inherited-from]:not([data-inherited-from="42"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="43"]) [data-inherited-from="43"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="43"]:checked) [data-inherited-from="43"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="43"]:checked):has(.inheritance[data-inherited-from="43"]:hover) [data-inherited-from]:not([data-inherited-from="43"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="44"]) [data-inherited-from="44"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="44"]:checked) [data-inherited-from="44"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="44"]:checked):has(.inheritance[data-inherited-from="44"]:hover) [data-inherited-from]:not([data-inherited-from="44"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="45"]) [data-inherited-from="45"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="45"]:checked) [data-inherited-from="45"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="45"]:checked):has(.inheritance[data-inherited-from="45"]:hover) [data-inherited-from]:not([data-inherited-from="45"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="46"]) [data-inherited-from="46"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="46"]:checked) [data-inherited-from="46"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="46"]:checked):has(.inheritance[data-inherited-from="46"]:hover) [data-inherited-from]:not([data-inherited-from="46"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="47"]) [data-inherited-from="47"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="47"]:checked) [data-inherited-from="47"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="47"]:checked):has(.inheritance[data-inherited-from="47"]:hover) [data-inherited-from]:not([data-inherited-from="47"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="48"]) [data-inherited-from="48"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="48"]:checked) [data-inherited-from="48"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="48"]:checked):has(.inheritance[data-inherited-from="48"]:hover) [data-inherited-from]:not([data-inherited-from="48"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="49"]) [data-inherited-from="49"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="49"]:checked) [data-inherited-from="49"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="49"]:checked):has(.inheritance[data-inherited-from="49"]:hover) [data-inherited-from]:not([data-inherited-from="49"]) {
+  opacity: 0.5;
+}
+</style><script>
+window.onload = async () => {
+
+    // Don't show hovers inside of closed tactic states
+    function blockedByTactic(elem) {
+      let parent = elem.parentNode;
+      while (parent && "classList" in parent) {
+        if (parent.classList.contains("tactic")) {
+          const toggle = parent.querySelector(":scope > input.tactic-toggle");
+          if (toggle) {
+            return !toggle.checked;
+          }
+        }
+        parent = parent.parentNode;
+      }
+      return false;
+    }
+
+    // The innermost element under the pointer, used to show only the most specific hover
+    let hoverTarget = null;
+    document.addEventListener('mouseover', (e) => { hoverTarget = e.target; }, true);
+
+    // Visible tippy references; a tooltip is blocked while an unrelated one is visible
+    const visibleTippies = new Set();
+    function blockedByTippy(elem) {
+      for (const ref of visibleTippies) {
+        if (!ref.contains(elem) && !elem.contains(ref)) return true;
+      }
+      return false;
+    }
+
+    // Whether the element's tooltip would have content to show. Content nested in a
+    // collapsed tactic region is covered by the region's proof-state tooltip, whether or
+    // not a tippy instance is currently attached to it.
+    function showsContent(el) {
+      if (!el._tippy) return false;
+      if (el.classList.contains('tactic')) {
+        const toggle = el.querySelector(':scope > input.tactic-toggle');
+        return !!toggle && !toggle.checked;
+      }
+      return (!!el.querySelector('.hover-info') || 'versoHover' in el.dataset) &&
+        !blockedByTactic(el);
+    }
+
+    // The nearest enclosing element whose tooltip has content
+    function innermostShowable(el) {
+      while (el && el.nodeType === Node.ELEMENT_NODE) {
+        if (showsContent(el)) return el;
+        el = el.parentElement;
+      }
+      return null;
+    }
+
+    // Binding highlights via event delegation with cached lookups
+    const bindingCache = new Map(); // context+binding -> [token elements]
+    let highlightedTokens = [];
+    function getBindingTokens(context, binding) {
+      const key = context + "\0" + binding;
+      let tokens = bindingCache.get(key);
+      if (!tokens) {
+        tokens = [];
+        for (const example of document.querySelectorAll(".hl.lean")) {
+          if (example.dataset.leanContext == context) {
+            for (const tok of example.querySelectorAll(".token[data-binding=\"" + CSS.escape(binding) + "\"]")) {
+              tokens.push(tok);
+            }
+          }
+        }
+        bindingCache.set(key, tokens);
+      }
+      return tokens;
+    }
+    for (const container of document.querySelectorAll(".hl.lean")) {
+      container.addEventListener("mouseover", (event) => {
+        const c = event.target.closest(".token");
+        if (!c || !c.dataset.binding || c.dataset.binding === "" || !container.contains(c)) return;
+        if (blockedByTactic(c)) return;
+        const tokens = getBindingTokens(container.dataset.leanContext, c.dataset.binding);
+        for (const tok of tokens) {
+          tok.classList.add("binding-hl");
+        }
+        highlightedTokens = tokens;
+      });
+      container.addEventListener("mouseout", (event) => {
+        const c = event.target.closest(".token");
+        if (!c || !container.contains(c)) return;
+        for (const tok of highlightedTokens) {
+          tok.classList.remove("binding-hl");
+        }
+        highlightedTokens = [];
+      });
+    }
+    // Add hovers
+    const versoDocData = await (fetch("-verso-docs.json").then((resp) => resp.json()));
+
+    function hideParentTooltips(element) {
+      let parent = element.parentElement;
+      while (parent) {
+        const tippyInstance = parent._tippy;
+        if (tippyInstance) {
+          tippyInstance.hide();
+        }
+        parent = parent.parentElement;
+      }
+    }
+
+    function hideDescendantTooltips(element) {
+      for (const ref of visibleTippies) {
+        if (ref !== element && element.contains(ref)) {
+          ref._tippy.hide();
+        }
+      }
+    }
+
+    // Renders the documentation for a hover ID from the doc table
+    function docHoverContent(hoverId) {
+      const info = document.createElement('span');
+      info.className = 'hover-info';
+      info.style.display = 'block';
+      const data = versoDocData[hoverId];
+      if (data) {
+        /* Verso generated the HTML from the Markdown at site build time. */
+        const parsed = new DOMParser().parseFromString(data, 'text/html');
+        info.append(...parsed.body.childNodes);
+        if (typeof versoRenderMath === 'function') versoRenderMath(info);
+      } else {
+        info.textContent = 'Failed to load doc ID: ' + hoverId;
+      }
+      return info;
+    }
+
+
+
+
+    const defaultTippyProps = {
+      /* DEBUG -- remove the space: * /
+      onHide(any) { return false; },
+      trigger: "click",
+      // */
+      /* theme: "lean", */
+      maxWidth: "none",
+      appendTo: () => document.body,
+      interactive: true,
+      delay: [100, null],
+      /* ignoreAttributes: true, */
+      followCursor: 'initial',
+      onShow(inst) {
+        const ref = inst.reference;
+        if (ref.className == 'tactic') {
+          const toggle = ref.querySelector(":scope > input.tactic-toggle");
+          if (toggle && toggle.checked) {
+            return false;
+          }
+        } else if (ref.querySelector(".hover-info") || "versoHover" in ref.dataset) {
+          if (blockedByTactic(ref)) { return false };
+        } else { // Nothing to show here!
+          return false;
+        }
+        // Show only the most specific hover under the pointer
+        if (hoverTarget && ref.contains(hoverTarget) && innermostShowable(hoverTarget) !== ref) {
+          return false;
+        }
+        hideParentTooltips(ref);
+        hideDescendantTooltips(ref);
+        if (blockedByTippy(ref)) { return false; }
+      },
+      onShown(inst) { visibleTippies.add(inst.reference); },
+      onHidden(inst) { visibleTippies.delete(inst.reference); },
+      content (tgt) {
+        const content = document.createElement("span");
+        if (tgt.className == 'tactic') {
+          const state = tgt.querySelector(":scope > .tactic-state").cloneNode(true);
+          state.style.display = "block";
+          content.appendChild(state);
+          content.style.display = "block";
+          content.className = "hl lean popup";
+        } else {
+          content.className = "hl lean";
+          content.style.display = "block";
+          content.style.maxHeight = "300px";
+          content.style.overflowY = "auto";
+          content.style.overflowX = "hidden";
+          // Messages come from the inline hover-info; documentation comes from the doc
+          // table. An element with both (a message span sharing a documented token's
+          // extent) shows both in one tooltip.
+          const hoverId = tgt.dataset.versoHover;
+          const hoverInfo = tgt.querySelector(".hover-info");
+          if (hoverInfo) {
+            content.appendChild(hoverInfo.cloneNode(true));
+          }
+          if (hoverId) {
+            // TODO stop doing an implicit conversion from string to number here
+            content.appendChild(docHoverContent(hoverId));
+          }
+          if (hoverInfo && hoverId) {
+            content.classList.add('mixed');
+          }
+          const extraLinks = tgt.dataset['versoLinks'] || tgt.parentElement.dataset['versoLinks'];
+          if (extraLinks) {
+            try {
+              const extras = JSON.parse(extraLinks);
+              const links = document.createElement('ul');
+              links.className = 'extra-doc-links';
+              extras.forEach((l) => {
+                const li = document.createElement('li');
+                const a = document.createElement('a');
+                a.href = l['href'];
+                a.title = l.long;
+                a.textContent = l.short;
+                li.appendChild(a);
+                links.appendChild(li);
+              });
+              content.appendChild(links);
+            } catch (error) {
+              console.error(error);
+            }
+          }
+        }
+        return content;
+      }
+    };
+
+
+    document.querySelectorAll('.hl.lean .const.token, .hl.lean .keyword.token, .hl.lean .literal.token, .hl.lean .option.token, .hl.lean .var.token, .hl.lean .typed.token, .hl.lean .level-var, .hl.lean .level-const, .hl.lean .level-op, .hl.lean .sort').forEach(element => {
+      element.setAttribute('data-tippy-theme', 'lean');
+    });
+    document.querySelectorAll('.hl.lean .has-info.warning').forEach(element => {
+      element.setAttribute('data-tippy-theme', 'warning message');
+    });
+    document.querySelectorAll('.hl.lean .has-info.information').forEach(element => {
+      element.setAttribute('data-tippy-theme', 'info message');
+    });
+    document.querySelectorAll('.hl.lean .has-info.error').forEach(element => {
+      element.setAttribute('data-tippy-theme', 'error message');
+    });
+    document.querySelectorAll('.hl.lean .tactic').forEach(element => {
+      element.setAttribute('data-tippy-theme', 'tactic');
+    });
+    // Skip tokens inside closed tactics — they interfere with tactic tippys
+    const closedTactics = new Set();
+    document.querySelectorAll('.hl.lean .tactic').forEach(tactic => {
+      const toggle = tactic.querySelector(':scope > input.tactic-toggle');
+      if (toggle && !toggle.checked) closedTactics.add(tactic);
+    });
+    function isInsideClosedTactic(el) {
+      const tactic = el.closest('.tactic');
+      return tactic && tactic !== el && closedTactics.has(tactic);
+    }
+
+    const tokenSelector = '.hl.lean .const.token, .hl.lean .keyword.token, .hl.lean .literal.token, .hl.lean .option.token, .hl.lean .var.token, .hl.lean .typed.token, .hl.lean .has-info, .hl.lean .tactic, .hl.lean .level-var, .hl.lean .level-const, .hl.lean .level-op, .hl.lean .sort';
+    tippy(Array.from(document.querySelectorAll(tokenSelector)).filter(el => !isInsideClosedTactic(el)), defaultTippyProps);
+
+    // Create/destroy token tippys when tactic checkbox toggles
+    const tacticTippySelector = '.const.token, .keyword.token, .literal.token, .option.token, .var.token, .typed.token, .has-info, .level-var, .level-const, .level-op, .sort';
+    document.querySelectorAll('.hl.lean .tactic').forEach(tactic => {
+      const toggle = tactic.querySelector(':scope > input.tactic-toggle');
+      if (toggle) toggle.addEventListener('change', () => {
+        if (toggle.checked) {
+          closedTactics.delete(tactic);
+          tactic.querySelectorAll(tacticTippySelector).forEach(el => {
+            if (!el._tippy) {
+              tippy(el, defaultTippyProps);
+            }
+          });
+        } else {
+          closedTactics.add(tactic);
+          tactic.querySelectorAll(tacticTippySelector).forEach(el => {
+            if (el._tippy) el._tippy.destroy();
+          });
+        }
+        // The toggle changes which element's tooltip belongs to the pointer's position,
+        // but the pointer stays put, so no hover event announces the change. Show the
+        // right tooltip once the click that flipped the toggle has hidden the old one.
+        setTimeout(() => {
+          if (hoverTarget && hoverTarget.isConnected) {
+            const showable = innermostShowable(hoverTarget);
+            if (showable && showable._tippy) showable._tippy.show();
+          }
+        }, 0);
+      });
+  });
+}
+</script></head><body><header><div class="header-logo-wrapper"></div><div class="header-title-wrapper"><a href class="header-title"><h1>LeAnTeX</h1></a></div></header><label for="toggle-toc" id="toggle-toc-click"><span class="line line1"></span><span class="line line2"></span><span class="line line3"></span></label><div class="with-toc"><div class="toc-backdrop" onclick="document.getElementById('toggle-toc-click')?.click()"></div><nav id="toc"><input type="checkbox" id="toggle-toc"/><div class="first"><a href class="toc-title"><h1>LeAnTeX</h1></a><div class="split-tocs"><div class="split-toc book"><div class="title"><label for="--verso-manual-toc-----bookRoot" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-----bookRoot"/></label><span class>Table of Contents</span></div><table><tr class="numbered"><td class="num">1.</td><td><a href="Getting-Started/#getting-started">Getting Started</a></td></tr><tr class="current numbered"><td class="num">2.</td><td><a href="Guide/#guide">Guide</a></td></tr><tr class="numbered"><td class="num">3.</td><td><a href="Agreement-with-TeX-and-KaTeX/#agreement">Agreement with TeX and KaTeX</a></td></tr><tr class="numbered"><td class="num">4.</td><td><a href="What-Is-Proved/#proofs">What Is Proved</a></td></tr><tr class="numbered"><td class="num">5.</td><td><a href="API-Reference/#api-reference">API Reference</a></td></tr><tr class="numbered"><td class="num">6.</td><td><a href="Licenses/#licences">Licenses</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-guide" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-guide" checked="checked"/></label><span class="number">2.</span> <span class><a href="Guide/#guide">Guide</a></span></div><table><tr class="current numbered"><td class="num">2.1.</td><td><a href="Guide/Math/#math">Math</a></td></tr><tr class="numbered"><td class="num">2.2.</td><td><a href="Guide/Text-and-Line-Breaking/#text">Text and Line Breaking</a></td></tr><tr class="numbered"><td class="num">2.3.</td><td><a href="Guide/Documents/#documents">Documents</a></td></tr><tr class="numbered"><td class="num">2.4.</td><td><a href="Guide/Fonts-and-Metrics/#fonts">Fonts and Metrics</a></td></tr><tr class="numbered"><td class="num">2.5.</td><td><a href="Guide/Back-Ends/#back-ends">Back Ends</a></td></tr><tr class="numbered"><td class="num">2.6.</td><td><a href="Guide/Macros/#macros">Macros</a></td></tr><tr class="numbered"><td class="num">2.7.</td><td><a href="Guide/Untrusted-Input/#untrusted">Untrusted Input</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-math" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-math" checked="checked"/></label><span class="number">2.1.</span> <span class="current"><a href="Guide/Math/#math">Math</a></span></div><table><tr class="numbered"><td class="num">2.1.1.</td><td><a href="Guide/Math/#math-parser">The Parser</a></td></tr><tr class="numbered"><td class="num">2.1.2.</td><td><a href="Guide/Math/#math-katex">The KaTeX-Compatible Layout</a></td></tr><tr class="numbered"><td class="num">2.1.3.</td><td><a href="Guide/Math/#math-tex">The TeX-Rule Layout</a></td></tr></table></div></div></div><div class="last"><ul id="meta-links"><li><a href="https://github.com/eric-vergo/LeAnTeX">Source Code</a></li><li><a href="https://github.com/eric-vergo/LeAnTeX/issues">Report Issues</a></li></ul><div class="theme-toggle" role="radiogroup" aria-label="Color theme" data-verso-theme-toggle hidden="hidden"><button type="button" role="radio" aria-checked="false" data-theme-choice="light" title="Light theme">☀ Light</button><button type="button" role="radio" aria-checked="false" data-theme-choice="dark" title="Dark theme">☾ Dark</button><button type="button" role="radio" aria-checked="false" data-theme-choice="auto" title="Follow the system's color scheme">Auto</button></div></div></nav><div class="toc-resize-handle"></div><main><div class="content-wrapper"><nav class="prev-next-buttons"><a class="local-button active" href="Guide/#guide" rel="prev" title="2. Guide"><span class="arrow">←</span><span class="where">2. Guide</span></a><a class="local-button active" href="Guide/Text-and-Line-Breaking/#text" rel="next" title="2.2. Text and Line Breaking"><span class="where">2.2. Text and Line Breaking</span><span class="arrow">→</span></a></nav><section><h1 id="math">2.1. Math<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=math" title="Permalink">🔗</a></span></h1><p>LeAnTeX has two math layouts. The two layouts use the same parser, but they have different
+purposes:</p><ul><li><p>The <strong>KaTeX-compatible layout</strong> (<code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Layout___Build/#LeAnTeX___layout" title="Documentation for LeAnTeX.layout"><span class="const token" data-binding="const-LeAnTeX.layout" data-verso-hover="27">LeAnTeX.layout</span></a></code>) is a port of KaTeX 0.19.1. It
+accepts the input that KaTeX accepts. It rejects the input that KaTeX rejects, with the
+message of KaTeX. It builds the same box tree as KaTeX, with the KaTeX font metrics compiled
+into the library. It reads no file at run time. This layout sets each formula that is alone. Examples are the
+<code>math := true</code> mode of the back ends and the formula preview of an editor.</p></li><li><p>The <strong>TeX-rule layout</strong> (<code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___TeXMath___MList/#LeAnTeX___TeXMath___mlistToHlist" title="Documentation for LeAnTeX.TeXMath.mlistToHlist"><span class="const token" data-binding="const-LeAnTeX.TeXMath.mlistToHlist" data-verso-hover="104">LeAnTeX.TeXMath.mlistToHlist</span></a></code>) follows the rules of TeX
+(<strong>The TeXbook</strong>, Appendix G). It uses the metrics of the fonts that LaTeX uses. It reads these
+metrics at run time from the Computer Modern metric (TFM) files of a TeX installation. The
+text and document layers use this layout when they have these files. A formula in a paragraph
+is material for the line breaker and the page builder. Thus, its boxes must be the boxes of
+TeX, so that the lines and the pages are the lines and the pages of TeX.</p></li></ul><section><h2 id="math-parser">2.1.1. The Parser<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=math-parser" title="Permalink">🔗</a></span></h2><p><code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Parse___Parser/#LeAnTeX___parse" title="Documentation for LeAnTeX.parse"><span class="const token" data-binding="const-LeAnTeX.parse" data-verso-hover="14">LeAnTeX.parse</span></a></code> is a port of the KaTeX lexer, macro expander and parser. It has the full
+function list of KaTeX, its environments, its built-in macros and its error messages.</p><p>The parser takes <code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Parse___Base/#LeAnTeX___Settings___mk" title="Documentation for LeAnTeX.Settings"><span class="const token" data-binding="const-LeAnTeX.Settings" data-verso-hover="105">LeAnTeX.Settings</span></a></code>. These settings are the options of KaTeX with the
+KaTeX defaults (display mode, user macros, <code>strict</code>, <code>trust</code>, <code>throwOnError</code>, <code>maxSize</code>, and
+others). The settings also have two limits that only LeAnTeX has: <code>maxTokens</code> and <code>maxNesting</code>
+(see <a href="Guide/Untrusted-Input/#untrusted">Untrusted Input</a>). The parser returns the parse tree or the error. It also
+returns the warnings that the strict mode of KaTeX prints:</p><code class="hl lean block" data-lean-context="examples"><span class="has-info information" data-verso-hover="11"><span class="hover-container"><span class="hover-info messages"><code class="verso-message information"><span class="text"></span><span class="highlighted"><span class="inter-text"></span><span class="const token" data-binding="const-List.toArray" data-verso-hover="106">#[</span><span class="inter-text"></span><span class="const token" data-binding="const-List.toArray" data-verso-hover="106">]</span></span></code></span></span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.eval-2127">#eval</span></span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-2133">(</span><a href="API-Reference/LeAnTeX___Parse___Parser/#LeAnTeX___parse" title="Documentation for LeAnTeX.parse"><span class="const token" data-binding="const-LeAnTeX.parse" data-verso-hover="14">LeAnTeX.parse</span></a><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="107">"\\text{é}"</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.paren-2133">)</span><span class="built-in delim token" data-binding>.</span><a href="API-Reference/LeAnTeX___Parse___Parser/#LeAnTeX___ParseResult___mk" title="Documentation for LeAnTeX.ParseResult.warnings"><span class="const token" data-binding="const-LeAnTeX.ParseResult.warnings" data-verso-hover="108">warnings</span></a><span class="inter-text">
+</span><span class="unknown token" data-binding></span></code><pre class="hl lean lean-output information"><span class="verso-message"><span class="text"></span><span class="text"></span><span class="highlighted"><span class="const token" data-binding="const-List.toArray" data-verso-hover="106">#[</span><span class="const token" data-binding="const-List.toArray" data-verso-hover="106">]</span></span></span></pre><code class="hl lean block" data-lean-context="examples"><span class="has-info information" data-verso-hover="11"><span class="hover-container"><span class="hover-info messages"><code class="verso-message information"><span class="text"></span><span class="highlighted"><span class="inter-text"></span><span class="literal string token" data-binding data-verso-hover="109">"KaTeX parse error: Double superscript at position 4: x^1^̲2"</span><span class="inter-text"></span></span></code></span></span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.eval-2238">#eval</span></span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.match-2244" data-verso-hover="13">match</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-2250">(</span><a href="API-Reference/LeAnTeX___Parse___Parser/#LeAnTeX___parse" title="Documentation for LeAnTeX.parse"><span class="const token" data-binding="const-LeAnTeX.parse" data-verso-hover="14">LeAnTeX.parse</span></a><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="110">"x^1^2"</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.paren-2250">)</span><span class="built-in delim token" data-binding>.</span><a href="API-Reference/LeAnTeX___Parse___Parser/#LeAnTeX___ParseResult___mk" title="Documentation for LeAnTeX.ParseResult.result"><span class="const token" data-binding="const-LeAnTeX.ParseResult.result" data-verso-hover="16">result</span></a><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.match-2244" data-verso-hover="13">with</span><span class="inter-text">
+  </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-2288">|</span><span class="inter-text"> </span><span class="const token" data-binding="const-Except.ok" data-verso-hover="17">.ok</span><span class="inter-text"> </span><span class="wildcard token" data-binding>_</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-2288">=&gt;</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="25">"parsed"</span><span class="inter-text">
+  </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-2288">|</span><span class="inter-text"> </span><span class="const token" data-binding="const-Except.error" data-verso-hover="20">.error</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.33" data-verso-hover="21">e</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-2288">=&gt;</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.33" data-verso-hover="21">e</span><span class="built-in delim token" data-binding>.</span><a href="API-Reference/LeAnTeX___Parse___Base/#LeAnTeX___KError___message" title="Documentation for LeAnTeX.KError.message"><span class="const token" data-binding="const-LeAnTeX.KError.message" data-verso-hover="22">message</span></a><span class="inter-text">
+</span><span class="unknown token" data-binding></span></code><pre class="hl lean lean-output information"><span class="verso-message"><span class="text"></span><span class="text"></span><span class="highlighted"><span class="literal string token" data-binding data-verso-hover="109">"KaTeX parse error: Double superscript at position 4: x^1^̲2"</span></span></span></pre><p>Some commands make links or include files: <code>\href</code>, <code>\url</code>, <code>\includegraphics</code> and the
+<code>\html…</code> commands. As in KaTeX, the parser refuses these commands if <code>trust</code> is not set:</p><code class="hl lean block" data-lean-context="examples"><span class="has-info information" data-verso-hover="11"><span class="hover-container"><span class="hover-info messages"><code class="verso-message information"><span class="text"></span><span class="highlighted"><span class="inter-text"></span><span class="literal string token" data-binding data-verso-hover="25">"parsed"</span><span class="inter-text"></span></span></code></span></span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.eval-2636">#eval</span></span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.match-2642" data-verso-hover="13">match</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-2648">(</span><a href="API-Reference/LeAnTeX___Parse___Parser/#LeAnTeX___parse" title="Documentation for LeAnTeX.parse"><span class="const token" data-binding="const-LeAnTeX.parse" data-verso-hover="14">LeAnTeX.parse</span></a><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="111">"\\href{https://example.org}{x}"</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.paren-2648">)</span><span class="built-in delim token" data-binding>.</span><a href="API-Reference/LeAnTeX___Parse___Parser/#LeAnTeX___ParseResult___mk" title="Documentation for LeAnTeX.ParseResult.result"><span class="const token" data-binding="const-LeAnTeX.ParseResult.result" data-verso-hover="16">result</span></a><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.match-2642" data-verso-hover="13">with</span><span class="inter-text">
+  </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-2711">|</span><span class="inter-text"> </span><span class="const token" data-binding="const-Except.ok" data-verso-hover="17">.ok</span><span class="inter-text"> </span><span class="wildcard token" data-binding>_</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-2711">=&gt;</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="25">"parsed"</span><span class="inter-text">
+  </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-2711">|</span><span class="inter-text"> </span><span class="const token" data-binding="const-Except.error" data-verso-hover="20">.error</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.33" data-verso-hover="21">e</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-2711">=&gt;</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.33" data-verso-hover="21">e</span><span class="built-in delim token" data-binding>.</span><a href="API-Reference/LeAnTeX___Parse___Base/#LeAnTeX___KError___message" title="Documentation for LeAnTeX.KError.message"><span class="const token" data-binding="const-LeAnTeX.KError.message" data-verso-hover="22">message</span></a><span class="inter-text">
+</span><span class="unknown token" data-binding></span></code><pre class="hl lean lean-output information"><span class="verso-message"><span class="text"></span><span class="text"></span><span class="highlighted"><span class="literal string token" data-binding data-verso-hover="25">"parsed"</span></span></span></pre></section><section><h2 id="math-katex">2.1.2. The KaTeX-Compatible Layout<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=math-katex" title="Permalink">🔗</a></span></h2><p><code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Layout___Build/#LeAnTeX___layout" title="Documentation for LeAnTeX.layout"><span class="const token" data-binding="const-LeAnTeX.layout" data-verso-hover="27">LeAnTeX.layout</span></a></code> parses a formula and lays it out into the box tree of KaTeX. The tree
+has the same spans, symbols and SVG images as the KaTeX tree. These have the same classes,
+heights, depths, widths and style properties. Numbers are exact. Lengths are integers of TeX
+scaled points (2⁻¹⁶ pt, ten points to the em). Thus, the result is the same on all computers.</p><p><code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Layout___Display/#LeAnTeX___DisplayList___ofBox" title="Documentation for LeAnTeX.DisplayList.ofBox"><span class="const token" data-binding="const-LeAnTeX.DisplayList.ofBox" data-verso-hover="32">LeAnTeX.DisplayList.ofBox</span></a></code> evaluates the part of the KaTeX style sheet that the trees
+use. It returns the display list, which has these items:</p><ul><li><p>glyphs at their positions (a glyph is a character of one of the twenty KaTeX faces, at a
+size)</p></li><li><p>rules</p></li><li><p>SVG paths</p></li><li><p>the regions that map positions back to the source.</p></li></ul><code class="hl lean block" data-lean-context="examples"><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.open-3566" data-verso-hover="0">open</span><span class="inter-text"> </span><span class="unknown token" data-binding>LeAnTeX.Backend</span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.in-3566">in</span><span class="inter-text">
+</span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.definition-3590">def</span><span class="inter-text"> </span><span class="const token" data-binding="const-cdSvg" data-verso-hover="112" id="cdSvg">cdSvg</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-3600">(</span><span class="var token" data-binding="var-_uniq.2" data-verso-hover="2">fonts</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-3600">:</span><span class="inter-text"> </span><a href="API-Reference/LeAnTeX___Backend___Setup/#LeAnTeX___Backend___Fonts___mk" title="Documentation for LeAnTeX.Backend.Fonts"><span class="const token" data-binding="const-LeAnTeX.Backend.Fonts" data-verso-hover="3">Fonts</span></a><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-3600">)</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.typeSpec-3616">:</span><span class="inter-text"> </span><span class="const token" data-binding="const-Except" data-verso-hover="4">Except</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-3625">(</span><span class="const token" data-binding="const-Nat" data-verso-hover="5">Nat</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_×_»-3626">×</span><span class="inter-text"> </span><span class="const token" data-binding="const-String" data-verso-hover="6">String</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.paren-3625">)</span><span class="inter-text"> </span><span class="const token" data-binding="const-String" data-verso-hover="6">String</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Command.declValSimple-3648">:=</span><span class="inter-text">
+  </span><a href="API-Reference/LeAnTeX___Backend___Render/#LeAnTeX___Backend___render" title="Documentation for LeAnTeX.Backend.render"><span class="const token" data-binding="const-LeAnTeX.Backend.render" data-verso-hover="7">render</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.2" data-verso-hover="2">fonts</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-3666">(</span><span class="literal string token" data-binding data-verso-hover="113">r#"\begin{CD} A @&gt;f&gt;&gt; B \\ @VgVV @VVhV \\ C @&gt;&gt;k&gt; D"#</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_++_»-3667">++</span><span class="inter-text">
+    </span><span class="literal string token" data-binding data-verso-hover="114">r#"\end{CD} \quad \begin{pmatrix} a &amp; b \\ c &amp; d \end{pmatrix} \quad"#</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_++_»-3667">++</span><span class="inter-text">
+    </span><span class="literal string token" data-binding data-verso-hover="115">r#"|x| = \begin{cases} x &amp; x \ge 0 \\ -x &amp; x &lt; 0 \end{cases}"#</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.paren-3666">)</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.structInst-3870">{</span><span class="inter-text"> </span><a href="API-Reference/LeAnTeX___Backend___Render/#LeAnTeX___Backend___RenderOptions___mk" title="Documentation for LeAnTeX.Backend.RenderOptions.math"><span class="const token" data-binding="const-LeAnTeX.Backend.RenderOptions.math" data-verso-hover="9">math</span></a><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.structInstFieldDef-3877">:=</span><span class="inter-text"> </span><span class="const token" data-binding="const-Bool.true" data-verso-hover="10">true</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.structInst-3870">}</span><span class="inter-text">
+</span><span class="unknown token" data-binding></span></code><figure class="ltx-sample ltx-svg"><div class="ltx-paper"><img class="ltx-picture" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB3aWR0aD0iMTk5LjY0OXB0IiBoZWlnaHQ9IjYwLjg3NHB0IiB2aWV3Qm94PSItMiAtMzkuNTE2IDIwMC4zOTggNjEuMTAyIiByb2xlPSJpbWciPgo8dGl0bGU+XGJlZ2lue0NEfSBBIEAmZ3Q7ZiZndDsmZ3Q7IEIgXFwgQFZnVlYgQFZWaFYgXFwgQyBAJmd0OyZndDtrJmd0OyBEXGVuZHtDRH0gXHF1YWQgXGJlZ2lue3BtYXRyaXh9IGEgJmFtcDsgYiBcXCBjICZhbXA7IGQgXGVuZHtwbWF0cml4fSBccXVhZHx4fCA9IFxiZWdpbntjYXNlc30geCAmYW1wOyB4IFxnZSAwIFxcIC14ICZhbXA7IHggJmx0OyAwIFxlbmR7Y2FzZXN9PC90aXRsZT48ZGVzYz5UeXBlc2V0IGJ5IExlQW5UZVg8L2Rlc2M+CjxkZWZzPgo8cGF0aCBpZD0iZzAtMzUyMiIgZD0iTTEzNyAtM0MxNTUgLTMgMjE3IDAgMjM2IDBDMjUxIDAgMjU4IC04IDI1OCAtMjNDMjU4IC0zMiAyNTIgLTM4IDIzOSAtMzlDMjEwIC00MCAxOTYgLTUwIDE5NiAtNjlDMTk2IC03OCAyMDUgLTk4IDIyNCAtMTI4QzI1MSAtMTczIDI3MCAtMjA2IDI4MyAtMjI4TDUyNiAtMjI4QzUyNiAtMjIxIDUyNyAtMjA3IDUzMCAtMTg1QzUzNyAtMTEyIDU0MSAtNzIgNTQxIC02N0M1NDEgLTQ4IDUxOSAtMzkgNDc0IC0zOUM0NTUgLTM5IDQ0NiAtMzEgNDQ2IC0xNUM0NDYgLTUgNDUyIDAgNDY0IDBDNDg4IDAgNTY0IC0zIDU4OCAtM0M2MDggLTMgNjc5IDAgNjk5IDBDNzE0IDAgNzIxIC04IDcyMSAtMjRDNzIxIC0zNCA3MTIgLTM5IDY5NCAtMzlDNjY2IC0zOSA2NDkgLTQxIDY0NCAtNDRDNjM5IC00NyA2MzUgLTU2IDYzNCAtNzFMNTc0IC02ODlDNTcxIC03MDggNTcyIC03MTYgNTUxIC03MTZDNTM5IC03MTYgNTI5IC03MTAgNTIyIC02OTdMMTc4IC0xMjBDMTQ4IC03MCAxMDggLTQzIDU5IC0zOUM0MyAtMzggMzUgLTMwIDM1IC0xNUMzNSAtNSA0MSAwIDUyIDBDNjggMCAxMjEgLTMgMTM3IC0zWk00OTIgLTU3N0w1MjIgLTI2N0wzMDcgLTI2N1oiLz4KPHBhdGggaWQ9ImcwLTM1NTQiIGQ9Ik0xNSAxNDFDMTUgMTg0IDYwIDIwNSAxNTAgMjA1QzE5NyAyMDUgMjQxIDE5MyAyODAgMTcwQzMyNCAxNDQgMzUxIDEwOSAzNjIgNjZMNDcxIC0zNzNDNDczIC0zODMgNDc0IC0zODkgNDc0IC0zOTJDNDc0IC00MTIgNDYzIC00MjIgNDQyIC00MjJDNDIwIC00MjIgNDA2IC00MTAgMzk5IC0zODdDMzc3IC00MjQgMzQ3IC00NDIgMzEwIC00NDJDMjQ2IC00NDIgMTg5IC00MTAgMTQwIC0zNDZDOTUgLTI4NiA3MiAtMjIzIDcyIC0xNThDNzIgLTcxIDEyMyAzIDIwNyAzQzI0NiAzIDI4MiAtMTQgMzE1IC00N0wyODUgNzFDMjU2IDE0MCAyMTEgMTc1IDE0OCAxNzVDMTIyIDE3NSAxMDAgMTczIDgyIDE2OUMxMDMgMTU4IDExMyAxNDEgMTEzIDExOEMxMTMgOTMgOTkgODAgNzIgODBDNDAgODAgMTUgMTA5IDE1IDE0MVpNMzU2IC0zOTJDMzc2IC0zNzEgMzg2IC0zNTEgMzg2IC0zMzFDMzg2IC0zMzAgMzg1IC0zMjUgMzgzIC0zMThMMzM2IC0xMjlDMzMwIC0xMDYgMzEzIC04MiAyODYgLTYwQzI1OSAtMzggMjMzIC0yNyAyMTAgLTI3QzE3MCAtMjcgMTUwIC01NiAxNTAgLTExNEMxNTAgLTE2OSAxODQgLTI5MSAyMDQgLTMyN0MyMzUgLTM4NCAyNzAgLTQxMiAzMTEgLTQxMkMzMjkgLTQxMiAzNDQgLTQwNSAzNTYgLTM5MloiLz4KPHBhdGggaWQ9ImcwLTg2NiIgZD0iTTQ2MyAtMzhDNDc0IC00MSA0ODAgLTQ5IDQ4MCAtNjFDNDgwIC03NyA0NzIgLTg1IDQ1NiAtODVDNDUzIC04NSA0NTEgLTg0IDQ0OSAtODNDMzc3IC02MiAzMTkgLTE4IDI3NCA0OEwyNzQgLTY3OUMyNzQgLTY5NSAyNjYgLTcwMyAyNTAgLTcwM0MyMzQgLTcwMyAyMjYgLTY5NSAyMjYgLTY3OUwyMjYgNDhDMTgxIC0xOCAxMjMgLTYyIDUxIC04M0M0OSAtODQgNDcgLTg1IDQ0IC04NUMyOCAtODUgMjAgLTc3IDIwIC02MUMyMCAtNDkgMjYgLTQxIDM3IC0zOEM4MCAtMjUgMTE3IC0zIDE0OSAyOEMxOTQgNzMgMjIyIDExOSAyMzMgMTY2QzIzNSAxNzUgMjQxIDE3OSAyNTAgMTc5QzI1OSAxNzkgMjY1IDE3NSAyNjcgMTY2QzI3OCAxMTkgMzA2IDczIDM1MSAyOEMzODMgLTMgNDIwIC0yNSA0NjMgLTM4WiIvPgo8cGF0aCBpZD0iZzAtMTQzOSIgZD0iTTE0NSAwTDE4OCAwTDE4OCAtNjQyTDE0NSAtNjQyWiIvPgo8cGF0aCBpZD0iZzAtMzUyNCIgZD0iTTE0OCAtMjE4QzE0OCAtMzQ2IDIwNCAtNDc2IDI2NyAtNTQ4QzMxOCAtNjA3IDQwNiAtNjY2IDUwNSAtNjY2QzYwOSAtNjY2IDY2MCAtNTg3IDY2MCAtNDc5QzY2MCAtNDcwIDY1NyAtNDM4IDY1NyAtNDI5QzY1NyAtNDIwIDY2MyAtNDE1IDY3NiAtNDE1QzY4MSAtNDE1IDY4NSAtNDE2IDY4OCAtNDE3QzY5MyAtNDI0IDY5NiAtNDMxIDY5OCAtNDM4TDc2MCAtNjkxQzc2MCAtNzAwIDc1NSAtNzA1IDc0NSAtNzA1Qzc0MSAtNzA1IDczNSAtNzAxIDcyNyAtNjkyTDY2MiAtNjE5QzYyMyAtNjc2IDU2OCAtNzA1IDQ5NyAtNzA1QzQ0MiAtNzA1IDM4OCAtNjkyIDMzMyAtNjY3QzIyMiAtNjE1IDE0MSAtNTMzIDg5IC00MjFDNjMgLTM2NiA1MCAtMzEwIDUwIC0yNTNDNTAgLTE3MyA3NSAtMTA4IDEyNiAtNTZDMTc3IC00IDI0MiAyMiAzMjIgMjJDNDAxIDIyIDQ3MyAtNyA1MzggLTY0QzU2NSAtODcgNTg4IC0xMTUgNjA3IC0xNDZDNjM0IC0xOTEgNjQ4IC0yMjIgNjQ4IC0yNDFDNjQ4IC0yNTAgNjQzIC0yNTUgNjMyIC0yNTVDNjIzIC0yNTUgNjE4IC0yNTEgNjE2IC0yNDJDNTk1IC0xNzcgNTYyIC0xMjUgNTE3IC04OEM0NjAgLTQxIDQwMCAtMTcgMzM4IC0xN0MyMTggLTE3IDE0OCAtOTggMTQ4IC0yMThaIi8+CjxwYXRoIGlkPSJnMC0zNTUzIiBkPSJNNTUyIC02MzNDNTUyIC02NzcgNTA5IC03MDUgNDYyIC03MDVDNDAwIC03MDUgMzU3IC02NjUgMzM0IC01ODZDMzI5IC01NjggMzE4IC01MTcgMzAyIC00MzNMMjM3IC00MzNDMjE1IC00MzMgMjA0IC00MzIgMjA0IC00MTFDMjA0IC00MDAgMjE0IC0zOTUgMjM1IC0zOTVMMjk1IC0zOTVMMjIyIC04QzIxMSA0OSAyMDEgOTEgMTkyIDExOUMxODAgMTU2IDE2MyAxNzUgMTQxIDE3NUMxMjYgMTc1IDExNCAxNzEgMTAzIDE2NEMxMzUgMTU5IDE1MSAxNDAgMTUxIDEwOEMxNTEgODIgMTM4IDY5IDExMSA2OUM3NyA2OSA1MyA5OSA1MyAxMzNDNTMgMTc3IDk0IDIwNSAxNDEgMjA1QzE2NiAyMDUgMTg5IDE5NSAyMDggMTc0QzI0MCAxNDEgMjY1IDk0IDI4MyAzMUMyOTQgLTggMzA0IC00NiAzMTEgLTg0TDM2OSAtMzk1TDQ1MSAtMzk1QzQ3NCAtMzk1IDQ4NCAtMzk2IDQ4NCAtNDE5QzQ4NCAtNDI4IDQ3NCAtNDMzIDQ1NCAtNDMzTDM3NyAtNDMzQzM4MyAtNDc0IDQxMSAtNjI1IDQyMCAtNjQ0QzQzMCAtNjY1IDQ0NCAtNjc1IDQ2MiAtNjc1QzQ3NyAtNjc1IDQ5MCAtNjcxIDUwMSAtNjY0QzQ3MCAtNjU3IDQ1NCAtNjM5IDQ1NCAtNjA4QzQ1NCAtNTgyIDQ2NyAtNTY5IDQ5NCAtNTY5QzUyOCAtNTY5IDU1MiAtNTk5IDU1MiAtNjMzWiIvPgo8cGF0aCBpZD0iZzAtMzU1NyIgZD0iTTQwOSAtMzUzQzQwOSAtMzI3IDQyMyAtMzE0IDQ1MCAtMzE0QzQ4NSAtMzE0IDUwOCAtMzQ1IDUwOCAtMzc5QzUwOCAtNDE4IDQ3NiAtNDQ1IDQzNyAtNDQ1QzM5MiAtNDQ1IDM0NCAtNDE1IDI5MSAtMzU2QzI1MCAtMzExIDIxNyAtMjgyIDE5MCAtMjY5TDI5MSAtNjc5QzI4OSAtNjg4IDI4NyAtNjk0IDI3NCAtNjk0QzI0MiAtNjk0IDE2NiAtNjg1IDE1NCAtNjg0QzEzOSAtNjgyIDEzMiAtNjc1IDEzMiAtNjYwQzEzMiAtNjUwIDE0MSAtNjQ1IDE1OSAtNjQ1QzE3OCAtNjQ1IDIwNCAtNjQ2IDIwNCAtNjMyTDU5IC00M0M1NiAtMzIgNTUgLTI1IDU1IC0yMUM1NSAwIDY2IDExIDg3IDExQzEwNCAxMSAxMTcgMyAxMjQgLTEyQzEyOSAtMjEgMTQ3IC05MiAxNzkgLTIyNkMyMzEgLTIyMSAyODYgLTE5NiAyODYgLTE0NkMyODYgLTEzMSAyNzkgLTEwMSAyNzkgLTkxQzI3OSAtMzQgMzE2IDExIDM3MyAxMUM0MzEgMTEgNDcwIC00MSA0OTAgLTE0NUM0OTAgLTE1NCA0ODUgLTE1OSA0NzUgLTE1OUM0NjYgLTE1OSA0NjAgLTE1MiA0NTcgLTEzOEM0MzUgLTU5IDQwOCAtMTkgMzc1IC0xOUMzNTcgLTE5IDM0OCAtMzMgMzQ4IC02MUMzNDggLTc3IDM2MCAtMTMxIDM2MCAtMTQ3QzM2MCAtMjA0IDMxNCAtMjM5IDIyMSAtMjUzQzI0NCAtMjY5IDI3MCAtMjkyIDI5OCAtMzIyQzMyNiAtMzUyIDM0NiAtMzcxIDM1OSAtMzgyQzM4NiAtNDA0IDQxMiAtNDE1IDQzNSAtNDE1QzQ0NSAtNDE1IDQ1MyAtNDEzIDQ1OSAtNDA5QzQzMiAtNDA0IDQwOSAtMzc5IDQwOSAtMzUzWiIvPgo8cGF0aCBpZD0iZzAtMzUyMyIgZD0iTTc1NiAtNTQzQzc1NiAtNjM0IDY2NiAtNjgzIDU2OCAtNjgzTDIzNiAtNjgzQzIxMyAtNjgzIDIwMyAtNjgyIDIwMyAtNjU5QzIwMyAtNjQzIDIyMyAtNjQ0IDIzNSAtNjQ0QzI2NSAtNjQzIDI4MyAtNjQxIDI4OCAtNjQwQzI5MyAtNjM5IDI5NSAtNjM2IDI5NSAtNjMxQzI5NSAtNjI5IDI5NCAtNjIzIDI5MSAtNjEzTDE1OSAtODJDMTU0IC02MCAxNDQgLTQ3IDEyOSAtNDJDMTIyIC00MCAxMDQgLTM5IDczIC0zOUM1MiAtMzkgNDIgLTMxIDQyIC0xNUM0MiAtNSA1MiAwIDczIDBMNDI2IDBDNDkxIDAgNTUxIC0yMCA2MDggLTU5QzY3MSAtMTAyIDcwMyAtMTU1IDcwMyAtMjE3QzcwMyAtMjk2IDYzOCAtMzQ0IDU2NyAtMzU4QzY1NSAtMzc5IDc1NiAtNDQ2IDc1NiAtNTQzWk01NTQgLTY0NEM2MjMgLTY0NCA2NTggLTYxMiA2NTggLTU0N0M2NTggLTQ5NiA2MzggLTQ1NCA1OTYgLTQyMEM1NTQgLTM4NiA1MDcgLTM3MCA0NTYgLTM3MEwzMTcgLTM3MEwzNzcgLTYxMEMzODUgLTY0NCAzODUgLTY0NCA0MjcgLTY0NFpNNTgyIC0yOTlDNTk2IC0yNzYgNjAzIC0yNTMgNjAzIC0yMjhDNjAzIC0xNzYgNTgzIC0xMzEgNTQyIC05NEM1MDEgLTU3IDQ1NSAtMzkgNDAyIC0zOUwyNjcgLTM5QzI1NyAtMzkgMjUwIC0zOSAyNDYgLTQwQzI0MCAtNDAgMjM3IC00MiAyMzcgLTQ1QzIzNyAtNDYgMjM3IC00OSAyMzggLTUzQzI2OSAtMTgwIDI5MyAtMjc2IDMwOSAtMzQwTDQ5MyAtMzQwQzUzNiAtMzQwIDU2NSAtMzI2IDU4MiAtMjk5WiIvPgo8cGF0aCBpZD0iZzAtNzk3IiBkPSJNNTEyIC0xMzhDNDg5IC01OSA0NTcgLTE5IDQxNSAtMTlDNDAyIC0xOSAzOTUgLTI4IDM5NSAtNDdDMzk1IC02MiA0MDEgLTg1IDQxMyAtMTE2QzQ1MyAtMjIzIDQ3MyAtMjk2IDQ3MyAtMzM1QzQ3MyAtNDA2IDQyNyAtNDQ1IDM1NiAtNDQ1QzMwMyAtNDQ1IDI1NyAtNDIzIDIxOCAtMzgwTDI5MSAtNjc5QzI4OSAtNjg4IDI4NyAtNjk0IDI3NCAtNjk0QzI0MSAtNjk0IDE2OCAtNjg1IDE1NSAtNjg0QzE0MCAtNjgyIDEzMiAtNjc1IDEzMiAtNjYwQzEzMiAtNjUwIDE0MSAtNjQ1IDE1OSAtNjQ1QzE4MCAtNjQ1IDIwMyAtNjQ2IDIwNSAtNjMyTDU5IC00M0M1NiAtMzIgNTUgLTI1IDU1IC0yMUM1NSAwIDY2IDExIDg3IDExQzEwNyAxMSAxMjEgMSAxMjggLTE4TDE2OCAtMTgyQzE4MCAtMjMxIDE4OSAtMjY4IDE5NiAtMjkzQzE5OSAtMzAwIDIwNyAtMzE0IDIyMCAtMzM0QzI1NiAtMzg4IDMwMCAtNDE1IDM1MyAtNDE1QzM4NiAtNDE1IDQwMiAtMzkzIDQwMiAtMzUwQzQwMiAtMzA5IDM4MiAtMjM2IDM0MiAtMTMwQzMzMyAtMTA3IDMyOSAtODkgMzI5IC03NEMzMjkgLTI2IDM2NSAxMSA0MTMgMTFDNDU3IDExIDQ5MiAtMTQgNTE3IC02NUM1MzYgLTEwNSA1NDYgLTEzMiA1NDYgLTE0NUM1NDYgLTE1NCA1NDEgLTE1OSA1MzAgLTE1OUM1MjcgLTE1OSA1MTIgLTE1MCA1MTIgLTEzOFoiLz4KPHBhdGggaWQ9ImcwLTM1MjUiIGQ9Ik01NjcgLTY4M0wyMzUgLTY4M0MyMTIgLTY4MyAyMDEgLTY4MiAyMDEgLTY2MEMyMDEgLTY0OSAyMTIgLTY0NCAyMzQgLTY0NEMyNTQgLTY0NCAyOTQgLTY0NyAyOTQgLTYzMUMyOTQgLTYyOSAyOTMgLTYyMyAyOTAgLTYxM0wxNTggLTgyQzE1MyAtNjAgMTQzIC00NyAxMjggLTQyQzEyMSAtNDAgMTAzIC0zOSA3MiAtMzlDNTAgLTM5IDQwIC0zNyA0MCAtMTZDNDAgLTUgNTEgMCA3MiAwTDM5OSAwQzQ2NyAwIDUzMiAtMjAgNTk1IC02MUM3MDIgLTEzMCA4MDQgLTI2NSA4MDQgLTQyOUM4MDQgLTU3NyA3MTMgLTY4MyA1NjcgLTY4M1pNNzEwIC00NjZDNzEwIC0zNTMgNjU5IC0yMTYgNjA3IC0xNDlDNTUwIC03NiA0NzUgLTM5IDM4MSAtMzlMMjcwIC0zOUMyNTkgLTM5IDI1MiAtMzkgMjQ4IC00MEMyNDIgLTQwIDIzOSAtNDIgMjM5IC00NUMyMzkgLTQ3IDI0MSAtNTQgMjQ0IC02N0wzNzkgLTYxMEMzODggLTY0MyAzODcgLTY0NCA0MjkgLTY0NEw1MzUgLTY0NEM2NDcgLTY0NCA3MTAgLTU3OCA3MTAgLTQ2NloiLz4KPHBhdGggaWQ9ImcwLTY2MDAiIGQ9Ik02NjAgOTQ2QzY3NSA5NDYgNjgyIDkzOSA2ODIgOTI0QzY4MiA5MTcgNjc5IDkxMSA2NzQgOTA3QzYwNiA4NTYgNTQ1IDc3NyA0OTAgNjcwQzM5MyA0ODAgMzIwIDIwOSAzMjAgLTY1TDMyMCAtNDM1QzMyMCAtNTYwIDMzNSAtNjg2IDM2NCAtODEzQzQxNiAtMTA0MyA1MjMgLTEyOTMgNjc0IC0xNDA3QzY3OSAtMTQxMSA2ODIgLTE0MTcgNjgyIC0xNDI0QzY4MiAtMTQzOSA2NzUgLTE0NDYgNjYwIC0xNDQ2QzY1NiAtMTQ0NiA2NTIgLTE0NDQgNjQ3IC0xNDQxQzU3NCAtMTM4NiA1MDUgLTEzMDQgNDQwIC0xMTk1QzMyNyAtMTAwNSAyMjYgLTcxOCAyMjYgLTQzNUwyMjYgLTY1QzIyNiAyMDIgMzIwIDQ3NyA0MjIgNjY0QzQ5MCA3ODcgNTY1IDg4MCA2NDcgOTQxQzY1MiA5NDQgNjU2IDk0NiA2NjAgOTQ2WiIvPgo8cGF0aCBpZD0iZzAtMzU0OCIgZD0iTTQ5OCAtMTQ0QzQ5OCAtMTUzIDQ5MyAtMTU4IDQ4MiAtMTU4QzQ3NCAtMTU4IDQ2OCAtMTUxIDQ2NSAtMTM3QzQ0NSAtNTggNDIxIC0xOCAzOTQgLTE4QzM3NyAtMTggMzY4IC0zMiAzNjggLTYwQzM2OCAtNzMgMzcyIC05NyAzODEgLTEzMkw0MzggLTM1N0M0NDMgLTM3NiA0NDUgLTM4NyA0NDUgLTM5MkM0NDUgLTQxMiA0MzQgLTQyMiA0MTIgLTQyMkMzOTEgLTQyMiAzNzcgLTQxMCAzNzAgLTM4N0MzNDkgLTQyNCAzMTkgLTQ0MiAyODEgLTQ0MkMyMTYgLTQ0MiAxNTkgLTQwOSAxMDkgLTM0M0M2MyAtMjgxIDQwIC0yMTcgNDAgLTE1MEM0MCAtNjMgOTEgMTEgMTc1IDExQzIxOCAxMSAyNjAgLTEyIDMwMCAtNThDMzExIC0yMCAzNDUgMTEgMzkyIDExQzQ2MSAxMSA0ODIgLTcwIDQ5OCAtMTQ0Wk0zNDEgLTM3NEMzNTAgLTM1MyAzNTUgLTMzOSAzNTUgLTMzMEMzNTUgLTMyNiAzNTQgLTMyMSAzNTMgLTMxNEwzMDQgLTEyMkMzMDEgLTExMSAyOTQgLTk5IDI4NSAtODdDMjQ4IC00MSAyMTIgLTE4IDE3NyAtMThDMTM4IC0xOCAxMTggLTQ4IDExOCAtMTA3QzExOCAtMTMxIDEyNCAtMTY3IDEzNiAtMjE1QzE1NyAtMzAwIDE4NyAtMzU3IDIyNCAtMzg4QzI0NCAtNDA1IDI2MyAtNDEzIDI4MiAtNDEzQzMwOSAtNDEzIDMyOSAtNDAwIDM0MSAtMzc0WiIvPgo8cGF0aCBpZD0iZzAtMzU1MCIgZD0iTTMyOCAtMzI1QzMyOCAtMzAwIDM0MSAtMjg3IDM2OCAtMjg3QzQwNCAtMjg3IDQyNyAtMzE4IDQyNyAtMzU0QzQyNyAtNDEwIDM2OCAtNDQyIDMwOCAtNDQyQzIzOSAtNDQyIDE3NiAtNDEyIDEyMiAtMzUzQzY4IC0yOTQgNDEgLTIyOSA0MSAtMTU5QzQxIC02MSAxMDYgMTEgMjA0IDExQzI1NyAxMSAzMDQgLTIgMzQ1IC0yN0MzNzkgLTQ4IDQwNCAtNjkgNDIwIC05MEM0MjcgLTk5IDQzMCAtMTA2IDQzMCAtMTA5QzQzMCAtMTIwIDQyNSAtMTI2IDQxNCAtMTI2QzQwOSAtMTI2IDQwNCAtMTIyIDM5OCAtMTE0QzM2NSAtNzAgMzI0IC00MiAyNzcgLTMwQzI0NiAtMjIgMjIzIC0xOCAyMDYgLTE4QzE0OSAtMTggMTIxIC01MyAxMjEgLTEyMkMxMjEgLTE4NCAxNTAgLTI3NCAxNzQgLTMxN0MxOTggLTM2MSAyNDkgLTQxMyAzMDggLTQxM0MzNDYgLTQxMyAzNzIgLTQwMiAzODYgLTM4MUMzNTUgLTM3OCAzMjggLTM1OCAzMjggLTMyNVoiLz4KPHBhdGggaWQ9ImcwLTM1NDkiIGQ9Ik0yODEgLTQ0NUMyNDUgLTQ0NSAyMDkgLTQyOCAxNzQgLTM5NEwyNDMgLTY3OUMyNDEgLTY4OCAyMzggLTY5NCAyMjYgLTY5NEMxOTMgLTY5NCAxMjAgLTY4NSAxMDcgLTY4NEM5MiAtNjgyIDg0IC02NzUgODQgLTY2MEM4NCAtNjUwIDkzIC02NDUgMTEyIC02NDVDMTMxIC02NDUgMTU3IC02NDYgMTU3IC02MzJDMTU3IC02MjggMTUyIC02MDggMTQzIC01NzFMNjMgLTI0OUM1MiAtMjA3IDQ3IC0xNzMgNDcgLTE0OEM0NyAtNjIgOTMgMTEgMTc1IDExQzI0MCAxMSAyOTcgLTIyIDM0NyAtODlDMzkyIC0xNTEgNDE1IC0yMTYgNDE1IC0yODNDNDE1IC0zNzAgMzY0IC00NDUgMjgxIC00NDVaTTI3OSAtNDE1QzMxOCAtNDE1IDMzNyAtMzg1IDMzNyAtMzI2QzMzNyAtMjk5IDMzMSAtMjYzIDMxOSAtMjE4QzI5NyAtMTMzIDI2OCAtNzUgMjMzIC00NEMyMTMgLTI3IDE5NCAtMTkgMTc1IC0xOUMxMzQgLTE5IDExNCAtNTEgMTE0IC0xMTVDMTE0IC0xMzcgMTE5IC0xNzAgMTI5IC0yMTRMMTUxIC0zMDRDMTU0IC0zMTkgMTU5IC0zMzAgMTY1IC0zMzhDMjA0IC0zODkgMjQyIC00MTUgMjc5IC00MTVaIi8+CjxwYXRoIGlkPSJnMC0zNTUxIiBkPSJNNDI5IC02MzJMMzcwIC0zODlDMzQ5IC00MjYgMzIwIC00NDUgMjgxIC00NDVDMjE2IC00NDUgMTU5IC00MTIgMTA5IC0zNDVDNjMgLTI4MyA0MCAtMjE4IDQwIC0xNTFDNDAgLTYzIDkxIDExIDE3NSAxMUMyMTggMTEgMjYwIC0xMiAzMDAgLTU5QzMxMSAtMjEgMzQ1IDExIDM5MiAxMUM0NjEgMTEgNDgzIC03MSA0OTggLTE0NUM0OTggLTE1NCA0OTMgLTE1OSA0ODMgLTE1OUM0NzQgLTE1OSA0NjggLTE1MiA0NjUgLTEzOEM0NDUgLTU5IDQyMSAtMTkgMzk0IC0xOUMzNzcgLTE5IDM2OCAtMzMgMzY4IC02MEMzNjggLTc1IDM3MCAtOTEgMzc0IC0xMDdMNTE2IC02NzlMNTE2IC02ODNDNTEzIC02OTAgNTA3IC02OTQgNDk5IC02OTRDNDc2IC02OTQgNDM0IC02OTAgMzc0IC02ODNDMzYzIC02ODIgMzU3IC02NzQgMzU3IC02NjBDMzU3IC02NTAgMzY2IC02NDUgMzg0IC02NDVDNDAzIC02NDUgNDI5IC02NDYgNDI5IC02MzJaTTM0MSAtMzc2QzM1MSAtMzU1IDM1NiAtMzQxIDM1NiAtMzMyQzM1NSAtMzI4IDM1NCAtMzIzIDM1MyAtMzE2TDMwNCAtMTIyQzMwMSAtMTExIDI5NCAtOTkgMjg1IC04N0MyNDggLTQyIDIxMiAtMTkgMTc3IC0xOUMxMzggLTE5IDExOCAtNDkgMTE4IC0xMDhDMTE4IC0xMzIgMTI0IC0xNjggMTM2IC0yMTZDMTU3IC0zMDEgMTg3IC0zNTkgMjI0IC0zOTBDMjQ0IC00MDcgMjYzIC00MTUgMjgyIC00MTVDMzA5IC00MTUgMzI5IC00MDIgMzQxIC0zNzZaIi8+CjxwYXRoIGlkPSJnMC02NjAxIiBkPSJNODkgOTQxQzE2MiA4ODYgMjMxIDgwNCAyOTYgNjk1QzQwOSA1MDYgNTEwIDIxOCA1MTAgLTY1TDUxMCAtNDM1QzUxMCAtNzAyIDQxNiAtOTc3IDMxNCAtMTE2NEMyNDYgLTEyODcgMTcxIC0xMzgwIDg5IC0xNDQxQzg0IC0xNDQ0IDgwIC0xNDQ2IDc2IC0xNDQ2QzYxIC0xNDQ2IDU0IC0xNDM5IDU0IC0xNDI0QzU0IC0xNDE3IDU3IC0xNDExIDYyIC0xNDA3QzEzMCAtMTM1NiAxOTEgLTEyNzcgMjQ2IC0xMTcwQzM0MyAtOTgwIDQxNiAtNzA5IDQxNiAtNDM1TDQxNiAtNjVDNDE2IDYwIDQwMSAxODYgMzcyIDMxM0MzMjAgNTQzIDIxMyA3OTMgNjIgOTA3QzU3IDkxMSA1NCA5MTcgNTQgOTI0QzU0IDkzOSA2MSA5NDYgNzYgOTQ2QzgwIDk0NiA4NCA5NDQgODkgOTQxWiIvPgo8cGF0aCBpZD0iZzAtMTAxMCIgZD0iTTEzOSAyNTBDMTUyIDI1MCAxNTkgMjQyIDE1OSAyMjZMMTU5IC03MjZDMTU5IC03NDIgMTUyIC03NTAgMTM5IC03NTBDMTI2IC03NTAgMTE5IC03NDIgMTE5IC03MjZMMTE5IDIyNkMxMTkgMjQyIDEyNiAyNTAgMTM5IDI1MFoiLz4KPHBhdGggaWQ9ImcwLTM1NzAiIGQ9Ik01MjcgLTM3M0M1MjcgLTQxOSA0ODIgLTQ0MiA0MzIgLTQ0MkMzODkgLTQ0MiAzNTUgLTQxOSAzMjkgLTM3M0MzMDggLTQxOSAyNzMgLTQ0MiAyMjIgLTQ0MkMxNzMgLTQ0MiAxMzMgLTQxOSAxMDEgLTM3NEM3NCAtMzM1IDYwIC0zMDYgNjAgLTI4N0M2MCAtMjc4IDY1IC0yNzMgNzUgLTI3M0M4NCAtMjczIDkwIC0yNzggOTIgLTI4N0MxMTEgLTM0NSAxNTMgLTQxMyAyMjAgLTQxM0MyNTMgLTQxMyAyNjkgLTM5MiAyNjkgLTM1MUMyNjkgLTMzMCAyNTEgLTI1MiAyMTYgLTExOEMxOTkgLTUxIDE2OSAtMTggMTI2IC0xOEMxMTIgLTE4IDk5IC0yMSA4OCAtMjZDMTE0IC0zNiAxMjcgLTU0IDEyNyAtODBDMTI3IC0xMDYgMTE0IC0xMTkgODcgLTExOUM1NCAtMTE5IDI5IC05MSAyOSAtNThDMjkgLTEyIDc2IDExIDEyNSAxMUMxNjcgMTEgMjAxIC0xMiAyMjggLTU4QzI0NyAtMTIgMjgzIDExIDMzNSAxMUMzODMgMTEgNDIzIC0xMiA0NTUgLTU3QzQ4MiAtOTYgNDk2IC0xMjUgNDk2IC0xNDRDNDk2IC0xNTMgNDkxIC0xNTggNDgxIC0xNThDNDcyIC0xNTggNDY3IC0xNTMgNDY0IC0xNDRDNDQ3IC04NyA0MDIgLTE4IDMzNyAtMThDMzA0IC0xOCAyODcgLTM4IDI4NyAtNzlDMjg3IC05MiAyOTIgLTEyMCAzMDMgLTE2NUwzMzcgLTMwMEMzNTYgLTM3NSAzODcgLTQxMyA0MzEgLTQxM0M0NDUgLTQxMyA0NTggLTQxMCA0NjkgLTQwNUM0NDIgLTM5NiA0MjkgLTM3OCA0MjkgLTM1MUM0MjkgLTMyNSA0NDMgLTMxMiA0NzAgLTMxMkM1MDIgLTMxMiA1MjcgLTM0MSA1MjcgLTM3M1oiLz4KPHBhdGggaWQ9ImcwLTMwIiBkPSJNNjk4IC0zNjdMODAgLTM2N0M2NCAtMzY3IDU2IC0zNTkgNTYgLTM0NEM1NiAtMzI5IDY0IC0zMjEgODAgLTMyMUw2OTggLTMyMUM3MTQgLTMyMSA3MjIgLTMyOSA3MjIgLTM0NEM3MjIgLTM1NiA3MTEgLTM2NyA2OTggLTM2N1pNNjk4IC0xNzlMODAgLTE3OUM2NCAtMTc5IDU2IC0xNzEgNTYgLTE1NkM1NiAtMTQxIDY0IC0xMzMgODAgLTEzM0w2OTggLTEzM0M3MTQgLTEzMyA3MjIgLTE0MSA3MjIgLTE1NkM3MjIgLTE2OSA3MTEgLTE3OSA2OTggLTE3OVoiLz4KPHBhdGggaWQ9ImcwLTY2MzIiIGQ9Ik0yNDggLTI1MEMzNjggLTMxNCA1MDUgLTQ1OCA1MDUgLTYyNEw1MDUgLTEzNzJDNTA1IC0xNDM4IDUyOCAtMTUwMiA1NzQgLTE1NjVDNjIwIC0xNjI4IDY3MyAtMTY3MCA3MzYgLTE2OTJDNzQ5IC0xNjk3IDc1NSAtMTcwNiA3NTUgLTE3MjBDNzU1IC0xNzQwIDc0NSAtMTc1MCA3MjUgLTE3NTBDNzIyIC0xNzUwIDcxOSAtMTc0OSA3MTUgLTE3NDhDNjM0IC0xNzE4IDU2MiAtMTY3MCA1MDAgLTE2MDNDNDMxIC0xNTI4IDM5NyAtMTQ1MSAzOTcgLTEzNzJMMzk3IC02MjRDMzk3IC01NTMgMzc1IC00ODQgMzMxIC00MTdDMjg2IC0zNDggMjMxIC0zMDEgMTY2IC0yNzhDMTUzIC0yNzMgMTQ3IC0yNjQgMTQ3IC0yNTBDMTQ3IC0yMzYgMTUzIC0yMjcgMTY2IC0yMjJDMjMxIC0xOTkgMjg2IC0xNTIgMzMwIC04NEMzNzQgLTE2IDM5NyA1MyAzOTcgMTI0TDM5NyA4NzJDMzk3IDk1MSA0MzEgMTAyOCA1MDAgMTEwM0M1NjIgMTE3MCA2MzQgMTIxOCA3MTUgMTI0OEM3MTkgMTI0OSA3MjIgMTI1MCA3MjUgMTI1MEM3NDUgMTI1MCA3NTUgMTI0MCA3NTUgMTIyMEM3NTUgMTIwNiA3NDkgMTE5NyA3MzYgMTE5MkM2NzMgMTE3MCA2MjAgMTEyOCA1NzQgMTA2NUM1MjggMTAwMiA1MDUgOTM4IDUwNSA4NzJMNTA1IDEyNEM1MDUgLTQyIDM2OCAtMTg1IDI0OCAtMjUwWiIvPgo8cGF0aCBpZD0iZzAtOTkzIiBkPSJNNjk4IC0yNzBMODAgLTI3MEM2NCAtMjcwIDU2IC0yNjMgNTYgLTI1MEM1NiAtMjM3IDY0IC0yMzAgODAgLTIzMEw2OTggLTIzMEM3MTQgLTIzMCA3MjIgLTIzNyA3MjIgLTI1MEM3MjIgLTI2MiA3MTAgLTI3MCA2OTggLTI3MFoiLz4KPHBhdGggaWQ9ImcwLTEwNzYiIGQ9Ik02ODQgLTMxMEM2OTQgLTMxNSA2OTkgLTMyMiA2OTkgLTMzM0M2OTkgLTM0NCA2OTQgLTM1MiA2ODQgLTM1N0wxMTAgLTYyOUMxMDcgLTYzMCAxMDMgLTYzMSA5OSAtNjMxQzgzIC02MzEgNzUgLTYyMyA3NSAtNjA2Qzc1IC01OTcgODAgLTU5MCA4OSAtNTg2TDYyMyAtMzMzTDg5IC04MEM4MCAtNzYgNzUgLTY5IDc1IC02MEM3NSAtNDMgODMgLTM1IDk5IC0zNUMxMDMgLTM1IDEwNyAtMzYgMTEwIC0zOFpNNjc4IDcyTDEwMCA3MkM4NCA3MiA3NiA4MCA3NiA5NUM3NiAxMTEgODQgMTE5IDEwMCAxMTlMNjc4IDExOUM2OTQgMTE5IDcwMiAxMTEgNzAyIDk1QzcwMiA4MyA2OTEgNzIgNjc4IDcyWiIvPgo8cGF0aCBpZD0iZzAtMTciIGQ9Ik0yNDkgMjJDMzkwIDIyIDQ2MCAtOTIgNDYwIC0zMjBDNDYwIC00NzMgNDI4IC01NzUgMzY1IC02MjVDMzMwIC02NTIgMjkxIC02NjYgMjUwIC02NjZDMTA5IC02NjYgMzkgLTU1MSAzOSAtMzIwQzM5IC0xMzYgODggMjIgMjQ5IDIyWk0zNjEgLTUyNEMzNjggLTQ4OSAzNzEgLTQyNSAzNzEgLTMzMkMzNzEgLTI0MCAzNjcgLTE3MiAzNjAgLTEyOEMzNDcgLTQ4IDMxMCAtOCAyNDkgLThDMjI2IC04IDIwMyAtMTcgMTgyIC0zNEMxNTUgLTU3IDEzOSAtMTA0IDEzMiAtMTc2QzEyOSAtMjAxIDEyOCAtMjUzIDEyOCAtMzMyQzEyOCAtNDE5IDEzMSAtNDgwIDEzNiAtNTEzQzE0NSAtNTY4IDE2MyAtNjAzIDE5MSAtNjE4QzIxMyAtNjMwIDIzMiAtNjM2IDI0OSAtNjM2QzMxNCAtNjM2IDM1MCAtNTgzIDM2MSAtNTI0WiIvPgo8cGF0aCBpZD0iZzAtMjkiIGQ9Ik02NjYgNDVDNjgzIDUyIDcwMSAzOSA3MDEgMjNDNzAxIDEzIDY5NiA2IDY4NyAyTDE1MyAtMjUwTDY4NyAtNTAyQzY5NiAtNTA2IDcwMSAtNTEzIDcwMSAtNTIyQzcwMSAtNTM5IDY5MyAtNTQ3IDY3NyAtNTQ3QzY3MyAtNTQ3IDY2OSAtNTQ2IDY2NiAtNTQ1TDkyIC0yNzNDODIgLTI2OCA3NyAtMjYxIDc3IC0yNTBDNzcgLTIzOSA4MiAtMjMyIDkyIC0yMjdaIi8+CjwvZGVmcz4KPHVzZSB4bGluazpocmVmPSIjZzAtMzUyMiIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAwLjE4MyAtMjYuNDM1KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC0zNTU0IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAwNyAwIDAgMC4wMDcgLTEuNzU4IC04LjY0MykiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODY2IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDAuNTk4IC0xLjU0NikiLz4KPHN2ZyB4PSIwLjU5OSIgeT0iLTEzLjYyNiIgd2lkdGg9IjYuNjY3IiBoZWlnaHQ9IjYuMTYiIHZpZXdCb3g9IjAgMCA2NjYuNjcwMjMgNjE2IiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJ4TWluWU1pbiI+PHBhdGggZD0iTTMxMiAwIEgzNTUgVjYxNiBIMzEyeiBNMzEyIDAgSDM1NSBWNjE2IEgzMTJ6Ii8+PC9zdmc+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTE0MzkiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMC41OTggLTEzLjU0NikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtMzUyNCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAwIDEwLjUwNSkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtMzU1MyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMDcgMCAwIDAuMDA3IDI0LjgwMSAtMzIuNjU1KSIvPgo8c3ZnIHg9IjEyLjg2NSIgeT0iLTMxLjU0NSIgd2lkdGg9IjMwIiBoZWlnaHQ9IjUuMjIiPjxzdmcgeD0iMCIgeT0iMCIgd2lkdGg9IjMwIiBoZWlnaHQ9IjUuMjIiIHZpZXdCb3g9IjAgMCA0MDAwMDAgNTIyIiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJ4TWF4WU1pbiBzbGljZSI+PHBhdGggZD0iTTAgMjQxdjQwaDM5OTg5MWMtNDcuMyAzNS4zLTg0IDc4LTExMCAxMjgKLTE2LjcgMzItMjcuNyA2My43LTMzIDk1IDAgMS4zLS4yIDIuNy0uNSA0LS4zIDEuMy0uNSAyLjMtLjUgMyAwIDcuMyA2LjcgMTEgMjAKIDExIDggMCAxMy4yLS44IDE1LjUtMi41IDIuMy0xLjcgNC4yLTUuNSA1LjUtMTEuNSAyLTEzLjMgNS43LTI3IDExLTQxIDE0LjctNDQuNwogMzktODQuNSA3My0xMTkuNXM3My43LTYwLjIgMTE5LTc1LjVjNi0yIDktNS43IDktMTFzLTMtOS05LTExYy00NS4zLTE1LjMtODUKLTQwLjUtMTE5LTc1LjVzLTU4LjMtNzQuOC03My0xMTkuNWMtNC43LTE0LTguMy0yNy4zLTExLTQwLTEuMy02LjctMy4yLTEwLjgtNS41Ci0xMi41LTIuMy0xLjctNy41LTIuNS0xNS41LTIuNS0xNCAwLTIxIDMuNy0yMSAxMSAwIDIgMiAxMC4zIDYgMjUgMjAuNyA4My4zIDY3CiAxNTEuNyAxMzkgMjA1em0wIDB2NDBoMzk5OTAwdi00MHoiLz48L3N2Zz48L3N2Zz4KPHN2ZyB4PSIxMi44NjUiIHk9IjUuMzk1IiB3aWR0aD0iMzAiIGhlaWdodD0iNS4yMiI+PHN2ZyB4PSIwIiB5PSIwIiB3aWR0aD0iMzAiIGhlaWdodD0iNS4yMiIgdmlld0JveD0iMCAwIDQwMDAwMCA1MjIiIHByZXNlcnZlQXNwZWN0UmF0aW89InhNYXhZTWluIHNsaWNlIj48cGF0aCBkPSJNMCAyNDF2NDBoMzk5ODkxYy00Ny4zIDM1LjMtODQgNzgtMTEwIDEyOAotMTYuNyAzMi0yNy43IDYzLjctMzMgOTUgMCAxLjMtLjIgMi43LS41IDQtLjMgMS4zLS41IDIuMy0uNSAzIDAgNy4zIDYuNyAxMSAyMAogMTEgOCAwIDEzLjItLjggMTUuNS0yLjUgMi4zLTEuNyA0LjItNS41IDUuNS0xMS41IDItMTMuMyA1LjctMjcgMTEtNDEgMTQuNy00NC43CiAzOS04NC41IDczLTExOS41czczLjctNjAuMiAxMTktNzUuNWM2LTIgOS01LjcgOS0xMXMtMy05LTktMTFjLTQ1LjMtMTUuMy04NQotNDAuNS0xMTktNzUuNXMtNTguMy03NC44LTczLTExOS41Yy00LjctMTQtOC4zLTI3LjMtMTEtNDAtMS4zLTYuNy0zLjItMTAuOC01LjUKLTEyLjUtMi4zLTEuNy03LjUtMi41LTE1LjUtMi41LTE0IDAtMjEgMy43LTIxIDExIDAgMiAyIDEwLjMgNiAyNSAyMC43IDgzLjMgNjcKIDE1MS43IDEzOSAyMDV6bTAgMHY0MGgzOTk5MDB2LTQweiIvPjwvc3ZnPjwvc3ZnPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC0zNTU3IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAwNyAwIDAgMC4wMDcgMjQuOTU5IDE2LjU4NikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtMzUyMyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSA0OC4wOTggLTI2LjQzNSkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODY2IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDQ4LjgwOSAtMS41NDYpIi8+CjxzdmcgeD0iNDguODExIiB5PSItMTMuNjI2IiB3aWR0aD0iNi42NjciIGhlaWdodD0iNi4xNiIgdmlld0JveD0iMCAwIDY2Ni42NzAyMyA2MTYiIHByZXNlcnZlQXNwZWN0UmF0aW89InhNaW5ZTWluIj48cGF0aCBkPSJNMzEyIDAgSDM1NSBWNjE2IEgzMTJ6IE0zMTIgMCBIMzU1IFY2MTYgSDMxMnoiLz48L3N2Zz4KPHVzZSB4bGluazpocmVmPSIjZzAtMTQzOSIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSA0OC44MDkgLTEzLjU0NikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNzk3IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAwNyAwIDAgMC4wMDcgNTQuMjQ0IC05LjU5NikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtMzUyNSIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSA0Ny44NjUgMTAuNTA1KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC02NjAwIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDY4LjA5IDApIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTM1NDgiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgNzUuNDUgLTYuMSkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtMzU1MCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSA3NS45MyA1LjkpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTM1NDkiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgOTEuMTk1IC02LjEpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTM1NTEiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgOTAuNzQgNS45KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC02NjAxIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDk1Ljk0IDApIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTEwMTAiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTE0Ljk2NiAwKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC0zNTcwIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDExNy43NDYgMCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtMTAxMCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxMjMuNDY2IDApIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTMwIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDEyOS4wMjQgMCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNjYzMiIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxMzkuNTgyIDApIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTM1NzAiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTQ3LjY0MiAtNi44MikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtOTkzIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDE0Ny42NDIgNy41OCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtMzU3MCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxNTUuNDIyIDcuNTgpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTM1NzAiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTcxLjE0MiAtNi44MikiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtMTA3NiIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxNzkuNjQgLTYuODIpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTE3IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDE5MC4xOTggLTYuODIpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTM1NzAiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTcxLjE0MiA3LjU4KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC0yOSIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxNzkuNjQgNy41OCkiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtMTciIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTkwLjE5OCA3LjU4KSIvPgo8L3N2Zz4K" alt="\begin{CD} A @>f>> B \\ @VgVV @VVhV \\ C @>>k> D\end{CD} \quad \begin{pmatrix} a &amp; b \\ c &amp; d \end{pmatrix} \quad|x| = \begin{cases} x &amp; x \ge 0 \\ -x &amp; x < 0 \end{cases}" style="width: 398px"/></div><figcaption><p>A commutative diagram, a matrix and a case split, laid out by the KaTeX-compatible layout and
+drawn with New Computer Modern Math.</p></figcaption></figure><p>The back ends draw the KaTeX faces with New Computer Modern Math. They do not use the fonts of
+KaTeX, because LeAnTeX does not include these fonts. Each face maps a character to the Unicode
+mathematical character that it represents. The larger delimiters are the size variants of the
+math font. The positions come from KaTeX, and the shapes come from New Computer Modern.
+<a href="Guide/Back-Ends/#back-ends">Back Ends</a> lists the places where the positions and the shapes do not align.</p></section><section><h2 id="math-tex">2.1.3. The TeX-Rule Layout<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=math-tex" title="Permalink">🔗</a></span></h2><p>The TeX-rule layout changes the tree of the parser into a math list
+(<code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___TeXMath___Front/#LeAnTeX___TeXMath___toMathList" title="Documentation for LeAnTeX.TeXMath.toMathList"><span class="const token" data-binding="const-LeAnTeX.TeXMath.toMathList" data-verso-hover="116">LeAnTeX.TeXMath.toMathList</span></a></code>). This list is the list that TeX builds for the same source
+in LaTeX with <code>amsmath</code> and <code>amssymb</code>. Each symbol has the math code that LaTeX gives it. Then
+the layout converts the list into boxes with the rules of Appendix G. It uses the rounding of
+TeX, and the five places where the boxes of LuaTeX are different from the boxes of TeX82.</p><p>Pure Lean code reads and checks the metric files (<code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___TeXMath___Tfm/#LeAnTeX___TeXMath___Tfm___mk" title="Documentation for LeAnTeX.TeXMath.Tfm"><span class="const token" data-binding="const-LeAnTeX.TeXMath.Tfm" data-verso-hover="117">LeAnTeX.TeXMath.Tfm</span></a></code>). If a file fails
+a check, the layout refuses the file and does not use it.</p><p><strong>The metric files are not part of LeAnTeX.</strong> A program reads them from its TeX installation
+with <code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___TeXMath___Files/#LeAnTeX___TeXMath___readTfmDirs" title="Documentation for LeAnTeX.TeXMath.readTfmDirs"><span class="const token" data-binding="const-LeAnTeX.TeXMath.readTfmDirs" data-verso-hover="118">LeAnTeX.TeXMath.readTfmDirs</span></a></code>. Then it gives them in
+<code>LeAnTeX.Text.Settings.mathTfms</code>. The command <code>leantex-render --document --tfm DIR</code> does the
+same. Without the metric files, the KaTeX-compatible layout sets each formula of a paragraph or
+document. The boxes of this layout are the boxes of KaTeX, not of TeX. The samples of this
+manual are built in this way: the build reads no file of a TeX installation.</p><section><h3 id="math-which">2.1.3.1. When Each Layout Is Used<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=math-which" title="Permalink">🔗</a></span></h3><table class="tabular"><thead><tr><th><p>Where the formula is</p></th><th><p>Metric files given</p></th><th><p>Layout</p></th></tr></thead><tr><td><p>A formula on its own (<code>render … { math := true }</code>, <code>LeAnTeX.layout</code>)</p></td><td><p>yes or no</p></td><td><p>KaTeX-compatible</p></td></tr><tr><td><p>In text or a document (<code>$…$</code>, <code>\[…\]</code>, <code>equation</code>, <code>align</code>, …)</p></td><td><p>no</p></td><td><p>KaTeX-compatible, every formula</p></td></tr><tr><td><p>In text or a document</p></td><td><p>yes</p></td><td><p>TeX-rule. For a formula that the TeX-rule layout refuses: KaTeX-compatible, with a warning</p></td></tr></table><p>A formula from the KaTeX-compatible layout is one box in the paragraph. No line break occurs in
+this box. A formula from the TeX-rule layout is the list of TeX. The paragraph can break after a
+relation or a binary operation in the formula, at the places where TeX can break.</p></section><section><h3 id="math-fallback">2.1.3.2. Fallbacks and Their Warnings<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=math-fallback" title="Permalink">🔗</a></span></h3><p>The TeX-rule layout does not build all constructs that the parser accepts. If the TeX-rule
+layout refuses a formula, the KaTeX-compatible layout sets the formula. The warnings of the
+document count these formulas. For the first three, the warnings give the character offsets and
+the reasons (<code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Text___Typeset/#LeAnTeX___Text___fallbackWarning" title="Documentation for LeAnTeX.Text.fallbackWarning"><span class="const token" data-binding="const-LeAnTeX.Text.fallbackWarning" data-verso-hover="119">LeAnTeX.Text.fallbackWarning</span></a></code>). The offsets are in
+<code>LeAnTeX.Doc.DocResult.mathFallbacks</code>. This is the warning for two refused formulas:</p><code class="hl lean block" data-lean-context="examples"><span class="has-info information" data-verso-hover="11"><span class="hover-container"><span class="hover-info messages"><code class="verso-message information"><span class="text"></span><span class="highlighted"><span class="inter-text"></span><span class="const token" data-binding="const-Option.some" data-verso-hover="38">some</span><span class="inter-text">
+  </span><span class="literal string token" data-binding data-verso-hover="120">"2 formulas set by the KaTeX-compatible layout, which the TeX-rule layout refused: at character 120 (\\over), at character 348 (\\boldsymbol)"</span></span></code></span></span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.eval-6971">#eval</span></span><span class="inter-text"> </span><a href="API-Reference/LeAnTeX___Text___Typeset/#LeAnTeX___Text___fallbackWarning" title="Documentation for LeAnTeX.Text.fallbackWarning"><span class="const token" data-binding="const-LeAnTeX.Text.fallbackWarning" data-verso-hover="119">LeAnTeX.Text.fallbackWarning</span></a><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term#[_,]»-7006">#[</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-7008">(</span><span class="literal number token" data-binding data-verso-hover="59">120</span><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Term.tuple-7008">,</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="121">"\\over"</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.tuple-7008">)</span><span class="punctuation separator token" data-binding="kw-occ-«term#[_,]»-7006">,</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-7025">(</span><span class="literal number token" data-binding data-verso-hover="59">348</span><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Term.tuple-7025">,</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="122">"\\boldsymbol"</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.tuple-7025">)</span><span class="punctuation bracket token" data-binding="kw-occ-«term#[_,]»-7006">]</span><span class="inter-text">
+</span><span class="unknown token" data-binding></span></code><pre class="hl lean lean-output information"><span class="verso-message"><span class="text"></span><span class="text"></span><span class="highlighted"><span class="const token" data-binding="const-Option.some" data-verso-hover="38">some</span><span class="inter-text">
+  </span><span class="literal string token" data-binding data-verso-hover="120">"2 formulas set by the KaTeX-compatible layout, which the TeX-rule layout refused: at character 120 (\\over), at character 348 (\\boldsymbol)"</span></span></span></pre><p>The formula-box document lists the refused constructs:</p><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/main/docs/math-boxes.md"><code>docs/math-boxes.md</code></a>, section “The front end”, as committed</div><p>The parser&#39;s tree (KaTeX&#39;s) is turned into the math list TeX builds for the same source in
+LaTeX with amsmath and amssymb (<code>LeAnTeX.TeXMath.toMathList</code>). Each symbol takes the math code
+LaTeX gives it, recorded from LuaLaTeX (<code>tools/math-codes.sh</code>, <code>fixtures/math-codes/codes.tsv</code>,
+the table <code>LeAnTeX/TeXMath/Data/MathCodes.lean</code>): its class, family and slot; a letter or digit
+(class 7) takes the family of the alphabet around it. The commands are built as LaTeX&#39;s and
+amsmath&#39;s macros build them, read from their sources and checked against the recordings:</p>
+<ul><li><p>groups as ordinary atoms, a group of one ordinary atom without scripts reduced to that atom&#39;s
+nucleus (§1186); scripts on the atom before them;</p>
+</li><li><p><code>\frac</code>, <code>\dfrac</code>, <code>\tfrac</code>, <code>\binom</code>, <code>\genfrac</code> inside amsmath&#39;s groups; <code>\sqrt</code> as
+<code>\radical&quot;270370</code>, <code>\sqrt[n]</code> as amsmath&#39;s <code>\root</code> (<code>\mathpalette</code>, the index raised by 0.6
+of the radical&#39;s height less depth, <code>\mkern5mu</code> before and <code>\mkern-10mu</code> after);</p>
+</li><li><p>large operators with amsmath&#39;s limits (<code>\displaylimits</code> for sums, <code>\nolimits</code> for integrals),
+<code>\iint</code>, <code>\iiint</code>, <code>\iiiint</code> as amsmath&#39;s <code>\MultiIntegral</code>; <code>\lim</code>, <code>\max</code>, <code>\sin</code> and the
+other named operators, <code>\operatorname</code> and <code>\operatorname*</code> as amsmath&#39;s <code>\qopname</code>;</p>
+</li><li><p><code>\bigl</code> … <code>\Biggr</code> as amsmath&#39;s <code>\bBigg@</code> (a <code>\left…\right.</code> around a <code>\vcenter</code> of 1, 1.5,
+2 or 2.5 times 1.2 the height plus 1.2 the depth of <code>(</code>);</p>
+</li><li><p><code>\widehat</code> and <code>\widetilde</code> choosing the <code>msbm</code> accent for a nucleus wider than 2em;</p>
+</li><li><p><code>\text</code>, <code>\textrm</code>, <code>\textbf</code>, <code>\textit</code>, <code>\mbox</code>, <code>\hbox</code> with the text font at the size of
+the style, shaped by the text layer&#39;s font;</p>
+</li><li><p><code>\ldots</code>, <code>\cdots</code> and amsmath&#39;s <code>\dots</code>, <code>\dotsc</code>, <code>\dotsb</code>, … with amsmath&#39;s thin space
+after them before punctuation, a closing delimiter or the end of the formula;</p>
+</li><li><p><code>\ne</code>, <code>\neq</code>, <code>\not</code> as <code>\not</code>&#39;s slash before the relation; <code>\mapsto</code>, <code>\longrightarrow</code>,
+<code>\Longrightarrow</code>, <code>\iff</code>, <code>\implies</code>, <code>\hookrightarrow</code> and their relatives from their
+pieces with <code>\joinrel</code>;</p>
+</li><li><p><code>\pmod</code>, <code>\pod</code>, <code>\mod</code> with amsmath&#39;s spaces (18mu in a displayed formula);</p>
+</li><li><p>matrices (<code>matrix</code>, <code>pmatrix</code>, <code>bmatrix</code>, <code>Bmatrix</code>, <code>vmatrix</code>, <code>Vmatrix</code>), <code>cases</code> and
+<code>array</code> with <code>l</code>, <code>c</code>, <code>r</code> columns as LaTeX&#39;s <code>\@array</code> sets them in a <code>\vcenter</code>;</p>
+</li><li><p>spacing commands, styles, <code>\mathchoice</code>, <code>\mathord</code> … <code>\mathinner</code>, colours, phantoms,
+<code>\smash</code>.</p>
+</li></ul>
+<p>Refused, and laid out by the KaTeX-compatible layout instead (each listed in
+<code>parity/MATHBOX.md</code> with its reason; in a document every such formula is counted, and the
+document&#39;s warnings give the number with the offsets and reasons of the first three, which
+<code>leantex-render --document</code> prints and <code>parity/DOC.md</code> reports): <code>\over</code>, <code>\atop</code>, <code>\choose</code>
+and their relatives (the tree
+does not tell them from <code>\frac</code>), glue with <code>plus</code> or <code>minus</code>, arrays with rules, row gaps or
+script-style cells (<code>smallmatrix</code>, <code>\substack</code>, <code>aligned</code>, <code>gathered</code>), extensible arrows,
+<code>\overbrace</code>, <code>\overrightarrow</code>, <code>\boldsymbol</code>, <code>\notin</code>, <code>\iint</code> with explicit limits,
+<code>\cong</code>, <code>\models</code>, <code>\hbar</code>, <code>\ddots</code>, <code>\varvdots</code>, raw boxes and rules, size commands; and a
+formula past the layout&#39;s work budget (a million steps: an inline formula of some ten thousand
+atoms or more). Set by the KaTeX-compatible layout, an inline formula is one box, which no line
+break enters: a formula of 16,000 atoms is one line far wider than the page, with the
+warning. The parser&#39;s tree cannot tell <code>\mkern3mu</code> from <code>\,</code> (nor 4mu, 5mu from <code>\:</code>, <code>\;</code>): they are read
+as the glue, whose width is the same.</p>
+</div><p><a href="Agreement-with-TeX-and-KaTeX/#agreement">Agreement with TeX and KaTeX</a> gives the figures for the two layouts: how many
+formulas, against which recordings, and with what result.</p></section></section></section><footer class="ltx-footer">LeAnTeX · <a href="https://github.com/eric-vergo/LeAnTeX">Source</a> · Apache License 2.0 · every picture in this manual was typeset by LeAnTeX when the manual was built</footer><nav class="prev-next-buttons"><a class="local-button active" href="Guide/#guide" rel="prev" title="2. Guide"><span class="arrow">←</span><span class="where">2. Guide</span></a><a class="local-button active" href="Guide/Text-and-Line-Breaking/#text" rel="next" title="2.2. Text and Line Breaking"><span class="where">2.2. Text and Line Breaking</span><span class="arrow">→</span></a></nav></div></main></div></body></html>

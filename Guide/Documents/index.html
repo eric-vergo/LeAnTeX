@@ -1,0 +1,1992 @@
+<!DOCTYPE html>
+<html><head><script>(function(){
+  const {protocol:proto, host:hostName, pathname:path, search:srch, hash:hsh} = window.location;
+  if (!(path.endsWith("/") || path.endsWith(".html"))) {
+    window.location.replace(`${proto}//${hostName}${path}/${srch}${hsh}`);
+  }
+})()</script><script>// Enable TypeScript checking.
+// @ts-check
+
+// Applies a saved table-of-contents width before the first paint.
+//
+// This is a tiny inline counterpart to toc-resize.js: it runs in the page head so that
+// returning desktop readers do not see the default width flash to their saved width.
+// It only records the width in the --verso-toc-user-width custom property; the
+// stylesheet clamps it and ignores it on mobile, and toc-resize.js then takes over the
+// interactive resizing. Keep the storage key in sync with toc-resize.js.
+
+(function () {
+    try {
+        const saved = localStorage.getItem("verso-toc-width");
+        // Parse to a number (as toc-resize.js does) and write that back, so a stored
+        // value with stray whitespace becomes a valid length rather than `" 420 px"`.
+        const width = saved === null ? NaN : Number(saved);
+        if (Number.isFinite(width)) {
+            document.documentElement.style.setProperty("--verso-toc-user-width", `${width}px`);
+        }
+    } catch (_) {
+        // Leave the default width in place when local storage is unavailable.
+    }
+})();
+</script><script>/**
+ * Copyright (c) 2026 Lean FRO LLC. All rights reserved.
+ * Released under Apache 2.0 license as described in the file LICENSE.
+ * Author: Eric Vergo
+ */
+
+// Enable TypeScript checking.
+// @ts-check
+
+// Applies a saved color theme before the first paint.
+//
+// This is the inline counterpart to theme-toggle.js: it runs in the page head so that a reader
+// who chose a theme does not see the page flash in the system's theme first. A saved choice of
+// "light" or "dark" becomes the root element's data-theme attribute; without one, the stylesheet
+// follows the system's color scheme. Keep the storage key in sync with theme-toggle.js.
+
+(function () {
+    try {
+        const saved = localStorage.getItem("verso-theme");
+        if (saved === "light" || saved === "dark") {
+            document.documentElement.setAttribute("data-theme", saved);
+        }
+    } catch (_) {
+        // Follow the system's color scheme when local storage is unavailable.
+    }
+})();
+</script><base href="./../../"/><meta charset="utf-8"/><meta name="viewport" content="height=device-height, width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1"/><title>Documents</title><link rel="stylesheet" href="book.css"/><link rel="stylesheet" href="verso-vars.css"/><script defer="defer" src="-verso-search/elasticlunr.min.js"></script><script defer="defer" src="-verso-search/fuzzysort.min.js"></script><script defer="defer" src="-verso-search/searchIndex.js"></script><script defer="defer" src="-verso-search/search-config.js"></script><script type="module" src="-verso-search/search-init.js"></script><link rel="stylesheet" href="-verso-search/search-box.css"/><link rel="stylesheet" href="-verso-search/search-page.css"/><link rel="stylesheet" href="-verso-search/search-highlight.css"/><link rel="stylesheet" href="-verso-search/domain-display.css"/><script src="-verso-search/search-highlight.js" defer="defer"></script><script src="toc-resize.js" defer="defer"></script><script src="theme-toggle.js" defer="defer"></script><script src="-verso-data/katex/katex.js" defer="defer"></script><script src="-verso-data/katex/math.js" defer="defer"></script><script src="-verso-data/popper.min.js"></script><script src="-verso-data/tippy-bundle.umd.min.js"></script><link rel="stylesheet" href="-verso-data/tippy-border.css"/><link rel="stylesheet" href="-verso-data/katex/katex.css"/><style>
+.ltx-sample { margin: 1.25em 0; }
+.ltx-sample .ltx-paper {
+  background: #fff; border: 1px solid #d0d0d0; border-radius: 4px; padding: 0.75em;
+  display: flex; flex-wrap: wrap; gap: 1em; align-items: flex-start; overflow-x: auto;
+}
+.ltx-sample.ltx-pages .ltx-paper { background: #ececec; }
+.ltx-sample.ltx-pages .ltx-picture { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25);
+  max-width: min(100%, 460px); height: auto; }
+.ltx-picture { max-width: 100%; height: auto; }
+.ltx-sample figcaption { font-size: 0.9em; color: #555; margin-top: 0.4em; }
+.ltx-frame { width: 100%; border: 1px solid #d0d0d0; border-radius: 4px; background: #fff; }
+.ltx-quote { border-left: 3px solid #b8c4d6; padding: 0.2em 0 0.2em 1em; margin: 1.25em 0; }
+.ltx-quote-source { font-size: 0.85em; color: #555; margin-bottom: 0.5em; }
+.ltx-table-wrap { overflow-x: auto; }
+.ltx-quote-table { border-collapse: collapse; font-size: 0.9em; }
+.ltx-quote-table th, .ltx-quote-table td { border: 1px solid #ccc; padding: 0.3em 0.5em;
+  vertical-align: top; text-align: left; }
+.ltx-quote-table th { background: #f2f4f7; color: #1f2328; }
+p code, li code, td code { overflow-wrap: anywhere; }
+.ltx-quote-code, .ltx-licence pre { overflow-x: auto; font-size: 0.85em; }
+.ltx-licence { margin: 0.75em 0; }
+.ltx-licence summary { cursor: pointer; }
+.ltx-licence pre { white-space: pre-wrap; background: #f7f7f7; padding: 0.75em; }
+.ltx-footer { font-size: 0.85em; color: #666; margin: 3em 0 1em; }
+.ltx-run { font-size: 0.85em; }
+</style><style>
+
+.hl.lean {
+  white-space: pre;
+  font-weight: normal;
+  font-style: normal;
+  font-size: inherit;
+}
+
+.hl.lean .keyword {
+  color: var(--verso-code-keyword-color,);
+  font-weight: var(--verso-code-keyword-weight, bold);
+  font-style: var(--verso-code-keyword-style, normal);
+  font-family: var(--verso-code-keyword-font-family,);
+}
+
+.hl.lean .const {
+  color: var(--verso-code-const-color,);
+  font-weight: var(--verso-code-const-weight, normal);
+  font-style: var(--verso-code-const-style, normal);
+  font-family: var(--verso-code-const-font-family,);
+}
+
+.hl.lean .var {
+  color: var(--verso-code-var-color,);
+  font-weight: var(--verso-code-var-weight, normal);
+  font-style: var(--verso-code-var-style, italic);
+  font-family: var(--verso-code-var-font-family,);
+
+  position: relative;
+}
+
+.hl.lean .literal, .hl.lean .unknown {
+  color: var(--verso-code-color,);
+  font-weight: normal;
+  font-style: normal;
+  font-family: var(--verso-code-font-family,);
+}
+
+/* These lexically-classified token kinds default to the `.unknown` appearance. The rule follows
+   `.const` so it wins for the `anon-ctor` tokens, which also carry the `const` class. */
+.hl.lean .anon-ctor,
+.hl.lean .number,
+.hl.lean .char,
+.hl.lean .comment,
+.hl.lean .punctuation,
+.hl.lean .delim,
+.hl.lean .wildcard {
+  color: var(--verso-code-color,);
+  font-weight: normal;
+  font-style: normal;
+  font-family: var(--verso-code-font-family,);
+}
+
+.hover-container {
+  width: 0;
+  height: 0;
+  position: relative;
+  display: inline;
+}
+
+.hl.lean a {
+  color: inherit;
+  text-decoration: currentcolor underline dotted;
+}
+
+.hl.lean a:hover {
+  text-decoration: currentcolor underline solid;
+}
+
+/* Links inside tooltips show their underline only when hovered. */
+.tippy-box .hl.lean a {
+  text-decoration: none;
+}
+
+.hl.lean .hover-info {
+  white-space: normal;
+}
+
+.hl.lean .token .hover-info {
+  display: none;
+  position: absolute;
+  color: var(--verso-tooltip-color, black);
+  background-color: var(--verso-tooltip-bg-color, #e5e5e5);
+  border: 1px solid var(--verso-tooltip-border-color, black);
+  padding: 0.5rem;
+  z-index: 300;
+}
+
+.hl.lean .hover-info.messages {
+  max-height: 10rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  padding: 0 0.5rem 0 0;
+  display: block;
+}
+
+.hl.lean .hover-info code {
+  white-space: pre-wrap;
+  background: none;
+}
+
+.hl.lean .hover-info code:not(.verso-message) {
+  color: var(--verso-tooltip-color, black);
+}
+
+.hl.lean .hover-info.messages > code {
+  padding: 0.5rem;
+  display: block;
+  width: fit-content;
+}
+
+.hl.lean .hover-info.messages > code:only-child {
+  margin: 0;
+}
+
+.hl.lean .hover-info.messages > code {
+  margin: 0.1rem;
+}
+
+.hl.lean .hover-info.messages > code:not(:first-child) {
+  margin-top: 0rem;
+}
+
+.hl.lean {
+}
+
+.hl.lean.block {
+  display: block;
+}
+
+.hl.lean.inline {
+  display: inline;
+  white-space: pre-wrap;
+}
+
+.hl.lean * {
+}
+
+.hl.lean .token {
+  transition: all 0.25s; /* Slight fade for highlights */
+}
+
+@media (hover: hover) {
+  /* Hovered content nested in a collapsed tactic region keeps its plain background: the
+     region's proof state is the tooltip that appears there, and its label is what
+     highlights. `:where` keeps the exclusion out of the specificity computation. */
+  .hl.lean .token.binding-hl,
+  .hl.lean :is(.literal, .token.typed, .token[data-verso-hover]):hover:not(:where(.tactic:has(> .tactic-toggle:not(:checked)) > label *)) {
+    background-color: var(--verso-code-hover-bg-color, #eeeeee);
+    border-radius: 2px;
+    transition: none;
+  }
+
+  /* Within a hovered message span, token hover backgrounds are removed so the span's own
+     hover background shows across the whole span. The exception is a hovered documented
+     token, which keeps its background because its tooltip is the one shown. */
+  .hl.lean .has-info:hover .token.binding-hl:not(:hover),
+  .hl.lean .has-info:hover .token.binding-hl:not([data-verso-hover]),
+  .hl.lean .has-info:hover .literal:hover:not([data-verso-hover]),
+  .hl.lean .has-info:hover .token.typed:hover:not([data-verso-hover]) {
+    background-color: transparent;
+  }
+}
+
+
+.hl.lean .has-info .token:not(.tactic-state):not(.tactic-state *), .hl.lean .has-info .inter-text:not(.tactic-state):not(.tactic-state *) {
+  text-decoration-style: wavy;
+  text-decoration-line: underline;
+  text-decoration-thickness: from-font;
+  text-decoration-skip-ink: none;
+}
+
+/*
+The underline color comes from the nearest enclosing message span: each severity's span rule
+sets `--verso--region-indicator-color`, which inherits, so a region nested inside one of
+another severity keeps its own indicator color.
+*/
+.hl.lean .has-info :not(.tactic-state):not(.tactic-state *) {
+  text-decoration-color: var(--verso--region-indicator-color);
+}
+
+.hl.lean .has-info .hover-info {
+  display: none;
+  position: absolute;
+  transform: translate(0.25rem, 0.3rem);
+  color: var(--verso-tooltip-color, black);
+  border: 1px solid var(--verso-tooltip-border-color, black);
+  padding: 0.5rem;
+  z-index: 400;
+  text-align: left;
+}
+
+.hl.lean .has-info.error {
+  --verso--region-indicator-color: var(--verso-error-indicator-color, #ff0000);
+  --verso--region-hover-color: var(--verso-code-error-hover-color, currentcolor);
+  --verso--region-hover-bg-color: var(--verso-code-error-hover-bg-color, #ffb3b3);
+  color: var(--verso-code-error-color, currentcolor);
+  background-color: var(--verso-code-error-bg-color, transparent);
+}
+
+/*
+The hover highlight follows the tooltip: a message span highlights only when its own tooltip
+is the one that appears. When a hovered nested message span, a hovered documented token, or
+a hovered collapsed tactic label shows its own tooltip instead, the message span does not
+highlight. A span nested in a collapsed tactic region likewise stays plain, because hovering
+it shows the region's proof state; `:where` keeps that exclusion out of the specificity
+computation.
+
+The hover colors come from `--verso--region-hover-color` and `--verso--region-hover-bg-color`,
+which each severity's span rule sets. This keeps the hover conditions in this one rule, and
+because the properties inherit, a region nested inside one of another severity keeps its own
+hover colors.
+*/
+@media (hover: hover) {
+  .hl.lean .has-info:hover:not(:has(.has-info:hover)):not(:has([data-verso-hover]:hover)):not(:has(.tactic > label:hover + .tactic-toggle:not(:checked))):not(:where(.tactic:has(> .tactic-toggle:not(:checked)) > label *)) {
+    color: var(--verso--region-hover-color, currentcolor);
+    background-color: var(--verso--region-hover-bg-color, transparent);
+  }
+}
+
+.hl.lean .hover-info.messages > code.error {
+  background-color: var(--verso-tooltip-error-bg-color, #e5e5e5);
+  border-left: 0.2rem solid var(--verso-tooltip-error-border-color, #ffb3b3);
+}
+
+/*
+A tooltip that shows only messages of the box's own severity leaves severity styling to the
+box itself. When messages of several severities share the tooltip, or a `mixed` tooltip
+combines messages with other content (such as documentation), each message keeps its
+severity accent to distinguish them.
+*/
+.tippy-box .hl.lean.mixed > .hover-info.messages {
+  margin-bottom: 0.5rem;
+}
+
+.tippy-box[data-theme~='error'] .hl.lean:not(.mixed) .hover-info.messages:not(:has(> code.warning)):not(:has(> code.information)) > code.error {
+  background: none;
+  border: none;
+}
+
+.error .verso-message, .error .verso-message .token, .error .verso-message label {
+  color: var(--verso-message-error-color, #cc0000);
+}
+
+.error .verso-message .case-label:has(input[type="checkbox"])::before {
+  background-color: var(--verso-message-error-color, #cc0000) !important;
+}
+
+.hl.lean .has-info.warning {
+  --verso--region-indicator-color: var(--verso-warning-indicator-color, #e7a71d);
+  --verso--region-hover-color: var(--verso-code-warning-hover-color, currentcolor);
+  --verso--region-hover-bg-color: var(--verso-code-warning-hover-bg-color, #ffd580);
+  color: var(--verso-code-warning-color, currentcolor);
+  background-color: var(--verso-code-warning-bg-color, transparent);
+}
+
+.hl.lean .hover-info.messages > code.warning {
+  background-color: var(--verso-tooltip-warning-bg-color, #e5e5e5);
+  border-left: 0.2rem solid var(--verso-tooltip-warning-border-color, #ffd580);
+}
+
+.lean-output {
+  border-left: 0.2em solid transparent;
+  padding: 0 0 0 0.5em;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.lean-output.error {
+  border-color: var(--verso-output-error-color, var(--verso-error-indicator-color, #ff0000));
+}
+
+.lean-output.information {
+  border-color: var(--verso-output-info-color, var(--verso-info-indicator-color, #4777ff));
+}
+
+.lean-output.warning {
+  border-color: var(--verso-output-warning-color, var(--verso-warning-indicator-color, #e7a71d));
+}
+
+.tippy-box[data-theme~='warning'] .hl.lean:not(.mixed) .hover-info.messages:not(:has(> code.error)):not(:has(> code.information)) > code.warning {
+  background: none;
+  border: none;
+}
+
+.warning .verso-message, .warning .verso-message .token, .warning .verso-message label {
+  color: var(--verso-message-warning-color, currentcolor);
+}
+
+.warning .verso-message .case-label:has(input[type="checkbox"])::before {
+  background-color: var(--verso-message-warning-color, currentcolor) !important;
+}
+
+
+.hl.lean .has-info.information {
+  --verso--region-indicator-color: var(--verso-info-indicator-color, #4777ff);
+  --verso--region-hover-color: var(--verso-code-info-hover-color, currentcolor);
+  --verso--region-hover-bg-color: var(--verso-code-info-hover-bg-color, #4777ff);
+  color: var(--verso-code-info-color, currentcolor);
+  background-color: var(--verso-code-info-bg-color, transparent);
+}
+
+
+.hl.lean .hover-info.messages > code.information {
+  background-color: var(--verso-tooltip-info-bg-color, #e5e5e5);
+  border-left: 0.2rem solid var(--verso-tooltip-info-border-color, #4777ff);
+}
+
+.tippy-box[data-theme~='info'] .hl.lean:not(.mixed) .hover-info.messages:not(:has(> code.error)):not(:has(> code.warning)) > code.information {
+  background: none;
+  border: none;
+}
+
+.information .verso-message, .information .verso-message .token, .information .verso-message label {
+  color: var(--verso-message-info-color, currentcolor);
+}
+
+.information .verso-message .case-label:has(input[type="checkbox"])::before {
+  background-color: var(--verso-message-info-color, currentcolor) !important;
+}
+
+.hl.lean div.docstring {
+  font-family: var(--verso-text-font-family, sans-serif);
+  white-space: normal;
+  max-width: calc(min(40rem, 90vw));
+  width: max-content;
+}
+
+.hl.lean div.docstring > :last-child {
+  margin-bottom: 0;
+}
+
+.hl.lean div.docstring > :first-child {
+  margin-top: 0;
+}
+
+.hl.lean .hover-info .sep {
+  display: block;
+  width: auto;
+  margin-left: 1rem;
+  margin-right: 1rem;
+  margin-top: 0.5rem;
+  margin-bottom: 0.5rem;
+  padding: 0;
+  height: 1px;
+  border-top: 1px solid var(--verso-tooltip-separator-color, #ccc);
+}
+
+.hl.lean code {
+  font-family: var(--verso-code-font-family);
+}
+
+.hl.lean .tactic-state {
+  display: none;
+  position: relative;
+  width: fit-content;
+  border: 1px solid var(--verso-tactic-state-border-color, #888888);
+  border-radius: 0.1rem;
+  padding: 0.5rem;
+  font-family: sans-serif;
+  color: var(--verso-tactic-state-color, black);
+  background-color: var(--verso-tactic-state-bg-color, white);
+}
+
+.hl.lean.popup .tactic-state {
+  position: static;
+  display: block;
+  width: auto;
+  border: none;
+  padding: 0.5rem;
+  font-family: sans-serif;
+  background-color: var(--verso-tactic-state-bg-color, white);
+}
+
+
+.hl.lean .tactic {
+  position: relative;
+  display: inline;
+  vertical-align: top;
+  /* Without these, mobile Safari will start making font sizes inconsistent when its text size adjustment feature is triggered.*/
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+.hl.lean .tactic:has(> .tactic-toggle:checked) {
+  display: inline-grid;
+  grid-template-columns: 1fr;
+}
+
+.hl.lean .tactic-toggle:checked ~ .tactic-state {
+  display: inline-block;
+  vertical-align: top;
+  grid-row: 2;
+  justify-self: start;
+}
+
+.hl.lean .tactic > label {
+  position: relative;
+  grid-row: 1;
+  display: inline;
+}
+
+@media (hover: hover) {
+  /* Highlight a region on hover only when its own toggle is unchecked, and only the innermost
+     hovered region: `label:hover` bubbles to ancestor labels, so suppress the highlight on a region
+     whose label contains a more deeply nested hovered tactic label. The region's proof state is the
+     tooltip for everything else in its label, so the label keeps its highlight while any of that
+     content is hovered. */
+  .hl.lean .tactic:has(> .tactic-toggle:not(:checked)) > label:hover:not(:has(.tactic > label:hover)) {
+    background-color: var(--verso-code-hover-bg-color, #eeeeee);
+  }
+}
+
+.hl.lean .tactic-toggle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  height: 0;
+  width: 0;
+  z-index: -10;
+}
+
+.hl.lean .tactic > label::after {
+  content: "";
+  border: 1px solid var(--verso-tactic-toggle-color, #bbbbbb);
+  /* These need to be em, not rem, to scale with the font */
+  border-radius: 1em;
+  height: 0.25em;
+  vertical-align: middle;
+  width: 0.6em;
+  margin-left: 0.1em;
+  margin-right: 0.1em;
+  display: inline-block;
+  transition: all 0.5s;
+}
+
+/*
+@media (hover: hover) {
+  .hl.lean .tactic > label:hover::after {
+    border: 1px solid #aaaaaa;
+    background-color: #aaaaaa;
+    transition: all 0.5s;
+  }
+}
+*/
+
+.hl.lean .tactic > label:has(+ .tactic-toggle:checked)::after {
+  border: 1px solid var(--verso-tactic-toggle-checked-color, #999999);
+  background-color: var(--verso-tactic-toggle-checked-color, #999999);
+  transition: all 0.5s;
+}
+
+.hl.lean .tactic-state .goal + .goal {
+  margin-top: 1.5em;
+}
+
+/*
+Some CSS frameworks customize details/summary in ways not compatible with Verso's output.
+*/
+
+.hl.lean details {
+  display: block !important;
+  margin: 0;
+}
+
+.hl.lean details summary {
+  display: list-item !important;
+  margin: 0;
+}
+
+.hl.lean details summary:focus {
+  outline: none;
+  outline-offset: none;
+  color: inherit;
+}
+
+.hl.lean ul > li {
+  margin-bottom: 0;
+}
+
+.hl.lean details summary::marker {
+  display: inline !important;
+}
+
+.hl.lean details > summary:first-of-type {
+  list-style-type: disclosure-closed;
+  list-style-position: inside;
+}
+
+.hl.lean details[open] > summary:first-of-type {
+  list-style-type: disclosure-open;
+}
+
+.hl.lean details summary::before, .hl.lean details summary::after {
+  content: "" !important;
+  background: none;
+  display: none;
+}
+
+.hl.lean .tactic-state summary {
+  /* These need to be em, not rem, to scale with the font */
+  margin-left: -0.5em;
+}
+
+.hl.lean .tactic-state details {
+  /* These need to be em, not rem, to scale with the font */
+  padding-left: 0.5em;
+}
+
+.hl.lean .case-label {
+  display: block;
+  position: relative;
+}
+
+.hl.lean .case-label input[type="checkbox"] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  height: 0;
+  width: 0;
+  z-index: -10;
+}
+
+.hl.lean .case-label:has(input[type="checkbox"])::before {
+  display: inline-block;
+  background-color: currentcolor;
+  content: ' ';
+  transition: ease 0.2s;
+  margin-right: 0.7em;
+  clip-path: polygon(100% 0, 0 0, 50% 100%);
+  width: 0.6em;
+  height: 0.6em;
+  vertical-align: middle;
+}
+
+.hl.lean .case-label:has(input[type="checkbox"]:not(:checked))::before {
+  transform: rotate(-90deg);
+}
+
+.hl.lean .case-label:has(input[type="checkbox"]) {
+
+}
+
+.hl.lean .case-label:has(input[type="checkbox"]:checked) {
+
+}
+
+
+.hl.lean .labeled-case > :not(:first-child) {
+  max-height: 0px;
+  display: block;
+  overflow: hidden;
+  transition: max-height 0.1s ease-in;
+  /* These need to be em, not rem, to scale with the font */
+  margin-left: 0.5em;
+  margin-top: 0.1em;
+}
+
+.hl.lean .labeled-case:has(.case-label input[type="checkbox"]:checked) > :not(:first-child) {
+  max-height: 100%;
+}
+
+
+.hl.lean .goal-name::before {
+  font-style: normal;
+  content: "case ";
+}
+
+.hl.lean .goal-name {
+  font-style: italic;
+  font-family: var(--verso-code-font-family);
+  color: inherit;
+}
+
+.hl.lean .hypotheses {
+  display: table;
+}
+
+.hl.lean .hypothesis {
+  display: table-row;
+}
+
+.hl.lean .hypothesis > * {
+  display: table-cell;
+}
+
+
+.hl.lean .hypotheses .colon {
+  text-align: center;
+  /* This needs to be em, not rem, to scale with the font */
+  min-width: 1em;
+}
+
+.hl.lean .hypotheses .name {
+  text-align: right;
+}
+
+.hl.lean .hypotheses .name,
+.hl.lean .hypotheses .type,
+.hl.lean .conclusion .type {
+  font-family: var(--verso-code-font-family);
+}
+
+.tippy-box {
+  /* Without these, mobile Safari will start making font sizes inconsistent when its text size adjustment feature is triggered.*/
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/*
+Tippy's stylesheet paints each arrow's fill triangle with the arrow element's `color` (its
+placement-specific `::before` rules use `border-color: initial`, which is `currentcolor`),
+and its border extension paints the outline triangle with the box's border color. Setting
+`color` on the arrow therefore matches it to the tooltip background for every placement.
+*/
+.tippy-box[data-theme~='lean'] {
+  background-color: var(--verso-tooltip-bg-color, #e5e5e5);
+  color: var(--verso-tooltip-color, black);
+  border: 1px solid var(--verso-tooltip-border-color, black);
+}
+.tippy-box[data-theme~='lean'] > .tippy-arrow {
+  color: var(--verso-tooltip-bg-color, #e5e5e5);
+}
+
+.tippy-box[data-theme~='message'][data-placement^='top'] > .tippy-arrow::before {
+  border-width: 11px 11px 0;
+}
+.tippy-box[data-theme~='message'][data-placement^='top'] > .tippy-arrow::after {
+  bottom: -11px;
+  border-width: 11px 11px 0;
+}
+.tippy-box[data-theme~='message'][data-placement^='bottom'] > .tippy-arrow::before {
+  border-width: 0 11px 11px;
+}
+.tippy-box[data-theme~='message'][data-placement^='bottom'] > .tippy-arrow::after {
+  top: -11px;
+  border-width: 0 11px 11px;
+}
+.tippy-box[data-theme~='message'][data-placement^='left'] > .tippy-arrow::before {
+  border-width: 11px 0 11px 11px;
+}
+.tippy-box[data-theme~='message'][data-placement^='left'] > .tippy-arrow::after {
+  right: -11px;
+  border-width: 11px 0 11px 11px;
+}
+
+.tippy-box[data-theme~='message'][data-placement^='right'] > .tippy-arrow::before {
+  border-width: 11px 11px 11px 0;
+}
+.tippy-box[data-theme~='message'][data-placement^='right'] > .tippy-arrow::after {
+  left: -11px;
+  border-width: 11px 11px 11px 0;
+}
+
+
+
+.tippy-box[data-theme~='warning'] {
+  background-color: var(--verso-tooltip-warning-bg-color, #e5e5e5);
+  color: var(--verso-tooltip-warning-color, black);
+  border: 3px solid var(--verso-tooltip-warning-border-color, #ffd580);
+}
+.tippy-box[data-theme~='warning'] > .tippy-arrow {
+  color: var(--verso-tooltip-warning-bg-color, #e5e5e5);
+}
+
+.tippy-box[data-theme~='error'] {
+  background-color: var(--verso-tooltip-error-bg-color, #e5e5e5);
+  color: var(--verso-tooltip-error-color, black);
+  border: 3px solid var(--verso-tooltip-error-border-color, #ffb3b3);
+}
+.tippy-box[data-theme~='error'] > .tippy-arrow {
+  color: var(--verso-tooltip-error-bg-color, #e5e5e5);
+}
+
+.tippy-box[data-theme~='info'] {
+  background-color: var(--verso-tooltip-info-bg-color, #e5e5e5);
+  color: var(--verso-tooltip-info-color, black);
+  border: 3px solid var(--verso-tooltip-info-border-color, #4777ff);
+}
+.tippy-box[data-theme~='info'] > .tippy-arrow {
+  color: var(--verso-tooltip-info-bg-color, #e5e5e5);
+}
+
+.tippy-box[data-theme~='tactic'] {
+  background-color: var(--verso-tactic-state-bg-color, white);
+  color: var(--verso-tactic-state-color, black);
+  border: 1px solid var(--verso-tactic-state-border-color, #888888);
+}
+.tippy-box[data-theme~='tactic'] > .tippy-arrow {
+  color: var(--verso-tactic-state-bg-color, white);
+}
+
+.extra-doc-links {
+  list-style-type: none;
+  margin-left: 0;
+  padding: 0;
+}
+
+.extra-doc-links > li {
+  display: inline-block;
+}
+
+.extra-doc-links > li:not(:last-child)::after {
+  content: '|';
+  display: inline-block;
+  margin: 0 0.25em;
+}
+
+.verso-message .trace {
+  display: block;
+}
+
+.verso-message .trace > summary::marker {
+  color: var(--verso-text-color, black);
+}
+
+.verso-message .trace-children {
+  margin: 0;
+  padding: 0;
+}
+
+.verso-message .trace-children > li {
+  list-style-type: none;
+  margin-left: 1.5em;
+}
+
+.verso-message .trace-children > li:not(:has(.trace)) {
+  margin-left: 0;
+}
+
+.verso-message .trace-class {
+  color: color-mix(in srgb, currentColor 70%, transparent);
+  font-weight: bold;
+  margin: 0;
+  padding: 0;
+}
+
+.verso-message .text {
+  white-space: pre-wrap;
+}
+
+</style><style>
+table.tabular {
+  margin: auto;
+  border-spacing: 1rem;
+}
+table.tabular.left-align {
+  margin-right: auto;
+  margin-left: 0;
+}
+table.tabular.center-align {
+  margin: auto;
+}
+table.tabular.right-align {
+  margin-left auto;
+  margin-right: 0;
+}
+table.tabular td, table.tabular th {
+  text-align: left;
+  vertical-align: top;
+}
+table.tabular td > p:first-child, table.tabular th > p:first-child {
+  margin-top: 0;
+}
+table.tabular td > p:last-child, table.tabular th > p:first-child {
+  margin-bottom: 0;
+}
+</style><style>
+.namedocs {
+  position: relative;
+  border: solid 1px var(--verso-docstring-border-color, #98B2C0);
+  border-radius: .5rem;
+  padding-top: var(--verso--box-padding);
+  margin-top: var(--verso--box-vertical-margin);
+  margin-bottom: var(--verso--box-vertical-margin);
+}
+
+.namedocs .text {
+  /* Causes margins on child elements to collapse inside the element, such
+     that the margins don't extend into parent with the background color.
+     The effect is that weird borders in the definition box don't happen anymore. */
+  display: flow-root;
+  /* Add a padding. this is the same as the margin applied to the first and last child.
+     The effect is that the padding looks the same size on all sides. */
+  padding: 0 var(--verso--box-padding);
+  border-top: 1px solid var(--verso-docstring-border-color, #98B2C0);
+}
+
+.namedocs .text > pre {
+  overflow-x: auto;
+}
+
+.namedocs .signature {
+  font-family: var(--verso-code-font-family);
+  margin-top: 0 !important;
+  margin-left: var(--verso--box-padding) !important;
+  margin-bottom: .75rem !important;
+}
+
+.namedocs .label {
+  display: block;
+  font-size: small;
+  font-family: var(--verso-structure-font-family);
+  position: absolute;
+  top: -0.65rem;
+  left: 1rem;
+  background: var(--verso-background-color, #fff);
+  padding: 0 .5rem .125rem;
+  border: 1px solid var(--verso-docstring-border-color, #98B2C0);
+  border-radius: 1rem;
+  color: var(--verso-muted-color, #555);
+}
+
+.namedocs .docstring-section {
+  margin-top: 1rem;
+  margin-bottom: 1rem;
+}
+
+.namedocs .docstring-section-label {
+  font-size: inherit;
+  font-weight: bold;
+  margin-top: 0;
+  margin-bottom: 1rem;
+}
+
+.namedocs > .text .constructor {
+  padding-top: 0;
+  padding-right: 0;
+  padding-bottom: 0;
+  margin-top: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.namedocs > .text .constructor::before {
+  content: '| ';
+  display: block;
+  font-family: var(--verso-code-font-family);
+  font-weight: bold;
+  float: left;
+  width: 0.5rem;
+  white-space: pre;
+}
+
+.namedocs > .text .constructor .name-and-type {
+  padding-left: 0.5rem;
+  float: left;
+  margin-top: 0;
+  max-width: calc(100% - 1rem);
+}
+.namedocs > .text .constructor .docs {
+  clear: both;
+  padding-left: 1rem;
+}
+
+/* These margins work together with the padding on .text */
+.namedocs .text > :first-child {
+  margin-top: var(--verso--box-padding);
+}
+.namedocs .text > :last-child {
+  margin-bottom: var(--verso--box-padding);
+}
+
+.namedocs .methods td, .namedocs .fields td {
+  vertical-align: top;
+}
+.namedocs .inheritance {
+  vertical-align: top;
+  font-size: smaller;
+  font-family: var(--verso-structure-font-family);
+}
+.namedocs .inheritance ol {
+  display: inline-block;
+  margin: 0;
+  padding: 0;
+}
+.namedocs .inheritance ol li {
+  list-style-type: none;
+  display: inline-block;
+}
+.namedocs .inheritance ol li::after {
+  content: " > "
+}
+.namedocs .inheritance ol li:last-child::after {
+  content: "";
+}
+
+.namedocs .extends {
+  display: inline;
+  margin: 0;
+  padding: 0;
+}
+
+.namedocs .extends li {
+  list-style-type: none;
+  display: inline-block;
+}
+
+.namedocs .extends li label {
+  padding-right: 1rem;
+}
+
+.namedocs .subdocs .name-and-type {
+  font-size: 1rem;
+  margin-left: 0;
+  margin-top: 0;
+  margin-right: 0;
+  margin-bottom: 0.5rem;
+}
+
+.namedocs .subdocs .docs {
+  margin-left: 1.5rem;
+  margin-top: 0;
+  margin-right: 0;
+  margin-bottom: 0.5rem;
+}
+
+.namedocs:has(input[data-parent-idx]) [data-inherited-from] {
+  transition-property: opacity, display;
+  transition-duration: 0.4s;
+  transition-behavior: allow-discrete;
+  @starting-style { opacity: 0 !important; }
+}
+
+#this-page-items .tactic-name { font-weight: bold; }
+.namedocs:has(input[data-parent-idx="0"]) [data-inherited-from="0"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="0"]:checked) [data-inherited-from="0"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="0"]:checked):has(.inheritance[data-inherited-from="0"]:hover) [data-inherited-from]:not([data-inherited-from="0"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="1"]) [data-inherited-from="1"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="1"]:checked) [data-inherited-from="1"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="1"]:checked):has(.inheritance[data-inherited-from="1"]:hover) [data-inherited-from]:not([data-inherited-from="1"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="2"]) [data-inherited-from="2"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="2"]:checked) [data-inherited-from="2"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="2"]:checked):has(.inheritance[data-inherited-from="2"]:hover) [data-inherited-from]:not([data-inherited-from="2"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="3"]) [data-inherited-from="3"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="3"]:checked) [data-inherited-from="3"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="3"]:checked):has(.inheritance[data-inherited-from="3"]:hover) [data-inherited-from]:not([data-inherited-from="3"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="4"]) [data-inherited-from="4"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="4"]:checked) [data-inherited-from="4"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="4"]:checked):has(.inheritance[data-inherited-from="4"]:hover) [data-inherited-from]:not([data-inherited-from="4"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="5"]) [data-inherited-from="5"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="5"]:checked) [data-inherited-from="5"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="5"]:checked):has(.inheritance[data-inherited-from="5"]:hover) [data-inherited-from]:not([data-inherited-from="5"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="6"]) [data-inherited-from="6"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="6"]:checked) [data-inherited-from="6"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="6"]:checked):has(.inheritance[data-inherited-from="6"]:hover) [data-inherited-from]:not([data-inherited-from="6"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="7"]) [data-inherited-from="7"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="7"]:checked) [data-inherited-from="7"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="7"]:checked):has(.inheritance[data-inherited-from="7"]:hover) [data-inherited-from]:not([data-inherited-from="7"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="8"]) [data-inherited-from="8"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="8"]:checked) [data-inherited-from="8"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="8"]:checked):has(.inheritance[data-inherited-from="8"]:hover) [data-inherited-from]:not([data-inherited-from="8"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="9"]) [data-inherited-from="9"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="9"]:checked) [data-inherited-from="9"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="9"]:checked):has(.inheritance[data-inherited-from="9"]:hover) [data-inherited-from]:not([data-inherited-from="9"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="10"]) [data-inherited-from="10"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="10"]:checked) [data-inherited-from="10"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="10"]:checked):has(.inheritance[data-inherited-from="10"]:hover) [data-inherited-from]:not([data-inherited-from="10"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="11"]) [data-inherited-from="11"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="11"]:checked) [data-inherited-from="11"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="11"]:checked):has(.inheritance[data-inherited-from="11"]:hover) [data-inherited-from]:not([data-inherited-from="11"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="12"]) [data-inherited-from="12"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="12"]:checked) [data-inherited-from="12"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="12"]:checked):has(.inheritance[data-inherited-from="12"]:hover) [data-inherited-from]:not([data-inherited-from="12"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="13"]) [data-inherited-from="13"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="13"]:checked) [data-inherited-from="13"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="13"]:checked):has(.inheritance[data-inherited-from="13"]:hover) [data-inherited-from]:not([data-inherited-from="13"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="14"]) [data-inherited-from="14"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="14"]:checked) [data-inherited-from="14"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="14"]:checked):has(.inheritance[data-inherited-from="14"]:hover) [data-inherited-from]:not([data-inherited-from="14"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="15"]) [data-inherited-from="15"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="15"]:checked) [data-inherited-from="15"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="15"]:checked):has(.inheritance[data-inherited-from="15"]:hover) [data-inherited-from]:not([data-inherited-from="15"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="16"]) [data-inherited-from="16"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="16"]:checked) [data-inherited-from="16"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="16"]:checked):has(.inheritance[data-inherited-from="16"]:hover) [data-inherited-from]:not([data-inherited-from="16"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="17"]) [data-inherited-from="17"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="17"]:checked) [data-inherited-from="17"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="17"]:checked):has(.inheritance[data-inherited-from="17"]:hover) [data-inherited-from]:not([data-inherited-from="17"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="18"]) [data-inherited-from="18"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="18"]:checked) [data-inherited-from="18"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="18"]:checked):has(.inheritance[data-inherited-from="18"]:hover) [data-inherited-from]:not([data-inherited-from="18"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="19"]) [data-inherited-from="19"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="19"]:checked) [data-inherited-from="19"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="19"]:checked):has(.inheritance[data-inherited-from="19"]:hover) [data-inherited-from]:not([data-inherited-from="19"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="20"]) [data-inherited-from="20"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="20"]:checked) [data-inherited-from="20"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="20"]:checked):has(.inheritance[data-inherited-from="20"]:hover) [data-inherited-from]:not([data-inherited-from="20"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="21"]) [data-inherited-from="21"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="21"]:checked) [data-inherited-from="21"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="21"]:checked):has(.inheritance[data-inherited-from="21"]:hover) [data-inherited-from]:not([data-inherited-from="21"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="22"]) [data-inherited-from="22"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="22"]:checked) [data-inherited-from="22"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="22"]:checked):has(.inheritance[data-inherited-from="22"]:hover) [data-inherited-from]:not([data-inherited-from="22"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="23"]) [data-inherited-from="23"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="23"]:checked) [data-inherited-from="23"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="23"]:checked):has(.inheritance[data-inherited-from="23"]:hover) [data-inherited-from]:not([data-inherited-from="23"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="24"]) [data-inherited-from="24"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="24"]:checked) [data-inherited-from="24"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="24"]:checked):has(.inheritance[data-inherited-from="24"]:hover) [data-inherited-from]:not([data-inherited-from="24"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="25"]) [data-inherited-from="25"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="25"]:checked) [data-inherited-from="25"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="25"]:checked):has(.inheritance[data-inherited-from="25"]:hover) [data-inherited-from]:not([data-inherited-from="25"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="26"]) [data-inherited-from="26"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="26"]:checked) [data-inherited-from="26"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="26"]:checked):has(.inheritance[data-inherited-from="26"]:hover) [data-inherited-from]:not([data-inherited-from="26"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="27"]) [data-inherited-from="27"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="27"]:checked) [data-inherited-from="27"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="27"]:checked):has(.inheritance[data-inherited-from="27"]:hover) [data-inherited-from]:not([data-inherited-from="27"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="28"]) [data-inherited-from="28"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="28"]:checked) [data-inherited-from="28"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="28"]:checked):has(.inheritance[data-inherited-from="28"]:hover) [data-inherited-from]:not([data-inherited-from="28"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="29"]) [data-inherited-from="29"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="29"]:checked) [data-inherited-from="29"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="29"]:checked):has(.inheritance[data-inherited-from="29"]:hover) [data-inherited-from]:not([data-inherited-from="29"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="30"]) [data-inherited-from="30"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="30"]:checked) [data-inherited-from="30"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="30"]:checked):has(.inheritance[data-inherited-from="30"]:hover) [data-inherited-from]:not([data-inherited-from="30"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="31"]) [data-inherited-from="31"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="31"]:checked) [data-inherited-from="31"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="31"]:checked):has(.inheritance[data-inherited-from="31"]:hover) [data-inherited-from]:not([data-inherited-from="31"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="32"]) [data-inherited-from="32"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="32"]:checked) [data-inherited-from="32"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="32"]:checked):has(.inheritance[data-inherited-from="32"]:hover) [data-inherited-from]:not([data-inherited-from="32"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="33"]) [data-inherited-from="33"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="33"]:checked) [data-inherited-from="33"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="33"]:checked):has(.inheritance[data-inherited-from="33"]:hover) [data-inherited-from]:not([data-inherited-from="33"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="34"]) [data-inherited-from="34"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="34"]:checked) [data-inherited-from="34"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="34"]:checked):has(.inheritance[data-inherited-from="34"]:hover) [data-inherited-from]:not([data-inherited-from="34"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="35"]) [data-inherited-from="35"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="35"]:checked) [data-inherited-from="35"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="35"]:checked):has(.inheritance[data-inherited-from="35"]:hover) [data-inherited-from]:not([data-inherited-from="35"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="36"]) [data-inherited-from="36"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="36"]:checked) [data-inherited-from="36"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="36"]:checked):has(.inheritance[data-inherited-from="36"]:hover) [data-inherited-from]:not([data-inherited-from="36"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="37"]) [data-inherited-from="37"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="37"]:checked) [data-inherited-from="37"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="37"]:checked):has(.inheritance[data-inherited-from="37"]:hover) [data-inherited-from]:not([data-inherited-from="37"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="38"]) [data-inherited-from="38"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="38"]:checked) [data-inherited-from="38"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="38"]:checked):has(.inheritance[data-inherited-from="38"]:hover) [data-inherited-from]:not([data-inherited-from="38"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="39"]) [data-inherited-from="39"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="39"]:checked) [data-inherited-from="39"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="39"]:checked):has(.inheritance[data-inherited-from="39"]:hover) [data-inherited-from]:not([data-inherited-from="39"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="40"]) [data-inherited-from="40"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="40"]:checked) [data-inherited-from="40"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="40"]:checked):has(.inheritance[data-inherited-from="40"]:hover) [data-inherited-from]:not([data-inherited-from="40"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="41"]) [data-inherited-from="41"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="41"]:checked) [data-inherited-from="41"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="41"]:checked):has(.inheritance[data-inherited-from="41"]:hover) [data-inherited-from]:not([data-inherited-from="41"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="42"]) [data-inherited-from="42"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="42"]:checked) [data-inherited-from="42"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="42"]:checked):has(.inheritance[data-inherited-from="42"]:hover) [data-inherited-from]:not([data-inherited-from="42"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="43"]) [data-inherited-from="43"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="43"]:checked) [data-inherited-from="43"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="43"]:checked):has(.inheritance[data-inherited-from="43"]:hover) [data-inherited-from]:not([data-inherited-from="43"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="44"]) [data-inherited-from="44"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="44"]:checked) [data-inherited-from="44"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="44"]:checked):has(.inheritance[data-inherited-from="44"]:hover) [data-inherited-from]:not([data-inherited-from="44"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="45"]) [data-inherited-from="45"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="45"]:checked) [data-inherited-from="45"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="45"]:checked):has(.inheritance[data-inherited-from="45"]:hover) [data-inherited-from]:not([data-inherited-from="45"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="46"]) [data-inherited-from="46"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="46"]:checked) [data-inherited-from="46"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="46"]:checked):has(.inheritance[data-inherited-from="46"]:hover) [data-inherited-from]:not([data-inherited-from="46"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="47"]) [data-inherited-from="47"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="47"]:checked) [data-inherited-from="47"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="47"]:checked):has(.inheritance[data-inherited-from="47"]:hover) [data-inherited-from]:not([data-inherited-from="47"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="48"]) [data-inherited-from="48"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="48"]:checked) [data-inherited-from="48"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="48"]:checked):has(.inheritance[data-inherited-from="48"]:hover) [data-inherited-from]:not([data-inherited-from="48"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="49"]) [data-inherited-from="49"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="49"]:checked) [data-inherited-from="49"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="49"]:checked):has(.inheritance[data-inherited-from="49"]:hover) [data-inherited-from]:not([data-inherited-from="49"]) {
+  opacity: 0.5;
+}
+</style><script>
+window.onload = async () => {
+
+    // Don't show hovers inside of closed tactic states
+    function blockedByTactic(elem) {
+      let parent = elem.parentNode;
+      while (parent && "classList" in parent) {
+        if (parent.classList.contains("tactic")) {
+          const toggle = parent.querySelector(":scope > input.tactic-toggle");
+          if (toggle) {
+            return !toggle.checked;
+          }
+        }
+        parent = parent.parentNode;
+      }
+      return false;
+    }
+
+    // The innermost element under the pointer, used to show only the most specific hover
+    let hoverTarget = null;
+    document.addEventListener('mouseover', (e) => { hoverTarget = e.target; }, true);
+
+    // Visible tippy references; a tooltip is blocked while an unrelated one is visible
+    const visibleTippies = new Set();
+    function blockedByTippy(elem) {
+      for (const ref of visibleTippies) {
+        if (!ref.contains(elem) && !elem.contains(ref)) return true;
+      }
+      return false;
+    }
+
+    // Whether the element's tooltip would have content to show. Content nested in a
+    // collapsed tactic region is covered by the region's proof-state tooltip, whether or
+    // not a tippy instance is currently attached to it.
+    function showsContent(el) {
+      if (!el._tippy) return false;
+      if (el.classList.contains('tactic')) {
+        const toggle = el.querySelector(':scope > input.tactic-toggle');
+        return !!toggle && !toggle.checked;
+      }
+      return (!!el.querySelector('.hover-info') || 'versoHover' in el.dataset) &&
+        !blockedByTactic(el);
+    }
+
+    // The nearest enclosing element whose tooltip has content
+    function innermostShowable(el) {
+      while (el && el.nodeType === Node.ELEMENT_NODE) {
+        if (showsContent(el)) return el;
+        el = el.parentElement;
+      }
+      return null;
+    }
+
+    // Binding highlights via event delegation with cached lookups
+    const bindingCache = new Map(); // context+binding -> [token elements]
+    let highlightedTokens = [];
+    function getBindingTokens(context, binding) {
+      const key = context + "\0" + binding;
+      let tokens = bindingCache.get(key);
+      if (!tokens) {
+        tokens = [];
+        for (const example of document.querySelectorAll(".hl.lean")) {
+          if (example.dataset.leanContext == context) {
+            for (const tok of example.querySelectorAll(".token[data-binding=\"" + CSS.escape(binding) + "\"]")) {
+              tokens.push(tok);
+            }
+          }
+        }
+        bindingCache.set(key, tokens);
+      }
+      return tokens;
+    }
+    for (const container of document.querySelectorAll(".hl.lean")) {
+      container.addEventListener("mouseover", (event) => {
+        const c = event.target.closest(".token");
+        if (!c || !c.dataset.binding || c.dataset.binding === "" || !container.contains(c)) return;
+        if (blockedByTactic(c)) return;
+        const tokens = getBindingTokens(container.dataset.leanContext, c.dataset.binding);
+        for (const tok of tokens) {
+          tok.classList.add("binding-hl");
+        }
+        highlightedTokens = tokens;
+      });
+      container.addEventListener("mouseout", (event) => {
+        const c = event.target.closest(".token");
+        if (!c || !container.contains(c)) return;
+        for (const tok of highlightedTokens) {
+          tok.classList.remove("binding-hl");
+        }
+        highlightedTokens = [];
+      });
+    }
+    // Add hovers
+    const versoDocData = await (fetch("-verso-docs.json").then((resp) => resp.json()));
+
+    function hideParentTooltips(element) {
+      let parent = element.parentElement;
+      while (parent) {
+        const tippyInstance = parent._tippy;
+        if (tippyInstance) {
+          tippyInstance.hide();
+        }
+        parent = parent.parentElement;
+      }
+    }
+
+    function hideDescendantTooltips(element) {
+      for (const ref of visibleTippies) {
+        if (ref !== element && element.contains(ref)) {
+          ref._tippy.hide();
+        }
+      }
+    }
+
+    // Renders the documentation for a hover ID from the doc table
+    function docHoverContent(hoverId) {
+      const info = document.createElement('span');
+      info.className = 'hover-info';
+      info.style.display = 'block';
+      const data = versoDocData[hoverId];
+      if (data) {
+        /* Verso generated the HTML from the Markdown at site build time. */
+        const parsed = new DOMParser().parseFromString(data, 'text/html');
+        info.append(...parsed.body.childNodes);
+        if (typeof versoRenderMath === 'function') versoRenderMath(info);
+      } else {
+        info.textContent = 'Failed to load doc ID: ' + hoverId;
+      }
+      return info;
+    }
+
+
+
+
+    const defaultTippyProps = {
+      /* DEBUG -- remove the space: * /
+      onHide(any) { return false; },
+      trigger: "click",
+      // */
+      /* theme: "lean", */
+      maxWidth: "none",
+      appendTo: () => document.body,
+      interactive: true,
+      delay: [100, null],
+      /* ignoreAttributes: true, */
+      followCursor: 'initial',
+      onShow(inst) {
+        const ref = inst.reference;
+        if (ref.className == 'tactic') {
+          const toggle = ref.querySelector(":scope > input.tactic-toggle");
+          if (toggle && toggle.checked) {
+            return false;
+          }
+        } else if (ref.querySelector(".hover-info") || "versoHover" in ref.dataset) {
+          if (blockedByTactic(ref)) { return false };
+        } else { // Nothing to show here!
+          return false;
+        }
+        // Show only the most specific hover under the pointer
+        if (hoverTarget && ref.contains(hoverTarget) && innermostShowable(hoverTarget) !== ref) {
+          return false;
+        }
+        hideParentTooltips(ref);
+        hideDescendantTooltips(ref);
+        if (blockedByTippy(ref)) { return false; }
+      },
+      onShown(inst) { visibleTippies.add(inst.reference); },
+      onHidden(inst) { visibleTippies.delete(inst.reference); },
+      content (tgt) {
+        const content = document.createElement("span");
+        if (tgt.className == 'tactic') {
+          const state = tgt.querySelector(":scope > .tactic-state").cloneNode(true);
+          state.style.display = "block";
+          content.appendChild(state);
+          content.style.display = "block";
+          content.className = "hl lean popup";
+        } else {
+          content.className = "hl lean";
+          content.style.display = "block";
+          content.style.maxHeight = "300px";
+          content.style.overflowY = "auto";
+          content.style.overflowX = "hidden";
+          // Messages come from the inline hover-info; documentation comes from the doc
+          // table. An element with both (a message span sharing a documented token's
+          // extent) shows both in one tooltip.
+          const hoverId = tgt.dataset.versoHover;
+          const hoverInfo = tgt.querySelector(".hover-info");
+          if (hoverInfo) {
+            content.appendChild(hoverInfo.cloneNode(true));
+          }
+          if (hoverId) {
+            // TODO stop doing an implicit conversion from string to number here
+            content.appendChild(docHoverContent(hoverId));
+          }
+          if (hoverInfo && hoverId) {
+            content.classList.add('mixed');
+          }
+          const extraLinks = tgt.dataset['versoLinks'] || tgt.parentElement.dataset['versoLinks'];
+          if (extraLinks) {
+            try {
+              const extras = JSON.parse(extraLinks);
+              const links = document.createElement('ul');
+              links.className = 'extra-doc-links';
+              extras.forEach((l) => {
+                const li = document.createElement('li');
+                const a = document.createElement('a');
+                a.href = l['href'];
+                a.title = l.long;
+                a.textContent = l.short;
+                li.appendChild(a);
+                links.appendChild(li);
+              });
+              content.appendChild(links);
+            } catch (error) {
+              console.error(error);
+            }
+          }
+        }
+        return content;
+      }
+    };
+
+
+    document.querySelectorAll('.hl.lean .const.token, .hl.lean .keyword.token, .hl.lean .literal.token, .hl.lean .option.token, .hl.lean .var.token, .hl.lean .typed.token, .hl.lean .level-var, .hl.lean .level-const, .hl.lean .level-op, .hl.lean .sort').forEach(element => {
+      element.setAttribute('data-tippy-theme', 'lean');
+    });
+    document.querySelectorAll('.hl.lean .has-info.warning').forEach(element => {
+      element.setAttribute('data-tippy-theme', 'warning message');
+    });
+    document.querySelectorAll('.hl.lean .has-info.information').forEach(element => {
+      element.setAttribute('data-tippy-theme', 'info message');
+    });
+    document.querySelectorAll('.hl.lean .has-info.error').forEach(element => {
+      element.setAttribute('data-tippy-theme', 'error message');
+    });
+    document.querySelectorAll('.hl.lean .tactic').forEach(element => {
+      element.setAttribute('data-tippy-theme', 'tactic');
+    });
+    // Skip tokens inside closed tactics — they interfere with tactic tippys
+    const closedTactics = new Set();
+    document.querySelectorAll('.hl.lean .tactic').forEach(tactic => {
+      const toggle = tactic.querySelector(':scope > input.tactic-toggle');
+      if (toggle && !toggle.checked) closedTactics.add(tactic);
+    });
+    function isInsideClosedTactic(el) {
+      const tactic = el.closest('.tactic');
+      return tactic && tactic !== el && closedTactics.has(tactic);
+    }
+
+    const tokenSelector = '.hl.lean .const.token, .hl.lean .keyword.token, .hl.lean .literal.token, .hl.lean .option.token, .hl.lean .var.token, .hl.lean .typed.token, .hl.lean .has-info, .hl.lean .tactic, .hl.lean .level-var, .hl.lean .level-const, .hl.lean .level-op, .hl.lean .sort';
+    tippy(Array.from(document.querySelectorAll(tokenSelector)).filter(el => !isInsideClosedTactic(el)), defaultTippyProps);
+
+    // Create/destroy token tippys when tactic checkbox toggles
+    const tacticTippySelector = '.const.token, .keyword.token, .literal.token, .option.token, .var.token, .typed.token, .has-info, .level-var, .level-const, .level-op, .sort';
+    document.querySelectorAll('.hl.lean .tactic').forEach(tactic => {
+      const toggle = tactic.querySelector(':scope > input.tactic-toggle');
+      if (toggle) toggle.addEventListener('change', () => {
+        if (toggle.checked) {
+          closedTactics.delete(tactic);
+          tactic.querySelectorAll(tacticTippySelector).forEach(el => {
+            if (!el._tippy) {
+              tippy(el, defaultTippyProps);
+            }
+          });
+        } else {
+          closedTactics.add(tactic);
+          tactic.querySelectorAll(tacticTippySelector).forEach(el => {
+            if (el._tippy) el._tippy.destroy();
+          });
+        }
+        // The toggle changes which element's tooltip belongs to the pointer's position,
+        // but the pointer stays put, so no hover event announces the change. Show the
+        // right tooltip once the click that flipped the toggle has hidden the old one.
+        setTimeout(() => {
+          if (hoverTarget && hoverTarget.isConnected) {
+            const showable = innermostShowable(hoverTarget);
+            if (showable && showable._tippy) showable._tippy.show();
+          }
+        }, 0);
+      });
+  });
+}
+</script></head><body><header><div class="header-logo-wrapper"></div><div class="header-title-wrapper"><a href class="header-title"><h1>LeAnTeX</h1></a></div></header><label for="toggle-toc" id="toggle-toc-click"><span class="line line1"></span><span class="line line2"></span><span class="line line3"></span></label><div class="with-toc"><div class="toc-backdrop" onclick="document.getElementById('toggle-toc-click')?.click()"></div><nav id="toc"><input type="checkbox" id="toggle-toc"/><div class="first"><a href class="toc-title"><h1>LeAnTeX</h1></a><div class="split-tocs"><div class="split-toc book"><div class="title"><label for="--verso-manual-toc-----bookRoot" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-----bookRoot"/></label><span class>Table of Contents</span></div><table><tr class="numbered"><td class="num">1.</td><td><a href="Getting-Started/#getting-started">Getting Started</a></td></tr><tr class="current numbered"><td class="num">2.</td><td><a href="Guide/#guide">Guide</a></td></tr><tr class="numbered"><td class="num">3.</td><td><a href="Agreement-with-TeX-and-KaTeX/#agreement">Agreement with TeX and KaTeX</a></td></tr><tr class="numbered"><td class="num">4.</td><td><a href="What-Is-Proved/#proofs">What Is Proved</a></td></tr><tr class="numbered"><td class="num">5.</td><td><a href="API-Reference/#api-reference">API Reference</a></td></tr><tr class="numbered"><td class="num">6.</td><td><a href="Licenses/#licences">Licenses</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-guide" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-guide" checked="checked"/></label><span class="number">2.</span> <span class><a href="Guide/#guide">Guide</a></span></div><table><tr class="numbered"><td class="num">2.1.</td><td><a href="Guide/Math/#math">Math</a></td></tr><tr class="numbered"><td class="num">2.2.</td><td><a href="Guide/Text-and-Line-Breaking/#text">Text and Line Breaking</a></td></tr><tr class="current numbered"><td class="num">2.3.</td><td><a href="Guide/Documents/#documents">Documents</a></td></tr><tr class="numbered"><td class="num">2.4.</td><td><a href="Guide/Fonts-and-Metrics/#fonts">Fonts and Metrics</a></td></tr><tr class="numbered"><td class="num">2.5.</td><td><a href="Guide/Back-Ends/#back-ends">Back Ends</a></td></tr><tr class="numbered"><td class="num">2.6.</td><td><a href="Guide/Macros/#macros">Macros</a></td></tr><tr class="numbered"><td class="num">2.7.</td><td><a href="Guide/Untrusted-Input/#untrusted">Untrusted Input</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-documents" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-documents" checked="checked"/></label><span class="number">2.3.</span> <span class="current"><a href="Guide/Documents/#documents">Documents</a></span></div><table><tr class="numbered"><td class="num">2.3.1.</td><td><a href="Guide/Documents/#documents-typeset">Typesetting a Document</a></td></tr><tr class="numbered"><td class="num">2.3.2.</td><td><a href="Guide/Documents/#documents-supported">What a Document Can Use</a></td></tr><tr class="numbered"><td class="num">2.3.3.</td><td><a href="Guide/Documents/#documents-unsupported">What a Full LaTeX Has That This Does Not</a></td></tr></table></div></div></div><div class="last"><ul id="meta-links"><li><a href="https://github.com/eric-vergo/LeAnTeX">Source Code</a></li><li><a href="https://github.com/eric-vergo/LeAnTeX/issues">Report Issues</a></li></ul><div class="theme-toggle" role="radiogroup" aria-label="Color theme" data-verso-theme-toggle hidden="hidden"><button type="button" role="radio" aria-checked="false" data-theme-choice="light" title="Light theme">☀ Light</button><button type="button" role="radio" aria-checked="false" data-theme-choice="dark" title="Dark theme">☾ Dark</button><button type="button" role="radio" aria-checked="false" data-theme-choice="auto" title="Follow the system's color scheme">Auto</button></div></div></nav><div class="toc-resize-handle"></div><main><div class="content-wrapper"><nav class="prev-next-buttons"><a class="local-button active" href="Guide/Text-and-Line-Breaking/#text" rel="prev" title="2.2. Text and Line Breaking"><span class="arrow">←</span><span class="where">2.2. Text and Line Breaking</span></a><a class="local-button active" href="Guide/Fonts-and-Metrics/#fonts" rel="next" title="2.4. Fonts and Metrics"><span class="where">2.4. Fonts and Metrics</span><span class="arrow">→</span></a></nav><section><h1 id="documents">2.3. Documents<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=documents" title="Permalink">🔗</a></span></h1><p>The document layer typesets a full LaTeX document of the <code>article</code> class into pages. It uses
+the constructions of LaTeX:</p><ul><li><p>the vertical lists and the page builder of TeX</p></li><li><p>the output routine of LaTeX, with its floats and footnotes</p></li><li><p>sectioning and counters</p></li><li><p>cross-references, which it resolves in repeated passes</p></li><li><p>the table of contents, lists, theorems, tables, figures and bibliographies.</p></li></ul><p><a href="Agreement-with-TeX-and-KaTeX/#agreement">Agreement with TeX and KaTeX</a> tells how closely its pages agree with the pages
+of LuaLaTeX. It gives figures for the documents that were used in the development, and for the
+documents that were not.</p><section><h2 id="documents-typeset">2.3.1. Typesetting a Document<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=documents-typeset" title="Permalink">🔗</a></span></h2><p><code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Doc___Front/#LeAnTeX___Doc___typesetDocument" title="Documentation for LeAnTeX.Doc.typesetDocument"><span class="const token" data-binding="const-LeAnTeX.Doc.typesetDocument" data-verso-hover="67">LeAnTeX.Doc.typesetDocument</span></a></code> returns a <code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Doc___Front/#LeAnTeX___Doc___DocResult___mk" title="Documentation for LeAnTeX.Doc.DocResult"><span class="const token" data-binding="const-LeAnTeX.Doc.DocResult" data-verso-hover="132">LeAnTeX.Doc.DocResult</span></a></code>. The result has
+the pages, the labels, the table of contents, the counter steps, the number of passes and the
+warnings. The back ends draw the result in one of these forms:</p><ul><li><p>one SVG picture for each page (<code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Backend___Document/#LeAnTeX___Backend___svgPages" title="Documentation for LeAnTeX.Backend.svgPages"><span class="const token" data-binding="const-LeAnTeX.Backend.svgPages" data-verso-hover="133">LeAnTeX.Backend.svgPages</span></a></code>)</p></li><li><p>all pages in one picture (<code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Backend___Document/#LeAnTeX___Backend___svgCombined" title="Documentation for LeAnTeX.Backend.svgCombined"><span class="const token" data-binding="const-LeAnTeX.Backend.svgCombined" data-verso-hover="134">LeAnTeX.Backend.svgCombined</span></a></code>)</p></li><li><p>an HTML page of sheets (<code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Backend___Document/#LeAnTeX___Backend___htmlPages" title="Documentation for LeAnTeX.Backend.htmlPages"><span class="const token" data-binding="const-LeAnTeX.Backend.htmlPages" data-verso-hover="135">LeAnTeX.Backend.htmlPages</span></a></code>).</p></li></ul><p>The command <code>leantex-render --document FILE OUTDIR</code> writes all these forms.</p><p>The caller supplies the images. <code>LeAnTeX.Text.Settings.images</code> gives the bytes for a path that
+the document names. The path must first pass the check of <a href="Guide/Untrusted-Input/#untrusted">Untrusted Input</a>. A
+document never reads a file itself. Its output never depends on the clock: <code>\today</code> prints
+<code>Settings.today</code>.</p><code class="hl lean block" data-lean-context="examples"><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.definition-1843">def</span><span class="inter-text"> </span><span class="const token" data-binding="const-listsSource" data-verso-hover="136" id="listsSource">listsSource</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.typeSpec-1859">:</span><span class="inter-text"> </span><span class="const token" data-binding="const-String" data-verso-hover="6">String</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Command.declValSimple-1868">:=</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="137">r#"\documentclass{article}
+\begin{document}
+\section*{Lists and a table}
+\begin{enumerate}
+\item First, a numbered item.
+\item Second, with a nested list:
+  \begin{itemize}
+  \item a bullet,
+  \item another one.
+  \end{itemize}
+\end{enumerate}
+\begin{center}
+\begin{tabular}{|l|c|r|}
+\hline
+Left &amp; Centre &amp; Right \\
+\hline
+a &amp; b &amp; c \\
+\multicolumn{2}{|l|}{two columns} &amp; 3 \\
+\hline
+\end{tabular}
+\end{center}
+\begin{description}
+\item[Term] its description.
+\end{description}
+\end{document}
+"#</span><span class="inter-text">
+
+</span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.open-2368" data-verso-hover="0">open</span><span class="inter-text"> </span><span class="unknown token" data-binding>LeAnTeX.Backend</span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.in-2368">in</span><span class="inter-text">
+</span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.definition-2392">def</span><span class="inter-text"> </span><span class="const token" data-binding="const-listsPages" data-verso-hover="138" id="listsPages">listsPages</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-2407">(</span><span class="var token" data-binding="var-_uniq.10" data-verso-hover="2">fonts</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-2407">:</span><span class="inter-text"> </span><a href="API-Reference/LeAnTeX___Backend___Setup/#LeAnTeX___Backend___Fonts___mk" title="Documentation for LeAnTeX.Backend.Fonts"><span class="const token" data-binding="const-LeAnTeX.Backend.Fonts" data-verso-hover="3">Fonts</span></a><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-2407">)</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.typeSpec-2423">:</span><span class="inter-text"> </span><span class="const token" data-binding="const-Except" data-verso-hover="4">Except</span><span class="inter-text"> </span><span class="const token" data-binding="const-String" data-verso-hover="6">String</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-2439">(</span><span class="const token" data-binding="const-Array" data-verso-hover="66">Array</span><span class="inter-text"> </span><span class="const token" data-binding="const-String" data-verso-hover="6">String</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.paren-2439">)</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Command.declValSimple-2454">:=</span><span class="inter-text">
+  </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.match-2459" data-verso-hover="13">match</span><span class="inter-text"> </span><a href="API-Reference/LeAnTeX___Doc___Front/#LeAnTeX___Doc___typesetDocument" title="Documentation for LeAnTeX.Doc.typesetDocument"><span class="const token" data-binding="const-LeAnTeX.Doc.typesetDocument" data-verso-hover="67">LeAnTeX.Doc.typesetDocument</span></a><span class="inter-text"> </span><a href="Guide/Documents/#listsSource" title="Definition of example"><span class="const token" data-binding="const-listsSource" data-verso-hover="136">listsSource</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.10" data-verso-hover="2">fonts</span><span class="built-in delim token" data-binding>.</span><a href="API-Reference/LeAnTeX___Backend___Setup/#LeAnTeX___Backend___Fonts___mk" title="Documentation for LeAnTeX.Backend.Fonts.resolver"><span class="const token" data-binding="const-LeAnTeX.Backend.Fonts.resolver" data-verso-hover="68">resolver</span></a><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.match-2459" data-verso-hover="13">with</span><span class="inter-text">
+  </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-2527">|</span><span class="inter-text"> </span><span class="const token" data-binding="const-Except.ok" data-verso-hover="17">.ok</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.31" data-verso-hover="69">doc</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-2527">=&gt;</span><span class="inter-text"> </span><span class="const token" data-binding="const-Except.ok" data-verso-hover="17">.ok</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-2544">(</span><a href="API-Reference/LeAnTeX___Backend___Document/#LeAnTeX___Backend___svgPages" title="Documentation for LeAnTeX.Backend.svgPages"><span class="const token" data-binding="const-LeAnTeX.Backend.svgPages" data-verso-hover="70">svgPages</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.10" data-verso-hover="2">fonts</span><span class="built-in delim token" data-binding>.</span><a href="API-Reference/LeAnTeX___Backend___Setup/#LeAnTeX___Backend___Fonts___mk" title="Documentation for LeAnTeX.Backend.Fonts.set"><span class="const token" data-binding="const-LeAnTeX.Backend.Fonts.set" data-verso-hover="71">set</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.31" data-verso-hover="69">doc</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="139">"Lists and a table"</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.paren-2544">)</span><span class="inter-text">
+  </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-2527">|</span><span class="inter-text"> </span><span class="const token" data-binding="const-Except.error" data-verso-hover="20">.error</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.48" data-verso-hover="73">e</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-2527">=&gt;</span><span class="inter-text"> </span><span class="const token" data-binding="const-Except.error" data-verso-hover="20">.error</span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-termS!_-2612">s!</span><span class="literal string interpolation token" data-binding>"at {</span><span class="var token" data-binding="var-_uniq.48" data-verso-hover="73">e</span><span class="built-in delim token" data-binding>.</span><a href="API-Reference/LeAnTeX___Text___Typeset/#LeAnTeX___Text___TypesetError___mk" title="Documentation for LeAnTeX.Text.TypesetError.pos"><span class="const token" data-binding="const-LeAnTeX.Text.TypesetError.pos" data-verso-hover="74">pos</span></a><span class="literal string interpolation token" data-binding>}: {</span><span class="var token" data-binding="var-_uniq.48" data-verso-hover="73">e</span><span class="built-in delim token" data-binding>.</span><a href="API-Reference/LeAnTeX___Text___Typeset/#LeAnTeX___Text___TypesetError___mk" title="Documentation for LeAnTeX.Text.TypesetError.message"><span class="const token" data-binding="const-LeAnTeX.Text.TypesetError.message" data-verso-hover="75">message</span></a><span class="literal string interpolation token" data-binding>}"</span><span class="inter-text">
+</span><span class="unknown token" data-binding></span></code><figure class="ltx-sample ltx-pages"><div class="ltx-paper"><img class="ltx-picture" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB3aWR0aD0iNjEycHQiIGhlaWdodD0iNzkycHQiIHZpZXdCb3g9IjAgMCA2MTQuMjk1IDc5NC45NyIgcm9sZT0iaW1nIj4KPHRpdGxlPkxpc3RzIGFuZCBhIHRhYmxlIHBhZ2UgMTwvdGl0bGU+PGRlc2M+VHlwZXNldCBieSBMZUFuVGVYPC9kZXNjPgo8ZGVmcz4KPHBhdGggaWQ9ImcwLTQ1IiBkPSJNNjQzIC0yNzRMNTk2IC0yNzRDNTg4IC0yMDUgNTcxIC00NyAzOTIgLTQ3TDI4OSAtNDdMMjg5IC02MzlMNDI0IC02MzlMNDI0IC02ODZDMzgwIC02ODMgMjcxIC02ODMgMjIyIC02ODNDMTc4IC02ODMgNzcgLTY4MyAzOSAtNjg2TDM5IC02MzlMMTQ3IC02MzlMMTQ3IC00N0wzOSAtNDdMMzkgMEw2MTIgMFoiLz4KPHBhdGggaWQ9ImcwLTc0IiBkPSJNMjg2IDBMMjg2IC00N0wyMjQgLTQ3TDIyNCAtNDUwTDUwIC00NDJMNTAgLTM5NUMxMDkgLTM5NSAxMTYgLTM5NSAxMTYgLTM1NkwxMTYgLTQ3TDQ3IC00N0w0NyAwTDE2OSAtM1pNMjM4IC02MDdDMjM4IC02NTAgMjAzIC02ODUgMTYwIC02ODVDMTE3IC02ODUgODIgLTY1MCA4MiAtNjA3QzgyIC01NjQgMTE3IC01MjkgMTYwIC01MjlDMjAzIC01MjkgMjM4IC01NjQgMjM4IC02MDdaIi8+CjxwYXRoIGlkPSJnMC04NCIgZD0iTTQxNSAtMTQwQzQxNSAtMTgzIDM5NSAtMjE4IDM2MCAtMjQ2QzMyMSAtMjc1IDI4OSAtMjgxIDIxMSAtMjk0QzE3NCAtMzAxIDEwOSAtMzEyIDEwOSAtMzU5QzEwOSAtNDIxIDIwMiAtNDIxIDIyMSAtNDIxQzI5NiAtNDIxIDMzNCAtMzkyIDMzOSAtMzM3QzM0MCAtMzIyIDM0MSAtMzE3IDM2MiAtMzE3QzM4NiAtMzE3IDM4NiAtMzIyIDM4NiAtMzQ1TDM4NiAtNDI1QzM4NiAtNDQ0IDM4NiAtNDUzIDM2OCAtNDUzQzM2NCAtNDUzIDM2MiAtNDUzIDMyMyAtNDM0QzI5NyAtNDQ3IDI2MiAtNDUzIDIyMiAtNDUzQzE5MiAtNDUzIDM4IC00NTMgMzggLTMyMkMzOCAtMjgyIDU4IC0yNTUgNzggLTIzOEMxMTggLTIwMyAxNTYgLTE5NyAyMzMgLTE4M0MyNjkgLTE3NyAzNDQgLTE2NCAzNDQgLTEwNUMzNDQgLTMwIDI1MiAtMzAgMjMwIC0zMEMxMjQgLTMwIDk4IC0xMDMgODYgLTE0NkM4MSAtMTYwIDc2IC0xNjAgNjIgLTE2MEMzOCAtMTYwIDM4IC0xNTQgMzggLTEzMUwzOCAtMjJDMzggLTMgMzggNiA1NiA2QzYzIDYgNjUgNiA4NiAtOUwxMTIgLTI2QzE1OCA2IDIxMCA2IDIzMCA2QzI2MSA2IDQxNSA2IDQxNSAtMTQwWiIvPgo8cGF0aCBpZD0iZzAtODUiIGQ9Ik0zODIgLTEyNEwzODIgLTE3N0wzMzUgLTE3N0wzMzUgLTEyNkMzMzUgLTU4IDMwMyAtMzQgMjc1IC0zNEMyMTcgLTM0IDIxNyAtOTggMjE3IC0xMjFMMjE3IC0zOTdMMzYzIC0zOTdMMzYzIC00NDRMMjE3IC00NDRMMjE3IC02MzVMMTcwIC02MzVDMTY5IC01MzUgMTIwIC00MzYgMjEgLTQzM0wyMSAtMzk3TDEwMyAtMzk3TDEwMyAtMTIzQzEwMyAtMTYgMTkwIDYgMjYxIDZDMzM3IDYgMzgyIC01MSAzODIgLTEyNFoiLz4KPHBhdGggaWQ9ImcwLTY2IiBkPSJNNTUzIC0yNEM1NTMgLTQ3IDU0MCAtNDcgNTI3IC00N0M0NjYgLTQ4IDQ2NiAtNjEgNDY2IC04NEw0NjYgLTI5OUM0NjYgLTM4OCAzOTUgLTQ1MyAyNDYgLTQ1M0MxODkgLTQ1MyA2NyAtNDQ5IDY3IC0zNjFDNjcgLTMxNyAxMDIgLTI5OCAxMjkgLTI5OEMxNjAgLTI5OCAxOTIgLTMxOSAxOTIgLTM2MUMxOTIgLTM5MSAxNzMgLTQwOCAxNzAgLTQxMEMxOTggLTQxNiAyMzAgLTQxNyAyNDIgLTQxN0MzMTcgLTQxNyAzNTIgLTM3NSAzNTIgLTI5OUwzNTIgLTI2NUMyODEgLTI2MiAyNyAtMjUzIDI3IC0xMDhDMjcgLTEyIDE1MSA2IDIyMCA2QzMwMCA2IDM0NyAtMzUgMzY5IC03N0MzNjkgLTQ2IDM2OSAwIDQ3MyAwTDUyMSAwQzU0MSAwIDU1MyAwIDU1MyAtMjRaTTM1MiAtMTM5QzM1MiAtNDMgMjYwIC0zMCAyMzUgLTMwQzE4NCAtMzAgMTQ0IC02NSAxNDQgLTEwOUMxNDQgLTIxNyAzMDIgLTIzMSAzNTIgLTIzNFoiLz4KPHBhdGggaWQ9ImcwLTc5IiBkPSJNNjE1IDBMNjE1IC00N0w1NDYgLTQ3TDU0NiAtMzA2QzU0NiAtNDExIDQ5MiAtNDUwIDM5MiAtNDUwQzI5NiAtNDUwIDI0MyAtMzkzIDIxNyAtMzQyTDIxNyAtNDUwTDQ1IC00NDJMNDUgLTM5NUMxMDcgLTM5NSAxMTQgLTM5NSAxMTQgLTM1NkwxMTQgLTQ3TDQ1IC00N0w0NSAwTDE3MSAtM0wyOTcgMEwyOTcgLTQ3TDIyOCAtNDdMMjI4IC0yNTZDMjI4IC0zNjUgMzE0IC00MTQgMzc3IC00MTRDNDExIC00MTQgNDMyIC0zOTMgNDMyIC0zMTdMNDMyIC00N0wzNjMgLTQ3TDM2MyAwTDQ4OSAtM1oiLz4KPHBhdGggaWQ9ImcwLTY5IiBkPSJNNjAxIDBMNjAxIC00N0M1MzkgLTQ3IDUzMiAtNDcgNTMyIC04Nkw1MzIgLTY5NEwzNTUgLTY4NkwzNTUgLTYzOUM0MTcgLTYzOSA0MjQgLTYzOSA0MjQgLTYwMEw0MjQgLTQwNUMzNzQgLTQ0NCAzMjIgLTQ1MCAyODkgLTQ1MEMxNDMgLTQ1MCAzOCAtMzYyIDM4IC0yMjFDMzggLTg5IDEzMCA2IDI3OCA2QzMzOSA2IDM4NyAtMTggNDE4IC00M0w0MTggNlpNNDE4IC0xMDNDNDA1IC04NSAzNjQgLTMwIDI4OCAtMzBDMTY2IC0zMCAxNjYgLTE1MSAxNjYgLTIyMUMxNjYgLTI2OSAxNjYgLTMyMyAxOTIgLTM2MkMyMjEgLTQwNCAyNjggLTQxNCAyOTkgLTQxNEMzNTYgLTQxNCAzOTYgLTM4MiA0MTggLTM1M1oiLz4KPHBhdGggaWQ9ImcwLTY3IiBkPSJNNjAwIC0yMjNDNjAwIC0zNTYgNTA2IC00NTAgMzYxIC00NTBDMjg4IC00NTAgMjM4IC00MjEgMjE0IC00MDFMMjE0IC02OTRMMzcgLTY4NkwzNyAtNjM5Qzk5IC02MzkgMTA2IC02MzkgMTA2IC02MDBMMTA2IDBMMTUzIDBDMTY5IC0xOSAxODYgLTM3IDIwMiAtNTZDMjEwIC00OCAyNTkgNiAzNDggNkM0OTcgNiA2MDAgLTg0IDYwMCAtMjIzWk00NzIgLTIyM0M0NzIgLTE3NiA0NzIgLTEyMSA0NDYgLTgyQzQxNyAtNDEgMzcxIC0zMCAzMzkgLTMwQzI2OSAtMzAgMjMwIC04NCAyMjAgLTk5TDIyMCAtMzUwQzI0NyAtMzg1IDI5NSAtNDE0IDM1MCAtNDE0QzQ3MiAtNDE0IDQ3MiAtMjkzIDQ3MiAtMjIzWiIvPgo8cGF0aCBpZD0iZzAtNzciIGQ9Ik0yOTMgMEwyOTMgLTQ3TDIyNCAtNDdMMjI0IC02OTRMNDcgLTY4Nkw0NyAtNjM5QzEwOSAtNjM5IDExNiAtNjM5IDExNiAtNjAwTDExNiAtNDdMNDcgLTQ3TDQ3IDBMMTcwIC0zWiIvPgo8cGF0aCBpZD0iZzAtNzAiIGQ9Ik00OTQgLTExN0M0OTQgLTEzNSA0NzUgLTEzNSA0NzAgLTEzNUM0NTMgLTEzNSA0NTEgLTEzMCA0NDUgLTExNEM0MjQgLTY2IDM2NyAtMzQgMzAyIC0zNEMxNjEgLTM0IDE2MCAtMTY3IDE2MCAtMjE4TDQ2MiAtMjE4QzQ4NCAtMjE4IDQ5NCAtMjE4IDQ5NCAtMjQ1QzQ5NCAtMjc2IDQ4OCAtMzQ5IDQzOCAtMzk5QzQwMSAtNDM1IDM0OCAtNDUzIDI3OSAtNDUzQzExOSAtNDUzIDMyIC0zNTAgMzIgLTIyNUMzMiAtOTEgMTMyIDYgMjkzIDZDNDUxIDYgNDk0IC0xMDAgNDk0IC0xMTdaTTM5OSAtMjUxTDE2MCAtMjUxQzE2MiAtMjkwIDE2MyAtMzMyIDE4NCAtMzY1QzIxMCAtNDA1IDI1MCAtNDE3IDI3OSAtNDE3QzM5NiAtNDE3IDM5OCAtMjg2IDM5OSAtMjUxWiIvPgo8cGF0aCBpZD0iZzEtMTgiIGQ9Ik0yNjkgLTY2NkMyMjggLTYyNCAxNjggLTYwMyA4OSAtNjAzTDg5IC01NjRDMTQxIC01NjQgMTg0IC01NzIgMjE3IC01ODhMMjE3IC04MkMyMTcgLTY0IDIxMyAtNTIgMjA0IC00N0MxOTUgLTQyIDE3MCAtMzkgMTMwIC0zOUw5NSAtMzlMOTUgMEMxMjAgLTIgMTc0IC0zIDI1NyAtM0MzNDAgLTMgMzk0IC0yIDQxOSAwTDQxOSAtMzlMMzg0IC0zOUMzNDMgLTM5IDMxOCAtNDIgMzEwIC00N0MzMDIgLTUyIDI5NyAtNjQgMjk3IC04MkwyOTcgLTYzNkMyOTcgLTY2MCAyOTUgLTY2NiAyNjkgLTY2NloiLz4KPHBhdGggaWQ9ImcxLTE1IiBkPSJNMTkyIC01M0MxOTIgLTgyIDE2OCAtMTA2IDEzOSAtMTA2QzExMCAtMTA2IDg2IC04MiA4NiAtNTNDODYgLTI0IDExMCAwIDEzOSAwQzE2OCAwIDE5MiAtMjQgMTkyIC01M1oiLz4KPHBhdGggaWQ9ImcxLTM5IiBkPSJNMjc1IC02NDFMMzkzIC02NDFDNDY0IC02NDEgNTEwIC02MjYgNTMzIC01OTdDNTY1IC01NTggNTY5IC01MjEgNTc4IC00NTBMNjExIC00NTBMNTgyIC02ODBMMzMgLTY4MEwzMyAtNjQxTDYxIC02NDFDOTYgLTY0MSAxMTcgLTYzOSAxMjQgLTYzNEMxMzEgLTYyOSAxMzUgLTYxNyAxMzUgLTU5OUwxMzUgLTgxQzEzNSAtNjMgMTMxIC01MSAxMjQgLTQ2QzExNyAtNDEgOTYgLTM5IDYxIC0zOUwzMyAtMzlMMzMgMEM1OSAtMiAxMTAgLTMgMTg3IC0zQzI3NCAtMyAzMzAgLTIgMzU3IDBMMzU3IC0zOUwzMjAgLTM5QzI2NyAtMzkgMjM4IC00NCAyMzMgLTU1QzIzMSAtNjAgMjMwIC02OSAyMzAgLTgyTDIzMCAtMzIxTDMxMSAtMzIxQzM1NCAtMzIxIDM4MiAtMzEzIDM5NCAtMjk4QzQwNiAtMjgzIDQxMiAtMjUzIDQxMiAtMjA2TDQ0NCAtMjA2TDQ0NCAtNDc1TDQxMiAtNDc1QzQxMiAtNDI5IDQwNiAtMzk4IDM5NCAtMzgzQzM4MiAtMzY4IDM1NCAtMzYwIDMxMSAtMzYwTDIzMCAtMzYwTDIzMCAtNjA2QzIzMCAtNjQyIDIzNiAtNjQxIDI3NSAtNjQxWiIvPgo8cGF0aCBpZD0iZzEtNzQiIGQ9Ik0xOTQgLTYwMUMxOTQgLTYzMSAxNjkgLTY1NyAxMzkgLTY1N0MxMDkgLTY1NyA4MyAtNjMxIDgzIC02MDFDODMgLTU3MSAxMDggLTU0NCAxMzggLTU0NEMxNjkgLTU0NCAxOTQgLTU3MCAxOTQgLTYwMVpNMTQzIC0zTDI0NyAwTDI0NyAtMzlDMjE0IC0zOSAxOTQgLTQxIDE4OCAtNDVDMTgyIC00OSAxODAgLTYwIDE4MCAtNzhMMTgwIC00NDVMMzcgLTQzM0wzNyAtMzk1QzcwIC0zOTUgOTEgLTM5MiA5OCAtMzg3QzEwNSAtMzgyIDEwOCAtMzY4IDEwOCAtMzQ1TDEwOCAtNzlDMTA4IC02MCAxMDUgLTQ4IDk4IC00NEM5MSAtNDAgNjkgLTM5IDMzIC0zOUwzMyAwWiIvPgo8cGF0aCBpZD0iZzEtODMiIGQ9Ik0zNjQgLTM3OEMzNjQgLTQxNyAzMjcgLTQ0MiAyODggLTQ0MkMyMzcgLTQ0MiAxOTggLTQxMiAxNzIgLTM1MUwxNzIgLTQ0MkwyOCAtNDMxTDI4IC0zOTNDNjMgLTM5MyA4NCAtMzkwIDkyIC0zODRDMTAwIC0zNzggMTA0IC0zNjUgMTA0IC0zNDJMMTA0IC03OUMxMDQgLTYwIDEwMSAtNDggOTQgLTQ0Qzg3IC00MCA2NSAtMzggMjggLTM4TDI4IDBMMTQzIC0zQzE4NSAtNCAyMjggLTMgMjcxIDBMMjcxIC0zOEwyNDcgLTM4QzIxNCAtMzggMTkzIC00MSAxODYgLTQ2QzE3OSAtNTEgMTc2IC02MyAxNzYgLTgxTDE3NiAtMjMyQzE3NiAtMjc1IDE4NCAtMzE0IDE5OSAtMzQ3QzIxOSAtMzkwIDI0OCAtNDEyIDI4NyAtNDEzQzI3NyAtNDAzIDI3MiAtMzkxIDI3MiAtMzc3QzI3MiAtMzQ2IDI4NyAtMzMxIDMxOCAtMzMxQzM0NSAtMzMxIDM2NCAtMzUyIDM2NCAtMzc4WiIvPgo8cGF0aCBpZD0iZzEtODQiIGQ9Ik0zNjAgLTEzMEMzNjAgLTIwNiAzMDggLTI1NCAyMDUgLTI3NEMxNTggLTI4MyAxMjcgLTI5NCAxMTEgLTMwNUM5NSAtMzE2IDg4IC0zMzIgODggLTM1MUM4OCAtMzk4IDEyMyAtNDIxIDE5MyAtNDIxQzI2MSAtNDIxIDI5OCAtMzgzIDMwMyAtMzA2QzMwNCAtMjk4IDMwOSAtMjk0IDMxOSAtMjk0QzMzMCAtMjk0IDMzNiAtMzAzIDMzNiAtMzIxTDMzNiAtNDIwQzMzNiAtNDM5IDMzMSAtNDQ4IDMyMSAtNDQ4QzMxMCAtNDQ4IDI5NSAtNDMwIDI4NSAtNDIyQzI2MCAtNDM5IDIyOSAtNDQ4IDE5MyAtNDQ4QzEwNCAtNDQ4IDMzIC00MDggMzMgLTMyM0MzMyAtMjg5IDQ3IC0yNjAgNzYgLTIzN0MxMTEgLTIwOCAxNDQgLTIwMiAyMDcgLTE5MUMyNzIgLTE3OCAzMDUgLTE0OSAzMDUgLTEwNEMzMDUgLTQ3IDI3MCAtMTggMTk5IC0xOEMxMzAgLTE4IDg2IC02NCA2NyAtMTU1QzY0IC0xNjggNTkgLTE3NSA1MCAtMTc1QzM5IC0xNzUgMzMgLTE2NSAzMyAtMTQ2TDMzIC0xN0MzMyAyIDM4IDExIDQ4IDExQzUxIDExIDU1IDggNjMgMUM4MSAtMTUgNzQgLTEyIDkyIC0zMEMxMjEgLTMgMTU3IDExIDE5OSAxMUMyOTQgMTEgMzYwIC0zOCAzNjAgLTEzMFoiLz4KPHBhdGggaWQ9ImcxLTg1IiBkPSJNMzMyIC0xMjZMMzMyIC0xODZMMzAwIC0xODZMMzAwIC0xMjhDMzAwIC03OCAyODIgLTIyIDIzOCAtMjJDMTk3IC0yMiAxNzcgLTU2IDE3NyAtMTI0TDE3NyAtMzk1TDMxNiAtMzk1TDMxNiAtNDMzTDE3NyAtNDMzTDE3NyAtNjE1TDE0NSAtNjE1QzE0NCAtNTgyIDE0MSAtNTUzIDEzNCAtNTI3QzExNyAtNDYxIDc4IC00MjcgMTkgLTQyNEwxOSAtMzk1TDEwMiAtMzk1TDEwMiAtMTI2QzEwMiAtNjcgMTIwIC0yOSAxNTUgLTEwQzE4MiA0IDIwNyAxMSAyMzIgMTFDMjk4IDExIDMzMiAtNTUgMzMyIC0xMjZaIi8+CjxwYXRoIGlkPSJnMS0xMyIgZD0iTTg2IC01MEM4NiAtMjAgMTA5IDUgMTM5IDVDMTUyIDUgMTYzIDEgMTczIC02QzE3MyA2MCAxNTIgMTE3IDEwOSAxNjVDMTA0IDE3MCAxMDEgMTc1IDEwMSAxNzhDMTAxIDE4OCAxMDUgMTkzIDExNCAxOTNDMTIwIDE5MyAxMzAgMTg1IDE0NCAxNjlDMTc0IDEzNCAyMDMgNjIgMjAzIDBDMjAzIC03MSAxODIgLTEwNiAxMzkgLTEwNkMxMDggLTEwNiA4NiAtODEgODYgLTUwWiIvPgo8cGF0aCBpZD0iZzEtNjYiIGQ9Ik00ODMgLTkxTDQ4MyAtMTUwTDQ1MSAtMTUwTDQ1MSAtOTFDNDUxIC01MiA0NDAgLTMyIDQxOSAtMzJDMzk5IC0zMiAzODcgLTU3IDM4NyAtNzdMMzg3IC0yNzRDMzg3IC0zMDkgMzgzIC0zMzUgMzc2IC0zNTNDMzUyIC00MTIgMjgzIC00NDggMjEzIC00NDhDMTM2IC00NDggNjAgLTQwNSA2MCAtMzMzQzYwIC0zMDAgNzcgLTI4MyAxMTAgLTI4M0MxNDMgLTI4MyAxNTkgLTI5OSAxNTkgLTMzMkMxNTkgLTM2MSAxNDQgLTM3OCAxMTMgLTM4MUMxMzUgLTQwNiAxNjggLTQxOSAyMTEgLTQxOUMyNzMgLTQxOSAzMTEgLTM2MiAzMTEgLTI5N0wzMTEgLTI2NEMyMzMgLTI1OSAxNzQgLTI0NyAxMzMgLTIyOEM2NiAtMTk3IDMyIC0xNTQgMzIgLTk3QzMyIC03MSA0MiAtNDkgNjEgLTMyQzkzIC0zIDEzNyAxMSAxOTMgMTFDMjUyIDExIDI5NCAtMTQgMzIwIC02NUMzMjcgLTI3IDM1NSA2IDM5OCA2QzQ1MSA2IDQ4MyAtMzYgNDgzIC05MVpNMjAwIC0xOEMxNTQgLTE4IDExNiAtNTIgMTE2IC05OEMxMTYgLTE5MSAyMTMgLTIzMSAzMTEgLTIzNkwzMTEgLTE0MUMzMTEgLTc0IDI2NyAtMTggMjAwIC0xOFoiLz4KPHBhdGggaWQ9ImcxLTc5IiBkPSJNMzE0IC00MTNDMzU5IC00MTMgMzgyIC0zNzggMzgyIC0zMDdMMzgyIC03OUMzODIgLTYwIDM3OSAtNDggMzcyIC00NEMzNjUgLTQwIDM0MyAtMzggMzA2IC0zOEwzMDYgMEw0MjEgLTNMNTM1IDBMNTM1IC0zOEM1MDMgLTM4IDQ4MiAtMzkgNDcyIC00MkM0NjIgLTQ1IDQ1OCAtNTIgNDU4IC02NEw0NTggLTI1MUM0NTggLTI5OCA0NTcgLTMzMSA0NTQgLTM1MEM0NDQgLTQxMSAzOTkgLTQ0MiAzMjAgLTQ0MkMyNTcgLTQ0MiAyMTAgLTQxMiAxNzkgLTM1MkwxNzkgLTQ0MkwzMiAtNDMxTDMyIC0zOTNDNjggLTM5MyA5MCAtMzkwIDk4IC0zODRDMTA2IC0zNzggMTA5IC0zNjUgMTA5IC0zNDJMMTA5IC03OUMxMDkgLTYwIDEwNSAtNDggOTggLTQ0QzkxIC00MCA2OSAtMzggMzIgLTM4TDMyIDBMMTQ3IC0zTDI2MSAwTDI2MSAtMzhDMjI0IC0zOCAyMDMgLTQwIDE5NiAtNDRDMTg5IC00OCAxODUgLTYwIDE4NSAtNzlMMTg1IC0yNTlDMTg1IC0zNDAgMjM2IC00MTMgMzE0IC00MTNaIi8+CjxwYXRoIGlkPSJnMS04NiIgZD0iTTI2NyAtMThDMTk4IC0xOCAxODUgLTQ3IDE4NSAtMTEyTDE4NSAtNDQyTDMyIC00MzFMMzIgLTM5M0M3MSAtMzkzIDk0IC0zODkgMTAwIC0zODJDMTA2IC0zNzUgMTA5IC0zNTAgMTA5IC0zMDZMMTA5IC0xNTlDMTA5IC0xMjAgMTEyIC05MCAxMTkgLTY3QzEzNCAtMTUgMTg5IDExIDI2MiAxMUMzMTYgMTEgMzU3IC0xNCAzODUgLTY1TDM4NSAxMUw1MzUgMEw1MzUgLTM4QzQ5OSAtMzggNDc4IC00MCA0NzAgLTQ2QzQ2MiAtNTIgNDU4IC02NiA0NTggLTg5TDQ1OCAtNDQyTDMwNiAtNDMxTDMwNiAtMzkzQzM0MSAtMzkzIDM2MiAtMzkwIDM3MCAtMzg0QzM3OCAtMzc4IDM4MiAtMzY1IDM4MiAtMzQyTDM4MiAtMTY3QzM4MiAtODggMzQwIC0xOCAyNjcgLTE4WiIvPgo8cGF0aCBpZD0iZzEtNzgiIGQ9Ik0zMTUgLTQxM0MzNjEgLTQxMyAzODQgLTM3OCAzODQgLTMwN0wzODQgLTc5QzM4NCAtNjAgMzgxIC00OCAzNzQgLTQ0QzM2NyAtNDAgMzQ0IC0zOCAzMDcgLTM4TDMwNyAwTDQyMyAtM0w1MzggMEw1MzggLTM4QzUwMSAtMzggNDc5IC00MCA0NzIgLTQ0QzQ2NSAtNDggNDYxIC02MCA0NjEgLTc5TDQ2MSAtMjU5QzQ2MSAtMzM5IDUxMyAtNDEzIDU5MCAtNDEzQzYzNyAtNDEzIDY2MCAtMzc4IDY2MCAtMzA3TDY2MCAtNzlDNjYwIC02MCA2NTYgLTQ4IDY0OSAtNDRDNjQyIC00MCA2MTkgLTM4IDU4MiAtMzhMNTgyIDBMNjk4IC0zTDgxMyAwTDgxMyAtMzhDNzgxIC0zOCA3NjEgLTM5IDc1MSAtNDJDNzQxIC00NSA3MzYgLTUyIDczNiAtNjRMNzM2IC0yNTFDNzM2IC0yOTggNzM0IC0zMzEgNzMxIC0zNTBDNzIxIC00MTEgNjc2IC00NDIgNTk3IC00NDJDNTM0IC00NDIgNDg3IC00MTMgNDU1IC0zNTRDNDQxIC00MTMgMzk3IC00NDIgMzIyIC00NDJDMjU5IC00NDIgMjExIC00MTIgMTc5IC0zNTJMMTc5IC00NDJMMzIgLTQzMUwzMiAtMzkzQzY4IC0zOTMgOTAgLTM5MCA5OCAtMzg0QzEwNiAtMzc4IDEwOSAtMzY1IDEwOSAtMzQyTDEwOSAtNzlDMTA5IC02MCAxMDUgLTQ4IDk4IC00NEM5MSAtNDAgNjkgLTM4IDMyIC0zOEwzMiAwTDE0OCAtM0wyNjMgMEwyNjMgLTM4QzIyNiAtMzggMjAzIC00MCAxOTYgLTQ0QzE4OSAtNDggMTg1IC02MCAxODUgLTc5TDE4NSAtMjU5QzE4NSAtMzQwIDIzOCAtNDEzIDMxNSAtNDEzWiIvPgo8cGF0aCBpZD0iZzEtNjciIGQ9Ik0yOTggMTFDMzYwIDExIDQxMyAtMTEgNDU2IC01NkM0OTkgLTEwMSA1MjEgLTE1NCA1MjEgLTIxN0M1MjEgLTI3OCA1MDEgLTMzMiA0NjAgLTM3N0M0MTkgLTQyMiAzNjkgLTQ0NSAzMDggLTQ0NUMyNTkgLTQ0NSAyMTUgLTQyNiAxNzggLTM4N0wxNzggLTY5NEwyOCAtNjgzTDI4IC02NDVDNjQgLTY0NSA4NiAtNjQyIDk0IC02MzZDMTAyIC02MzAgMTA1IC02MTYgMTA1IC01OTNMMTA1IDBMMTM2IDBMMTY5IC01OEMyMDEgLTEyIDI0NCAxMSAyOTggMTFaTTI5NCAtMTlDMjUzIC0xOSAyMTkgLTM4IDE5NCAtNzdDMTg1IC05MCAxODEgLTEwNCAxODEgLTExN0wxODEgLTMyMEMxODEgLTMzMyAxODQgLTM0NCAxOTEgLTM1NEMyMjAgLTM5NSAyNTcgLTQxNSAzMDQgLTQxNUMzNDUgLTQxNSAzNzggLTM5NSA0MDQgLTM1NEM0MjIgLTMyNCA0MzEgLTI3OSA0MzEgLTIxOEM0MzEgLTExMCAzOTMgLTE5IDI5NCAtMTlaIi8+CjxwYXRoIGlkPSJnMS03MCIgZD0iTTQxNSAtMjUxQzQxNSAtMzY2IDM0OCAtNDQ4IDIzNiAtNDQ4QzE3NiAtNDQ4IDEyNiAtNDI1IDg1IC0zNzhDNDcgLTMzNCAyOCAtMjgxIDI4IC0yMjBDMjggLTE1NyA0OSAtMTAzIDkxIC01N0MxMzMgLTExIDE4NSAxMSAyNDcgMTFDMzA0IDExIDM0OCAtOSAzNzggLTQ4QzQwMyAtODEgNDE1IC0xMDUgNDE1IC0xMjFDNDE1IC0xMzEgNDA5IC0xMzYgMzk4IC0xMzZDMzkwIC0xMzYgMzg1IC0xMzEgMzgyIC0xMjBDMzYwIC01NCAzMTcgLTIxIDI1MyAtMjFDMjA4IC0yMSAxNzMgLTQyIDE0NiAtODVDMTI3IC0xMTYgMTE4IC0xNjMgMTE3IC0yMjdMMzg3IC0yMjdDNDA5IC0yMjcgNDE1IC0yMjkgNDE1IC0yNTFaTTMyNiAtMzQ5QzMzNyAtMzE2IDM0MiAtMjg0IDM0MiAtMjU1TDExOCAtMjU1QzEyMSAtMzIxIDEzOCAtMzY2IDE2OCAtMzg5QzE5MyAtNDA5IDIxNSAtNDE5IDIzNiAtNDE5QzI4MSAtNDE5IDMxMSAtMzk2IDMyNiAtMzQ5WiIvPgo8cGF0aCBpZD0iZzEtNjkiIGQ9Ik0zNzQgMTFMNTI3IDBMNTI3IC0zOEM0OTEgLTM4IDQ3MCAtNDAgNDYyIC00NkM0NTQgLTUyIDQ1MCAtNjcgNDUwIC05MEw0NTAgLTY5NEwzMDEgLTY4M0wzMDEgLTY0NUMzMzYgLTY0NSAzNTggLTY0MiAzNjYgLTYzNkMzNzQgLTYzMCAzNzcgLTYxNiAzNzcgLTU5M0wzNzcgLTM5MEMzNDUgLTQyNyAzMDUgLTQ0NSAyNTcgLTQ0NUMxOTUgLTQ0NSAxNDIgLTQyMyA5OSAtMzc4QzU2IC0zMzMgMzQgLTI3OSAzNCAtMjE2QzM0IC0xNTUgNTQgLTEwMiA5NSAtNTdDMTM2IC0xMiAxODYgMTEgMjQ3IDExQzI5OCAxMSAzNDEgLTggMzc0IC00N1pNMjYxIC00MTVDMzA0IC00MTUgMzM5IC0zOTYgMzY0IC0zNThDMzcxIC0zNDcgMzc0IC0zMzYgMzc0IC0zMjNMMzc0IC0xMjFDMzc0IC0xMDggMzcxIC05NyAzNjQgLTg2QzMzNiAtNDEgMjk4IC0xOSAyNTEgLTE5QzIxMCAtMTkgMTc3IC0zOSAxNTEgLTgwQzEzMyAtMTEwIDEyNCAtMTU1IDEyNCAtMjE1QzEyNCAtMzI0IDE2MSAtNDE1IDI2MSAtNDE1WiIvPgo8cGF0aCBpZD0iZzEtMTkiIGQ9Ik0yMzcgLTY2NkMxODYgLTY2NiAxNDMgLTY0OCAxMDYgLTYxMkM2OSAtNTc2IDUwIC01MzQgNTAgLTQ4M0M1MCAtNDQ5IDc1IC00MjQgMTA2IC00MjRDMTM2IC00MjQgMTYxIC00NTAgMTYxIC00ODBDMTYxIC01MTMgMTM3IC01MzYgMTA1IC01MzZDMTAyIC01MzYgMTAwIC01MzYgOTggLTUzNUMxMTcgLTU4NCAxNjEgLTYyNyAyMjQgLTYyN0MzMDYgLTYyNyAzNTIgLTU1NiAzNTIgLTQ3MEMzNTIgLTQwMyAzMTggLTMzMSAyNTAgLTI1NUw2MiAtNDNDNDkgLTI4IDUwIC0yOSA1MCAwTDQyMSAwTDQ1MCAtMTgwTDQxNyAtMTgwQzQwOSAtMTI5IDQwMiAtMTAwIDM5NiAtOTFDMzkxIC04NiAzNjEgLTg0IDMwNiAtODRMMTM5IC04NEwyMzYgLTE3OUMzMDQgLTI0MyAzOTAgLTMxMiA0MTkgLTM2NUM0MzkgLTQwMCA0NDkgLTQzNSA0NDkgLTQ3MEM0NDkgLTU4OCAzNTcgLTY2NiAyMzcgLTY2NloiLz4KPHBhdGggaWQ9ImcxLTUyIiBkPSJNMjUyIC02NjlDMzU5IC02NjkgNDIyIC02MDEgNDQwIC00NjZDNDQxIC00NTYgNDQ3IC00NTEgNDU2IC00NTFDNDY3IC00NTEgNDcyIC00NjAgNDcyIC00NzhMNDcyIC02NzdDNDcyIC02OTYgNDY3IC03MDUgNDU4IC03MDVDNDUyIC03MDUgNDQ2IC03MDAgNDQwIC02OTBMNDA4IC02MzhDMzY0IC02ODAgMzI0IC03MDUgMjUxIC03MDVDMTQyIC03MDUgNTYgLTYxNyA1NiAtNTA5QzU2IC00MTcgMTE2IC0zNDkgMTg3IC0zMjRMMzE3IC0yOTJDMzg0IC0yNzUgNDI4IC0yMjkgNDI4IC0xNTRDNDI4IC03OSAzNzYgLTE3IDMwMSAtMTdDMTcwIC0xNyA5MyAtOTEgODggLTIxOEM4OCAtMjI3IDgzIC0yMzIgNzMgLTIzMkM2MiAtMjMyIDU2IC0yMjMgNTYgLTIwNEw1NiAtNkM1NiAxMyA2MSAyMiA3MSAyMkM3NyAyMiA4MyAxNyA4OSA3TDEyMSAtNDVDMTY0IDAgMjI0IDIyIDMwMiAyMkMzNTkgMjIgNDA2IDEgNDQzIC00MEM0ODAgLTgxIDQ5OSAtMTMwIDQ5OSAtMTg4QzQ5OSAtMjM1IDQ4NSAtMjc4IDQ1OCAtMzE3QzQzMSAtMzU2IDM5NCAtMzgwIDM0OSAtMzkxTDIyMyAtNDIyQzE3MCAtNDM0IDEyNyAtNDgxIDEyNyAtNTQ0QzEyNyAtNjE0IDE4MiAtNjY5IDI1MiAtNjY5WiIvPgo8cGF0aCBpZD0iZzEtNjgiIGQ9Ik0yNTEgLTQxNkMyOTMgLTQxNiAzMjUgLTQwNiAzNDcgLTM4NkMzMjMgLTM4MyAzMDYgLTM2MSAzMDYgLTMzOEMzMDYgLTMwNSAzMjIgLTI4OSAzNTUgLTI4OUMzODggLTI4OSA0MDQgLTMwNiA0MDQgLTMzOUM0MDQgLTQxMCAzMjcgLTQ0OCAyNTAgLTQ0OEMxODggLTQ0OCAxMzcgLTQyNiA5NiAtMzgwQzU1IC0zMzQgMzQgLTI3OSAzNCAtMjE2QzM0IC0xNTUgNTUgLTEwMSA5NiAtNTZDMTM3IC0xMSAxODcgMTEgMjQ4IDExQzI5OCAxMSAzMzcgLTMgMzY1IC0zMkMzODggLTU1IDQwMyAtNzggNDExIC0xMDJDNDE0IC0xMTEgNDE1IC0xMTcgNDE1IC0xMjFDNDE1IC0xMzAgNDA5IC0xMzQgMzk4IC0xMzRDMzkwIC0xMzQgMzg1IC0xMzAgMzgyIC0xMjJDMzYxIC01NSAzMjAgLTIxIDI1NyAtMjFDMjI4IC0yMSAyMDAgLTM0IDE3MiAtNjFDMTM5IC05MiAxMjMgLTE0NCAxMjMgLTIxOEMxMjMgLTMxOCAxNjEgLTQxNiAyNTEgLTQxNloiLz4KPHBhdGggaWQ9ImcxLTgwIiBkPSJNMjQ5IDExQzMxMSAxMSAzNjMgLTExIDQwNiAtNTVDNDQ5IC05OSA0NzEgLTE1MiA0NzEgLTIxNEM0NzEgLTI3NyA0NTAgLTMzMiA0MDggLTM3OEMzNjYgLTQyNCAzMTMgLTQ0OCAyNTAgLTQ0OEMxODcgLTQ0OCAxMzUgLTQyNCA5MiAtMzc4QzQ5IC0zMzIgMjggLTI3NyAyOCAtMjE0QzI4IC0xNTIgNDkgLTk5IDkyIC01NUMxMzUgLTExIDE4OCAxMSAyNDkgMTFaTTI1MCAtMjFDMjAyIC0yMSAxNjYgLTQyIDE0MSAtODVDMTI1IC0xMTMgMTE3IC0xNTkgMTE3IC0yMjJDMTE3IC0yODMgMTI1IC0zMjcgMTQwIC0zNTVDMTY0IC0zOTggMjAwIC00MTkgMjQ5IC00MTlDMjk2IC00MTkgMzMyIC0zOTggMzU3IC0zNTdDMzc0IC0zMjkgMzgyIC0yODQgMzgyIC0yMjJDMzgyIC0xMDYgMzQ4IC0yMSAyNTAgLTIxWiIvPgo8cGF0aCBpZD0iZzEtODgiIGQ9Ik02MjAgLTMzMkM2MzQgLTM3MSA2NjIgLTM5MiA3MDMgLTM5M0w3MDMgLTQzMUM2NzIgLTQyOCA2NDYgLTQyNyA2MjcgLTQyOEw1MzEgLTQzMUw1MzEgLTM5M0M1NjkgLTM5MiA1ODggLTM3NyA1ODggLTM0OUM1ODggLTM0NSA1ODcgLTMzOSA1ODQgLTMzMEw0OTcgLTg5TDQwMyAtMzUzQzQwMCAtMzYyIDM5OSAtMzY3IDM5OSAtMzcwQzM5OSAtMzg1IDQxOCAtMzkzIDQ1NyAtMzkzTDQ1NyAtNDMxTDM1MCAtNDI4QzMzMCAtNDI3IDI5OSAtNDI4IDI1OCAtNDMxTDI1OCAtMzkzQzI5MyAtMzkzIDMxNCAtMzg4IDMyMSAtMzc5QzMyNCAtMzc2IDMzMiAtMzU5IDM0MyAtMzI4TDI2MiAtMTAyTDE3MiAtMzU0QzE2OSAtMzYzIDE2NyAtMzY4IDE2NyAtMzcwQzE2NyAtMzg1IDE4NyAtMzkzIDIyNiAtMzkzTDIyNiAtNDMxTDExNCAtNDI4TDE4IC00MzFMMTggLTM5M0M2NyAtMzkzIDgwIC0zOTQgOTEgLTM2MUwyMTYgLTEzQzIyMiAzIDIzMCAxMSAyNDAgMTFDMjUxIDExIDI1OSA0IDI2NCAtMTFMMzYwIC0yNzlMNDU3IC0xMEM0NjIgNCA0NzAgMTEgNDgxIDExQzQ4OCAxMCA0OTYgMyA1MDQgLTEwWiIvPgo8cGF0aCBpZD0iZzEtNzMiIGQ9Ik0zMTQgLTQxNUMzNTkgLTQxNSAzODIgLTM4MCAzODIgLTMwOUwzODIgLTc5QzM4MiAtNjAgMzc5IC00OCAzNzIgLTQ0QzM2NSAtNDAgMzQzIC0zOSAzMDYgLTM5TDMwNiAwTDQyMSAtM0w1MzUgMEw1MzUgLTM5QzUwMyAtMzkgNDgyIC00MCA0NzIgLTQzQzQ2MiAtNDYgNDU4IC01MyA0NTggLTY0TDQ1OCAtMjUzQzQ1OCAtMzAxIDQ1NyAtMzM0IDQ1NCAtMzUzQzQ0NCAtNDE0IDM5OSAtNDQ1IDMyMCAtNDQ1QzI1OSAtNDQ1IDIxMyAtNDE3IDE4MiAtMzYxTDE4MiAtNjk0TDMyIC02ODNMMzIgLTY0NUM2OCAtNjQ1IDkwIC02NDIgOTggLTYzNkMxMDYgLTYzMCAxMDkgLTYxNiAxMDkgLTU5M0wxMDkgLTc5QzEwOSAtNjAgMTA1IC00OCA5OCAtNDRDOTEgLTQwIDY5IC0zOSAzMiAtMzlMMzIgMEwxNDcgLTNMMjYxIDBMMjYxIC0zOUMyMjQgLTM5IDIwMyAtNDAgMTk2IC00NEMxODkgLTQ4IDE4NSAtNjAgMTg1IC03OUwxODUgLTI2MUMxODUgLTM0MiAyMzYgLTQxNSAzMTQgLTQxNVoiLz4KPHBhdGggaWQ9ImcxLTc3IiBkPSJNMTQ0IC0zTDI1NSAwTDI1NSAtMzlDMjE5IC0zOSAxOTcgLTQwIDE5MCAtNDRDMTgzIC00OCAxODAgLTYwIDE4MCAtNzlMMTgwIC02OTRMMzMgLTY4M0wzMyAtNjQ1QzY4IC02NDUgOTAgLTY0MiA5NyAtNjM2QzEwNCAtNjMwIDEwOCAtNjE2IDEwOCAtNTkzTDEwOCAtNzlDMTA4IC02MCAxMDQgLTQ4IDk3IC00NEM5MCAtNDAgNjkgLTM5IDMzIC0zOUwzMyAwWiIvPgo8cGF0aCBpZD0iZzEtMjciIGQ9Ik0xOTIgLTM3NUMxOTIgLTQwNSAxNjkgLTQzMSAxMzkgLTQzMUMxMDkgLTQzMSA4NiAtNDA1IDg2IC0zNzVDODYgLTM0NSAxMDkgLTMxOSAxMzkgLTMxOUMxNjkgLTMxOSAxOTIgLTM0NSAxOTIgLTM3NVpNMTkyIC01NkMxOTIgLTg2IDE2OSAtMTEyIDEzOSAtMTEyQzEwOSAtMTEyIDg2IC04NiA4NiAtNTZDODYgLTI2IDEwOSAwIDEzOSAwQzE2OSAwIDE5MiAtMjYgMTkyIC01NloiLz4KPHBhdGggaWQ9ImcxLTIzMzkiIGQ9Ik01MzMgLTIzMUM1MzMgLTI3OSA1MjUgLTI5OCA0OTEgLTMzM0M0NjIgLTM2MSA0MjggLTM3NSAzODkgLTM3NUMzMTEgLTM3NSAyNDUgLTMwOSAyNDUgLTIzMUMyNDUgLTE1MyAzMTEgLTg3IDM4OSAtODdDNDY3IC04NyA1MzMgLTE1MyA1MzMgLTIzMVoiLz4KPHBhdGggaWQ9ImcxLTQ1IiBkPSJNMjMwIC03NEwyMzAgLTYwMUMyMzAgLTYxNCAyMzEgLTYyMiAyMzMgLTYyN0MyMzggLTYzOCAyNjcgLTY0NCAzMjAgLTY0NEwzNTYgLTY0NEwzNTYgLTY4M0MzMzAgLTY4MSAyNzQgLTY4MCAxODcgLTY4MEMxMTAgLTY4MCA1OSAtNjgxIDMzIC02ODNMMzMgLTY0NEw2MSAtNjQ0Qzk2IC02NDQgMTE3IC02NDIgMTI0IC02MzdDMTMxIC02MzIgMTM1IC02MjAgMTM1IC02MDJMMTM1IC04MUMxMzUgLTYzIDEzMSAtNTIgMTI0IC00N0MxMTcgLTQyIDk2IC0zOSA2MSAtMzlMMzMgLTM5TDMzIDBMNTU0IDBMNTgyIC0yNjNMNTUwIC0yNjNDNTQ1IC0yMTIgNTM2IC0xNzEgNTI1IC0xMzlDNTAzIC03NiA0NDQgLTM5IDM1NSAtMzlMMjc0IC0zOUMyMzYgLTM5IDIzMCAtMzkgMjMwIC03NFoiLz4KPHBhdGggaWQ9ImcxLTMxMTIiIGQ9Ik01MjcgMTFDNTYxIDExIDU4NyAtMiA2MDQgLTMwQzYyMSAtNTggNjI5IC05MCA2MjkgLTEyNkw2MjkgLTE4N0w1OTYgLTE4N0w1OTYgLTEyOEM1OTYgLTEwMyA1OTIgLTgwIDU4NCAtNjFDNTczIC0zNSA1NTcgLTIyIDUzNCAtMjJDNDkzIC0yMiA0NzIgLTU2IDQ3MiAtMTI0TDQ3MiAtMzk1TDYxMyAtMzk1TDYxMyAtNDM0TDQ3MiAtNDM0TDQ3MiAtNjE2TDQ0MCAtNjE2QzQ0MCAtNTY4IDQzMSAtNTI3IDQxNCAtNDkzQzM5NSAtNDU0IDM2MSAtNDM0IDMxMiAtNDM0TDE4MSAtNDM0TDE4MSAtNTQ1QzE4MSAtNTc2IDE4OCAtNjA1IDIwMyAtNjMzQzIxOCAtNjYxIDIzOSAtNjc1IDI2OCAtNjc1QzI3NSAtNjc1IDI4MyAtNjc0IDI5MCAtNjcyQzI3NSAtNjY0IDI2NyAtNjUwIDI2NyAtNjMxQzI2NyAtNjAwIDI4MyAtNTg0IDMxNCAtNTg0QzM0NSAtNTg0IDM2MCAtNjAwIDM2MCAtNjMyQzM2MCAtNjU0IDM1MSAtNjcyIDMzMiAtNjg1QzMxMyAtNjk4IDI5MSAtNzA1IDI2OCAtNzA1QzIyMyAtNzA1IDE4NiAtNjg5IDE1NiAtNjU4QzEyNiAtNjI3IDExMSAtNTg5IDExMSAtNTQ0TDExMSAtNDM0TDMzIC00MzRMMzMgLTM5NUwxMTEgLTM5NUwxMTEgLTc5QzExMSAtNjAgMTA3IC00OCAxMDAgLTQ0QzkzIC00MCA3MSAtMzggMzQgLTM4TDM0IDBMMTUwIC0zQzE5MyAtNCAyMzYgLTMgMjgwIDBMMjgwIC0zOEwyNTUgLTM4QzIyMiAtMzggMjAxIC00MSAxOTQgLTQ2QzE4NyAtNTEgMTg0IC02MyAxODQgLTgxTDE4NCAtMzk1TDM5NiAtMzk1TDM5NiAtMTI2QzM5NiAtNjcgNDE0IC0yOSA0NTAgLTEwQzQ3NyA0IDUwMiAxMSA1MjcgMTFaIi8+CjxwYXRoIGlkPSJnMS0zNiIgZD0iTTY2NSAtNDQzTDY2NSAtNjc3QzY2NSAtNjk2IDY2MCAtNzA1IDY1MCAtNzA1QzY0MyAtNzA1IDYzNyAtNzAwIDYzMSAtNjkxTDU4NCAtNjIyQzU1NCAtNjUzIDUyMiAtNjc1IDQ4NyAtNjg5QzQ2MSAtNzAwIDQzMyAtNzA1IDQwMyAtNzA1QzMwNiAtNzA1IDIyMyAtNjcwIDE1NiAtNTk4Qzg5IC01MjYgNTYgLTQ0MSA1NiAtMzQyQzU2IC0yNDMgODkgLTE1OCAxNTUgLTg3QzIyMiAtMTQgMzA1IDIyIDQwMyAyMkM0NzQgMjIgNTM2IC0zIDU4OCAtNTNDNjQwIC0xMDMgNjY1IC0xNjMgNjY1IC0yMzRDNjY1IC0yNDggNjU5IC0yNTUgNjQ4IC0yNTVDNjM4IC0yNTUgNjMzIC0yNTEgNjMzIC0yNDJDNjMzIC0yNDEgNjMzIC0yMzkgNjMyIC0yMzZDNjI2IC0xMTYgNTQwIC0xNyA0MTUgLTE3QzM3OCAtMTcgMzQxIC0yNyAzMDIgLTQ3QzIxMCAtOTcgMTY2IC0xOTMgMTY2IC0zNDFDMTY2IC00ODEgMjE1IC01ODkgMzAyIC02MzZDMzQxIC02NTYgMzc4IC02NjYgNDE0IC02NjZDNTM4IC02NjYgNjA5IC01NTMgNjI2IC00MzVDNjI3IC00MjIgNjM0IC00MTUgNjQ1IC00MTVDNjY1IC00MTUgNjY1IC00MjMgNjY1IC00NDNaIi8+CjxwYXRoIGlkPSJnMS01MSIgZD0iTTYxMSAtNTAxQzYxMSAtNTU4IDU4MCAtNjA0IDUxOSAtNjM5QzQ2OCAtNjY4IDQxMSAtNjgzIDM0OSAtNjgzTDM1IC02ODNMMzUgLTY0NEw2MyAtNjQ0Qzk4IC02NDQgMTE5IC02NDEgMTI2IC02MzZDMTMzIC02MzEgMTM3IC02MjAgMTM3IC02MDJMMTM3IC04MUMxMzcgLTYzIDEzMyAtNTEgMTI2IC00NkMxMTkgLTQxIDk4IC0zOCA2MyAtMzhMMzUgLTM4TDM1IDFDNjIgLTIgMTExIC0zIDE4MyAtM0MyNTYgLTMgMzA1IC0yIDMzMiAxTDMzMiAtMzhMMzA0IC0zOEMyNjkgLTM4IDI0OCAtNDEgMjQxIC00NkMyMzQgLTUxIDIzMCAtNjMgMjMwIC04MUwyMzAgLTMyN0wzNDAgLTMyN0M0MDQgLTMyNyA0NTEgLTI4OSA0NjIgLTIzNUM0NjQgLTIyNCA0NjUgLTIwMCA0NjUgLTE2NUM0NjUgLTEzOCA0NjYgLTExOCA0NjcgLTEwNkM0NzMgLTIyIDU0NiAyMiA2MzQgMjJDNjcyIDIyIDY5OSA2IDcxNCAtMjVDNzI2IC00OCA3MzIgLTcwIDczMiAtOTFDNzMyIC0xMDQgNzI2IC0xMTEgNzE1IC0xMTFDNzA2IC0xMTEgNzAwIC0xMDUgNjk5IC05MkM2OTQgLTM2IDY3MyAtOCA2MzggLThDNjAzIC04IDU5MSAtNDEgNTg1IC03MEM1NzkgLTEwNCA1NzUgLTEzMCA1NzIgLTE0N0w1NTkgLTIyNkM1NDQgLTI3OCA1MDcgLTMxNiA0NDggLTMzOUM1MjQgLTM2MSA2MTEgLTQxNSA2MTEgLTUwMVpNNDcwIC02MDBDNDkxIC01ODEgNTAyIC01NDggNTAyIC01MDFDNTAyIC00NjMgNDkyIC00MzEgNDczIC00MDRDNDUwIC0zNzMgNDA1IC0zNTcgMzM2IC0zNTdMMjMwIC0zNTdMMjMwIC02MDlDMjMwIC02MzAgMjM2IC02NDEgMjQ4IC02NDJDMjU1IC02NDMgMjc0IC02NDQgMzA2IC02NDRDMzg1IC02NDQgNDI2IC02NDEgNDcwIC02MDBaIi8+CjxwYXRoIGlkPSJnMS03MiIgZD0iTTQzMSAtNDUzQzM5MyAtNDUzIDM1OCAtNDM4IDMyNiAtNDA4QzI5NiAtNDMxIDI2MiAtNDQyIDIyMyAtNDQyQzEzNyAtNDQyIDU5IC0zNzggNTkgLTI5NEM1OSAtMjUyIDc0IC0yMTggMTA0IC0xOTJDODUgLTE2OCA3NSAtMTQxIDc1IC0xMTBDNzUgLTcyIDg4IC00MyAxMTMgLTI0QzcxIC0xMCAyOCAyNiAyOCA3N0MyOCAxMjAgNTYgMTU0IDExMSAxNzhDMTUzIDE5NyAxOTkgMjA2IDI0OSAyMDZDMzAwIDIwNiAzNDcgMTk3IDM4OSAxNzhDNDQ0IDE1NCA0NzEgMTIwIDQ3MSA3NUM0NzEgMjIgNDQ5IC0xNyA0MDUgLTQyQzM1OSAtNjcgMzA4IC03MCAyMzQgLTcwQzE5MCAtNzAgMTY2IC03MCAxNjEgLTcxQzEzMyAtNzUgMTEzIC0xMDIgMTEzIC0xMzNDMTEzIC0xNDggMTE3IC0xNjIgMTI2IC0xNzRDMTU0IC0xNTUgMTg2IC0xNDUgMjIzIC0xNDVDMzA5IC0xNDUgMzg2IC0yMDkgMzg2IC0yOTNDMzg2IC0zMzIgMzczIC0zNjQgMzQ3IC0zODlDMzcyIC00MTIgMzk5IC00MjMgNDI4IC00MjNDNDIzIC00MTggNDIwIC00MTAgNDIwIC00MDBDNDIwIC0zNzggNDMxIC0zNjcgNDUzIC0zNjdDNDc0IC0zNjcgNDg1IC0zNzggNDg1IC00MDFDNDg1IC00MzIgNDYxIC00NTMgNDMxIC00NTNaTTIyMyAtNDExQzI3NyAtNDExIDMwNCAtMzcyIDMwNCAtMjk0QzMwNCAtMjE1IDI3NyAtMTc1IDIyMyAtMTc1QzE2OCAtMTc1IDE0MSAtMjE0IDE0MSAtMjkzQzE0MSAtMzcyIDE2OCAtNDExIDIyMyAtNDExWk0xNjQgLTRMMjIyIC00QzI3NCAtNCAzMTYgLTEgMzQ4IDZDMzkxIDE1IDQxMiAzOSA0MTIgNzdDNDEyIDEwOSAzOTIgMTM0IDM1MiAxNTNDMzIxIDE2OCAyODcgMTc1IDI1MCAxNzVDMjE0IDE3NSAxODAgMTY4IDE0OCAxNTNDMTA3IDEzNCA4NyAxMDkgODcgNzdDODcgMzUgMTIzIC00IDE2NCAtNFoiLz4KPHBhdGggaWQ9ImcxLTIwIiBkPSJNMzAzIC0zNTNDMzY5IC0zNzggNDMxIC00NDEgNDMxIC01MjZDNDMxIC01NjkgNDEwIC02MDQgMzY5IC02MzFDMzMzIC02NTQgMjkyIC02NjYgMjQ2IC02NjZDMjAxIC02NjYgMTYyIC02NTQgMTI3IC02MzFDODggLTYwNSA2OCAtNTcxIDY4IC01MjhDNjggLTQ5NSA5MCAtNDcyIDEyMiAtNDcyQzE1NCAtNDcyIDE3NiAtNDk1IDE3NiAtNTI3QzE3NiAtNTYwIDE1NyAtNTc4IDExOSAtNTgwQzE0NSAtNjE1IDE4NiAtNjMzIDI0MiAtNjMzQzMwMiAtNjMzIDMzMiAtNTk4IDMzMiAtNTI3QzMzMiAtNDg1IDMyNCAtNDUwIDMwOSAtNDIxQzI4MiAtMzczIDI0NSAtMzY0IDE4MyAtMzY0QzE3MSAtMzYyIDE2NSAtMzU3IDE2NSAtMzQ4QzE2NSAtMzMzIDE3MiAtMzMzIDE5MiAtMzMzTDIzNSAtMzMzQzMxMCAtMzMzIDM0OCAtMjgwIDM0OCAtMTczQzM0OCAtODggMzE3IC0xNCAyNDEgLTE0QzE3NiAtMTQgMTI4IC0zNiA5OSAtODBDMTM0IC03OSAxNjAgLTEwNSAxNjAgLTEzOUMxNjAgLTE3MyAxMzUgLTE5OCAxMDEgLTE5OEM2MiAtMTk4IDQyIC0xNzggNDIgLTEzN0M0MiAtODggNjQgLTQ5IDEwOCAtMThDMTQ3IDkgMTkzIDIyIDI0NCAyMkMzMDEgMjIgMzUwIDQgMzkzIC0zM0M0MzYgLTcwIDQ1NyAtMTE3IDQ1NyAtMTczQzQ1NyAtMjY3IDM4MyAtMzMyIDMwMyAtMzUzWiIvPgo8cGF0aCBpZD0iZzAtNTMiIGQ9Ik03NTcgLTQzNEw3MzYgLTY3NUw2MyAtNjc1TDQyIC00MzRMODkgLTQzNEM5OCAtNTQ3IDEwOCAtNjI4IDI1MiAtNjI4TDMyOSAtNjI4TDMyOSAtNDdMMTc2IC00N0wxNzYgMEMyMzAgLTMgMzQxIC0zIDQwMCAtM0M0NTkgLTMgNTcwIC0zIDYyNCAwTDYyNCAtNDdMNDcxIC00N0w0NzEgLTYyOEw1NDcgLTYyOEM2OTAgLTYyOCA3MDAgLTU0OCA3MTAgLTQzNFoiLz4KPHBhdGggaWQ9ImcwLTgzIiBkPSJNNDQyIC0zNjhDNDQyIC00MjEgMzg4IC00NTAgMzM2IC00NTBDMjY2IC00NTAgMjI2IC00MDAgMjAzIC0zMzdMMjAzIC00NTBMMzcgLTQ0MkwzNyAtMzk1Qzk5IC0zOTUgMTA2IC0zOTUgMTA2IC0zNTZMMTA2IC00N0wzNyAtNDdMMzcgMEwxNjMgLTNDMjAxIC0zIDI2NSAtMyAzMDEgMEwzMDEgLTQ3TDIxNCAtNDdMMjE0IC0yMjJDMjE0IC0yOTIgMjM5IC00MTQgMzM5IC00MTRDMzM5IC00MTQgMzIwIC0zOTcgMzIwIC0zNjhDMzIwIC0zMjcgMzUyIC0zMDcgMzgxIC0zMDdDNDEwIC0zMDcgNDQyIC0zMjggNDQyIC0zNjhaIi8+CjxwYXRoIGlkPSJnMC03OCIgZD0iTTkzNSAwTDkzNSAtNDdMODY2IC00N0w4NjYgLTMwNkM4NjYgLTQwOSA4MTUgLTQ1MCA3MTIgLTQ1MEM2MjEgLTQ1MCA1NjkgLTQwMCA1NDMgLTM1NEM1MjMgLTQ0NyA0MzEgLTQ1MCAzOTMgLTQ1MEMzMDYgLTQ1MCAyNDkgLTQwNSAyMTcgLTM0MkwyMTcgLTQ1MEw0NSAtNDQyTDQ1IC0zOTVDMTA3IC0zOTUgMTE0IC0zOTUgMTE0IC0zNTZMMTE0IC00N0w0NSAtNDdMNDUgMEwxNzEgLTNMMjk3IDBMMjk3IC00N0wyMjggLTQ3TDIyOCAtMjU2QzIyOCAtMzY1IDMxNSAtNDE0IDM3NyAtNDE0QzQxMSAtNDE0IDQzMyAtMzk0IDQzMyAtMzE3TDQzMyAtNDdMMzY0IC00N0wzNjQgMEw0OTAgLTNMNjE2IDBMNjE2IC00N0w1NDcgLTQ3TDU0NyAtMjU2QzU0NyAtMzY1IDYzNCAtNDE0IDY5NiAtNDE0QzczMCAtNDE0IDc1MiAtMzk0IDc1MiAtMzE3TDc1MiAtNDdMNjgzIC00N0w2ODMgMEw4MDkgLTNaIi8+CjxwYXRoIGlkPSJnMS04MSIgZD0iTTI5OCAxM0MzNjAgMTMgNDEzIC05IDQ1NiAtNTRDNDk5IC05OSA1MjEgLTE1MiA1MjEgLTIxNUM1MjEgLTI3NiA1MDEgLTMyOCA0NjIgLTM3MkM0MjEgLTQxOSAzNzEgLTQ0MiAzMTEgLTQ0MkMyNjAgLTQ0MiAyMTYgLTQyMiAxNzggLTM4M0wxNzggLTQ0MkwyOCAtNDMxTDI4IC0zOTNDNjUgLTM5MyA4NyAtMzkxIDk0IC0zODZDMTAxIC0zODEgMTA1IC0zNjggMTA1IC0zNDdMMTA1IDExNUMxMDUgMTM0IDEwMSAxNDUgOTQgMTQ5Qzg3IDE1MyA2NSAxNTUgMjggMTU1TDI4IDE5NEwxNDIgMTkxTDI1NyAxOTRMMjU3IDE1NUMyMjAgMTU1IDE5OSAxNTMgMTkyIDE0OUMxODUgMTQ1IDE4MSAxMzQgMTgxIDExNUwxODEgLTQ0QzIwMyAtMTMgMjQ2IDEzIDI5OCAxM1pNMzA0IC00MDlDMzQ1IC00MDkgMzc3IC0zODYgNDAyIC0zNDBDNDIxIC0zMDEgNDMxIC0yNjAgNDMxIC0yMTVDNDMxIC0xNjggNDIwIC0xMjUgMzk4IC04NkMzNzIgLTM5IDMzNyAtMTYgMjk0IC0xNkMyNTIgLTE2IDIxOSAtMzYgMTk0IC03NUMxODUgLTg4IDE4MSAtMTAxIDE4MSAtMTE0TDE4MSAtMzMzQzIxMCAtMzg0IDI1MSAtNDA5IDMwNCAtNDA5WiIvPgo8L2RlZnM+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTQ1IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxNDQgMCAwIDAuMDE0NCAxMzQuMjcgMTM1LjI3KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03NCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMTQ0IDAgMCAwLjAxNDQgMTQ0LjIzNSAxMzUuMjcpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTg0IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxNDQgMCAwIDAuMDE0NCAxNDguODI4IDEzNS4yNykiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODUiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDE0NCAwIDAgMC4wMTQ0IDE1NS4zNjYgMTM1LjI3KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC04NCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMTQ0IDAgMCAwLjAxNDQgMTYxLjgwMyAxMzUuMjcpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTY2IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxNDQgMCAwIDAuMDE0NCAxNzMuODU2IDEzNS4yNykiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNzkiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDE0NCAwIDAgMC4wMTQ0IDE4MS45MDUgMTM1LjI3KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC02OSIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMTQ0IDAgMCAwLjAxNDQgMTkxLjEwNyAxMzUuMjcpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTY2IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxNDQgMCAwIDAuMDE0NCAyMDUuODI0IDEzNS4yNykiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtODUiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDE0NCAwIDAgMC4wMTQ0IDIxOS4zODggMTM1LjI3KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC02NiIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMTQ0IDAgMCAwLjAxNDQgMjI1LjgyNSAxMzUuMjcpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTY3IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxNDQgMCAwIDAuMDE0NCAyMzMuODc1IDEzNS4yNykiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNzciIHRyYW5zZm9ybT0ibWF0cml4KDAuMDE0NCAwIDAgMC4wMTQ0IDI0My4wNzYgMTM1LjI3KSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03MCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMTQ0IDAgMCAwLjAxNDQgMjQ3LjY3IDEzNS4yNykiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtMTgiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTQ2LjQ5IDE1Ny4xODMpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cxLTE1IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDE1MS40OSAxNTcuMTgzKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMS0zOSIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxNTkuMjcgMTU3LjE4MykiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtNzQiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTY1LjggMTU3LjE4MykiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtODMiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTY4LjU4IDE1Ny4xODMpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cxLTg0IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDE3Mi41IDE1Ny4xODMpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cxLTg1IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDE3Ni40NCAxNTcuMTgzKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMS0xMyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxODAuMzMgMTU3LjE4MykiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtNjYiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTg2LjQ0IDE1Ny4xODMpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cxLTc5IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDE5NC43NyAxNTcuMTgzKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMS04NiIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAyMDAuMDUgMTU3LjE4MykiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtNzgiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMjA1LjYxIDE1Ny4xODMpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cxLTY3IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDIxMy42NiAxNTcuMTgzKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMS03MCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAyMTkuNSAxNTcuMTgzKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMS04MyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAyMjMuOTQgMTU3LjE4MykiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtNzAiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMjI3Ljg2IDE1Ny4xODMpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cxLTY5IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDIzMi4zIDE1Ny4xODMpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cxLTc0IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDI0MS4xOSAxNTcuMTgzKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMS04NSIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAyNDMuOTcgMTU3LjE4MykiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtNzAiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMjQ3Ljg2IDE1Ny4xODMpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cxLTc4IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDI1Mi4zIDE1Ny4xODMpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cxLTE1IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDI2MC42MyAxNTcuMTgzKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMS0xOSIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxNDYuNDkgMTc3LjE4MykiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtMTUiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTUxLjQ5IDE3Ny4xODMpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cxLTUyIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDE1OS4yNyAxNzcuMTgzKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMS03MCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxNjQuODMgMTc3LjE4MykiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtNjgiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTY5LjI3IDE3Ny4xODMpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cxLTgwIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDE3My43MSAxNzcuMTgzKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMS03OSIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxNzguNzEgMTc3LjE4MykiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtNjkiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTg0LjI3IDE3Ny4xODMpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cxLTEzIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDE4OS44MyAxNzcuMTgzKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMS04OCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxOTUuOTQgMTc3LjE4MykiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtNzQiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMjAzLjE2IDE3Ny4xODMpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cxLTg1IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDIwNS45NCAxNzcuMTgzKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMS03MyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAyMDkuODMgMTc3LjE4MykiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtNjYiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMjE4LjcyIDE3Ny4xODMpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cxLTc5IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDIyNy4wNSAxNzcuMTgzKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMS03MCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAyMzIuNjEgMTc3LjE4MykiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtODQiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMjM3LjA1IDE3Ny4xODMpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cxLTg1IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDI0MC45OSAxNzcuMTgzKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMS03MCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAyNDQuODggMTc3LjE4MykiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtNjkiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMjQ5LjMyIDE3Ny4xODMpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cxLTc3IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDI1OC4yMSAxNzcuMTgzKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMS03NCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAyNjAuOTkgMTc3LjE4MykiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtODQiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMjYzLjc3IDE3Ny4xODMpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cxLTg1IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDI2Ny43MSAxNzcuMTgzKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMS0yNyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAyNzEuNiAxNzcuMTgzKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMS0yMzM5IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDE2OC40OSAxOTcuMTgzKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMS02NiIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxODEuMjcgMTk3LjE4MykiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtNjciIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTg5LjYgMTk3LjE4MykiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtODYiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTk1LjE2IDE5Ny4xODMpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cxLTc3IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDIwMC43MiAxOTcuMTgzKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMS03NyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAyMDMuNSAxOTcuMTgzKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMS03MCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAyMDYuMjggMTk3LjE4MykiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtODUiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMjEwLjcyIDE5Ny4xODMpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cxLTEzIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDIxNC42MSAxOTcuMTgzKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMS0yMzM5IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDE2OC40OSAyMTMuMTgzKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMS02NiIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxODEuMjcgMjEzLjE4MykiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtNzkiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTg2LjI3IDIxMy4xODMpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cxLTgwIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDE5MS44MyAyMTMuMTgzKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMS04NSIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxOTYuODMgMjEzLjE4MykiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtNzMiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMjAwLjcyIDIxMy4xODMpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cxLTcwIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDIwNi4yOCAyMTMuMTgzKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMS04MyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAyMTAuNzIgMjEzLjE4MykiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtODAiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMjE3Ljk3IDIxMy4xODMpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cxLTc5IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDIyMi45NyAyMTMuMTgzKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMS03MCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAyMjguNTMgMjEzLjE4MykiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtMTUiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMjMyLjk3IDIxMy4xODMpIi8+CjxyZWN0IHg9IjI1My4yNDUiIHk9IjIyNC4yOTMiIHdpZHRoPSIxMDcuMDUiIGhlaWdodD0iMC40Ii8+CjxyZWN0IHg9IjI1My4wNDUiIHk9IjIyNC42OTMiIHdpZHRoPSIwLjQiIGhlaWdodD0iMTIiLz4KPHJlY3QgeD0iMjU5LjI0NSIgeT0iMjI0LjY5MyIgd2lkdGg9IjAiIGhlaWdodD0iMTIiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtNDUiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMjU5LjI0NSAyMzMuMDkzKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMS03MCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAyNjUuNDk1IDIzMy4wOTMpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cxLTMxMTIiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMjY5LjkzNSAyMzMuMDkzKSIvPgo8cmVjdCB4PSIyODIuNTk1IiB5PSIyMjQuNjkzIiB3aWR0aD0iMC40IiBoZWlnaHQ9IjEyIi8+CjxyZWN0IHg9IjI4OC43OTUiIHk9IjIyNC42OTMiIHdpZHRoPSIwIiBoZWlnaHQ9IjEyIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cxLTM2IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDI4OC43OTUgMjMzLjA5MykiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtNzAiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMjk2LjAxNSAyMzMuMDkzKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMS03OSIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAzMDAuNDU1IDIzMy4wOTMpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cxLTg1IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDMwNS43MzUgMjMzLjA5MykiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtODMiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMzA5LjYyNSAyMzMuMDkzKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMS03MCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAzMTMuNTQ1IDIzMy4wOTMpIi8+CjxyZWN0IHg9IjMyMy43ODUiIHk9IjIyNC42OTMiIHdpZHRoPSIwLjQiIGhlaWdodD0iMTIiLz4KPHJlY3QgeD0iMzI5Ljk4NSIgeT0iMjI0LjY5MyIgd2lkdGg9IjAiIGhlaWdodD0iMTIiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtNTEiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMzI5Ljk4NSAyMzMuMDkzKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMS03NCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAzMzcuMzQ1IDIzMy4wOTMpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cxLTcyIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDM0MC4xMjUgMjMzLjA5MykiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtNzMiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMzQ1LjEyNSAyMzMuMDkzKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMS04NSIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAzNTAuNDA1IDIzMy4wOTMpIi8+CjxyZWN0IHg9IjM2MC4wOTUiIHk9IjIyNC42OTMiIHdpZHRoPSIwLjQiIGhlaWdodD0iMTIiLz4KPHJlY3QgeD0iMjUzLjI0NSIgeT0iMjM2LjY5MyIgd2lkdGg9IjEwNy4wNSIgaGVpZ2h0PSIwLjQiLz4KPHJlY3QgeD0iMjUzLjA0NSIgeT0iMjM3LjA5MyIgd2lkdGg9IjAuNCIgaGVpZ2h0PSIxMiIvPgo8cmVjdCB4PSIyNTkuMjQ1IiB5PSIyMzcuMDkzIiB3aWR0aD0iMCIgaGVpZ2h0PSIxMiIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMS02NiIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAyNTkuMjQ1IDI0NS40OTMpIi8+CjxyZWN0IHg9IjI4Mi41OTUiIHk9IjIzNy4wOTMiIHdpZHRoPSIwLjQiIGhlaWdodD0iMTIiLz4KPHJlY3QgeD0iMjg4Ljc5NSIgeT0iMjM3LjA5MyIgd2lkdGg9IjAiIGhlaWdodD0iMTIiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtNjciIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMzAwLjYxIDI0NS40OTMpIi8+CjxyZWN0IHg9IjMyMy43ODUiIHk9IjIzNy4wOTMiIHdpZHRoPSIwLjQiIGhlaWdodD0iMTIiLz4KPHJlY3QgeD0iMzI5Ljk4NSIgeT0iMjM3LjA5MyIgd2lkdGg9IjAiIGhlaWdodD0iMTIiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtNjgiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMzQ5Ljg1NSAyNDUuNDkzKSIvPgo8cmVjdCB4PSIzNjAuMDk1IiB5PSIyMzcuMDkzIiB3aWR0aD0iMC40IiBoZWlnaHQ9IjEyIi8+CjxyZWN0IHg9IjI1My4wNDUiIHk9IjI0OS4wOTMiIHdpZHRoPSIwLjQiIGhlaWdodD0iMTIiLz4KPHJlY3QgeD0iMjU5LjI0NSIgeT0iMjQ5LjA5MyIgd2lkdGg9IjAiIGhlaWdodD0iMTIiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtODUiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMjU5LjI0NSAyNTcuNDkzKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMS04OCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAyNjIuODU1IDI1Ny40OTMpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cxLTgwIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDI2OS43OTUgMjU3LjQ5MykiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtNjgiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMjc4LjEyNSAyNTcuNDkzKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMS04MCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAyODIuNTY1IDI1Ny40OTMpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cxLTc3IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDI4Ny41NjUgMjU3LjQ5MykiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtODYiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMjkwLjM0NSAyNTcuNDkzKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMS03OCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAyOTUuOTA1IDI1Ny40OTMpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cxLTc5IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDMwNC4yMzUgMjU3LjQ5MykiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtODQiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMzA5Ljc5NSAyNTcuNDkzKSIvPgo8cmVjdCB4PSIzMjMuNzg1IiB5PSIyNDkuMDkzIiB3aWR0aD0iMC40IiBoZWlnaHQ9IjEyIi8+CjxyZWN0IHg9IjMyOS45ODUiIHk9IjI0OS4wOTMiIHdpZHRoPSIwIiBoZWlnaHQ9IjEyIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cxLTIwIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDM0OS4yOTUgMjU3LjQ5MykiLz4KPHJlY3QgeD0iMzYwLjA5NSIgeT0iMjQ5LjA5MyIgd2lkdGg9IjAuNCIgaGVpZ2h0PSIxMiIvPgo8cmVjdCB4PSIyNTMuMjQ1IiB5PSIyNjEuMDkzIiB3aWR0aD0iMTA3LjA1IiBoZWlnaHQ9IjAuNCIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC01MyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxMzQuMjcgMjc5LjQzMykiLz4KPHVzZSB4bGluazpocmVmPSIjZzAtNzAiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTQxLjMxIDI3OS40MzMpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cwLTgzIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDE0Ni41OCAyNzkuNDMzKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMC03OCIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxNTEuMzIgMjc5LjQzMykiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtNzQiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTY1LjkgMjc5LjQzMykiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtODUiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTY4LjY4IDI3OS40MzMpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cxLTg0IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDE3Mi41NyAyNzkuNDMzKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMS02OSIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxNzkuODQgMjc5LjQzMykiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtNzAiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTg1LjQgMjc5LjQzMykiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtODQiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMTg5Ljg0IDI3OS40MzMpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cxLTY4IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDE5My43OCAyNzkuNDMzKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMS04MyIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAxOTguMjIgMjc5LjQzMykiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtNzQiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMjAyLjE0IDI3OS40MzMpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cxLTgxIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDIwNC45MiAyNzkuNDMzKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMS04NSIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAyMTAuNDggMjc5LjQzMykiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtNzQiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMjE0LjM3IDI3OS40MzMpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cxLTgwIiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDIxNy4xNSAyNzkuNDMzKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNnMS03OSIgdHJhbnNmb3JtPSJtYXRyaXgoMC4wMSAwIDAgMC4wMSAyMjIuMTUgMjc5LjQzMykiLz4KPHVzZSB4bGluazpocmVmPSIjZzEtMTUiIHRyYW5zZm9ybT0ibWF0cml4KDAuMDEgMCAwIDAuMDEgMjI3LjcxIDI3OS40MzMpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2cxLTE4IiB0cmFuc2Zvcm09Im1hdHJpeCgwLjAxIDAgMCAwLjAxIDMwNC4yNyA3MDUuMjcpIi8+Cjwvc3ZnPgo=" alt="Page 1 of the sample document" style="width: 612px"/></div><figcaption><p>Nested lists with the labels and indents of the class, a <code>tabular</code> with rules and
+<code>\multicolumn</code>, and a description list.</p></figcaption></figure></section><section><h2 id="documents-supported">2.3.2. What a Document Can Use<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=documents-supported" title="Permalink">🔗</a></span></h2><p>This section is quoted from the document of the document layer, as it is committed:</p><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/main/docs/documents.md"><code>docs/documents.md</code></a>, section “What a document can use”, as committed</div><ul><li><p><strong>Class</strong>: <code>\documentclass[10pt|11pt|12pt, letterpaper|a4paper]{article}</code> (one-sided, one
+column; <code>twocolumn</code> is an error); the class&#39;s page layout, sizes and spacing for each option,
+taken from LuaLaTeX (<code>fixtures/doc/class/</code>). Packages: <code>amsmath</code>, <code>amssymb</code>, <code>amsthm</code>,
+<code>graphicx</code> change what they change here; others are reported and ignored.</p>
+</li><li><p><strong>Structure</strong>: <code>\title</code>, <code>\author</code> (<code>\and</code>), <code>\date</code> (<code>\today</code> is <code>Settings.today</code>: output never
+depends on the clock), <code>\thanks</code>, <code>\maketitle</code>; <code>abstract</code>; <code>\section</code> … <code>\subparagraph</code> with
+starred forms and an optional short title, numbered to the third level; <code>\tableofcontents</code>.</p>
+</li><li><p><strong>Counters</strong>: <code>\newcounter{x}[y]</code>, <code>\setcounter</code>, <code>\addtocounter</code>, <code>\stepcounter</code>,
+<code>\refstepcounter</code>, <code>\value</code>, <code>\the\value</code>, <code>\the&lt;x&gt;</code> (redefinable), <code>\arabic</code>, <code>\roman</code>,
+<code>\Roman</code>, <code>\alph</code>, <code>\Alph</code>, <code>\fnsymbol</code>.</p>
+</li><li><p><strong>References</strong>: <code>\label</code>, <code>\ref</code>, <code>\pageref</code>, <code>\eqref</code>, resolved by repeated passes inside the
+engine (no auxiliary files): the front end runs until labels and contents stop changing, at
+most four times. An undefined reference prints a bold <code>??</code> and is reported in the warnings.</p>
+</li><li><p><strong>Lengths</strong>: <code>\newlength</code>, <code>\setlength</code>, <code>\addtolength</code> of user lengths and of the layout&#39;s
+(<code>\parindent</code>, <code>\parskip</code>, <code>\textwidth</code>, <code>\baselineskip</code>, …).</p>
+</li><li><p><strong>Lists</strong>: <code>itemize</code>, <code>enumerate</code>, <code>description</code> nested to six levels in all, <code>itemize</code> and <code>enumerate</code> to four each (counted apart, as LaTeX counts them), with the class&#39;s labels
+and indents; <code>\item[label]</code>.</p>
+</li><li><p><strong>Environments</strong>: <code>quote</code>, <code>quotation</code>, <code>verse</code>, <code>center</code>, <code>flushleft</code>, <code>flushright</code>, <code>\centering</code>,
+<code>\raggedright</code>, <code>\raggedleft</code>, <code>verbatim</code>, <code>\verb</code>, <code>\newenvironment</code>, <code>\renewenvironment</code>,
+<code>\newtheorem</code> (kernel and <code>amsthm</code> styles <code>plain</code>, <code>definition</code>, <code>remark</code>), <code>proof</code> with its end
+mark, <code>equation</code>, <code>equation*</code>, <code>displaymath</code>, <code>\[ \]</code>, <code>align</code>, <code>align*</code>, <code>gather</code>, <code>gather*</code>, <code>multline</code>,
+<code>multline*</code> (see <em>amsmath&#39;s alignments</em>).</p>
+</li><li><p><strong>Text</strong>: everything the text layer sets (<code>docs/text.md</code>), <code>\footnote</code>, <code>\emph</code> nesting,
+accents <code>\&#39;</code> <code>\`</code> <code>\^</code> <code>\&quot;</code> <code>\~</code> <code>\=</code> <code>\.</code> <code>\u</code> <code>\v</code> <code>\H</code> <code>\c</code> <code>\r</code> <code>\k</code> (composed through the
+font when it has the character, else built as TeX&#39;s <code>\accent</code> builds it), <code>\i</code>, <code>\j</code>, <code>\aa</code>,
+<code>\ae</code>, <code>\oe</code>, <code>\o</code>, <code>\ss</code>, <code>\l</code> and their capitals, <code>\rule</code>, <code>\hrule</code>, <code>\vrule</code>.</p>
+</li><li><p><strong>Tables</strong>: <code>tabular</code> with <code>l</code>, <code>c</code>, <code>r</code>, <code>p{w}</code>, <code>|</code>, <code>@{}</code>, <code>\hline</code>, <code>\multicolumn</code>, <code>\\[d]</code>,
+positions <code>[t]</code>, <code>[c]</code>, <code>[b]</code>.</p>
+</li><li><p><strong>Floats</strong>: <code>figure</code>, <code>table</code> (and starred) with <code>[htbp]</code>, <code>\caption</code>; <code>\includegraphics</code> of PNG
+and SVG files with <code>width</code>, <code>height</code>, <code>scale</code>.</p>
+</li><li><p><strong>Line breaks</strong>: <code>\linebreak[n]</code>, <code>\nolinebreak[n]</code> (LaTeX&#39;s penalties), <code>\newline</code>, <code>\\</code>.</p>
+</li><li><p><strong>Bibliographies</strong>: <code>thebibliography{widest}</code> (an unnumbered section &quot;References&quot; and a list
+whose labels are as wide as <code>[widest]</code>, set <code>\sloppy</code>, with <code>\clubpenalty</code> and
+<code>\widowpenalty</code> 4000 and no extra space after a full stop), <code>\bibitem{key}</code> (numbered) and
+<code>\bibitem[label]{key}</code> (the label flush left), <code>\cite{key}</code>, <code>\cite{a,b}</code> (<code>[1, 2]</code>, the keys
+apart by <code>,\penalty1000\ </code>) and <code>\cite[note]{key}</code> (<code>[1, note]</code>); citations are resolved in the
+same passes as labels; an unknown key prints a bold <code>?</code> and is reported. No BibTeX.</p>
+</li><li><p><strong>Pages</strong>: <code>\newpage</code>, <code>\clearpage</code>, <code>\pagebreak[n]</code>, <code>\nopagebreak[n]</code>, <code>\vfill</code>, <code>\vskip</code>,
+<code>\vspace</code>, <code>\smallskip</code>, <code>\medskip</code>, <code>\bigskip</code>, <code>\addvspace</code>; <code>\pagestyle</code> and
+<code>\thispagestyle</code> with <code>plain</code> (centred page number in the foot) and <code>empty</code>.</p>
+</li></ul>
+</div><p>The document layer sets the alignments of amsmath row by row, as amsmath builds them:</p><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/main/docs/documents.md"><code>docs/documents.md</code></a>, section “amsmath&#39;s alignments”, as committed</div><p><code>align</code>, <code>align*</code>, <code>gather</code>, <code>gather*</code>, <code>multline</code> and <code>multline*</code> are displays whose rows are
+boxes of their own: <code>\predisplaypenalty</code> and <code>\abovedisplayskip</code> (never the short skip), then
+<code>\vskip-\jot</code> (for <code>multline</code> a penalty of 10000), each row with the interline glue of
+<code>\baselineskip</code> plus <code>\jot</code> (<code>\lineskip</code> plus <code>\jot</code> when the rows come too close), at least a
+strut high and deep, <code>\penalty10000</code> and the space of <code>\\[dim]</code> after it, then
+<code>\postdisplaypenalty</code> and <code>\belowdisplayskip</code>. <code>align</code> sets its columns in pairs, right then
+left aligned, the left cell after <code>{}</code> so that a relation keeps its space; the space left over
+goes equally to the margins and the gaps between pairs. <code>gather</code> centres each row; <code>multline</code>
+sets its first row flush left and its last flush right, <code>\multlinegap</code> from the margins.
+Every row of a numbered environment steps <code>equation</code> unless it has <code>\notag</code> or <code>\nonumber</code>
+(<code>multline</code> numbers its last row); a row&#39;s <code>\label</code> records its number; the number goes flush
+right; a row&#39;s <code>\tag{x}</code> (<code>\tag*{x}</code>) is its number instead, set as <code>(x)</code> (<code>x</code>), and in an
+<code>equation</code> amsmath&#39;s step of the counter is taken back. The cells are laid out by the math
+layout. Not modelled: <code>\intertext</code>, <code>split</code>, <code>alignat</code>, <code>flalign</code>, a number that does not fit
+beside its row.</p>
+</div></section><section><h2 id="documents-unsupported">2.3.3. What a Full LaTeX Has That This Does Not<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=documents-unsupported" title="Permalink">🔗</a></span></h2><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/main/docs/documents.md"><code>docs/documents.md</code></a>, section “What a full LaTeX has that this does not”, as committed</div><div class="ltx-table-wrap"><table class="ltx-quote-table"><thead><tr><th>Missing</th><th>How far away</th></tr></thead><tbody><tr><td>Other classes (<code>report</code>, <code>book</code>, <code>letter</code>), <code>titlepage</code>, two-sided layout, <code>twocolumn</code></td><td>Medium: the class table and the output routine&#39;s two-column and two-sided cases.</td></tr><tr><td>Packages (<code>geometry</code>, <code>hyperref</code>, <code>xcolor</code>, <code>tikz</code>, <code>booktabs</code>, <code>enumitem</code>, <code>natbib</code>, …)</td><td>Each its own work; <code>geometry</code> and <code>booktabs</code> are small, <code>hyperref</code> medium (links in SVG and HTML), <code>tikz</code> very large.</td></tr><tr><td>TeX&#39;s programming layer (<code>\let</code>, <code>\edef</code>, <code>\expandafter</code>, conditionals, registers, <code>\catcode</code>, delimited parameters, <code>\csname</code>)</td><td>Large: a TeX macro processor; the front end expands LaTeX&#39;s user commands only.</td></tr><tr><td>BibTeX and biblatex, <code>natbib</code> citation styles</td><td>Large (BibTeX&#39;s style language); <code>thebibliography</code> and <code>\cite</code> are here.</td></tr><tr><td>Indexes, glossaries</td><td>Medium (sorting and pages, no external program).</td></tr><tr><td>Colour</td><td>Small in the display list, medium with every package&#39;s colour model.</td></tr><tr><td>Graphics beyond PNG and SVG files: EPS, PDF, <code>\rotatebox</code>, <code>\scalebox</code>, <code>picture</code>, <code>tikz</code></td><td>PDF and EPS need their own readers (large); rotations and scaling are small.</td></tr><tr><td>Mathematics: the constructs the TeX-rule layout refuses (<code>docs/math-boxes.md</code>); <code>\intertext</code>, <code>split</code>, <code>alignat</code>, numbering within sections</td><td>Small to medium each.</td></tr><tr><td>Marginal notes, <code>minipage</code>, <code>\parbox</code>, <code>\raisebox</code>, <code>\fbox</code>, <code>tabular*</code>, <code>longtable</code>, <code>\cline</code>, <code>array</code> package preambles</td><td>Small to medium each.</td></tr><tr><td>Running heads (<code>headings</code>, <code>myheadings</code>, <code>fancyhdr</code>), <code>\markboth</code></td><td>Small for the class&#39;s own styles.</td></tr><tr><td>PDF output</td><td>Not in this layer; the SVG and HTML back ends draw the pages.</td></tr><tr><td>Fonts beyond New Computer Modern and Latin Modern, OpenType features other than <code>liga</code>, <code>kern</code>, <code>smcp</code></td><td>See <code>docs/text.md</code>.</td></tr></tbody></table></div>
+</div><p>LeAnTeX does not write PDF. The pages are SVG pictures and HTML sheets
+(<a href="Guide/Back-Ends/#back-ends">Back Ends</a>).</p></section></section><footer class="ltx-footer">LeAnTeX · <a href="https://github.com/eric-vergo/LeAnTeX">Source</a> · Apache License 2.0 · every picture in this manual was typeset by LeAnTeX when the manual was built</footer><nav class="prev-next-buttons"><a class="local-button active" href="Guide/Text-and-Line-Breaking/#text" rel="prev" title="2.2. Text and Line Breaking"><span class="arrow">←</span><span class="where">2.2. Text and Line Breaking</span></a><a class="local-button active" href="Guide/Fonts-and-Metrics/#fonts" rel="next" title="2.4. Fonts and Metrics"><span class="where">2.4. Fonts and Metrics</span><span class="arrow">→</span></a></nav></div></main></div></body></html>
