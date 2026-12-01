@@ -61,7 +61,8 @@ out. The front end does these steps:
 
 Everything else is an error that names the command: environments, lists and sectioning,
 counters, references, floats, tables, accents (`\'e`), `\vadjust`, `\vbox`, and the
-programming primitives of TeX. Source is untrusted. These values have caps:
+programming primitives of TeX. The document layer (`LeAnTeX.Doc`) adds most of these for a
+full document. Source is untrusted. These values have caps:
 
 * the source length;
 * the number of tokens that all macro expansions make together (`Settings.maxTokens`);
