@@ -53,7 +53,6 @@ def inch : Int := 4736286
 * the size of the paper
 * the text body (a vertical box `\textheight` tall) with its top-left corner
 * the foot line (a horizontal box) with its left edge and baseline
-* the floats on the page
 * the anchors (labels) that the page holds. -/
 structure Page where
   /-- The page counter's value. -/

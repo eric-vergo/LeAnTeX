@@ -207,8 +207,8 @@ where
     else if v ≥ 0 then v.ceil.toUInt64.toNat else -((-v).floor.toUInt64.toNat : Int)
 
 /-- SVG path data for the path, with absolute commands. The function `fmt` writes each
-coordinate. The commands are `M x y`, `L x y`, `Q cx cy x y`, `C c1x c1y c2x c2y x y` and `Z`,
-separated by spaces. -/
+coordinate. The commands are `Mx y`, `Lx y`, `Qcx cy x y`, `Cc1x c1y c2x c2y x y` and `Z`,
+separated by spaces. A command letter has no space after it. -/
 def svgData (fmt : α → String) (p : Path α) : String :=
   let pt (q : Point α) : String := fmt q.x ++ " " ++ fmt q.y
   let parts := p.cmds.toList.map fun

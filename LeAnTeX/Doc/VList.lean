@@ -130,7 +130,7 @@ def vmeasure (items : Array VNode) : VMeasure := Id.run do
   return m
 
 /-- A set vertical box (TeX's `vpack`). It has its width, height, depth, content and glue
-setting. It also has the badness of the setting, and if the box is overfull or underfull. -/
+setting. It also has the badness of the setting. -/
 structure VBox where
   /-- The width. -/
   width : Int
