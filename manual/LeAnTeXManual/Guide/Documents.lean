@@ -15,28 +15,38 @@ tag := "documents"
 htmlSplit := .never
 %%%
 
-The document layer typesets a whole LaTeX document of the `article` class into pages by LaTeX's
-own constructions: TeX's vertical lists and page builder, LaTeX's output routine with its floats
-and footnotes, sectioning, counters, cross-references resolved in repeated passes, the table of
-contents, lists, theorems, tables, figures and bibliographies. How closely its pages agree with
-LuaLaTeX's, on documents it was developed with and on documents it was not, is in
-{ref "agreement"}[Agreement with TeX and KaTeX].
+The document layer typesets a full LaTeX document of the `article` class into pages. It uses
+the constructions of LaTeX:
+
+* the vertical lists and the page builder of TeX
+* the output routine of LaTeX, with its floats and footnotes
+* sectioning and counters
+* cross-references, which it resolves in repeated passes
+* the table of contents, lists, theorems, tables, figures and bibliographies.
+
+{ref "agreement"}[Agreement with TeX and KaTeX] tells how closely its pages agree with the pages
+of LuaLaTeX. It gives figures for the documents that were used in the development, and for the
+documents that were not.
 
 # Typesetting a Document
 %%%
 tag := "documents-typeset"
 %%%
 
-{name}`LeAnTeX.Doc.typesetDocument` returns a {name}`LeAnTeX.Doc.DocResult`: the pages, the
-labels, the table of contents, the counter steps, the number of passes and the warnings. The
-back ends draw it as one SVG picture per page ({name}`LeAnTeX.Backend.svgPages`), all pages in
-one picture ({name}`LeAnTeX.Backend.svgCombined`) or an HTML page of sheets
-({name}`LeAnTeX.Backend.htmlPages`); `leantex-render --document FILE OUTDIR` writes all of them.
+{name}`LeAnTeX.Doc.typesetDocument` returns a {name}`LeAnTeX.Doc.DocResult`. The result has
+the pages, the labels, the table of contents, the counter steps, the number of passes and the
+warnings. The back ends draw the result in one of these forms:
 
-Images are the caller's: `LeAnTeX.Text.Settings.images` gives the bytes for a path the document
-names, after the path has passed the check of {ref "untrusted"}[Untrusted Input]. A document
-never reads a file by itself, and its output never depends on the clock (`\today` prints
-`Settings.today`).
+* one SVG picture for each page ({name}`LeAnTeX.Backend.svgPages`)
+* all pages in one picture ({name}`LeAnTeX.Backend.svgCombined`)
+* an HTML page of sheets ({name}`LeAnTeX.Backend.htmlPages`).
+
+The command `leantex-render --document FILE OUTDIR` writes all these forms.
+
+The caller supplies the images. `LeAnTeX.Text.Settings.images` gives the bytes for a path that
+the document names. The path must first pass the check of {ref "untrusted"}[Untrusted Input]. A
+document never reads a file itself. Its output never depends on the clock: `\today` prints
+`Settings.today`.
 
 ```lean
 def listsSource : String := r#"\documentclass{article}
@@ -74,7 +84,7 @@ def listsPages (fonts : Fonts) : Except String (Array String) :=
 ```
 
 :::pagesOf listsPages
-Nested lists with the class's labels and indents, a `tabular` with rules and
+Nested lists with the labels and indents of the class, a `tabular` with rules and
 `\multicolumn`, and a description list.
 :::
 
@@ -83,11 +93,11 @@ Nested lists with the class's labels and indents, a `tabular` with rules and
 tag := "documents-supported"
 %%%
 
-Quoted from the document layer's own document as committed:
+This section is quoted from the document of the document layer, as it is committed:
 
 {quoteSection "docs/documents.md" "What a document can use"}
 
-amsmath's alignments are set as amsmath builds them, row by row:
+The document layer sets the alignments of amsmath row by row, as amsmath builds them:
 
 {quoteSection "docs/documents.md" "amsmath's alignments"}
 
@@ -98,4 +108,5 @@ tag := "documents-unsupported"
 
 {quoteSection "docs/documents.md" "What a full LaTeX has that this does not"}
 
-There is no PDF output: pages are SVG pictures and HTML sheets ({ref "back-ends"}[Back Ends]).
+LeAnTeX does not write PDF. The pages are SVG pictures and HTML sheets
+({ref "back-ends"}[Back Ends]).

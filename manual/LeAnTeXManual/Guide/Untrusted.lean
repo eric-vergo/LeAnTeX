@@ -15,26 +15,28 @@ tag := "untrusted"
 htmlSplit := .never
 %%%
 
-LeAnTeX treats every source as untrusted: a formula from a web page, a document from a stranger,
-a font file. Each layer bounds the work its input can cause, and past a bound the result is an
-error, never a hang. The defaults on this page are the library's own values, evaluated when the
-manual is built.
+LeAnTeX treats each source as untrusted, for example a formula from a web page, a document
+from an unknown person, or a font file. Each layer sets limits on the work that its input can
+cause. If the work goes past a limit, the result is an error. The layer never hangs. The
+defaults on this page are the values of the library, evaluated when the manual is built.
 
 # Formulas
 %%%
 tag := "untrusted-math"
 %%%
 
-KaTeX limits the number of macro expansions (`maxExpand`). LeAnTeX adds two limits of its own
-on the work a formula can cause:
+KaTeX limits the number of macro expansions (`maxExpand`). LeAnTeX adds two more limits on the
+work that a formula can cause:
 
-* `Settings.maxTokens` bounds the tokens all macro expansions produce together, and, a fixed
-  factor over, the tokens read as arguments (an argument inside others is read once per level).
-* `Settings.maxNesting` bounds the nesting of groups, arguments and environments, and with it
-  the depth of the parser's recursion.
+* `Settings.maxTokens` limits the total number of tokens that all macro expansions make. With a
+  fixed factor, it also limits the tokens that the parser reads as arguments. The parser reads
+  an argument that is inside other arguments one time for each level.
+* `Settings.maxNesting` limits the nesting of groups, arguments and environments. Thus, it also
+  limits the depth of the recursion of the parser.
 
-KaTeX's `maxSize` cuts every size a formula writes (`\rule`, `\kern`, a row gap) to that many em;
-KaTeX's default is no limit, and so is LeAnTeX's.
+The `maxSize` setting of KaTeX limits each size that a formula writes (`\rule`, `\kern`, a row
+gap) to that number of em. The KaTeX default is no limit, and the LeAnTeX default is also no
+limit.
 
 ```lean (name := mathDefaults)
 #eval (LeAnTeX.defaultMaxTokens, LeAnTeX.argumentReadFactor, LeAnTeX.defaultMaxNesting,
@@ -45,7 +47,7 @@ KaTeX's default is no limit, and so is LeAnTeX's.
 (20000, 50, 1000, 1000, none)
 ```
 
-Past a limit, the parse is an error with a message of its own:
+If the work goes past a limit, the parser returns an error with a specific message:
 
 ```lean (name := nestRefusal)
 #eval match (LeAnTeX.parse "{{{{{{x}}}}}}" { maxNesting := some 4 }).result with
@@ -73,14 +75,21 @@ Past a limit, the parse is an error with a message of its own:
 tag := "untrusted-text"
 %%%
 
-The text layer caps the source's length, the tokens all macro expansions produce, the number of
-expansions and the nesting of groups and boxes (`LeAnTeX.Text.Settings`). The line breaker caps
-the nodes of a paragraph, its active breakpoints and its steps (`LeAnTeX.Text.Params`, per
-paragraph) and the steps over the whole document (`Settings.maxBreakWork`), so a paragraph costs
-at most its step budget plus a constant per node, whatever its parameters. The page builder
-takes at most `PageParams.maxSteps` steps, and at most four passes resolve references. The
-TeX-rule layout has a budget of steps over each formula and caps the nesting of lists inside
-lists.
+The text layer sets maximum values for these quantities (`LeAnTeX.Text.Settings`):
+
+* the length of the source
+* the tokens that all macro expansions make
+* the number of expansions
+* the nesting of groups and boxes.
+
+The line breaker sets maximum values for the nodes of a paragraph, its active breakpoints and
+its steps (`LeAnTeX.Text.Params`, for each paragraph). It also sets a maximum for the steps in
+the full document (`Settings.maxBreakWork`). Thus, the cost of a paragraph is at most its step
+budget plus a constant for each node, for all parameters.
+
+The page builder does at most `PageParams.maxSteps` steps. At most four passes resolve the
+references. The TeX-rule layout has a budget of steps for each formula. It also sets a maximum
+for the nesting of lists in lists.
 
 ```lean (name := textDefaults)
 #eval let s : LeAnTeX.Text.Settings := {}
@@ -101,11 +110,17 @@ lists.
 (1000000, 20000, 20000000, 10000000, 1000000)
 ```
 
-A document asks for its images: `Settings.images` is the caller's function from a path to the
-file's bytes. Before it is called, the path is checked: relative, no `..` segment, and only
-letters, digits, `.`, `_`, `-` and `/`. Each image may have at most `Settings.maxImage` bytes and
-the distinct images of a document together `Settings.maxImagesTotal`; an image is PNG or SVG
-with a size, and an SVG image is drawn as an image, so its scripts do not run in the document.
+A document asks for its images. `Settings.images` is the function of the caller from a path to
+the bytes of the file. Before the document layer calls this function, it checks the path. The
+path must obey these rules:
+
+* It is relative.
+* It has no `..` segment.
+* It contains only letters, digits, `.`, `_`, `-` and `/`.
+
+Each image can have at most `Settings.maxImage` bytes. All the different images of a document
+together can have at most `Settings.maxImagesTotal` bytes. An image is PNG or SVG with a size.
+The back ends draw an SVG image as an image. Thus, its scripts do not run in the document.
 
 ```lean (name := imageDefaults)
 #eval let s : LeAnTeX.Text.Settings := {}
@@ -117,9 +132,9 @@ with a size, and an SVG image is drawn as an image, so its scripts do not run in
 (16777216, 33554432, true, false)
 ```
 
-Past the caps, time and memory still grow with the source, with large constants where the output
-is large. The document layer's own document gives an example and the advice that follows from
-it:
+With these maximum values, time and memory still increase with the source. Where the output is
+large, the constants are large. The document of the document layer gives an example and the
+advice that comes from it:
 
 {quoteSection "docs/documents.md" "Bounds and untrusted input"}
 
@@ -128,10 +143,14 @@ it:
 tag := "untrusted-fonts"
 %%%
 
-A font file is untrusted input too. The OpenType reader checks every offset against the end of
-the table it is in, has no `partial` definition and no operation that can panic, and bounds its
-work by the input (charstring operators, subroutine nesting, composite glyphs, the entries read
-from layout tables). The TFM reader checks a metric file as TeX does before any of it is used.
+A font file is also untrusted input. The OpenType reader has these properties:
+
+* It checks each offset against the end of the table that contains the offset.
+* It has no `partial` definition and no operation that can panic.
+* The input sets the limits of its work: charstring operators, subroutine nesting, composite
+  glyphs, and the entries that it reads from layout tables.
+
+The TFM reader checks a metric file as TeX does, before the layout uses any part of the file.
 
 {quoteSection "docs/opentype.md" "Untrusted input"}
 
@@ -140,22 +159,35 @@ from layout tables). The TFM reader checks a metric file as TeX does before any 
 tag := "untrusted-output"
 %%%
 
-Everything the SVG and HTML back ends write that comes from the source — text, the formula's
-source in titles and alternative text, colour names — is escaped or checked against a strict
-form ({name}`LeAnTeX.Backend.escape`, {name}`LeAnTeX.Backend.cssColor?`). The output holds no
-script and no event handler. What of this is proved and what is tested is stated in
-{ref "proofs"}[What Is Proved]:
+The SVG and HTML back ends write some data from the source. These data are text, color names,
+and the source of the formula in titles and alternative text. The back ends escape all these data, or check
+them against a strict form ({name}`LeAnTeX.Backend.escape`, {name}`LeAnTeX.Backend.cssColor?`).
+The output contains no script and no event handler. {ref "proofs"}[What Is Proved] tells which
+of these properties are proved and which are tested:
 
 {quoteSection "docs/back-ends.md" "Untrusted input"}
 
-The library's tests run the command-line programs on hostile sources (deep nesting, runaway
-macros, paragraphs with thousands of active breakpoints, oversized files, images included many
-times) under a limit on processor time, and hold each to its exit status and to ceilings on its
-peak memory and processor time, measured after the run: `lake exe leantex-test --bounds`.
+The tests of the library run the command-line programs on hostile sources, with a limit on
+processor time. The hostile sources include these inputs:
 
-These are budgets on particular operations and ceilings measured on those sources, not a proof
-that every stage costs time or memory in proportion to its input, and the tests set no limit on
-memory: a program that takes sources from strangers runs LeAnTeX under hard limits of its own
-(a time-out, a memory limit on the process). With `trust` set, `\href`, `\url`,
-`\includegraphics` and the other commands KaTeX gates are accepted for any URL whose protocol
-parses, as in KaTeX: `trust` is not a list of safe schemes.
+* deep nesting
+* macros that expand without end
+* paragraphs with thousands of active breakpoints
+* files that are too large
+* images that are included many times.
+
+Each run must have the expected exit status. Its peak memory and processor time, measured after
+the run, must stay below the maximum values for that source. To run these tests, use
+`lake exe leantex-test --bounds`.
+
+These values are budgets on specific operations and maximum values measured on these sources.
+They do not prove that each stage uses time or memory in proportion to its input. The tests do
+not set a limit on memory.
+
+WARNING: Do not run LeAnTeX on sources from unknown persons without hard limits of your own.
+Use a time-out and a memory limit on the process. The limits of LeAnTeX do not bound the cost
+of all stages.
+
+With `trust` set, LeAnTeX accepts `\href`, `\url`, `\includegraphics` and the other commands
+that KaTeX controls with `trust`, for each URL whose protocol it can parse. KaTeX does the same.
+Thus, `trust` is not a list of safe schemes.

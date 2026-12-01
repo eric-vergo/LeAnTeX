@@ -15,18 +15,24 @@ tag := "macros"
 htmlSplit := .never
 %%%
 
-Macros can be given in three places: to the math parser as settings, in a formula, and in the
-text of a paragraph or document. Macros defined in the text are available in its formulas.
+You can give macros in three places:
+
+* to the math parser, as settings
+* in a formula
+* in the text of a paragraph or a document.
+
+The formulas of a text can use the macros that the text defines.
 
 # In Formulas
 %%%
 tag := "macros-math"
 %%%
 
-The math parser is KaTeX's, with KaTeX's macro expander: `\def`, `\gdef`, `\newcommand`,
-`\renewcommand`, `\providecommand`, `\let` and the rest of KaTeX's macro commands work as in
-KaTeX, and KaTeX's built-in macros are defined. A program can also pass macros in
-`LeAnTeX.Settings.macros`, as names and bodies, as KaTeX's `macros` option does:
+The math parser is the parser of KaTeX, with the macro expander of KaTeX. The commands
+`\def`, `\gdef`, `\newcommand`, `\renewcommand`, `\providecommand`, `\let` and the other macro
+commands of KaTeX work as in KaTeX. The built-in macros of KaTeX are defined. A program can also
+give macros in `LeAnTeX.Settings.macros`, as names and bodies, as the `macros` option of KaTeX
+does:
 
 ```lean (name := macroSetting)
 #eval [#[], #[("\\RR", "\\mathbb{R}")]].map fun ms =>
@@ -49,20 +55,25 @@ KaTeX, and KaTeX's built-in macros are defined. A program can also pass macros i
 "3 nodes"
 ```
 
-Expansion is bounded: `Settings.maxExpand` counts expansions, as in KaTeX, and LeAnTeX's own
-`Settings.maxTokens` counts the tokens they produce ({ref "untrusted"}[Untrusted Input]).
+The expansion has limits. `Settings.maxExpand` counts expansions, as in KaTeX.
+`Settings.maxTokens`, which only LeAnTeX has, counts the tokens that the expansions make
+({ref "untrusted"}[Untrusted Input]).
 
 # In Text and Documents
 %%%
 tag := "macros-text"
 %%%
 
-The text layer expands LaTeX's user commands: `\newcommand`, `\renewcommand` and
-`\providecommand` with up to nine parameters and an optional first one, and `\def` with
-undelimited parameters. Definitions are local to groups, as in TeX. A document adds
-`\newenvironment` and `\renewenvironment`. TeX's programming layer (`\let`, `\edef`,
-`\expandafter`, conditionals, registers, `\catcode`, delimited parameters, `\csname`) is not
-implemented ({ref "text-unsupported"}[What It Does Not Do]).
+The text layer expands these user commands of LaTeX:
+
+* `\newcommand`, `\renewcommand` and `\providecommand`, with up to nine parameters and an
+  optional first parameter
+* `\def` with undelimited parameters.
+
+Definitions are local to groups, as in TeX. A document can also use `\newenvironment` and
+`\renewenvironment`. The text layer does not have the programming layer of TeX: `\let`,
+`\edef`, `\expandafter`, conditionals, registers, `\catcode`, delimited parameters and
+`\csname` ({ref "text-unsupported"}[What It Does Not Do]).
 
 ```lean
 open LeAnTeX.Backend in
@@ -78,9 +89,9 @@ the macros of the text work in its formulas.
 ```
 
 :::svgOf macrosSvg
-Macros defined in the text, used in the text and in its formulas; `\greet` has an optional
-first argument with the default `friend`.
+Macros that the text defines and uses in the text and in its formulas. `\greet` has an
+optional first argument with the default `friend`.
 :::
 
-The text layer's expansion is bounded too: `LeAnTeX.Text.Settings.maxTokens` and
-`maxExpansions` cap the tokens produced and the expansions, over the whole source.
+The expansion in the text layer also has limits. `LeAnTeX.Text.Settings.maxTokens` and
+`maxExpansions` set the maximum number of tokens and of expansions for the full source.

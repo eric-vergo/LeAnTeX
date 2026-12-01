@@ -15,19 +15,21 @@ tag := "back-ends"
 htmlSplit := .never
 %%%
 
-Every layer produces a display list ({name}`LeAnTeX.DisplayList`): positioned glyphs, rules,
-paths and images, in TeX's scaled points, with no assumption about how they are drawn. Two back
-ends draw it, and a third writes a formula's structure:
+Each layer makes a display list ({name}`LeAnTeX.DisplayList`). The display list has glyphs,
+rules, paths and images at their positions, in TeX scaled points. It does not assume a method
+to draw them. Two back ends draw the display list, and a third back end writes the structure of
+a formula:
 
-* *SVG* ({name}`LeAnTeX.Backend.svgDocument`): glyphs as outlines, each defined once in the
-  picture and placed by reference; the picture needs no font file and looks the same everywhere.
-* *HTML* ({name}`LeAnTeX.Backend.htmlDocument`): text as text, set by the browser in the web
-  fonts at TeX's positions; formulas as inline SVG.
-* *MathML* ({name}`LeAnTeX.Backend.mathML`): a formula's parse tree as MathML Core, for
-  screen readers beside a picture; it is not drawn.
+* *SVG* ({name}`LeAnTeX.Backend.svgDocument`) draws glyphs as outlines. It defines each glyph
+  one time in the picture and places it by reference. The picture does not use a font file and
+  looks the same on all systems.
+* *HTML* ({name}`LeAnTeX.Backend.htmlDocument`) writes text as text. The browser sets the text
+  in the web fonts at the positions of TeX. Formulas are inline SVG.
+* *MathML* ({name}`LeAnTeX.Backend.mathML`) writes the parse tree of a formula as MathML Core,
+  for screen readers next to a picture. It does not draw.
 
-{name}`LeAnTeX.Backend.render` runs the layers and a back end in one call; the program
-`leantex-render` does it from the command line:
+{name}`LeAnTeX.Backend.render` runs the layers and a back end in one call. The program
+`leantex-render` does the same from the command line:
 
 ```
 lake exe leantex-render FILE.tex OUT.svg                 # SVG
@@ -48,8 +50,8 @@ tag := "back-ends-svg"
 tag := "back-ends-html"
 %%%
 
-A paragraph as an HTML page. The frame below shows the page `render` wrote, in a frame that
-runs no script; its text can be selected and searched:
+This example writes a paragraph as an HTML page. The frame below shows the page that `render`
+wrote. The frame runs no script. You can select and search the text of the page:
 
 ```lean
 open LeAnTeX.Backend in
@@ -62,10 +64,11 @@ alternative text is its source."#
 ```
 
 :::htmlOf mixedHtml (height := 110)
-The page `mixedHtml` returned, shown as it is (the site carries the font files it loads).
+The page that `mixedHtml` returned, without changes. The site contains the font files that the
+page loads.
 :::
 
-The start of the page's text:
+The start of the text of the page:
 
 {htmlSourceOf mixedHtml (lines := 12)}
 

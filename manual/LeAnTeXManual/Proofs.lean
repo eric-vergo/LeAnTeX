@@ -15,31 +15,37 @@ tag := "proofs"
 htmlSplit := .never
 %%%
 
-A few properties of LeAnTeX are theorems in the library, stated about the functions the library
-calls (not about copies of them). Lean's kernel checks each theorem when the library is built
-(`lake build`). The rest is tested or only reported, mostly by comparison with recorded answers
-of TeX and KaTeX ({ref "agreement"}[Agreement with TeX and KaTeX]); a theorem below says only
-what its statement says.
+Some properties of LeAnTeX are theorems in the library. The theorems are stated about the
+functions that the library calls, not about copies of these functions. The Lean kernel checks
+each theorem when the library is built (`lake build`).
 
-Each main theorem is shown here by a restatement that this manual's build checks against it: the
-`example` must be provable by the theorem alone, so if the theorem no longer implies the
-restatement (it is weakened, renamed or its hypotheses change), the manual no longer builds
-until this page is changed with it. A theorem made stronger would not be noticed. Below each,
-one paragraph says what the statement establishes and what it does not. The table at the end
-lists every theorem of the library's four modules of theorems (helper lemmas included,
-deprecated aliases left out) with the axioms it rests on, read from the compiled library when
-the manual is built; the build fails if any rests on an axiom other than Lean's three standard
-ones (`propext`, `Classical.choice`, `Quot.sound`). The library's own check is `lake build
-LeAnTeXTest.TextAxioms LeAnTeXTest.DocAxioms LeAnTeXTest.BackendAxioms
-LeAnTeXTest.TeXMathAxioms`.
+All other properties are tested or only reported. Most of them are compared with recorded
+answers of TeX and KaTeX ({ref "agreement"}[Agreement with TeX and KaTeX]). A theorem below
+says only what its statement says.
+
+This page shows each main theorem as a restatement, and the build of the manual checks the
+restatement against the theorem. The `example` must be provable by the theorem alone. If the
+theorem does not imply the restatement any more, the manual does not build until this page
+changes too. This occurs if the theorem is weakened or renamed, or if its hypotheses change.
+The build does not find a theorem that was made stronger.
+
+Below each restatement, one paragraph tells what the statement establishes and what it does
+not establish.
+
+The table at the end lists each theorem of the four theorem modules of the library, with the
+axioms that it uses. The list includes helper lemmas and does not include deprecated aliases.
+The manual build reads the axioms from the compiled library. The build fails if a theorem uses
+an axiom other than the three standard axioms of Lean (`propext`, `Classical.choice`,
+`Quot.sound`). The library does its own check with `lake build LeAnTeXTest.TextAxioms
+LeAnTeXTest.DocAxioms LeAnTeXTest.BackendAxioms LeAnTeXTest.TeXMathAxioms`.
 
 # Escaping in the Back Ends
 %%%
 tag := "proofs-escape"
 %%%
 
-{name}`LeAnTeX.Backend.escape` is the function the SVG and HTML back ends use for text and
-attribute values that come from the source.
+The SVG and HTML back ends use the function {name}`LeAnTeX.Backend.escape` for text and
+attribute values from the source.
 
 ```lean
 open LeAnTeX.Backend in
@@ -55,14 +61,14 @@ open LeAnTeX.Backend in
 example (s : String) : '\'' ∉ (escape s).toList := escape_no_apos s
 ```
 
-*Establishes:* for every string, the result of `escape` contains none of the four characters
-`<`, `>`, `"` and `'`, so escaped text, in element text or a quoted attribute value, can
-neither open markup nor end the value. It is not about unquoted attributes, addresses or style
-contexts.
-*Does not establish:* that every writer passes every piece of text from the source through
-`escape`. That is tested (the back ends' checks run hostile sources and look for script, event
-handlers and foreign objects in the output), not proved. It says nothing about `&`, which the
-next theorem covers.
+*Establishes:* for each string, the result of `escape` contains none of the four characters
+`<`, `>`, `"` and `'`. Thus, escaped text in element text or in a quoted attribute value cannot
+open markup and cannot end the value. The statement is not about unquoted attributes,
+addresses or style contexts.
+*Does not establish:* that each writer sends each part of the text from the source through
+`escape`. This is tested, not proved. The checks of the back ends run hostile sources and look
+for scripts, event handlers and foreign objects in the output. The statement says nothing about
+`&`. The next theorem is about `&`.
 
 ```lean
 open LeAnTeX.Backend in
@@ -70,13 +76,14 @@ example (l : List Char) : unescapeList (escapeList l) = l.filter xmlChar :=
   unescape_escape l
 ```
 
-*Establishes:* decoding the five references `escape` writes (`unescapeList`; four named
-entities and `&#39;`) gives the input back, less the characters XML cannot carry, which `escape`
-drops. That every `&` escaping writes starts one of those references is read from the definition
-of `escapeChar`, not stated by this theorem. The statement is about `escapeList` on lists of
-characters; `escape` is defined as `escapeList` on the string's characters.
-*Does not establish:* anything about a browser's or an XML parser's decoding beyond these five
-entities, or about text that did not go through `escape`.
+*Establishes:* `escape` writes five references: four named entities and `&#39;`. When
+`unescapeList` decodes these five references, the result is the input again. The only
+difference is the characters that XML cannot contain, which `escape` removes. The definition of
+`escapeChar` shows that each `&` that the escape function writes starts one of these
+references. This theorem does not state that fact. The statement is about `escapeList` on lists
+of characters. The definition of `escape` is `escapeList` on the characters of the string.
+*Does not establish:* how a browser or an XML parser decodes other entities, or anything about
+text that did not go through `escape`.
 
 ```lean
 open LeAnTeX.Backend in
@@ -86,11 +93,12 @@ example (fs : FontSet) (dl : LeAnTeX.DisplayList) (opts : SvgOptions) (u : SvgUs
   exists_def_of_mem_picture_body fs dl opts u h
 ```
 
-*Establishes:* every glyph an SVG picture draws refers to a definition inside the same picture.
-*Does not establish:* that the right glyph is drawn, or anything about images, rules and paths
-(the statement is about glyph uses). It holds because the picture's last step keeps a glyph use
-only if its definition is there; the documentation of `LeAnTeX.Backend.Proofs` says which uses
-that filter can drop (glyphs with an empty outline, which draw nothing).
+*Establishes:* each glyph that an SVG picture draws refers to a definition in the same picture.
+*Does not establish:* that the correct glyph is drawn, or anything about images, rules and
+paths. The statement is about glyph uses only. The theorem is true because the last step of
+the picture keeps a glyph use only if its definition is in the picture. The documentation of
+`LeAnTeX.Backend.Proofs` tells which uses this filter can remove: glyphs with an empty outline,
+which draw nothing.
 
 # Line Breaking and Hyphenation
 %%%
@@ -117,13 +125,18 @@ example {items : Array HNode} {p : Params} {r : Breaks}
   breakParagraph_ends h
 ```
 
-*Establishes:* when the line breaker returns breaks, each is a legal breakpoint of its input by
-the library's `legalBreak` (or the end), they increase, and the last is the end of the
-paragraph.
-*Does not establish:* that the breaks are TeX's, or optimal in TeX's sense, or how often an
-error is returned. The line breaker checks these three conditions on its own result at run time
-and returns an error otherwise, which is why the theorems hold; that the algorithm is TeX's is
-shown by the comparison with LuaLaTeX's breaks, not proved.
+*Establishes:* when the line breaker returns breaks, these three conditions are true:
+
+* Each break is a legal breakpoint of its input by the library function `legalBreak`, or it is
+  the end.
+* The breaks increase.
+* The last break is the end of the paragraph.
+
+*Does not establish:* that the breaks are the breaks of TeX, or that they are optimal in the
+sense of TeX. It also does not tell how frequently the line breaker returns an error. At run
+time, the line breaker checks the three conditions on its own result. If a condition is false,
+the line breaker returns an error. This is why the theorems are true. The comparison with the
+breaks of LuaLaTeX shows that the algorithm is the algorithm of TeX. This is not proved.
 
 ```lean
 open LeAnTeX.Text in
@@ -145,12 +158,16 @@ example {items : Array HNode} {bs : Array Nat} {k a b a' b' : Nat}
   lineRanges_next h h'
 ```
 
-*Establishes:* the ranges of nodes the lines are built from: the first starts at the first
-node, each ends at its own break, and the next starts after that break, with only discardable
-nodes (glue, penalties, and explicit or italic kerns) skipped between them.
-*Does not establish:* what is done with the break node itself (`setLines` handles it outside the
-ranges) or with nodes after the last break, or how each line is set (its glue setting), which is
-tested against TeX.
+*Establishes:* the properties of the ranges of nodes that make the lines:
+
+* The first range starts at the first node.
+* Each range ends at its own break.
+* The next range starts after that break. Between the two ranges, only discardable nodes are
+  skipped: glue, penalties, and explicit or italic kerns.
+
+*Does not establish:* what occurs to the break node, or to the nodes after the last break.
+(`setLines` handles the break node outside the ranges.) It also does not establish how each
+line is set (its glue setting). The glue setting is tested against TeX.
 
 ```lean
 open LeAnTeX.Text in
@@ -162,10 +179,11 @@ open LeAnTeX.Text in
 example (t s : Int) : badness t s ≤ infBad := badness_le t s
 ```
 
-*Establishes:* no hyphenation point is closer to a word's start than the left minimum or to its
-end than the right minimum; a badness is at most `infBad` (10000).
-*Does not establish:* that the points are the patterns' (TeX's) points, which is tested on 1,691
-words against LuaLaTeX.
+*Establishes:* no hyphenation point is nearer to the start of a word than the left minimum.
+No hyphenation point is nearer to the end of the word than the right minimum. A badness is at
+most `infBad` (10000).
+*Does not establish:* that the points are the points of the patterns (the points of TeX). This
+is tested on 1,691 words against LuaLaTeX.
 
 # Pages, Counters, References and Images
 %%%
@@ -179,14 +197,15 @@ example (items : Array LeAnTeX.Doc.VNode) (p : PageParams) (pages : Array PageOu
   buildPages_boxes items p pages h
 ```
 
-*Establishes:* when the page builder returns pages, they pass `pagesPartition`: the sizes
-(width, height, depth) of the boxes and rules on them, in order, are the sizes of the vertical
-list's, so that sequence of sizes is neither shortened, repeated nor reordered (boxes of equal
-size are not told apart; the boxes of floats set here and the material of insertions are not in
-the count).
-*Does not establish:* where the pages are cut. The builder makes the comparison at run time
-before it returns and gives an error otherwise, which is why the theorem holds; the page breaks
-are compared with LuaLaTeX's.
+*Establishes:* when the page builder returns pages, the pages pass `pagesPartition`. The sizes
+(width, height, depth) of the boxes and rules on the pages, in their order, are the sizes in
+the vertical list. Thus, the sequence of sizes is not made shorter, and no size is repeated or
+put in a different order. The check does not make a distinction between boxes of equal size.
+The count does not include the boxes of floats that are set here, or the material of
+insertions.
+*Does not establish:* where the pages are cut. The builder does the comparison at run time
+before it returns. If the comparison fails, the builder gives an error. This is why the theorem
+is true. The page breaks are compared with the page breaks of LuaLaTeX.
 
 ```lean
 open LeAnTeX.Doc in
@@ -204,10 +223,11 @@ example (cs : Counters) (n : String) : (cs.newCounter n none).value n = 0 :=
   Counters.newCounter_value cs n
 ```
 
-*Establishes:* adding `v` to a defined counter gives its old value plus `v`, setting it gives
-`v`; a new counter (not within another) is zero.
-*Does not establish:* that LaTeX's resets of dependent counters happen as in LaTeX, which is
-tested through the recorded counter steps.
+*Establishes:* if you add `v` to a defined counter, the result is its old value plus `v`. If you
+set the counter to `v`, the result is `v`. A new counter that is not in another counter is
+zero.
+*Does not establish:* that the resets of dependent counters occur as in LaTeX. This is tested
+with the recorded counter steps.
 
 ```lean
 open LeAnTeX.Doc in
@@ -222,10 +242,10 @@ example (refs : Std.HashMap String (String × String)) (key : String) (page : Bo
   lookupRef_none refs key page h
 ```
 
-*Establishes:* a reference that resolves gives the text (or the page) the table of labels holds
-for its key, and one that does not has no entry there.
-*Does not establish:* that the table holds the right values: the labels come from the previous
-pass, and their agreement with LaTeX's is tested.
+*Establishes:* a reference that resolves gives the text (or the page) that the table of labels
+holds for its key. A reference that does not resolve has no entry in the table.
+*Does not establish:* that the table holds the correct values. The labels come from the
+previous pass. Their agreement with the labels of LaTeX is tested.
 
 ```lean
 open LeAnTeX.Doc LeAnTeX.Text in
@@ -242,11 +262,11 @@ open LeAnTeX.Doc in
 example (n : Int) (h : n ≤ 0) : romanLower n = "" := romanLower_nonpos n h
 ```
 
-*Establishes:* a path that passes the check the document layer makes before it asks the caller
-for an image does not start with `/` and has no `..` segment; `\roman` of zero or less prints
-nothing.
-*Does not establish:* what the caller's function does with the path: the document layer only
-asks, and the caller decides which files are reachable.
+*Establishes:* before the document layer asks the caller for an image, it checks the path. A
+path that passes this check does not start with `/` and has no `..` segment. Also, `\roman` of
+zero or less prints nothing.
+*Does not establish:* what the function of the caller does with the path. The document layer
+only asks. The caller decides which files it can get to.
 
 # The TeX-Rule Layout
 %%%
@@ -280,14 +300,19 @@ open LeAnTeX.TeXMath in
 example (s : Style) (h : 4 ≤ s.code.val) : s.sub.size = 2 := Style.sub_of_script s h
 ```
 
-*Establishes:* properties of the style functions the layout calls: a subscript's and a
-denominator's style is cramped, a cramped style's superscript is cramped, `cramped` is
-idempotent, a script or numerator is never set at a larger size than what it belongs to (a
-larger `size` code is a smaller size), subscript and superscript share a size, and the
-subscript of a script style is scriptscript (the superscript too, with the previous
-statement).
-*Does not establish:* that these are all of *The TeXbook*'s style rules, or that the layout
-uses them where TeX does; the boxes are compared with LuaLaTeX's.
+*Establishes:* these properties of the style functions that the layout calls:
+
+* The style of a subscript and of a denominator is cramped.
+* The superscript of a cramped style is cramped.
+* `cramped` is idempotent.
+* A script or a numerator is never set at a larger size than the item that it is part of. A
+  larger `size` code is a smaller size.
+* A subscript and a superscript have the same size.
+* The subscript of a script style is scriptscript. With the previous property, the
+  superscript is also scriptscript.
+
+*Does not establish:* that these are all the style rules of *The TeXbook*, or that the layout
+uses them where TeX uses them. The boxes are compared with the boxes of LuaLaTeX.
 
 ```lean
 open LeAnTeX.TeXMath in
@@ -309,12 +334,15 @@ example (p : Params) (l r : Fin 8) (s : Style) (mu : Int) (h : s.isLarge = false
   interAtomGlue_script p l r s mu h
 ```
 
-*Establishes:* properties of the inter-atom spacing table as it is written in the library: where
-it has the unconditional thin space (code 2), that it has no space after an opening atom and none
-before a closing atom except after punctuation, and that in script styles the only glue between
-atoms is that thin space.
-*Does not establish:* that the table's entries are *The TeXbook*'s. That is a reading of the two
-tables side by side, and is tested through the boxes.
+*Establishes:* these properties of the inter-atom spacing table, as the library writes it:
+
+* the positions of the unconditional thin space (code 2)
+* there is no space after an opening atom
+* there is no space before a closing atom, except after punctuation
+* in script styles, the only glue between atoms is that thin space.
+
+*Does not establish:* that the entries of the table are the entries of *The TeXbook*. That fact
+comes from a comparison of the two tables side by side. The boxes also test it.
 
 ```lean
 open LeAnTeX.TeXMath in
@@ -331,18 +359,19 @@ example (l : Array Node) (n : Node) (h : n ∈ l) : n.depth ≤ (hpack l).boxDep
   le_hpack_depth l n h
 ```
 
-*Establishes:* a box packed at its natural width is as wide as its children together and at
-least as high and as deep as each of them.
-*Does not establish:* anything about boxes packed to a given width (glue set), or that the rules
-of Appendix G are followed: those are shown by the boxes, not proved.
+*Establishes:* a box packed at its natural width is as wide as all its children together. The
+box is at least as high and as deep as each child.
+*Does not establish:* anything about boxes packed to a given width (glue set). It also does not
+establish that the layout follows the rules of Appendix G. The boxes show these properties.
+They are not proved.
 
 # Axioms
 %%%
 tag := "proofs-axioms"
 %%%
 
-Every theorem of `LeAnTeX.Backend.Proofs`, `LeAnTeX.Text.Proofs`, `LeAnTeX.Doc.Proofs` and
-`LeAnTeX.TeXMath.Proofs` (helper lemmas included), with the axioms Lean's `#print axioms` would
-report for it:
+The table lists each theorem of `LeAnTeX.Backend.Proofs`, `LeAnTeX.Text.Proofs`,
+`LeAnTeX.Doc.Proofs` and `LeAnTeX.TeXMath.Proofs`, with helper lemmas. For each theorem, it
+gives the axioms that `#print axioms` reports in Lean:
 
 {axiomTable}

@@ -20,9 +20,10 @@ open LeAnTeXManual
 tag := "guide"
 %%%
 
-One chapter per part of the library. Each says what the part is for and how to call it, shows
-samples typeset by the library when the manual was built, and quotes the repository's own
-documents for the exact lists of what is supported and what is not.
+This part has one chapter for each part of the library. Each chapter tells the purpose of the
+part and how to call it. It shows samples that the library typeset when the manual was built.
+It quotes the documents of the repository for the exact lists of supported and unsupported
+features.
 
 {include 1 LeAnTeXManual.Guide.Math}
 

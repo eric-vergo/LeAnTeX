@@ -15,21 +15,28 @@ tag := "text"
 htmlSplit := .never
 %%%
 
-The text layer sets paragraphs of LaTeX source into lines by TeX's algorithms: Liang's
-hyphenation with TeX's patterns, the Knuth–Plass line breaker, TeX's space factor and interword
-glue, and the lines stacked with TeX's interline glue. Every length is an integer number of
-scaled points, computed with TeX's rounding.
+The text layer sets paragraphs of LaTeX source into lines with the algorithms of TeX:
+
+* the hyphenation of Liang, with the patterns of TeX
+* the Knuth–Plass line breaker
+* the space factor and the interword glue of TeX
+* the interline glue of TeX between the lines.
+
+Each length is an integer number of scaled points, calculated with the rounding of TeX.
 
 # Typesetting a Fragment
 %%%
 tag := "text-typeset"
 %%%
 
-{name}`LeAnTeX.Text.typeset` takes source and a font resolver (a function from a font key — the
-family, series, shape and size LaTeX would select — to a font read with `LeAnTeX.OpenType`) and
-returns a document of lines, or an error with its position. The back ends' `Fonts.load` builds
-the resolver for New Computer Modern; `LeAnTeX.Text.latinModernFile` names the Latin Modern
-files instead. The display list of the lines is `Document.toDisplayList`.
+{name}`LeAnTeX.Text.typeset` takes a source and a font resolver. The font resolver is a
+function from a font key to a font that `LeAnTeX.OpenType` read. The font key is the family,
+series, shape and size that LaTeX selects. The function returns a document of lines, or an
+error with its position.
+
+The `Fonts.load` function of the back ends builds the resolver for New Computer Modern.
+`LeAnTeX.Text.latinModernFile` names the Latin Modern files instead. `Document.toDisplayList`
+gives the display list of the lines.
 
 ```lean
 open LeAnTeX.Backend in
@@ -44,7 +51,7 @@ points, a form often used for lists of references and glossaries."#
 ```
 
 :::svgOf raggedSvg
-Two paragraphs with TeX's parameters set in the source: stretchable `\rightskip`, and
+Two paragraphs with TeX parameters that the source sets: a stretchable `\rightskip`, and
 hanging indentation.
 :::
 
@@ -53,28 +60,37 @@ hanging indentation.
 tag := "line-breaking"
 %%%
 
-{name}`LeAnTeX.Text.breakParagraph` is TeX's algorithm, implemented from Knuth and Plass's paper,
-*The TeXbook* and the algorithm *TeX: The Program* documents: legal breakpoints, badness,
-fitness classes, demerits with the adjacent, double-hyphen and final-hyphen terms, the first
-pass without hyphenation, the second with it, the third with `\emergencystretch`, looseness,
-hanging indentation and `\parshape`. Ties between equally good breaks are resolved as TeX
-resolves them. {name}`LeAnTeX.Text.setLines` builds the lines from the breaks, with their glue
-settings rounded to single precision as LuaTeX stores them.
+{name}`LeAnTeX.Text.breakParagraph` is the algorithm of TeX. Its sources are the paper of Knuth
+and Plass, *The TeXbook*, and the algorithm that *TeX: The Program* documents. It has these
+parts:
 
-The line breaker checks its own result before returning it: every break is a legal breakpoint
-or the end, the breaks increase, and the last is the end of the paragraph. The theorems of
-{ref "proofs"}[What Is Proved] state exactly that, and say what they do not cover: that the
-breaks are TeX's is shown by comparison with TeX, not proved.
+* legal breakpoints, badness and fitness classes
+* demerits with the adjacent, double-hyphen and final-hyphen terms
+* the first pass without hyphenation, the second pass with hyphenation, and the third pass with
+  `\emergencystretch`
+* looseness, hanging indentation and `\parshape`.
+
+If two breaks are equally good, the line breaker selects one as TeX does.
+{name}`LeAnTeX.Text.setLines` builds the lines from the breaks. It rounds their glue settings to
+single precision, as LuaTeX stores them.
+
+The line breaker checks its own result before it returns the result. Each break must be a
+legal breakpoint or the end, the breaks must increase, and the last break must be the end of
+the paragraph. The theorems of {ref "proofs"}[What Is Proved] state these conditions exactly.
+They also tell what they do not cover. A comparison with TeX shows that the breaks are the
+breaks of TeX. This is not proved.
 
 # Hyphenation
 %%%
 tag := "hyphenation"
 %%%
 
-{name}`LeAnTeX.Text.Patterns.points` applies Liang's patterns as LuaTeX applies them, with the
-minima `\lefthyphenmin` and `\righthyphenmin` (2 and 3 by default). The library carries plain
-TeX's English patterns, which LaTeX uses by default (`Patterns.english`), and hyph-utf8's
-`usenglishmax`:
+{name}`LeAnTeX.Text.Patterns.points` applies the patterns of Liang as LuaTeX applies them. It
+uses the minima `\lefthyphenmin` and `\righthyphenmin` (2 and 3 by default). The library
+contains two sets of patterns:
+
+* the English patterns of plain TeX, which LaTeX uses by default (`Patterns.english`)
+* `usenglishmax` from hyph-utf8.
 
 ```lean (name := hyphenEx)
 #eval LeAnTeX.Text.Patterns.english.points "hyphenation" 2 3
@@ -91,8 +107,8 @@ The result lists the positions of the hyphenation points: `hy-phen-ation`.
 tag := "text-supported"
 %%%
 
-The list below is the text layer's own document's, quoted as it is committed, so that it is
-exactly what the code supports:
+The list below is quoted from the document of the text layer, as it is committed. Thus, the list
+is exactly what the code supports:
 
 {quoteSection "docs/text.md" "The front end: what it understands"}
 

@@ -118,16 +118,21 @@ open LeAnTeXManual
 tag := "api-reference"
 %%%
 
-One page per module of the library: the module's docstring, then each public declaration
-with its signature and docstring, in the order of the source, taken from the code when the
-manual is built. Names in signatures link to their definitions. A *source* line links the
-file and line in the repository.
+This part has one page for each module of the library. Each page shows the docstring of the
+module. Then it shows each public declaration with its signature and docstring, in the order
+of the source. The build of the manual takes these from the code. Names in signatures link
+to their definitions. A *source* line links to the file and line in the repository.
 
-The build fails when a module has no page, when a public declaration (or a field or
-constructor it shows) has no docstring and is not on the allow-list
-{file}`manual/api-allow.txt`, and when that list names a declaration that does not need
-it. Instances, deprecated aliases and the declarations Lean generates (recursors,
-projections, constructors, which appear in their type's block) are not listed.
+The build fails in these conditions:
+
+* A module has no page.
+* A public declaration, or a field or constructor that it shows, has no docstring and is not
+  on the allow-list {file}`manual/api-allow.txt`.
+* The allow-list names a declaration that has a docstring or that the pages do not list.
+
+The pages do not list instances, deprecated aliases or the declarations that Lean generates
+(recursors, projections, constructors). Constructors and projections appear in the block of
+their type.
 
 {apiIndex}
 

@@ -21,11 +21,16 @@ tag := "leantex"
 authors := ["Eric Vergo", "Claude (Anthropic)"]
 %%%
 
-LeAnTeX is a TeX typesetter written in Lean 4, with no dependency beyond Lean's `Init` and
-`Std`. It has a math parser and layout ported from KaTeX 0.19.1, a second math layout that
-follows TeX's own rules with the metrics of the fonts LaTeX uses, a text layer that breaks
-paragraphs and hyphenates as TeX does, a document layer for LaTeX's `article` class, an
-OpenType font reader, and back ends that write SVG and HTML.
+LeAnTeX is a TeX typesetter written in Lean 4. It uses only the Lean libraries `Init` and
+`Std`. LeAnTeX has these parts:
+
+* a math parser and a math layout, ported from KaTeX 0.19.1
+* a second math layout that follows the rules of TeX, with the metrics of the fonts that LaTeX
+  uses
+* a text layer that breaks paragraphs into lines and hyphenates words as TeX does
+* a document layer for the LaTeX `article` class
+* an OpenType font reader
+* back ends that write SVG and HTML.
 
 ```lean
 open LeAnTeX.Backend in
@@ -38,20 +43,30 @@ def titleSvg (fonts : Fonts) : Except (Nat × String) String :=
 Typeset by LeAnTeX when this manual was built, from the source above.
 :::
 
-This manual is built from the repository: every Lean example is compiled, every picture is the
-library's output, the lists of what is supported are quoted from the repository's documents, and
-the agreement figures are put beside what the test driver printed in the build that wrote the
-site.
+The manual is built from the repository. When the manual is built, these steps occur:
 
-* {ref "getting-started"}[Getting Started] adds LeAnTeX to a project and typesets a formula, a
-  paragraph and a document.
+* Lean compiles each Lean example.
+* LeAnTeX typesets each picture.
+* The lists of supported features are quoted from the documents in the repository.
+* The agreement figures are shown next to the output of the test driver in the same build.
+
+The manual has these chapters:
+
+* {ref "getting-started"}[Getting Started] adds LeAnTeX to a project. Then it typesets a
+  formula, a paragraph and a document.
 * {ref "guide"}[Guide] has a chapter for each part: math, text, documents, fonts, back ends,
   macros and untrusted input.
-* {ref "agreement"}[Agreement with TeX and KaTeX] gives the figures, what was compared and on
-  which inputs.
-* {ref "proofs"}[What Is Proved] lists the theorems and what each does and does not establish.
-* {ref "api-reference"}[API Reference] documents every module from its docstrings.
-* {ref "licences"}[Licences] quotes the repository's notices.
+* {ref "agreement"}[Agreement with TeX and KaTeX] gives the figures. It also tells what was
+  compared and on which inputs.
+* {ref "proofs"}[What Is Proved] lists the theorems. For each theorem, it tells what the
+  theorem proves and what it does not prove.
+* {ref "api-reference"}[API Reference] shows each module, with its declarations and
+  their docstrings.
+* {ref "licences"}[Licenses] quotes the notices of the repository.
+
+The prose of this manual and the docstrings on its API pages use ASD-STE100 Simplified
+Technical English, with American spelling. Code, commands, file names, identifiers and quoted
+text do not change.
 
 {include 1 LeAnTeXManual.GettingStarted}
 

@@ -55,15 +55,18 @@ def index (mods : Array String) : String :=
   header ++ "import VersoManual\nimport LeAnTeXManual.ApiMeta\nimport LeAnTeX\n" ++ imports ++
     "\n" ++ generatedNote ++ "\nopen Verso.Genre Manual\nopen LeAnTeXManual\n\n" ++
     "#doc (Manual) \"API Reference\" =>\n%%%\ntag := \"api-reference\"\n%%%\n\n" ++
-    "One page per module of the library: the module's docstring, then each public declaration\n\
-    with its signature and docstring, in the order of the source, taken from the code when the\n\
-    manual is built. Names in signatures link to their definitions. A *source* line links the\n\
-    file and line in the repository.\n\n" ++
-    "The build fails when a module has no page, when a public declaration (or a field or\n\
-    constructor it shows) has no docstring and is not on the allow-list\n\
-    {file}`manual/api-allow.txt`, and when that list names a declaration that does not need\n\
-    it. Instances, deprecated aliases and the declarations Lean generates (recursors,\n\
-    projections, constructors, which appear in their type's block) are not listed.\n\n" ++
+    "This part has one page for each module of the library. Each page shows the docstring of the\n\
+    module. Then it shows each public declaration with its signature and docstring, in the order\n\
+    of the source. The build of the manual takes these from the code. Names in signatures link\n\
+    to their definitions. A *source* line links to the file and line in the repository.\n\n" ++
+    "The build fails in these conditions:\n\n\
+    * A module has no page.\n\
+    * A public declaration, or a field or constructor that it shows, has no docstring and is not\n\
+    \x20 on the allow-list {file}`manual/api-allow.txt`.\n\
+    * The allow-list names a declaration that has a docstring or that the pages do not list.\n\n\
+    The pages do not list instances, deprecated aliases or the declarations that Lean generates\n\
+    (recursors, projections, constructors). Constructors and projections appear in the block of\n\
+    their type.\n\n" ++
     "{apiIndex}\n\n" ++ links ++ "\n" ++ includes
 
 /-- Writes `text` to `path` unless it is already there; whether it changed. -/

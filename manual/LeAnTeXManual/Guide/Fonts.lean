@@ -15,20 +15,20 @@ tag := "fonts"
 htmlSplit := .never
 %%%
 
-LeAnTeX uses three kinds of font data, from three places:
+LeAnTeX uses three types of font data, from three sources:
 
 :::table +header
 * * What
   * Where it comes from
   * Used by
-* * KaTeX's glyph metrics and font parameters
-  * compiled into the library (tables generated from KaTeX 0.19.1's source)
+* * The glyph metrics and font parameters of KaTeX
+  * compiled into the library (tables made from the source of KaTeX 0.19.1)
   * the KaTeX-compatible layout
 * * OpenType fonts: New Computer Modern, or any fonts the caller reads
-  * files read at run time with `LeAnTeX.OpenType`; New Computer Modern is in the repository
+  * files read at run time with `LeAnTeX.OpenType` (New Computer Modern is in the repository)
   * the text layer (metrics, ligatures, kerning), the back ends (outlines)
 * * TeX font metric (TFM) files of Computer Modern, the AMS and Euler fonts
-  * a TeX installation the user has, read at run time; not in the repository
+  * the TeX installation of the user, read at run time (not in the repository)
   * the TeX-rule layout
 :::
 
@@ -37,15 +37,16 @@ LeAnTeX uses three kinds of font data, from three places:
 tag := "fonts-ncm"
 %%%
 
-{file}`fonts/newcomputermodern` holds 29 font files of New Computer Modern (package version
-8.1.1), unmodified, those of the package that are under the GUST Font License; the manifest
-{file}`fonts/MANIFEST.tsv` lists each with its size and SHA-256, and `lake test` checks every
-file against it. {ref "licences"}[Licences] gives the licence and the files.
+{file}`fonts/newcomputermodern` contains 29 font files of New Computer Modern (package version
+8.1.1), without changes. These are the files of the package that are under the GUST Font
+License. The manifest {file}`fonts/MANIFEST.tsv` lists each file with its size and SHA-256. The
+command `lake test` compares each file with the manifest. {ref "licences"}[Licenses] gives the
+license and the files.
 
-{name}`LeAnTeX.Backend.Fonts.load` reads them from a folder: the text fonts for the text layer's
-resolver, and the math fonts (`NewCMMath-Book.otf`, `NewCMMath-Bold.otf`) for drawing formulas.
-The text layer chooses the file for a font as the package's own `fontspec` files do
-({name}`LeAnTeX.Text.newComputerModernFace`):
+{name}`LeAnTeX.Backend.Fonts.load` reads the font files from a folder. It reads the text fonts
+for the resolver of the text layer. It reads the math fonts (`NewCMMath-Book.otf`,
+`NewCMMath-Bold.otf`) to draw formulas. The text layer selects the file for a font as the
+`fontspec` files of the package do ({name}`LeAnTeX.Text.newComputerModernFace`):
 
 ```lean (name := faceEx)
 #eval [({} : LeAnTeX.Text.FontKey), { shape := .italic }, { bold := true },
@@ -60,19 +61,25 @@ The text layer chooses the file for a font as the package's own `fontspec` files
   ("NewCM08-Book", 0)]
 ```
 
-Each pair is the file (without `.otf`) and the slant drawn onto it, in thousandths. Which file
-serves which of KaTeX's faces when a formula is drawn is in
-{ref "back-ends-faces"}[Drawing KaTeX's Faces].
+Each pair is the file (without `.otf`) and the slant that is applied to it, in thousandths.
+{ref "back-ends-faces"}[Drawing KaTeX's Faces] tells which file draws each KaTeX face in a
+formula.
 
 # The OpenType Reader
 %%%
 tag := "fonts-opentype"
 %%%
 
-{name}`LeAnTeX.OpenType.Font.read` reads an OpenType font from its bytes in pure Lean: metrics,
-character maps, CFF and TrueType outlines, ligatures and pair kerning, and the `MATH` table's
-constants and size variants. The text layer can use any fonts through its resolver; the back
-ends draw formulas with New Computer Modern Math unless given a `FontSet` of their own.
+{name}`LeAnTeX.OpenType.Font.read` reads an OpenType font from its bytes, in pure Lean. It reads
+these data:
+
+* metrics and character maps
+* CFF and TrueType outlines
+* ligatures and pair kerning
+* the constants and size variants of the `MATH` table.
+
+The text layer can use all fonts through its resolver. The back ends draw formulas with New
+Computer Modern Math, unless you give them a different `FontSet`.
 
 {quoteSection "docs/opentype.md" "What it reads"}
 
@@ -81,14 +88,19 @@ ends draw formulas with New Computer Modern Math unless given a `FontSet` of the
 tag := "fonts-tfm"
 %%%
 
-The TeX-rule layout needs the metric files LaTeX uses for formulas: `cmmi`, `cmsy`, `cmr`, `cmex`
-and their bold forms at each design size, and `msam`, `msbm`, `eufm` for `amssymb` and
-`\mathfrak`. They are not part of LeAnTeX. {name}`LeAnTeX.TeXMath.readTfmDirs` finds them in the
-folders it is given, reads each, checks it as TeX checks a file, and returns the ones that pass
-and the reasons for the ones refused; `LeAnTeX.TeXMath.mathTfmNames` lists the names it looks
-for. Sizes are scaled as TeX scales them, so widths are TeX's at every size.
+The TeX-rule layout must have the metric files that LaTeX uses for formulas:
 
-A character of a metric font has no outline here: the back ends draw it with the glyph of New
-Computer Modern Math that shows the same symbol, at the position and size TeX's metrics give it.
+* `cmmi`, `cmsy`, `cmr`, `cmex` and their bold forms at each design size
+* `msam`, `msbm` and `eufm`, for `amssymb` and `\mathfrak`.
+
+These files are not part of LeAnTeX. {name}`LeAnTeX.TeXMath.readTfmDirs` finds them in the
+folders that you give. It reads each file and checks it as TeX checks a file. It returns the
+files that pass, and the reasons for the files that it refuses.
+`LeAnTeX.TeXMath.mathTfmNames` lists the names that it looks for. The layout scales the sizes
+as TeX scales them. Thus, the widths are the widths of TeX at each size.
+
+A character of a metric font has no outline in LeAnTeX. The back ends draw the character with
+the glyph of New Computer Modern Math that shows the same symbol. The glyph is at the position
+and the size that the TeX metrics give.
 
 {quoteSection "docs/math-boxes.md" "The metrics"}

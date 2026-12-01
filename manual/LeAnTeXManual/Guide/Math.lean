@@ -15,30 +15,34 @@ tag := "math"
 htmlSplit := .never
 %%%
 
-LeAnTeX has two math layouts. They share one parser and differ in what they are for:
+LeAnTeX has two math layouts. The two layouts use the same parser, but they have different
+purposes:
 
 * The *KaTeX-compatible layout* ({name}`LeAnTeX.layout`) is a port of KaTeX 0.19.1. It
-  accepts what KaTeX accepts, rejects what KaTeX rejects with KaTeX's message, and builds the
-  box tree KaTeX builds, with KaTeX's font metrics compiled into the library. It needs no file
-  at run time. A formula on its own (the `math := true` mode of the back ends, an editor's
-  formula preview) is laid out by it.
-* The *TeX-rule layout* ({name}`LeAnTeX.TeXMath.mlistToHlist`) follows TeX's own rules
-  (*The TeXbook*, Appendix G) with the metrics of the fonts LaTeX uses, read at run time from
-  the Computer Modern metric (TFM) files of a TeX installation. The text and document layers use
-  it when they are given those files, because a formula in a paragraph is material for the line
-  breaker and the page builder, and its boxes must be TeX's for the lines and pages to be.
+  accepts the input that KaTeX accepts. It rejects the input that KaTeX rejects, with the
+  message of KaTeX. It builds the same box tree as KaTeX, with the KaTeX font metrics compiled
+  into the library. It reads no file at run time. This layout sets each formula that is alone. Examples are the
+  `math := true` mode of the back ends and the formula preview of an editor.
+* The *TeX-rule layout* ({name}`LeAnTeX.TeXMath.mlistToHlist`) follows the rules of TeX
+  (*The TeXbook*, Appendix G). It uses the metrics of the fonts that LaTeX uses. It reads these
+  metrics at run time from the Computer Modern metric (TFM) files of a TeX installation. The
+  text and document layers use this layout when they have these files. A formula in a paragraph
+  is material for the line breaker and the page builder. Thus, its boxes must be the boxes of
+  TeX, so that the lines and the pages are the lines and the pages of TeX.
 
 # The Parser
 %%%
 tag := "math-parser"
 %%%
 
-{name}`LeAnTeX.parse` is a port of KaTeX's lexer, macro expander and parser, with KaTeX's whole
-function list, its environments, its built-in macros and its error messages. It takes
-{name}`LeAnTeX.Settings`, KaTeX's options with KaTeX's defaults (display mode, user macros,
-`strict`, `trust`, `throwOnError`, `maxSize`, …) and LeAnTeX's two limits of its own
-(`maxTokens`, `maxNesting`; see {ref "untrusted"}[Untrusted Input]). It returns the parse tree
-or the error, and the warnings KaTeX's strict mode would print:
+{name}`LeAnTeX.parse` is a port of the KaTeX lexer, macro expander and parser. It has the full
+function list of KaTeX, its environments, its built-in macros and its error messages.
+
+The parser takes {name}`LeAnTeX.Settings`. These settings are the options of KaTeX with the
+KaTeX defaults (display mode, user macros, `strict`, `trust`, `throwOnError`, `maxSize`, and
+others). The settings also have two limits that only LeAnTeX has: `maxTokens` and `maxNesting`
+(see {ref "untrusted"}[Untrusted Input]). The parser returns the parse tree or the error. It also
+returns the warnings that the strict mode of KaTeX prints:
 
 ```lean (name := strictWarn)
 #eval (LeAnTeX.parse "\\text{é}").warnings
@@ -58,8 +62,8 @@ or the error, and the warnings KaTeX's strict mode would print:
 "KaTeX parse error: Double superscript at position 4: x^1^̲2"
 ```
 
-Commands that make links or include files (`\href`, `\url`, `\includegraphics`, the `\html…`
-commands) are refused unless `trust` is set, as in KaTeX:
+Some commands make links or include files: `\href`, `\url`, `\includegraphics` and the
+`\html…` commands. As in KaTeX, the parser refuses these commands if `trust` is not set:
 
 ```lean (name := trustEx)
 #eval match (LeAnTeX.parse "\\href{https://example.org}{x}").result with
@@ -76,13 +80,19 @@ commands) are refused unless `trust` is set, as in KaTeX:
 tag := "math-katex"
 %%%
 
-{name}`LeAnTeX.layout` parses a formula and lays it out into KaTeX's box tree: the same spans,
-symbols and SVG images, with the same classes, heights, depths, widths and style properties.
-Numbers are exact: lengths are integers of TeX's scaled points (2⁻¹⁶ pt, ten points to the em),
-so the result is the same on every machine. {name}`LeAnTeX.DisplayList.ofBox` evaluates the
-part of KaTeX's style sheet the trees use and returns the display list: positioned glyphs (a
-character of one of KaTeX's twenty faces at a size), rules and SVG paths, with the regions that
-map positions back to the source.
+{name}`LeAnTeX.layout` parses a formula and lays it out into the box tree of KaTeX. The tree
+has the same spans, symbols and SVG images as the KaTeX tree. These have the same classes,
+heights, depths, widths and style properties. Numbers are exact. Lengths are integers of TeX
+scaled points (2⁻¹⁶ pt, ten points to the em). Thus, the result is the same on all computers.
+
+{name}`LeAnTeX.DisplayList.ofBox` evaluates the part of the KaTeX style sheet that the trees
+use. It returns the display list, which has these items:
+
+* glyphs at their positions (a glyph is a character of one of the twenty KaTeX faces, at a
+  size)
+* rules
+* SVG paths
+* the regions that map positions back to the source.
 
 ```lean
 open LeAnTeX.Backend in
@@ -98,30 +108,32 @@ drawn with New Computer Modern Math.
 :::
 
 
-The back ends draw KaTeX's faces with New Computer Modern Math, not with KaTeX's own fonts,
-which LeAnTeX does not include: each face maps a character to the Unicode mathematical character
-it stands for, and the larger delimiters are the math font's size variants. The positions are
-KaTeX's and the shapes New Computer Modern's; {ref "back-ends"}[Back Ends] lists where the two
-do not line up.
+The back ends draw the KaTeX faces with New Computer Modern Math. They do not use the fonts of
+KaTeX, because LeAnTeX does not include these fonts. Each face maps a character to the Unicode
+mathematical character that it represents. The larger delimiters are the size variants of the
+math font. The positions come from KaTeX, and the shapes come from New Computer Modern.
+{ref "back-ends"}[Back Ends] lists the places where the positions and the shapes do not align.
 
 # The TeX-Rule Layout
 %%%
 tag := "math-tex"
 %%%
 
-The TeX-rule layout turns the parser's tree into the math list TeX builds for the same source in
-LaTeX with `amsmath` and `amssymb` ({name}`LeAnTeX.TeXMath.toMathList`), each symbol with the
-math code LaTeX gives it, and converts the list into boxes by Appendix G's rules, with TeX's
-rounding and the five places where LuaTeX's boxes differ from TeX82's. The metric files are
-read and checked in pure Lean ({name}`LeAnTeX.TeXMath.Tfm`); a file that fails a check is
-refused, not used.
+The TeX-rule layout changes the tree of the parser into a math list
+({name}`LeAnTeX.TeXMath.toMathList`). This list is the list that TeX builds for the same source
+in LaTeX with `amsmath` and `amssymb`. Each symbol has the math code that LaTeX gives it. Then
+the layout converts the list into boxes with the rules of Appendix G. It uses the rounding of
+TeX, and the five places where the boxes of LuaTeX are different from the boxes of TeX82.
 
-*The metric files are not part of LeAnTeX.* A program reads them from a TeX installation it
-has, with {name}`LeAnTeX.TeXMath.readTfmDirs`, and passes them in
-`LeAnTeX.Text.Settings.mathTfms`; `leantex-render --document --tfm DIR` does the same. Without
-them every formula of a paragraph or document is laid out by the KaTeX-compatible layout, whose
-boxes are KaTeX's, not TeX's. The manual's own samples are built that way: the build reads no
-file of a TeX installation.
+Pure Lean code reads and checks the metric files ({name}`LeAnTeX.TeXMath.Tfm`). If a file fails
+a check, the layout refuses the file and does not use it.
+
+*The metric files are not part of LeAnTeX.* A program reads them from its TeX installation
+with {name}`LeAnTeX.TeXMath.readTfmDirs`. Then it gives them in
+`LeAnTeX.Text.Settings.mathTfms`. The command `leantex-render --document --tfm DIR` does the
+same. Without the metric files, the KaTeX-compatible layout sets each formula of a paragraph or
+document. The boxes of this layout are the boxes of KaTeX, not of TeX. The samples of this
+manual are built in this way: the build reads no file of a TeX installation.
 
 ## When Each Layout Is Used
 %%%
@@ -133,30 +145,30 @@ tag := "math-which"
   * Metric files given
   * Layout
 * * A formula on its own (`render … { math := true }`, `LeAnTeX.layout`)
-  * either way
+  * yes or no
   * KaTeX-compatible
 * * In text or a document (`$…$`, `\[…\]`, `equation`, `align`, …)
   * no
   * KaTeX-compatible, every formula
 * * In text or a document
   * yes
-  * TeX-rule; KaTeX-compatible for a formula the TeX-rule layout refuses, with a warning
+  * TeX-rule. For a formula that the TeX-rule layout refuses: KaTeX-compatible, with a warning
 :::
 
-A formula of the KaTeX-compatible layout is one box in the paragraph, which no line break
-enters. One of the TeX-rule layout is TeX's list: the paragraph may break after a relation or a
-binary operation inside it, where TeX would.
+A formula from the KaTeX-compatible layout is one box in the paragraph. No line break occurs in
+this box. A formula from the TeX-rule layout is the list of TeX. The paragraph can break after a
+relation or a binary operation in the formula, at the places where TeX can break.
 
 ## Fallbacks and Their Warnings
 %%%
 tag := "math-fallback"
 %%%
 
-The TeX-rule layout does not build every construct the parser accepts. A formula it refuses is
-laid out by the KaTeX-compatible layout instead, and the document's warnings count such
-formulas and give the character offsets and reasons of the first three
-({name}`LeAnTeX.Text.fallbackWarning`; the offsets are in `LeAnTeX.Doc.DocResult.mathFallbacks`).
-The warning reads, for two refused formulas:
+The TeX-rule layout does not build all constructs that the parser accepts. If the TeX-rule
+layout refuses a formula, the KaTeX-compatible layout sets the formula. The warnings of the
+document count these formulas. For the first three, the warnings give the character offsets and
+the reasons ({name}`LeAnTeX.Text.fallbackWarning`). The offsets are in
+`LeAnTeX.Doc.DocResult.mathFallbacks`. This is the warning for two refused formulas:
 
 ```lean (name := fallbackEx)
 #eval LeAnTeX.Text.fallbackWarning #[(120, "\\over"), (348, "\\boldsymbol")]
@@ -167,9 +179,9 @@ some
   "2 formulas set by the KaTeX-compatible layout, which the TeX-rule layout refused: at character 120 (\\over), at character 348 (\\boldsymbol)"
 ```
 
-The refused constructs, as the formula-box document lists them:
+The formula-box document lists the refused constructs:
 
 {quoteSection "docs/math-boxes.md" "The front end"}
 
-The figures for both layouts (how many formulas, against which recordings, with what result)
-are in {ref "agreement"}[Agreement with TeX and KaTeX].
+{ref "agreement"}[Agreement with TeX and KaTeX] gives the figures for the two layouts: how many
+formulas, against which recordings, and with what result.

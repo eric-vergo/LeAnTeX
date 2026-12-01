@@ -8,17 +8,19 @@ import LeAnTeXManual.Meta
 open Verso.Genre Manual
 open LeAnTeXManual
 
-#doc (Manual) "Licences" =>
+#doc (Manual) "Licenses" =>
 %%%
 tag := "licences"
 htmlSplit := .never
 %%%
 
-LeAnTeX's own code is released under the Apache License 2.0. Parts of it are derived from KaTeX,
-and the repository carries fonts, hyphenation patterns and recorded data under their own terms.
-This page quotes the repository's notices as they are committed ({file}`THIRD-PARTY.md`, the
-licence files and the font manifest), so that it says no more and no less than they do. The full
-texts are at the end of the page.
+The LeAnTeX code is released under the Apache License 2.0. Some parts of the code come from
+KaTeX. The repository also contains fonts, hyphenation patterns and recorded data, each under
+its own terms.
+
+This page quotes the notices of the repository as they are committed: {file}`THIRD-PARTY.md`,
+the license files and the font manifest. Thus, this page says no more and no less than these
+notices. The full license texts are at the end of the page.
 
 # Derived from KaTeX
 %%%
@@ -27,7 +29,7 @@ tag := "licences-katex"
 
 {quoteSection "THIRD-PARTY.md" "Derived from KaTeX"}
 
-The MIT licence of KaTeX is reproduced in full in {file}`LICENSE-KaTeX` (below).
+The file {file}`LICENSE-KaTeX` (below) contains the full MIT license of KaTeX.
 
 # Data from KaTeX's Fonts
 %%%
@@ -43,8 +45,8 @@ tag := "licences-ncm"
 
 {quoteSection "THIRD-PARTY.md" "Fonts: New Computer Modern"}
 
-The files, with their sizes, checksums and licence, as the manifest lists them (`lake test`
-checks every file against it):
+The table shows the files as the manifest lists them, with their sizes, checksums and
+licenses. The command `lake test` compares each file with the manifest.
 
 {tsvTable "fonts/MANIFEST.tsv"}
 
@@ -57,8 +59,8 @@ tag := "licences-patterns"
 
 {quoteSection "THIRD-PARTY.md" "Hyphenation patterns"}
 
-Each pattern module carries its source file's notice in its module documentation:
-{api}`LeAnTeX.Data.HyphenEnglish` and {api}`LeAnTeX.Data.HyphenEnUs`.
+The module documentation of each pattern module contains the notice of its source file. The
+pattern modules are {api}`LeAnTeX.Data.HyphenEnglish` and {api}`LeAnTeX.Data.HyphenEnUs`.
 
 # TeX's Metric Files and Other Sources
 %%%
@@ -73,7 +75,7 @@ tag := "licences-other"
 
 {quoteSection "THIRD-PARTY.md" "Other corpora"}
 
-# Licence Texts
+# License Texts
 %%%
 tag := "licences-texts"
 %%%
