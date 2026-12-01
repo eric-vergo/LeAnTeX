@@ -7,7 +7,8 @@ module names the KaTeX source files it follows in the *References* section of it
 docstring. Three tables hold data that comes from KaTeX's fonts, which carry their own licence:
 two are KaTeX's own data files, and one is measured here (see *Data from KaTeX's fonts* below).
 LeAnTeX includes no font file of KaTeX; it includes fonts of New Computer Modern (see *Fonts:
-New Computer Modern*).
+New Computer Modern*). The manual's website also serves files that are not in this repository:
+Verso copies them into the site, KaTeX's fonts among them (see *Files on the manual's website*).
 
 ## Derived from KaTeX
 
@@ -168,6 +169,28 @@ with its source file's notice in its module docstring.
 |---|---|---|
 | `LeAnTeX/Data/HyphenEnglish.lean` | `texmf-dist/tex/generic/hyphen/hyphen.tex`, Donald E. Knuth's plain TeX patterns and exceptions (TeX Live's `english`, the hyphenation LaTeX uses by default) | "Unlimited copying and redistribution of this file are permitted as long as this file is not modified. Modifications are permitted, but only if the resulting file is not named hyphen.tex." (the file's header). The module holds the file's patterns and exceptions unchanged, in a file of another name, with that notice. |
 | `LeAnTeX/Data/HyphenEnUs.lean` | `texmf-dist/tex/generic/hyph-utf8/patterns/txt/hyph-en-us.pat.txt` and `hyph-en-us.hyp.txt` (the data of `hyph-en-us.tex`, hyph-utf8's `usenglishmax`), Copyright (C) 1990, 2004, 2005 Gerard D.C. Kuiken | "Copying and distribution of this file, with or without modification, are permitted in any medium without royalty provided the copyright notice and this notice are preserved." (`hyph-en-us.tex`'s header, reproduced in the module with the rest of its header fields). |
+
+## Files on the manual's website
+
+The manual's website, <https://eric-vergo.github.io/LeAnTeX/>, is built by Verso (the fork
+`eric-vergo/verso` at the commit that `manual/lake-manifest.json` pins). Verso copies the files
+below into the site, so the site distributes them, although this repository does not contain
+them. Each licence was read from Verso's copy of the file, from the licence file beside it, or
+from Verso's own record of the licences of these files
+(`src/verso-manual/VersoManual/LicenseInfo/Licenses.lean`). The manual's Licenses page shows the full licence texts: Verso's records of the MIT and W3C texts, `LICENSE-KaTeX-fonts` for the fonts, and `LICENSE` for the Apache License 2.0.
+
+| On the site | What | Where Verso keeps it | Licence |
+|---|---|---|---|
+| `-verso-data/katex/katex.js`, `-verso-data/katex/katex.css` | KaTeX 0.16.22, the script and the style sheet (Verso's `katex.min.js` and `katex.min.css`, renamed) | `vendored-js/katex/` | MIT, "Copyright (c) 2013-2020 Khan Academy and other contributors". Verso's copy of KaTeX has no licence file; the text is Verso's record, and it is word for word the text of `LICENSE-KaTeX` |
+| `-verso-data/katex/fonts/` (60 files) | KaTeX 0.16.22's 20 font faces, each as TTF, WOFF and WOFF2 | `vendored-js/katex/fonts/` | SIL Open Font License 1.1. The name table of each TTF file states: "Copyright (c) 2009-2010, Design Science, Inc. (<www.mathjax.org>) Copyright (c) 2014-2018 Khan Academy (<www.khanacademy.org>), with Reserved Font Name KaTeX_AMS. This Font Software is licensed under the SIL Open Font License, Version 1.1." (each face names its own Reserved Font Name). These are the same lines as in KaTeX 0.19.1's fonts, and `LICENSE-KaTeX-fonts` holds the full licence. The site serves the files as Verso holds them, under their own names |
+| `-verso-data/popper.min.js` and its source map | Popper.js 2.11.8 | `vendored-js/popper/` | MIT, "Copyright (c) 2019 Federico Zivolo" (`vendored-js/popper/LICENSE.md`) |
+| `-verso-data/tippy-bundle.umd.min.js` and its source map, `-verso-data/tippy-border.css` | Tippy.js 6.3.7 | `vendored-js/tippy/` | MIT, "Copyright (c) 2017-present atomiks" (`vendored-js/tippy/LICENSE`) |
+| `-verso-search/elasticlunr.min.js` | elasticlunr 0.9.5 | `vendored-js/elasticlunr/` | MIT. The file's header reads "Copyright (C) 2017 Oliver Nightingale, Copyright (C) 2017 Wei Song, MIT Licensed". Verso's copy has no licence file; the full text is Verso's record ("Copyright (C) 2017 by Wei Song") |
+| `-verso-search/fuzzysort.min.js` | fuzzysort 3.1.0 | `static-web/search/` | MIT, "Copyright (c) 2018 Stephen Kamenar" (`static-web/search/licenses.md`, which the site also serves as `-verso-search/licenses.md`) |
+| part of `-verso-search/search-box.js` | code derived from the W3C ARIA Authoring Practices Guide's example "Editable Combobox With Both List and Inline Autocomplete" | `static-web/search/` | W3C Software and Document License, 2023 version (Verso's record and `static-web/search/licenses.md`) |
+| `-verso-search/unicode-input.min.js`, `-verso-search/unicode-input-component.min.js` | `@leanprover/unicode-input` 0.1.9 and a component compiled from the vscode-lean4 repository (Verso's `static-web/search/README.txt` says how) | `static-web/search/` | not recorded by Verso, and no licence file for them was found in Verso's copy. The vscode-lean4 repository is released under the Apache License 2.0; this repository has not checked the npm package's own licence file |
+| `book.css`, `verso-vars.css`, `theme-toggle.js`, `toc-resize.js`, the other files of `-verso-search/`, and the other scripts and style sheets of the site | Verso's own files | `static-web/` and Verso's sources | Apache License 2.0, copyright Lean FRO LLC (Verso's `LICENSE`, the same licence as `LICENSE`) |
+| `fonts/NewCM10-Book.otf`, `fonts/NewCM10-BookItalic.otf`, `fonts/NewCM10-Bold.otf` | three fonts of New Computer Modern, copied by the manual from this repository | `fonts/newcomputermodern/` (this repository) | GUST Font License (see *Fonts: New Computer Modern*) |
 
 ## KaTeX's licence
 

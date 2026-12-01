@@ -75,6 +75,25 @@ tag := "licences-other"
 
 {quoteSection "THIRD-PARTY.md" "Other corpora"}
 
+# Files That the Website Serves
+%%%
+tag := "licences-site"
+%%%
+
+The website of this manual also serves files that are not in the LeAnTeX repository. Verso
+copies these files into the site when it builds the manual. They are KaTeX 0.16.22 (its script,
+its style sheet and its 60 font files), Popper.js and Tippy.js. They are also the files of the
+search box and the files of Verso. The table gives the source and the license of each file.
+
+{quoteSection "THIRD-PARTY.md" "Files on the manual's website"}
+
+The license texts of the scripts follow. Verso records these texts with the files. The file
+{file}`LICENSE-KaTeX-fonts` (in the next section) contains the SIL Open Font License of the
+KaTeX fonts. The file {file}`LICENSE` (in the next section) contains the Apache License 2.0. This
+license is also the license of Verso.
+
+{licenseInfo}
+
 # License Texts
 %%%
 tag := "licences-texts"

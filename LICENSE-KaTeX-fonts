@@ -5,6 +5,10 @@ LeAnTeX contains no KaTeX font file. Three of its tables hold data taken from th
 reproduced here as a precaution. KaTeX's source, which carries the tables, is under the MIT
 licence (LICENSE-KaTeX).
 
+The manual's website (not this repository) serves the 60 font files of KaTeX 0.16.22 that Verso
+bundles (THIRD-PARTY.md, "Files on the manual's website"). Their name tables state the same
+copyright lines and licence, and this file is their licence notice on the site.
+
 Each of KaTeX 0.19.1's 20 fonts states, in its name table:
 
 Copyright (c) 2009-2010, Design Science, Inc. (<www.mathjax.org>)
