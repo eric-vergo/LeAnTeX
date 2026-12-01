@@ -266,7 +266,7 @@ example (n : Int) (h : n ≤ 0) : romanLower n = "" := romanLower_nonpos n h
 path that passes this check does not start with `/` and has no `..` segment. Also, `\roman` of
 zero or less prints nothing.
 *Does not establish:* what the function of the caller does with the path. The document layer
-only asks. The caller decides which files it can get to.
+only asks. The caller decides which files the document layer can get.
 
 # The TeX-Rule Layout
 %%%
