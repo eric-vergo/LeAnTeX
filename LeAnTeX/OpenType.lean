@@ -11,35 +11,39 @@ import LeAnTeX.OpenType.Math
 /-!
 # OpenType fonts
 
-An OpenType font read from its bytes, in pure Lean: metrics, the character map, glyph
-outlines (CFF or TrueType), ligatures and pair kerning, and the `MATH` table's constants.
+An OpenType font, read from its bytes, in pure Lean. This module reads the metrics, the
+character map, the glyph outlines (CFF or TrueType), the ligatures, the pair kerning and the
+constants of the `MATH` table.
 
-A font file is untrusted input. `Font.read` checks every offset and length it follows, and
-every query on the result is total: a malformed font is a `FontError`, never a crash, a hang
+A font file is untrusted input. `Font.read` checks each offset and length that it follows, and
+each query on the result is total. A malformed font gives a `FontError`, never a crash, a hang
 or an unbounded allocation (`LeAnTeX.OpenType.Binary`, and the limits in `Cff`, `Glyf` and
 `Layout`).
 
 ## Main definitions
 
-* `Font`, `Font.read`: the font. `Font.read` fails if a table it reads is malformed, the
-  optional ones (`OS/2`, `post`, `kern`, `GSUB`, `GPOS`, `MATH`) included.
-* `Font.glyph`, `Font.advance`, `Font.outline`, `Font.bounds`: a character's glyph, a glyph's
-  advance width (font units), outline and tight box (1/65536 font units).
-* `Font.ligate`, `Font.kerning`: the `liga` ligatures of a run of glyphs, and a pair's kerning.
-* `Font.layoutText`: a string's glyphs with their advances after ligatures and kerning.
+* `Font`, `Font.read`: the font. `Font.read` fails if a table that it reads is malformed. This
+  includes the optional tables (`OS/2`, `post`, `name`, `cmap`, `kern`, `GSUB`, `GPOS`,
+  `MATH`).
+* `Font.glyph`, `Font.advance`, `Font.outline`, `Font.bounds`: the glyph of a character, and
+  the advance width (font units), the outline and the tight box (1/65536 font units) of a
+  glyph.
+* `Font.ligate`, `Font.kerning`: the `liga` ligatures of a run of glyphs, and the kerning of a
+  pair.
+* `Font.layoutText`: the glyphs of a string, with their advances after ligatures and kerning.
 * `Font.mathConstant?`: a `MATH` constant by name.
 -/
 
 namespace LeAnTeX.OpenType
 
-/-- Where a font's outlines are. -/
+/-- The table that holds the outlines of a font. -/
 inductive Outlines where
   /-- The `CFF ` table. -/
   | cff (c : Cff)
   /-- The `glyf` and `loca` tables. -/
   | glyf (g : Glyf)
 
-/-- A font, read. -/
+/-- A font, as `Font.read` reads it. -/
 structure Font where
   /-- The header. -/
   head : Head
@@ -67,7 +71,7 @@ structure Font where
   kern : Option KernTable
   /-- The `MATH` constants, if present, in the order of `mathConstantNames`. -/
   math : Option (Array Int)
-  /-- The `MATH` table's size variants (empty without a `MATH` table). -/
+  /-- The size variants of the `MATH` table (empty if there is no `MATH` table). -/
   mathVariants : MathVariants := {}
 
 /-- The optional table with the tag, read by `f` if present. -/
@@ -110,27 +114,28 @@ variable (f : Font)
 /-- Font units per em. -/
 def unitsPerEm : Nat := f.head.unitsPerEm
 
-/-- The glyph of a character, 0 (`.notdef`) if the font has none or the map names a glyph
-past the last. -/
+/-- The glyph of a character. It is 0 (`.notdef`) if the font has no glyph for the character,
+or if the map names a glyph after the last glyph. -/
 def glyph (c : Char) : Nat :=
   let g := f.cmap.glyph c.toNat
   if g < f.numGlyphs then g else 0
 
-/-- A glyph's advance width in font units (0 past the last glyph). -/
+/-- The advance width of a glyph, in font units (0 after the last glyph). -/
 def advance (g : Nat) : Nat := f.hmtx.advances[g]?.getD 0
 
-/-- A glyph's outline, in 1/65536 font units. -/
+/-- The outline of a glyph, in 1/65536 font units. -/
 def outline (g : Nat) : Result (Path Int) :=
   if g ≥ f.numGlyphs then fail "font" s!"no glyph {g}"
   else match f.outlines with
     | .cff c => (·.path) <$> c.charstring g
     | .glyf gl => gl.outline g
 
-/-- A glyph's tight box, in 1/65536 font units; `none` for a glyph without points. -/
+/-- The tight box of a glyph, in 1/65536 font units. It is `none` for a glyph without
+points. -/
 def bounds (g : Nat) : Result (Option (Bounds Int)) := (·.bounds) <$> f.outline g
 
-/-- The kerning of a pair of glyphs in font units: `GPOS`'s `kern` feature if the font has
-`GPOS`, else the `kern` table. -/
+/-- The kerning of a pair of glyphs, in font units. It comes from the `kern` feature of `GPOS`
+if the font has `GPOS`, and from the `kern` table if not. -/
 def kerning (l r : Nat) : Int :=
   match f.gpos, f.kern with
   | some p, _ => p.kerning l r
@@ -143,8 +148,8 @@ def ligate (gs : Array Nat) : Array Nat :=
   | some g => g.apply ["liga"] gs
   | none => gs
 
-/-- A string's glyphs, after the standard ligatures, each with its advance plus the kerning
-between it and the next glyph, in font units. -/
+/-- The glyphs of a string, after the standard ligatures. Each glyph has its advance plus the
+kerning between it and the next glyph, in font units. -/
 def layoutText (s : String) : Array (Nat × Int) :=
   let gs := f.ligate (s.toList.toArray.map f.glyph)
   (List.range gs.size).toArray.map fun i =>

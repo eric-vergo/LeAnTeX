@@ -8,18 +8,22 @@ import LeAnTeX.Parse.Node
 /-!
 # Parse trees as JSON
 
-A parse tree in the JSON form of KaTeX's `__parse` output, as the differential harness records
-it: KaTeX's field names, fields KaTeX leaves `undefined` omitted, fields it sets to `null`
-printed as `null`, and every location as `[start, end]` in UTF-16 code units.
+A parse tree in the JSON form of the `__parse` output of KaTeX, as the differential harness
+records it. This form has these properties:
+
+* The field names are the field names of KaTeX.
+* A field that KaTeX leaves `undefined` is omitted.
+* A field that KaTeX sets to `null` is printed as `null`.
+* Each location is `[start, end]` in UTF-16 code units.
 
 ## Main definitions
 
 * `Node.toJson`, `nodesToJson`: a node or a list of nodes.
-* `KError.toJson`: an error in the harness's form.
+* `KError.toJson`: an error in the form of the harness.
 
 ## References
 
-* KaTeX's `src/types/nodes.ts` (the node types and their fields; MIT licence, see
+* KaTeX's `src/types/nodes.ts` (the node types and their fields) (MIT license, see
   `LICENSE-KaTeX`).
 -/
 
@@ -158,8 +162,8 @@ partial def nodesToJson (ns : Array Node) : Json := .arr (ns.map Node.toJson)
 
 end
 
-/-- An error as the harness records it: KaTeX's class, raw message, position, length and full
-message. -/
+/-- An error as the harness records it: the class of KaTeX, the raw message, the position, the
+length and the full message. -/
 def KError.toJson (e : KError) : Json :=
   match e with
   | .parse raw _ =>

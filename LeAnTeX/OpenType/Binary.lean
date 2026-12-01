@@ -6,24 +6,25 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 /-!
 # Checked reads of font data
 
-A font file is untrusted input. Every table is read through a `Slice`, a window of the file's
-bytes whose reads are checked against the window's end: a read past it, or a sub-window that
-does not fit, is a `FontError` naming the table, never an out-of-bounds access or a panic.
+A font file is untrusted input. Each table is read through a `Slice`: a window of the bytes of
+the file. Each read of a window is checked against the end of the window. A read after the end,
+or a sub-window that does not fit, gives a `FontError` that names the table. It never gives an
+out-of-bounds access or a panic.
 
 ## Main definitions
 
-* `FontError`, `Result`: the error of a failed read and the result type of every reader.
-* `Slice`: a checked window; `Slice.u8`, `u16`, `i16`, `u24`, `u32`, `i32`, `tag`, `sub`,
-  `drop`.
-* `Slice.fixed1616`, `Slice.f2dot14`: OpenType's fixed-point numbers as exact `Int`s in
+* `FontError`, `Result`: the error of a failed read, and the result type of each reader.
+* `Slice`: a checked window, with its operations `Slice.u8`, `u16`, `i16`, `u24`, `u32`, `i32`,
+  `tag`, `sub`, `drop`.
+* `Slice.fixed1616`, `Slice.f2dot14`: the fixed-point numbers of OpenType as exact `Int`s in
   1/65536.
 -/
 
 namespace LeAnTeX.OpenType
 
-/-- Why a font could not be read: the table (or reader) and what was wrong. -/
+/-- The cause of a failed font read: the table (or reader) and what was wrong. -/
 structure FontError where
-  /-- The table or part of the file being read. -/
+  /-- The table or the part of the file that was read. -/
   table : String
   /-- What was wrong. -/
   message : String
@@ -31,23 +32,23 @@ structure FontError where
 
 instance : ToString FontError := ⟨fun e => e.table ++ ": " ++ e.message⟩
 
-/-- The result of reading font data. -/
+/-- The result of a read of font data. -/
 abbrev Result := Except FontError
 
-/-- Fail with a message about a table. -/
+/-- Fails with a message about a table. -/
 def fail {α : Type} (table message : String) : Result α := .error ⟨table, message⟩
 
-/-- A window `[start, start + size)` of a font file's bytes, the unit of every checked read.
-`Slice.ofBytes` and `Slice.sub` keep the window inside `data`; reads check the offset against
-`size`. -/
+/-- A window `[start, start + size)` of the bytes of a font file. Each checked read uses a
+window. `Slice.ofBytes` and `Slice.sub` keep the window inside `data`. Reads check the offset
+against `size`. -/
 structure Slice where
   /-- The whole file. -/
   data : ByteArray
-  /-- The window's first byte in `data`. -/
+  /-- The first byte of the window in `data`. -/
   start : Nat
-  /-- The window's length. -/
+  /-- The length of the window. -/
   size : Nat
-  /-- The table it belongs to, for error messages. -/
+  /-- The table that the window belongs to, for error messages. -/
   table : String
 
 namespace Slice
@@ -55,7 +56,7 @@ namespace Slice
 /-- The whole of `data` as a window. -/
 def ofBytes (data : ByteArray) (table : String := "file") : Slice := ⟨data, 0, data.size, table⟩
 
-/-- Fail with a message about this window's table. -/
+/-- Fails with a message about the table of this window. -/
 def fail {α : Type} (s : Slice) (message : String) : Result α := OpenType.fail s.table message
 
 /-- The byte at `off`. -/
@@ -66,10 +67,10 @@ def u8 (s : Slice) (off : Nat) : Result Nat :=
     | none => s.fail s!"offset {off} outside the file"
   else s.fail s!"read at {off} past the end ({s.size} bytes)"
 
-/-- Whether `len` bytes from `off` lie inside the window. -/
+/-- `true` if `len` bytes from `off` are inside the window. -/
 def fits (s : Slice) (off len : Nat) : Bool := off + len ≤ s.size
 
-/-- Fail unless `len` bytes from `off` lie inside the window. -/
+/-- Fails if `len` bytes from `off` are not inside the window. -/
 def need (s : Slice) (off len : Nat) : Result Unit :=
   if s.fits off len then .ok () else s.fail s!"{len} bytes at {off} past the end ({s.size})"
 
@@ -113,7 +114,8 @@ def tag (s : Slice) (off : Nat) : Result String := do
     out := out.push (Char.ofNat (← s.u8 (off + i)))
   return out
 
-/-- The window of `len` bytes at `off`, for table `table` (this window's table if empty). -/
+/-- The window of `len` bytes at `off`, for the table `table`. If `table` is empty, the new
+window has the table of this window. -/
 def sub (s : Slice) (off len : Nat) (table : String := "") : Result Slice := do
   s.need off len
   return ⟨s.data, s.start + off, len, if table.isEmpty then s.table else table⟩
@@ -123,7 +125,7 @@ def drop (s : Slice) (off : Nat) : Result Slice :=
   if off ≤ s.size then .ok ⟨s.data, s.start + off, s.size - off, s.table⟩
   else s.fail s!"offset {off} past the end ({s.size})"
 
-/-- The window's bytes. -/
+/-- The bytes of the window. -/
 def bytes (s : Slice) : ByteArray := s.data.extract s.start (s.start + s.size)
 
 end Slice

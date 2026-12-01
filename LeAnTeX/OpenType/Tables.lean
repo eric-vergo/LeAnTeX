@@ -7,23 +7,23 @@ import LeAnTeX.OpenType.Binary
 /-!
 # The basic OpenType tables
 
-The table directory and the tables every OpenType font has: `head`, `hhea`, `maxp`, `hmtx`,
-`OS/2`, `post`, `name` and `cmap`, and the old `kern` table. Each reader takes the table's
-`Slice` and checks every offset and count against it.
+The table directory and the tables that each OpenType font has: `head`, `hhea`, `maxp`, `hmtx`,
+`OS/2`, `post`, `name` and `cmap`, and the old `kern` table. Each reader takes the `Slice` of
+the table and checks each offset and count against it.
 
 ## Main definitions
 
 * `Directory.read`: the table directory (`sfntVersion` `0x00010000`, `OTTO` or `true`).
 * `Head`, `Hhea`, `Os2`, `Post`, `Names`, `Cmap`, `KernTable` and their readers.
-* `Hmtx`: advance widths and left side bearings by glyph.
-* `Cmap.glyph`: the glyph of a code point under the Unicode subtable the font prefers.
+* `Hmtx`: the advance widths and left side bearings, by glyph.
+* `Cmap.glyph`: the glyph of a code point under the Unicode subtable that the font prefers.
 
 ## Implementation notes
 
-`cmap` subtables of formats 0, 4, 6 and 12 are read; a format-4 subtable keeps its slice and
-reads `glyphIdArray` entries when looked up, and format 12 keeps its groups, so a subtable
-claiming millions of code points costs only its bytes. Names are decoded from UTF-16BE
-(platforms 0 and 3) or as ASCII (platform 1, other bytes become U+FFFD).
+The reader reads `cmap` subtables of formats 0, 4, 6 and 12. A format-4 subtable keeps its
+slice and reads `glyphIdArray` entries at lookup time. A format-12 subtable keeps its groups.
+Thus a subtable that claims millions of code points costs only its bytes. Names are decoded
+from UTF-16BE (platforms 0 and 3) or as ASCII (platform 1, where other bytes become U+FFFD).
 
 ## References
 
@@ -34,7 +34,7 @@ claiming millions of code points costs only its bytes. Names are decoded from UT
 namespace LeAnTeX.OpenType
 
 /-- The index of the first element of the sorted array `xs` whose key is at least `k`
-(`xs.size` if none). -/
+(`xs.size` if there is no such element). -/
 def lowerBound {α : Type} (xs : Array α) (key : α → Nat) (k : Nat) : Nat := Id.run do
   let mut lo := 0
   let mut hi := xs.size
@@ -47,15 +47,15 @@ def lowerBound {α : Type} (xs : Array α) (key : α → Nat) (k : Nat) : Nat :=
       | none => hi := mid
   return lo
 
-/-- The table directory: each table's tag and window. -/
+/-- The table directory: the tag and the window of each table. -/
 structure Directory where
-  /-- Whether the font has CFF outlines (`sfntVersion` is `OTTO`). -/
+  /-- `true` if the font has CFF outlines (`sfntVersion` is `OTTO`). -/
   cff : Bool
-  /-- The tables in file order. -/
+  /-- The tables, in file order. -/
   tables : Array (String × Slice)
 
-/-- The table directory of a font file. A table record whose window does not fit in the file is
-an error. -/
+/-- The table directory of a font file. A table record whose window does not fit in the file
+gives an error. -/
 def Directory.read (data : ByteArray) : Result Directory := do
   let s := Slice.ofBytes data "table directory"
   let version ← s.u32 0
@@ -74,11 +74,11 @@ def Directory.read (data : ByteArray) : Result Directory := do
     tables := tables.push (tag, ← s.sub off len tag)
   return ⟨cff, tables⟩
 
-/-- The first table with the tag, if any. -/
+/-- The first table with the tag, if there is one. -/
 def Directory.find? (d : Directory) (tag : String) : Option Slice :=
   (d.tables.find? (·.1 == tag)).map (·.2)
 
-/-- The table with the tag, or an error that it is missing. -/
+/-- The table with the tag, or an error if the table is missing. -/
 def Directory.get (d : Directory) (tag : String) : Result Slice :=
   match d.find? tag with
   | some s => .ok s
@@ -86,19 +86,19 @@ def Directory.get (d : Directory) (tag : String) : Result Slice :=
 
 /-- The font header. -/
 structure Head where
-  /-- Font units per em, 16 to 16384. -/
+  /-- Font units per em, from 16 to 16384. -/
   unitsPerEm : Nat
-  /-- The box of all glyphs: least x. -/
+  /-- The box of all glyphs: the least x. -/
   xMin : Int
-  /-- Least y. -/
+  /-- The least y. -/
   yMin : Int
-  /-- Greatest x. -/
+  /-- The greatest x. -/
   xMax : Int
-  /-- Greatest y. -/
+  /-- The greatest y. -/
   yMax : Int
   /-- Style bits (bold 1, italic 2, …). -/
   macStyle : Nat
-  /-- `loca` offsets: 0 for 16-bit, 1 for 32-bit. -/
+  /-- The format of the `loca` offsets: 0 for 16-bit, 1 for 32-bit. -/
   indexToLocFormat : Int
   deriving Repr, Inhabited
 
@@ -133,16 +133,16 @@ def readNumGlyphs (s : Slice) : Result Nat := do
   let n ← s.u16 4
   if n == 0 then s.fail "no glyphs" else return n
 
-/-- Horizontal metrics by glyph. -/
+/-- Horizontal metrics, by glyph. -/
 structure Hmtx where
-  /-- Advance widths, one per glyph. -/
+  /-- Advance widths, one for each glyph. -/
   advances : Array Nat
-  /-- Left side bearings, one per glyph. -/
+  /-- Left side bearings, one for each glyph. -/
   lsbs : Array Int
   deriving Inhabited
 
 /-- Reads `hmtx` for `numGlyphs` glyphs with `numberOfHMetrics` full records (between 1 and
-`numGlyphs`); the glyphs after them repeat the last advance. -/
+`numGlyphs`). The glyphs after the full records repeat the last advance. -/
 def Hmtx.read (s : Slice) (numGlyphs numberOfHMetrics : Nat) : Result Hmtx := do
   unless 1 ≤ numberOfHMetrics && numberOfHMetrics ≤ numGlyphs do
     s.fail s!"numberOfHMetrics {numberOfHMetrics} outside 1..{numGlyphs}"
@@ -158,15 +158,15 @@ def Hmtx.read (s : Slice) (numGlyphs numberOfHMetrics : Nat) : Result Hmtx := do
     lsb := lsb.push (← s.i16 (4 * numberOfHMetrics + 2 * i))
   return ⟨adv, lsb⟩
 
-/-- The `OS/2` table's metrics. -/
+/-- The metrics of the `OS/2` table. -/
 structure Os2 where
-  /-- Table version. -/
+  /-- The table version. -/
   version : Nat
-  /-- Average advance of the lower-case letters (or all glyphs). -/
+  /-- The average advance of the lower-case letters (or of all glyphs). -/
   xAvgCharWidth : Int
-  /-- Weight class (400 regular, 700 bold). -/
+  /-- The weight class (400 regular, 700 bold). -/
   weightClass : Nat
-  /-- Width class (5 normal). -/
+  /-- The width class (5 normal). -/
   widthClass : Nat
   /-- Embedding permissions (`fsType`): 0 installable, bit 1 restricted, bit 2 preview and
   print, bit 3 editable, bit 8 no subsetting, bit 9 bitmap only. -/
@@ -181,11 +181,12 @@ structure Os2 where
   winAscent : Nat
   /-- Windows descent. -/
   winDescent : Nat
-  /-- x-height (version 2 and later). -/
+  /-- The x-height (version 2 and later). -/
   xHeight : Option Int
-  /-- Cap height (version 2 and later). -/
+  /-- The cap height (version 2 and later). -/
   capHeight : Option Int
-  /-- The PANOSE classification's proportion (its fourth byte): 9 for a monospaced font. -/
+  /-- The proportion of the PANOSE classification (its fourth byte): 9 for a monospaced
+  font. -/
   panoseProportion : Nat := 0
   deriving Repr, Inhabited
 
@@ -198,15 +199,15 @@ def Os2.read (s : Slice) : Result Os2 := do
   return ⟨v, ← s.i16 2, ← s.u16 4, ← s.u16 6, ← s.u16 8, ← s.i16 68, ← s.i16 70, ← s.i16 72,
     ← s.u16 74, ← s.u16 76, xh, ch, ← s.u8 35⟩
 
-/-- The `post` table's metrics (glyph names come from the CFF charset). -/
+/-- The metrics of the `post` table (glyph names come from the CFF charset). -/
 structure Post where
-  /-- Italic angle in degrees, 16.16 fixed point. -/
+  /-- The italic angle in degrees, in 16.16 fixed point. -/
   italicAngle : Int
   /-- Underline position. -/
   underlinePosition : Int
   /-- Underline thickness. -/
   underlineThickness : Int
-  /-- Whether the font is monospaced. -/
+  /-- `true` if the font is monospaced. -/
   isFixedPitch : Bool
   deriving Repr, Inhabited
 
@@ -215,7 +216,7 @@ def Post.read (s : Slice) : Result Post := do
   s.need 0 32
   return ⟨← s.fixed1616 4, ← s.i16 8, ← s.i16 10, (← s.u32 12) != 0⟩
 
-/-- Text decoded from UTF-16BE; unpaired surrogates become U+FFFD. -/
+/-- Text decoded from UTF-16BE. Unpaired surrogates become U+FFFD. -/
 def decodeUtf16 (s : Slice) : Result String := do
   let mut out := ""
   let mut i := 0
@@ -233,18 +234,18 @@ def decodeUtf16 (s : Slice) : Result String := do
       else out := out.push (Char.ofNat u)
   return out
 
-/-- The font's names by name id (0 copyright, 1 family, 2 subfamily, 4 full name, 5 version,
-6 PostScript name, 13 licence, 14 licence URL, …), one string each. -/
+/-- The names of the font by name id (0 copyright, 1 family, 2 subfamily, 4 full name,
+5 version, 6 PostScript name, 13 license, 14 license URL, …), one string for each id. -/
 structure Names where
-  /-- `(nameID, text)` pairs, ascending by id. -/
+  /-- `(nameID, text)` pairs, in ascending order of id. -/
   entries : Array (Nat × String)
   deriving Inhabited
 
 /-- The name with the id, if the font has it. -/
 def Names.get? (n : Names) (id : Nat) : Option String := (n.entries.find? (·.1 == id)).map (·.2)
 
-/-- Reads `name`, choosing for each id the record of the most preferred platform: Windows
-Unicode in US English, then other Windows Unicode, then Unicode, then Macintosh Roman. -/
+/-- Reads `name`. For each id, the reader chooses the record of the most preferred platform:
+Windows Unicode in US English, then other Windows Unicode, then Unicode, then Macintosh Roman. -/
 def Names.read (s : Slice) : Result Names := do
   let count ← s.u16 2
   let strings ← s.drop (← s.u16 4)
@@ -273,7 +274,7 @@ def Names.read (s : Slice) : Result Names := do
   let sorted := best.qsort (fun a b => a.1 < b.1)
   return ⟨sorted.map fun e => (e.1, e.2.2)⟩
 where
-  /-- Macintosh Roman text: ASCII kept, other bytes U+FFFD. -/
+  /-- Macintosh Roman text: ASCII is kept, and other bytes become U+FFFD. -/
   macText (b : Slice) : Result String := do
     let mut out := ""
     for i in [0:b.size] do
@@ -283,31 +284,31 @@ where
 
 /-- A segment of a format-4 `cmap` subtable. -/
 structure Seg4 where
-  /-- First code. -/
+  /-- The first code. -/
   startCode : Nat
-  /-- Last code. -/
+  /-- The last code. -/
   endCode : Nat
-  /-- Added to the code (or the looked-up glyph) modulo 65536. -/
+  /-- The value added to the code (or to the glyph found in `glyphIdArray`), modulo 65536. -/
   idDelta : Nat
-  /-- Offset from this segment's `idRangeOffset` entry into `glyphIdArray`, or 0. -/
+  /-- The offset from the `idRangeOffset` entry of this segment into `glyphIdArray`, or 0. -/
   idRangeOffset : Nat
-  /-- The position of this segment's `idRangeOffset` entry in the subtable. -/
+  /-- The position of the `idRangeOffset` entry of this segment in the subtable. -/
   rangePos : Nat
   deriving Inhabited
 
-/-- A `cmap` subtable mapping code points to glyphs. -/
+/-- A `cmap` subtable that maps code points to glyphs. -/
 inductive Cmap where
-  /-- No usable subtable: every code point maps to glyph 0. -/
+  /-- No usable subtable: each code point maps to glyph 0. -/
   | empty
-  /-- Format 4: segments, read through the subtable's window. -/
+  /-- Format 4: segments, read through the window of the subtable. -/
   | segments (s : Slice) (segs : Array Seg4)
-  /-- Format 12: groups `(startCode, endCode, startGlyph)`, ascending. -/
+  /-- Format 12: groups `(startCode, endCode, startGlyph)`, in ascending order. -/
   | groups (gs : Array (Nat × Nat × Nat))
-  /-- Formats 0 and 6: glyphs of consecutive codes from `first`. -/
+  /-- Formats 0 and 6: the glyphs of consecutive codes from `first`. -/
   | trimmed (first : Nat) (glyphs : Array Nat)
   deriving Inhabited
 
-/-- Reads one `cmap` subtable of format 0, 4, 6 or 12; other formats give `none`. -/
+/-- Reads one `cmap` subtable of format 0, 4, 6 or 12. Other formats give `none`. -/
 def Cmap.readSubtable (s : Slice) : Result (Option Cmap) := do
   match ← s.u16 0 with
   | 0 =>
@@ -356,8 +357,9 @@ def Cmap.readSubtable (s : Slice) : Result (Option Cmap) := do
     return some (.groups gs)
   | _ => return none
 
-/-- Reads `cmap`, choosing a full-repertoire Unicode subtable (3,10 or 0,4/0,6) over a BMP one
-(3,1 or 0,3 and older Unicode encodings) over a symbol one (3,0). -/
+/-- Reads `cmap`. The reader prefers a full-repertoire Unicode subtable (3,10 or 0,4/0,6) to a
+BMP subtable (3,1 or 0,3 and older Unicode encodings), and a BMP subtable to a symbol subtable
+(3,0). -/
 def Cmap.read (s : Slice) : Result Cmap := do
   let n ← s.u16 2
   s.need 4 (8 * n)
@@ -377,7 +379,7 @@ def Cmap.read (s : Slice) : Result Cmap := do
           best := some (rank, c)
   return (best.map (·.2)).getD .empty
 
-/-- The glyph of the code point `c`, 0 (`.notdef`) when the subtable does not map it. -/
+/-- The glyph of the code point `c`. It is 0 (`.notdef`) if the subtable does not map `c`. -/
 def Cmap.glyph (m : Cmap) (c : Nat) : Nat :=
   match m with
   | .empty => 0
@@ -401,14 +403,15 @@ def Cmap.glyph (m : Cmap) (c : Nat) : Nat :=
       else 0
     | none => 0
 
-/-- Pair kerning from the old `kern` table: `(left, right, value)`, ascending by pair. -/
+/-- Pair kerning from the old `kern` table: the pairs `(left, right)` with their values, in
+ascending order of the pair. -/
 structure KernTable where
-  /-- The pairs, ascending by `left * 65536 + right`. -/
+  /-- The pairs, in ascending order of `left * 65536 + right`. -/
   pairs : Array (Nat × Int)
   deriving Inhabited
 
-/-- Reads the horizontal format-0 subtables of a version-0 `kern` table (other versions and
-formats are skipped). Values of the same pair in several subtables add up. -/
+/-- Reads the horizontal format-0 subtables of a version-0 `kern` table. The reader skips other
+versions and formats. If a pair has values in more than one subtable, the values are added. -/
 def KernTable.read (s : Slice) : Result KernTable := do
   if (← s.u16 0) != 0 then return ⟨#[]⟩
   let n ← s.u16 2
@@ -428,7 +431,7 @@ def KernTable.read (s : Slice) : Result KernTable := do
   let sorted := pairs.qsort (fun a b => a.1 < b.1)
   return ⟨sorted⟩
 
-/-- The kerning of the pair, 0 if the table has none. -/
+/-- The kerning of the pair, or 0 if the table has no kerning for the pair. -/
 def KernTable.get (k : KernTable) (left right : Nat) : Int :=
   let key := left * 65536 + right
   Id.run do

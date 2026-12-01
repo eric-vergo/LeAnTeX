@@ -7,8 +7,8 @@ import LeAnTeX.Parse.Base
 /-!
 # Parse nodes
 
-The parse tree: one constructor per KaTeX parse node type, with KaTeX's field names, so that a
-tree prints to the same JSON as KaTeX's `__parse` (`LeAnTeX.Parse.NodeJson`).
+The parse tree. It has one constructor for each type of KaTeX parse node, with the field names
+of KaTeX. Thus a tree prints to the same JSON as KaTeX's `__parse` (`LeAnTeX.Parse.NodeJson`).
 
 ## Main definitions
 
@@ -18,14 +18,15 @@ tree prints to the same JSON as KaTeX's `__parse` (`LeAnTeX.Parse.NodeJson`).
 
 ## Implementation notes
 
-Every constructor starts with the node's mode and location. An `Option` field is `none` where
-KaTeX leaves the field out or sets it to `null`; which of the two is a property of the field,
-and the JSON printer knows it. Symbols of all six atom classes and five ordinary kinds share
-the constructor `sym`, whose `Group` gives KaTeX's type (`atom` with a family, or the kind).
+Each constructor starts with the mode and the location of the node. An `Option` field is `none`
+where KaTeX leaves the field out or sets it to `null`. Which of the two KaTeX does is a property
+of the field, and the JSON printer knows it. Symbols of all six atom classes and of five
+ordinary kinds use the same constructor, `sym`. Its `Group` gives the type of KaTeX (`atom`
+with a family, or the kind).
 
 ## References
 
-* KaTeX's `src/types/nodes.ts` and `src/environments/array.ts` (MIT licence, see
+* KaTeX's `src/types/nodes.ts` and `src/environments/array.ts` (MIT license, see
   `LICENSE-KaTeX`).
 -/
 
@@ -35,7 +36,7 @@ namespace LeAnTeX
 structure Measurement where
   /-- The number. -/
   number : Float
-  /-- The unit, two letters. -/
+  /-- The unit, as two letters. -/
   unit : String
   deriving Inhabited, Repr
 
@@ -43,14 +44,14 @@ structure Measurement where
 inductive AlignSpec where
   /-- A vertical rule between columns: `|` or `:` (dashed). -/
   | separator (separator : String)
-  /-- A column: `l`, `c` or `r`, with the gaps before and after it in em, when set. -/
+  /-- A column: `l`, `c` or `r`, with the gaps before and after it in em, when they are set. -/
   | align (align : String) (pregap : Option Float) (postgap : Option Float)
   deriving Inhabited, Repr
 
-/-- A KaTeX parse node. Field names and meanings are KaTeX's. -/
+/-- A KaTeX parse node. The field names and their meanings are as in KaTeX. -/
 inductive Node where
-  /-- An array or matrix: rows of cells, row gaps, horizontal lines and equation tags (a tag is
-  `inl b` for "numbered or not", `inr nodes` for an explicit `\tag`). -/
+  /-- An array or matrix: rows of cells, row gaps, horizontal lines and equation tags. A tag is
+  `inl b` for "numbered or not", and `inr nodes` for an explicit `\tag`. -/
   | array (mode : Mode) (loc : OLoc) (colSeparationType : Option String)
       (hskipBeforeAndAfter : Option Bool) (addJot : Option Bool) (cols : Option (Array AlignSpec))
       (arraystretch : Float) (body : Array (Array Node)) (rowGaps : Array (Option Measurement))
@@ -60,29 +61,29 @@ inductive Node where
   | cdlabel (mode : Mode) (loc : OLoc) (side : String) (label : Node)
   /-- The group of a vertical arrow and its labels in a commutative diagram. -/
   | cdlabelparent (mode : Mode) (loc : OLoc) (fragment : Node)
-  /-- Coloured material. -/
+  /-- Colored material. -/
   | color (mode : Mode) (loc : OLoc) (color : String) (body : Array Node)
-  /-- A parsed colour argument. -/
+  /-- A parsed color argument. -/
   | colorToken (mode : Mode) (loc : OLoc) (color : String)
   /-- A large operator: a symbol (`\sum`), a name (`\sin`) or a body (`\mathop{…}`). -/
   | op (mode : Mode) (loc : OLoc) (limits : Bool) (alwaysHandleSupSub : Option Bool)
       (suppressBaseShift : Option Bool) (parentIsSupSub : Bool) (symbol : Bool)
       (name : Option String) (body : Option (Array Node))
-  /-- A group of nodes (`{…}`, an argument); `semisimple` for `\begingroup … \endgroup`. -/
+  /-- A group of nodes (`{…}`, an argument). `semisimple` is for `\begingroup … \endgroup`. -/
   | ordgroup (mode : Mode) (loc : OLoc) (body : Array Node) (semisimple : Option Bool)
   /-- A raw string argument. -/
   | raw (mode : Mode) (loc : OLoc) (string : String)
-  /-- A parsed size argument; `isBlank` when it was empty. -/
+  /-- A parsed size argument. `isBlank` is `true` if the argument was empty. -/
   | size (mode : Mode) (loc : OLoc) (value : Measurement) (isBlank : Bool)
-  /-- A style change (`\displaystyle` …); `resetFont` resets the math font. -/
+  /-- A style change (`\displaystyle` …). `resetFont` resets the math font. -/
   | styling (mode : Mode) (loc : OLoc) (style : String) (resetFont : Option Bool)
       (body : Array Node)
-  /-- A nucleus with a superscript, a subscript or both; the nucleus may be missing. -/
+  /-- A nucleus with a superscript, a subscript or both. The nucleus can be missing. -/
   | supsub (mode : Mode) (loc : OLoc) (base : Option Node) (sup : Option Node)
       (sub : Option Node)
   /-- A formula with an equation tag. -/
   | tag (mode : Mode) (loc : OLoc) (body : Array Node) (tag : Array Node)
-  /-- Text (`\text{…}` and friends), with the command that set its font. -/
+  /-- Text (`\text{…}` and similar commands), with the command that set its font. -/
   | text (mode : Mode) (loc : OLoc) (body : Array Node) (font : Option String)
   /-- A parsed URL argument. -/
   | url (mode : Mode) (loc : OLoc) (url : String)
@@ -106,7 +107,7 @@ inductive Node where
   | environment (mode : Mode) (loc : OLoc) (name : String) (nameGroup : Node)
   /-- A font change (`\mathbf{…}` …). -/
   | font (mode : Mode) (loc : OLoc) (font : String) (body : Node)
-  /-- A generalised fraction (`\frac`, `\binom`, `\genfrac`, …). -/
+  /-- A generalized fraction (`\frac`, `\binom`, `\genfrac`, …). -/
   | genfrac (mode : Mode) (loc : OLoc) (continued : Bool) (numer : Node) (denom : Node)
       (hasBarLine : Bool) (leftDelim : Option String) (rightDelim : Option String)
       (barSize : Option Measurement)
@@ -126,7 +127,7 @@ inductive Node where
   /-- An infix operator (`\over` …) before it is replaced by its fraction. -/
   | «infix» (mode : Mode) (loc : OLoc) (replaceWith : String) (size : Option Measurement)
       (token : Option Token)
-  /-- A node that does not appear in the tree (`\relax`, a definition). -/
+  /-- A node that is not kept in the tree (`\relax`, a definition). -/
   | internal (mode : Mode) (loc : OLoc)
   /-- A kern or skip. -/
   | kern (mode : Mode) (loc : OLoc) (dimension : Measurement)
@@ -171,8 +172,8 @@ inductive Node where
   | sqrt (mode : Mode) (loc : OLoc) (body : Node) (index : Option Node)
   /-- `\vcenter`. -/
   | vcenter (mode : Mode) (loc : OLoc) (body : Node)
-  /-- An extensible arrow (`\xrightarrow` …). The body and the label below are missing (not
-  `null`) for the `{CD}` environment's `@=`, which calls the handler without arguments. -/
+  /-- An extensible arrow (`\xrightarrow` …). For `@=` in the `{CD}` environment, the body and
+  the label below are missing (not `null`), because `@=` calls the handler without arguments. -/
   | xArrow (mode : Mode) (loc : OLoc) (label : String) (body : Option Node)
       (below : Option (Option Node))
   /-- `\reflectbox`. -/
@@ -203,7 +204,7 @@ def type : Node → String
   | sqrt .. => "sqrt" | vcenter .. => "vcenter" | xArrow .. => "xArrow"
   | reflectbox .. => "reflectbox"
 
-/-- The node's mode. -/
+/-- The mode of the node. -/
 def mode : Node → Mode
   | array m .. | cdlabel m .. | cdlabelparent m .. | color m .. | colorToken m ..
   | op m .. | ordgroup m .. | raw m .. | size m .. | styling m .. | supsub m .. | tag m ..
@@ -215,7 +216,7 @@ def mode : Node → Mode
   | underline m .. | phantom m .. | vphantom m .. | pmb m .. | raisebox m .. | rule m ..
   | sizing m .. | smash m .. | sqrt m .. | vcenter m .. | xArrow m .. | reflectbox m .. => m
 
-/-- The node's location. -/
+/-- The location of the node. -/
 def loc : Node → OLoc
   | array _ l .. | cdlabel _ l .. | cdlabelparent _ l .. | color _ l .. | colorToken _ l ..
   | op _ l .. | ordgroup _ l .. | raw _ l .. | size _ l .. | styling _ l .. | supsub _ l ..
@@ -228,7 +229,7 @@ def loc : Node → OLoc
   | vphantom _ l .. | pmb _ l .. | raisebox _ l .. | rule _ l .. | sizing _ l .. | smash _ l ..
   | sqrt _ l .. | vcenter _ l .. | xArrow _ l .. | reflectbox _ l .. => l
 
-/-- The symbol text of a symbol node, KaTeX's `checkSymbolNodeType`. -/
+/-- The symbol text of a symbol node (KaTeX's `checkSymbolNodeType`). -/
 def symText? : Node → Option String
   | sym _ _ _ t => some t
   | _ => none
@@ -236,13 +237,14 @@ def symText? : Node → Option String
 /-- An empty `ordgroup` in `mode`. -/
 def emptyGroup (mode : Mode) : Node := ordgroup mode .absent #[] none
 
-/-- The body of an argument as a list: the group's nodes, or the node itself
+/-- The body of an argument as a list: the nodes of the group, or the node itself
 (KaTeX's `ordargument`). -/
 def ordargument : Node → Array Node
   | ordgroup _ _ body _ => body
   | n => #[n]
 
-/-- A group of one node stands for that node (KaTeX's `normalizeArgument`). -/
+/-- The only node of a group of one node, or else the node itself (KaTeX's
+`normalizeArgument`). -/
 def normalizeArgument : Node → Node
   | n@(ordgroup _ _ body _) => if h : body.size = 1 then body[0] else n
   | n => n

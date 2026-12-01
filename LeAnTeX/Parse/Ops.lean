@@ -7,33 +7,36 @@ import LeAnTeX.Parse.MacroExpander
 /-!
 # Parser primitives and the handler interface
 
-The parts of KaTeX's `Parser` that do not recurse into the grammar — the lookahead token, mode
-switches, the string, colour, size and URL arguments, single symbols — and the interface
-through which function and environment handlers call back into the parser.
+The parts of KaTeX's `Parser` that do not recurse into the grammar, and the interface through
+which the handlers of functions and environments call the parser. These parts are the
+lookahead token, mode switches, and the string, color, size, URL and raw arguments.
 
 ## Main definitions
 
 * `fetch`, `consume`, `expect`, `consumeSpacesP`, `switchMode`: the lookahead token.
-* `parseStringGroup`, `parseColorGroup`, `parseSizeGroup`, `parseUrlGroup`: typed arguments.
-* `parseSymbol`, `formLigatures`, `formatUnsupportedCmd`.
+* `parseStringGroup`, `parseColorGroup`, `parseSizeGroup`, `parseUrlGroup`, `parseRawGroup`:
+  typed arguments.
+* `formLigatures`, `formatUnsupportedCmd`.
 * `Ops`, `Ctx`, `Handler`, `EnvCtx`, `EnvHandler`: what a handler receives.
 
 ## Implementation notes
 
-KaTeX's handlers receive the parser object and call its methods; here they receive `Ops`, a
-record of the parser's recursive functions, which `LeAnTeX.Parse.Parser` fills in. That keeps
-the handlers in their own modules although the parser and the handlers call each other. The
-regular expressions of the size and colour arguments are spelled out as small matchers.
+The handlers of KaTeX receive the parser object and call its methods. Here the handlers receive
+`Ops`, a record of the recursive functions of the parser, which `LeAnTeX.Parse.Parser` fills
+in. Thus the handlers stay in their own modules, although the parser and the handlers call each
+other. This module writes the regular expressions of the size and color arguments out as small
+matchers.
 
 ## References
 
 * KaTeX's `src/Parser.ts`, `src/units.ts`, `src/utils.ts` (`protocolFromUrl`) and
-  `src/defineFunction.ts` (MIT licence, see `LICENSE-KaTeX`).
+  `src/defineFunction.ts` (MIT license, see `LICENSE-KaTeX`).
 -/
 
 namespace LeAnTeX
 
-/-- The lookahead token, expanding macros to get one if there is none (KaTeX's `fetch`). -/
+/-- The lookahead token (KaTeX's `fetch`). If there is no lookahead token, `fetch` expands
+macros to get one. -/
 def fetch : M Token := do
   match (← get).nextToken with
   | some t => return t
@@ -42,23 +45,23 @@ def fetch : M Token := do
     modify fun s => { s with nextToken := some t }
     return t
 
-/-- Consume the lookahead token. -/
+/-- Consumes the lookahead token. -/
 def consume : M Unit := modify fun s => { s with nextToken := none }
 
-/-- Check that the lookahead token is `text` (an error otherwise) and consume it unless
-`doConsume` is false. -/
+/-- Makes sure that the lookahead token is `text`, and gives an error if it is not. Then it
+consumes the token, unless `doConsume` is false. -/
 def expect (text : String) (doConsume : Bool := true) : M Unit := do
   let t ← fetch
   if t.text != text then perrAt s!"Expected '{text}', got '{t.text}'" t
   if doConsume then consume
 
-/-- Skip space tokens, expanding macros (the parser's `consumeSpaces`). -/
+/-- Skips space tokens, with macro expansion (the `consumeSpaces` of the parser). -/
 partial def consumeSpacesP : M Unit := do
   if (← fetch).text == " " then
     consume
     consumeSpacesP
 
-/-- Switch between math and text mode. -/
+/-- Sets the mode to math mode or text mode. -/
 def switchMode (m : Mode) : M Unit := modify fun s => { s with mode := m }
 
 /-- The current mode. -/
@@ -67,8 +70,8 @@ def curMode : M Mode := return (← get).mode
 /-- The settings. -/
 def settings : M Settings := return (← get).settings
 
-/-- The text of a braced (or, if `optional`, bracketed) argument, expanded, as one token with
-the argument's location (KaTeX's `parseStringGroup`). -/
+/-- The text of a braced argument (or, if `optional`, a bracketed argument), expanded, as one
+token with the location of the argument (KaTeX's `parseStringGroup`). -/
 partial def parseStringGroup (optional : Bool) : M (Option Token) := do
   let some argToken ← scanArgument optional | return none
   let rec loop (str : String) : M String := do
@@ -83,7 +86,7 @@ partial def parseStringGroup (optional : Bool) : M (Option Token) := do
 /-- The character at an index, or NUL past the end (callers test the index first). -/
 private def chAt (cs : Array Char) (i : Nat) : Char := cs.getD i '\x00'
 
-/-- Whether `s` is a size as `parseRegexGroup` accepts it: `^[-+]? *(?:$|\d+|\d+\.\d*|\.\d*)
+/-- `true` if `s` is a size as `parseRegexGroup` accepts it: `^[-+]? *(?:$|\d+|\d+\.\d*|\.\d*)
 *[a-z]{0,2} *$`. -/
 def isSizePrefix (s : String) : Bool := Id.run do
   let cs := s.toList.toArray
@@ -109,8 +112,8 @@ def isSizePrefix (s : String) : Bool := Id.run do
   while i < n && (chAt cs i) == ' ' do i := i + 1
   return i == n
 
-/-- The first match of `([-+]?) *(\d+(?:\.\d*)?|\.\d+) *([a-z]{2})` in `s`: sign, magnitude
-and unit. -/
+/-- The first match of `([-+]?) *(\d+(?:\.\d*)?|\.\d+) *([a-z]{2})` in `s`: the sign, the
+magnitude and the unit. -/
 def matchSize (s : String) : Option (String × String × String) := Id.run do
   let cs := s.toList.toArray
   let n := cs.size
@@ -139,7 +142,8 @@ def matchSize (s : String) : Option (String × String × String) := Id.run do
       return some (sign, str m0 m1, str i (i + 2))
   return none
 
-/-- JavaScript's `Number` of a decimal written as sign, digits, optional point and digits. -/
+/-- JavaScript's `Number` of a decimal written as a sign, digits, an optional point and
+digits. -/
 def decimalToFloat (s : String) : Float := Id.run do
   let (neg, body) := match s.toList with
     | '-' :: r => (true, r)
@@ -156,9 +160,9 @@ def decimalToFloat (s : String) : Float := Id.run do
 def validUnits : List String :=
   ["pt", "mm", "cm", "in", "bp", "pc", "dd", "cc", "nd", "nc", "sp", "px", "ex", "em", "mu"]
 
-/-- A size argument (KaTeX's `parseSizeGroup`): a braced group, or for a mandatory argument the
-longest run of tokens that still reads as a size. An empty mandatory argument is `0pt` with
-`isBlank` set. -/
+/-- A size argument (KaTeX's `parseSizeGroup`). It is a braced group or, for a mandatory
+argument, the longest run of tokens that still reads as a size. An empty mandatory argument is
+`0pt`, with `isBlank` set. -/
 partial def parseSizeGroup (optional : Bool) : M (Option Node) := do
   consumeSpaces
   let res ← do
@@ -188,8 +192,8 @@ partial def parseSizeGroup (optional : Bool) : M (Option Node) := do
 private def isHex (c : Char) : Bool :=
   c.isDigit || (c ≥ 'a' && c ≤ 'f') || (c ≥ 'A' && c ≤ 'F')
 
-/-- A colour argument (KaTeX's `parseColorGroup`): `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`,
-`rrggbb` (gets a `#`) or a name of letters. -/
+/-- A color argument (KaTeX's `parseColorGroup`): `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`,
+`rrggbb` (which gets a `#`) or a name of letters. -/
 def parseColorGroup (optional : Bool) : M (Option Node) := do
   let some res ← parseStringGroup optional | return none
   let cs := res.text.toList
@@ -202,8 +206,8 @@ def parseColorGroup (optional : Bool) : M (Option Node) := do
   let color := if cs.length == 6 && cs.all isHex then "#" ++ res.text else res.text
   return some (.colorToken (← curMode) .absent color)
 
-/-- A URL argument (KaTeX's `parseUrlGroup`): `%` is active and `~` ordinary while it is read,
-and `\` before one of `#$%&~_^{}` is dropped. -/
+/-- A URL argument (KaTeX's `parseUrlGroup`). While the parser reads the argument, `%` is
+active and `~` is ordinary. A `\` before one of `#$%&~_^{}` is removed. -/
 def parseUrlGroup (optional : Bool) : M (Option Node) := do
   let lx := (← get).lexer
   let (pc, tc) := (lx.catcode "%", lx.catcode "~")
@@ -222,7 +226,8 @@ def parseUrlGroup (optional : Bool) : M (Option Node) := do
     | [] => []
   return some (.url (← curMode) .absent (String.ofList (unescape res.text.toList)))
 
-/-- A raw argument: spaces skipped, then the text with `%` an ordinary character. -/
+/-- A raw argument. The parser skips spaces, then reads the text with `%` as an ordinary
+character. -/
 def parseRawGroup (optional : Bool) : M (Option Node) := do
   consumeSpaces
   let pc := (← get).lexer.catcode "%"
@@ -233,14 +238,14 @@ def parseRawGroup (optional : Bool) : M (Option Node) := do
     | none => { s.lexer with catcodes := s.lexer.catcodes.filter (·.1 != "%") } }
   return tok.map fun t => .raw .text .absent t.text
 
-/-- The red text KaTeX shows for an undefined command when `throwOnError` is off. -/
+/-- The red text that KaTeX shows for an undefined command when `throwOnError` is off. -/
 def formatUnsupportedCmd (text : String) : M Node := do
   let m ← curMode
   let ords := text.toList.toArray.map fun c => Node.sym .text .absent .textord c.toString
   return .color m .absent (← settings).errorColor #[.text m .absent ords none]
 
-/-- The protocol of a URL, `_relative` without one, `none` for a malformed one (KaTeX's
-`protocolFromUrl`). -/
+/-- The protocol of a URL (KaTeX's `protocolFromUrl`). It is `_relative` for a URL without a
+protocol, and `none` for a malformed URL. -/
 def protocolFromUrl (url : String) : Option String := Id.run do
   let cs := url.toList.dropWhile (fun c => c.val ≤ 0x20)
   let lower := cs.map Char.toLower
@@ -266,13 +271,13 @@ def protocolFromUrl (url : String) : Option String := Id.run do
     i := i + 1
   return "_relative"
 
-/-- Whether a command with a URL (or none) is trusted (KaTeX's `Settings.isTrusted`). -/
+/-- `true` if a command with a URL (or with no URL) is trusted (KaTeX's `Settings.isTrusted`). -/
 def isTrusted (url : Option String) : M Bool := do
   if let some u := url then
     if !u.isEmpty && (protocolFromUrl u).isNone then return false
   return (← settings).trust
 
-/-- Text-mode ligatures (`--`, `---`, ` `` `, `''`) merged into one `textord`, in place
+/-- Merges each text-mode ligature (`--`, `---`, ` `` `, `''`) into one `textord`, in place
 (KaTeX's `formLigatures`). -/
 def formLigatures (group : Array Node) : Array Node := Id.run do
   let mut g := group
@@ -311,27 +316,28 @@ def formLigatures (group : Array Node) : Array Node := Id.run do
 
 /-- What a function handler receives about the call. -/
 structure Ctx where
-  /-- The function's name. -/
+  /-- The name of the function. -/
   funcName : String
-  /-- The token that named it, if it came from the input. -/
+  /-- The token that named the function, if the token came from the input. -/
   token : Option Token := none
-  /-- The token that ends the enclosing expression, if any. -/
+  /-- The token that ends the enclosing expression, if there is one. -/
   breakOnTokenText : Option String := none
 
-/-- The argument properties `parseArguments` needs, shared by functions and environments. -/
+/-- The argument properties that `parseArguments` uses. Functions and environments both use
+these properties. -/
 structure ArgSpec where
-  /-- Mandatory arguments. -/
+  /-- The number of mandatory arguments. -/
   numArgs : Nat
-  /-- Optional arguments (first). -/
+  /-- The number of optional arguments, which come first. -/
   numOptionalArgs : Nat := 0
-  /-- Argument types, when given. -/
+  /-- The argument types, when given. -/
   argTypes : Array ArgType := #[]
-  /-- A primitive: untyped arguments are primitive groups. -/
+  /-- `true` for a primitive: its untyped arguments are primitive groups. -/
   isPrimitive : Bool := false
-  /-- `\sqrt`: without its optional argument the body is a primitive group. -/
+  /-- `true` for `\sqrt`: without its optional argument, the body is a primitive group. -/
   isSqrt : Bool := false
 
-/-- The parser's recursive functions, as handlers call them. -/
+/-- The recursive functions of the parser, as handlers call them. -/
 structure Ops where
   /-- `parseExpression breakOnInfix breakOnTokenText`. -/
   parseExpression : Bool → Option String → M (Array Node)
@@ -342,15 +348,16 @@ structure Ops where
   /-- `callFunction name args optArgs token breakOnTokenText`. -/
   callFunction : String → Array Node → Array (Option Node) → Option Token → Option String →
     M Node
-  /-- `subparse tokens`: parse a token list (in reverse order) as a separate expression. -/
+  /-- `subparse tokens`: parses a token list (in reverse order) as a separate expression. -/
   subparse : Array Token → M (Array Node)
   deriving Inhabited
 
 /-- A function handler. -/
 abbrev Handler := Ops → Ctx → Array Node → Array (Option Node) → M Node
 
-/-- The argument at an index of a handler's argument array; the parser passes as many arguments as
-the function's specification declares, so a missing one is an internal error. -/
+/-- The argument at an index of the argument array of a handler. The parser passes as many
+arguments as the specification of the function declares. Thus a missing argument is an internal
+error. -/
 def argAt (args : Array Node) (i : Nat) : M Node :=
   match args[i]? with
   | some a => pure a
@@ -360,19 +367,19 @@ def argAt (args : Array Node) (i : Nat) : M Node :=
 structure EnvCtx where
   /-- The mode at `\begin`. -/
   mode : Mode
-  /-- The environment's name. -/
+  /-- The name of the environment. -/
   envName : String
 
 /-- An environment handler. -/
 abbrev EnvHandler := Ops → EnvCtx → Array Node → Array (Option Node) → M Node
 
-/-- Raise KaTeX's `assertNodeType` error for a node of the wrong type. -/
+/-- Raises KaTeX's `assertNodeType` error for a node of the wrong type. -/
 def wrongNode {α : Type} (expected : String) (n : Option Node) : M α :=
   ierr (s!"Expected node of type {expected}, but got " ++
     (match n with | some n => s!"node of type {n.type}" | none => "undefined"))
 
-/-- The text of a group of plain characters, or the given `ParseError` at the group (KaTeX's
-`assertCharacterGroup`); with `allowSpaces`, a literal space counts. -/
+/-- The text of a group of plain characters, or else the given `ParseError` at the group
+(KaTeX's `assertCharacterGroup`). With `allowSpaces`, a literal space counts. -/
 def assertCharacterGroup (group : Node) (msg : String) (allowSpaces : Bool := false) :
     M String := do
   match group with

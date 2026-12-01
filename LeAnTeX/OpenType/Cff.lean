@@ -9,24 +9,32 @@ import LeAnTeX.Path
 # CFF outlines
 
 The `CFF ` table of an OpenType font: its INDEX structures and DICTs, and an interpreter of
-Type 2 charstrings that turns a glyph's program into a `Path` and its advance width.
+Type 2 charstrings. The interpreter changes the program of a glyph into a `Path` and its advance
+width.
 
 ## Main definitions
 
 * `Index`, `Index.read`, `Index.item`: a CFF INDEX with its offsets checked.
-* `Cff`, `Cff.read`: the charstrings, global and local subroutines, private widths, and for
-  CID-keyed fonts the FDArray and FDSelect.
-* `Cff.charstring`: a glyph's outline in 1/65536 font units and its width.
+* `Cff`, `Cff.read`: the charstrings, the global and local subroutines, the private widths,
+  and, for CID-keyed fonts, the FDArray and FDSelect.
+* `Cff.charstring`: the outline of a glyph in 1/65536 font units, and its width.
 
 ## Implementation notes
 
-Numbers are Type 2's 16.16 fixed point, kept as `Int`s in 1/65536, so every coordinate is exact.
-The interpreter runs on an explicit stack of call frames instead of recursion: subroutine calls
-nest at most `maxCallDepth` deep (Type 2's limit of 10), the argument stack holds at most
-`maxStack` numbers (48), and one glyph executes at most `charstringFuel` operators, so a hostile
-charstring ends with an error, never a loop. The arithmetic and storage operators of the
-original Type 2 specification (`and`, `add`, `put`, …, removed in CFF2 and absent from fonts in
-practice) and `seac`-style accented `endchar` are reported as unsupported.
+Numbers are the 16.16 fixed-point numbers of Type 2, kept as `Int`s in 1/65536. Thus each
+coordinate is exact. The interpreter runs on an explicit stack of call frames instead of
+recursion. It has these limits:
+
+* Subroutine calls nest at most `maxCallDepth` deep (the limit of Type 2, 10).
+* The argument stack holds at most `maxStack` numbers (48).
+* One glyph executes at most `charstringFuel` operators and operands.
+
+Thus a hostile charstring ends with an error, never with a loop. The interpreter reports these
+operators as unsupported:
+
+* the arithmetic and storage operators of the original Type 2 specification (`and`, `add`,
+  `put`, …). CFF2 removed them, and fonts in practice do not use them.
+* the accented `endchar` in the style of `seac`.
 
 ## References
 
@@ -38,18 +46,18 @@ namespace LeAnTeX.OpenType
 
 /-- A CFF INDEX: an array of byte strings. -/
 structure Index where
-  /-- The window holding the items' data. -/
+  /-- The window that holds the data of the items. -/
   data : Slice
   /-- Item `i` is `[offsets[i], offsets[i+1])` of `data`. -/
   offsets : Array Nat
-  /-- The INDEX's total length in bytes. -/
+  /-- The total length of the INDEX in bytes. -/
   length : Nat
 
 /-- The number of items. -/
 def Index.count (x : Index) : Nat := x.offsets.size - 1
 
-/-- Reads the INDEX at `off`: offsets of 1 to 4 bytes, starting at 1, never decreasing, and
-inside the data. -/
+/-- Reads the INDEX at `off`. The offsets have 1 to 4 bytes, start at 1, never decrease, and
+are inside the data. -/
 def Index.read (s : Slice) (off : Nat) : Result Index := do
   let count ← s.u16 off
   if count == 0 then return ⟨← s.sub (off + 2) 0, #[0], 2⟩
@@ -82,7 +90,7 @@ inductive DictNum where
   | real (fixed : Int)
   deriving Inhabited, Repr
 
-/-- The operand as an integer (a real truncated towards zero). -/
+/-- The operand as an integer (a real is truncated toward zero). -/
 def DictNum.toInt : DictNum → Int
   | .int n => n
   | .real f => f / 65536
@@ -90,8 +98,8 @@ def DictNum.toInt : DictNum → Int
 /-- A DICT: each operator (escaped operators as `1200 + b`) with its operands, in order. -/
 abbrev Dict := Array (Nat × Array DictNum)
 
-/-- A real operand's nibbles from `off`: the value in 1/65536 (rounded towards zero, exponents
-past 10⁹ saturated) and the offset after its end nibble. -/
+/-- The nibbles of a real operand from `off`: the value in 1/65536 (rounded toward zero, with
+exponents above 10⁹ saturated), and the offset after its end nibble. -/
 def readReal (s : Slice) (off0 : Nat) : Result (Int × Nat) := do
   let mut off := off0
   let mut digits : Int := 0
@@ -128,7 +136,7 @@ def readReal (s : Slice) (off0 : Nat) : Result (Int × Nat) := do
     else if -e > 40 then 0 else digits * 65536 / 10 ^ (-e).toNat
   return (if neg then -v else v, off)
 
-/-- Reads a DICT occupying the whole window. -/
+/-- Reads a DICT that fills the whole window. -/
 def Dict.read (s : Slice) : Result Dict := do
   let mut out : Dict := #[]
   let mut ops : Array DictNum := #[]
@@ -194,7 +202,8 @@ private def natOf (s : Slice) (v : Int) (what : String) : Result Nat :=
 /-- The INDEX without items. -/
 def Index.empty (s : Slice) : Index := ⟨⟨s.data, s.start, 0, s.table⟩, #[0], 0⟩
 
-/-- Reads the Private DICT given by a Top or Font DICT's `Private` operator (size, offset). -/
+/-- Reads the Private DICT that the `Private` operator (size, offset) of a Top DICT or a Font
+DICT gives. -/
 def Private.read (cff : Slice) (d : Dict) : Result Private := do
   let empty := Index.empty cff
   match d.get? 18 with
@@ -211,18 +220,20 @@ def Private.read (cff : Slice) (d : Dict) : Result Private := do
     return ⟨Dict.fixed pd 20 0, Dict.fixed pd 21 0, subrs⟩
   | _ => return ⟨0, 0, empty⟩
 
-/-- A font's CFF data. -/
+/-- The CFF data of a font. -/
 structure Cff where
-  /-- The charstrings, one per glyph. -/
+  /-- The charstrings, one for each glyph. -/
   charStrings : Index
   /-- The global subroutines. -/
   globalSubrs : Index
-  /-- The Private DICTs: one for a name-keyed font, one per Font DICT for a CID-keyed font. -/
+  /-- The Private DICTs: one for a name-keyed font, and one for each Font DICT for a CID-keyed
+  font. -/
   privates : Array Private
-  /-- For a CID-keyed font, the Font DICT of each glyph (FDSelect); empty otherwise. -/
+  /-- For a CID-keyed font, the Font DICT of each glyph (FDSelect). Empty for other fonts. -/
   fdSelect : Array Nat
 
-/-- Reads FDSelect (formats 0 and 3) for `n` glyphs, each Font DICT index below `fdCount`. -/
+/-- Reads FDSelect (formats 0 and 3) for `n` glyphs. Each Font DICT index must be below
+`fdCount`. -/
 def readFdSelect (s : Slice) (n fdCount : Nat) : Result (Array Nat) := do
   let fmt ← s.u8 0
   let mut out := Array.mkEmpty n
@@ -272,23 +283,24 @@ def Cff.read (s : Slice) : Result Cff := do
     return ⟨charStrings, gsubrs, privates, sel⟩
   | _, _ => return ⟨charStrings, gsubrs, #[← Private.read s top], #[]⟩
 
-/-- Type 2's limit on the argument stack. -/
+/-- The limit of Type 2 on the argument stack. -/
 def maxStack : Nat := 48
 
-/-- Type 2's limit on nested subroutine calls. -/
+/-- The limit of Type 2 on nested subroutine calls. -/
 def maxCallDepth : Nat := 10
 
-/-- The most operators and operands one glyph's charstring may execute. -/
+/-- The maximum number of operators and operands that the charstring of one glyph can
+execute. -/
 def charstringFuel : Nat := 20000
 
 /-- The subroutine bias for an INDEX of `n` subroutines. -/
 def subrBias (n : Nat) : Int := if n < 1240 then 107 else if n < 33900 then 1131 else 32768
 
-/-- A glyph's outline and advance width, both in 1/65536 font units. -/
+/-- The outline and the advance width of a glyph, both in 1/65536 font units. -/
 structure Charstring where
   /-- The outline. -/
   path : Path Int
-  /-- The advance width the charstring states (or the Private DICT's default). -/
+  /-- The advance width that the charstring states (or the default of the Private DICT). -/
   width : Int
   deriving Inhabited
 
@@ -430,7 +442,8 @@ private structure Frame where
   code : Slice
   pos : Nat
 
-/-- Runs glyph `g`'s charstring: its outline (every subpath closed) and advance width. -/
+/-- Runs the charstring of glyph `g`. The result is its outline (with each subpath closed) and
+its advance width. -/
 def Cff.charstring (cff : Cff) (g : Nat) : Result Charstring := do
   let code ← cff.charStrings.item g
   let fd := if cff.fdSelect.isEmpty then 0 else cff.fdSelect[g]?.getD 0

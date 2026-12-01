@@ -8,22 +8,23 @@ import LeAnTeX.Layout.Display
 /-!
 # Glyph outlines in the display list
 
-A glyph of a font read by `LeAnTeX.OpenType` drawn as a display-list `Item.path`: its outline
-as SVG path data in font units, with `y` pointing down as the display list's does, in the
-rectangle of the glyph's tight box placed at the glyph's baseline origin. A back end draws it
-like any other path, without the font.
+A glyph of a font that `LeAnTeX.OpenType` read, drawn as a display-list `Item.path`. The item
+holds the outline of the glyph as SVG path data in font units. Its `y` axis points down, as in
+the display list. The item fills the rectangle of the tight box of the glyph, placed at the
+baseline origin of the glyph. A back end draws the item as it draws other paths, without the
+font.
 
 ## Main definitions
 
 * `fixedText`: an `Int` in 1/65536 as an exact decimal.
-* `Font.glyphPathData`: a glyph's outline as SVG path data and its view box.
+* `Font.glyphPathData`: the outline of a glyph as SVG path data, and its view box.
 * `Font.glyphItem`: the glyph as a path item at a size and position.
 -/
 
 namespace LeAnTeX.OpenType
 
-/-- `v / 65536` as an exact decimal: no exponent, no trailing zeros, no point for an integer
-(`-1.5`, `0.0000152587890625`, `3`). -/
+/-- `v / 65536` as an exact decimal: no exponent, no trailing zeros, and no point for an
+integer (`-1.5`, `0.0000152587890625`, `3`). -/
 def fixedText (v : Int) : String :=
   let a := v.natAbs
   let whole := a / 65536
@@ -39,8 +40,9 @@ namespace Font
 
 variable (f : Font)
 
-/-- A glyph's outline as SVG path data in font units with `y` pointing down, and its view box
-(`xMin -yMax width height`, the glyph's tight box); `none` for a glyph without points. -/
+/-- The outline of a glyph as SVG path data in font units, with the `y` axis down, and its view
+box (`xMin -yMax width height`, the tight box of the glyph). The result is `none` for a glyph
+without points. -/
 def glyphPathData (g : Nat) : Result (Option (String × String × Bounds Int)) := do
   let p ← f.outline g
   let some b := p.bounds | return none
@@ -54,8 +56,9 @@ def glyphPathData (g : Nat) : Result (Option (String × String × Bounds Int)) :
     {fixedText (b.yMax - b.yMin)}"
   return some (down.svgData fixedText, vb, b)
 
-/-- Glyph `g` at `size` (em per em of the font) with its baseline origin at `(x, y)`, as a
-display-list path item filling the glyph's tight box; `none` for a glyph without points. -/
+/-- Glyph `g` at `size` (em per em of the font), with its baseline origin at `(x, y)`, as a
+display-list path item that fills the tight box of the glyph. The result is `none` for a glyph
+without points. -/
 def glyphItem (g : Nat) (x y size : Em) (color : Option String := none)
     (source : Option SourceRange := none) : Result (Option Item) := do
   let some (data, vb, b) ← f.glyphPathData g | return none

@@ -12,8 +12,8 @@ import LeAnTeX.Data.Unicode
 /-!
 # Lookup tables
 
-The generated KaTeX tables of `LeAnTeX.Data` as hash maps, built once, for the parser and the
-macro expander to look names up in.
+The generated KaTeX tables of `LeAnTeX.Data` as hash maps. They are built once. The parser and
+the macro expander find names in them.
 
 ## Main definitions
 
@@ -24,7 +24,7 @@ macro expander to look names up in.
 ## References
 
 * KaTeX's `src/functions.ts`, `src/environments.ts`, `src/symbols.ts`, `src/macros.ts` and the
-  Unicode modules (MIT licence, see `LICENSE-KaTeX`).
+  Unicode modules (MIT license, see `LICENSE-KaTeX`).
 -/
 
 namespace LeAnTeX.Tables
@@ -51,7 +51,7 @@ def symbolsIn : Mode → HashMap String SymbolInfo
 /-- Built-in macros with a string body. -/
 def builtinStringMacros : HashMap String String := HashMap.ofList Data.stringMacroList.toList
 
-/-- Built-in macros KaTeX defines as functions. -/
+/-- Built-in macros that KaTeX defines as functions. -/
 def nativeMacros : HashSet String := HashSet.ofList Data.nativeMacroNames.toList
 
 /-- Precomposed accented letters and their decomposition. -/
@@ -61,10 +61,11 @@ def unicodeSymbols : HashMap String String := HashMap.ofList Data.unicodeSymbolL
 def unicodeAccents : HashMap String (String × Option String) :=
   HashMap.ofList Data.unicodeAccentList.toList
 
-/-- Unicode sub- and superscripts: the plain character and whether it is a subscript. -/
+/-- Unicode subscripts and superscripts: the plain character, and `true` if the character is a
+subscript. -/
 def subSup : HashMap String (String × Bool) := HashMap.ofList Data.subSupList.toList
 
-/-- Whether KaTeX supports a code point in text (`supportedCodepoint`). -/
+/-- `true` if KaTeX supports a code point in text (`supportedCodepoint`). -/
 def supportedCodepoint (cp : Nat) : Bool :=
   Data.supportedBlocks.any fun (a, b) => a ≤ cp && cp ≤ b
 

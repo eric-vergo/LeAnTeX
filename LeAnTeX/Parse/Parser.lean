@@ -7,22 +7,28 @@ import LeAnTeX.Parse.Environments
 /-!
 # Parser
 
-KaTeX's recursive-descent parser: expressions of atoms, atoms with super- and subscripts and
-primes, groups, functions with their typed arguments, symbols with combining accents, infix
-operators rewritten into fractions, and the entry point that parses a whole formula (with the
-`\tag` wrapper of KaTeX's `parseTree`).
+KaTeX's recursive-descent parser. It has these parts:
+
+* expressions of atoms
+* atoms with superscripts, subscripts and primes
+* groups
+* functions with their typed arguments
+* symbols with combining accents
+* infix operators, which the parser changes into fractions
+* the entry point that parses a whole formula (with the `\tag` wrapper of KaTeX's
+  `parseTree`).
 
 ## Main definitions
 
 * `parseExpression`, `parseAtom`, `parseGroup`, `parseFunction`, `parseArguments`,
   `callFunction`, `subparse`: the grammar.
 * `parseSymbol`: a single symbol or `\verb`.
-* `parseTree`: parse a formula under `Settings`.
-* `parse`: `parseTree` from a string, with the warnings raised.
+* `parseTree`: parses a formula under `Settings`.
+* `parse`: `parseTree` from a string, with the warnings that the parser raised.
 
 ## References
 
-* KaTeX's `src/Parser.ts` and `src/parseTree.ts` (MIT licence, see `LICENSE-KaTeX`).
+* KaTeX's `src/Parser.ts` and `src/parseTree.ts` (MIT license, see `LICENSE-KaTeX`).
 -/
 
 namespace LeAnTeX
@@ -30,8 +36,8 @@ namespace LeAnTeX
 /-- The tokens that end an expression. -/
 def endOfExpression : List String := ["}", "\\endgroup", "\\end", "\\right", "&"]
 
-/-- A single symbol, with its combining accents turned into accent nodes, or `\verb` text, or
-`none` when the lookahead token is not a symbol (KaTeX's `parseSymbol`). -/
+/-- A single symbol, with its combining accents changed into accent nodes, or `\verb` text
+(KaTeX's `parseSymbol`). The result is `none` if the lookahead token is not a symbol. -/
 def parseSymbol : M (Option Node) := do
   let nucleus ← fetch
   let mut text := nucleus.text
@@ -97,9 +103,9 @@ def parseSymbol : M (Option Node) := do
 
 mutual
 
-/-- A list of atoms up to the end of the group, `breakOnTokenText`, or (with `breakOnInfix`) an
-infix operator; ligatures are formed in text mode and an infix operator becomes its fraction
-(KaTeX's `parseExpression`). -/
+/-- A list of atoms up to the end of the group, up to `breakOnTokenText`, or (with
+`breakOnInfix`) up to an infix operator (KaTeX's `parseExpression`). In text mode, the parser
+forms ligatures. An infix operator becomes its fraction. -/
 partial def parseExpression (breakOnInfix : Bool) (breakOnTokenText : Option String := none) :
     M (Array Node) := do
   let mut body := #[]
@@ -212,7 +218,8 @@ partial def parseAtom (breakOnTokenText : Option String) : M (Option Node) := do
   return base
 
 /-- A function call with its arguments, or `none` if the lookahead token is not a function
-(KaTeX's `parseFunction`). `name` says what the call is an argument of, for errors. -/
+(KaTeX's `parseFunction`). For error messages, `name` gives the item that the call is an
+argument of. -/
 partial def parseFunction (breakOnTokenText : Option String := none)
     (name : Option String := none) : M (Option Node) := do
   let token ← fetch
@@ -233,7 +240,7 @@ partial def parseFunction (breakOnTokenText : Option String := none)
   let (args, optArgs) ← parseArguments func argSpec
   some <$> callFunction func args optArgs (some token) breakOnTokenText
 
-/-- Run a function's handler (KaTeX's `callFunction`). -/
+/-- Runs the handler of a function (KaTeX's `callFunction`). -/
 partial def callFunction (name : String) (args : Array Node) (optArgs : Array (Option Node))
     (token : Option Token) (breakOnTokenText : Option String) : M Node := do
   let some spec := Tables.functions[name]? | perr s!"No function handler for {name}"
@@ -244,8 +251,8 @@ partial def callFunction (name : String) (args : Array Node) (optArgs : Array (O
     | ierr s!"LeAnTeX has no handler for the KaTeX function {name}"
   h (mkOps ()) ctx args optArgs
 
-/-- The arguments of a function or environment: optional ones first, then mandatory ones,
-each parsed by its type (KaTeX's `parseArguments`). -/
+/-- The arguments of a function or environment: the optional arguments first, then the
+mandatory arguments (KaTeX's `parseArguments`). The parser parses each argument by its type. -/
 partial def parseArguments (func : String) (spec : ArgSpec) :
     M (Array Node × Array (Option Node)) := do
   let total := spec.numArgs + spec.numOptionalArgs
@@ -283,8 +290,8 @@ partial def parseGroupOfType (name : String) (type : Option ArgType) (optional :
     return some g
   | some .original | none => parseArgumentGroup optional none
 
-/-- A braced (or bracketed) argument parsed as an expression in its own group, optionally in
-another mode (KaTeX's `parseArgumentGroup`). -/
+/-- A braced (or bracketed) argument, parsed as an expression in its own group (KaTeX's
+`parseArgumentGroup`). If `mode` is given, the argument is parsed in that mode. -/
 partial def parseArgumentGroup (optional : Bool) (mode : Option Mode) : M (Option Node) := do
   let some argToken ← scanArgument optional | return none
   let outer ← curMode
@@ -297,9 +304,9 @@ partial def parseArgumentGroup (optional : Bool) (mode : Option Mode) : M (Optio
   if mode.isSome then switchMode outer
   return some result
 
-/-- A group: braces or `\begingroup … \endgroup`, a function call, or a symbol; an undefined
-control sequence is an error (or red text without `throwOnError`) (KaTeX's `parseGroup`).
-Every recursion of the parser passes through here, so this is where the nesting is counted
+/-- A group: braces or `\begingroup … \endgroup`, a function call, or a symbol (KaTeX's
+`parseGroup`). An undefined control sequence is an error, or red text if `throwOnError` is off.
+Each recursion of the parser goes through this function. Thus this function counts the nesting
 against `Settings.maxNesting`. -/
 partial def parseGroup (name : String) (breakOnTokenText : Option String) :
     M (Option Node) := do
@@ -336,7 +343,7 @@ partial def parseGroupCore (name : String) (breakOnTokenText : Option String) :
     consume
   return result
 
-/-- Parse a token list (in reverse order) as a separate expression, keeping the current
+/-- Parses a token list (in reverse order) as a separate expression, and keeps the current
 lookahead token (KaTeX's `subparse`). -/
 partial def subparse (tokens : Array Token) : M (Array Node) := do
   let old := (← get).nextToken
@@ -348,7 +355,7 @@ partial def subparse (tokens : Array Token) : M (Array Node) := do
   modify fun s => { s with nextToken := old }
   return parse
 
-/-- The parser's functions as handlers see them. -/
+/-- The functions of the parser, as handlers see them. -/
 partial def mkOps (_ : Unit) : Ops where
   parseExpression := fun b t => parseExpression b t
   parseFunction := fun t n => parseFunction t n
@@ -385,8 +392,8 @@ partial def beginHandler (c : Ctx) (args : Array Node) : M Node := do
 
 end
 
-/-- Parse a whole formula: the expression, then the end of input; a `\tag` wraps the result
-(KaTeX's `Parser.parse` and `parseTree`). -/
+/-- Parses a whole formula: the expression, then the end of input (KaTeX's `Parser.parse` and
+`parseTree`). If the formula has a `\tag`, the tag wraps the result. -/
 def parseTree : M (Array Node) := do
   modifyMacros fun ns => { ns with current := ns.current.erase "\\df@tag" }
   let s ← settings
@@ -405,14 +412,14 @@ def parseTree : M (Array Node) := do
     return #[.tag .text .absent tree tag]
   return tree
 
-/-- The result of parsing a formula. -/
+/-- The result of the parse of a formula. -/
 structure ParseResult where
   /-- The parse tree, or the error. -/
   result : Except KError (Array Node)
-  /-- The strict-mode warnings raised, in order. -/
+  /-- The strict-mode warnings that the parser raised, in order. -/
   warnings : Array Warning
 
-/-- Parse a formula under the given settings. -/
+/-- Parses a formula under the given settings. -/
 def parse (input : String) (settings : Settings := {}) : ParseResult :=
   let src : Source := ⟨0, input⟩
   let user := settings.macros.toList.map fun (k, v) => (k, MacroDef.str v)

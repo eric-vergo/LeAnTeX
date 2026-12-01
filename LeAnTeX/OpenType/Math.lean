@@ -6,18 +6,22 @@ import LeAnTeX.OpenType.Binary
 import LeAnTeX.OpenType.Layout
 
 /-!
-# The `MATH` table's constants and size variants
+# The constants and size variants of the `MATH` table
 
-The 56 constants of an OpenType math font's `MathConstants` table (the spacing and positioning
-parameters TeX takes from its math fonts' σ and ξ): two percentages, two heights, 51 values
-(device corrections ignored) and a final percentage, in font units. And the `MathVariants`
-table's size variants: for a glyph, the larger glyphs of the same symbol (a bigger parenthesis,
-the display-style sum), each with its size along the axis it grows in. Glyph assemblies (the
-pieces an extensible delimiter is built from) are not read.
+The 56 constants of the `MathConstants` table of an OpenType math font. These constants are the
+spacing and positioning parameters that TeX takes from the σ and ξ of its math fonts. They are
+two percentages, two heights, 51 values (device corrections are ignored) and a final
+percentage, in font units.
+
+This module also reads the size variants of the `MathVariants` table. For a glyph, these are
+the larger glyphs of the same symbol (a bigger parenthesis, the display-style sum), each with
+its size along the axis that it grows in. The module does not read glyph assemblies (the pieces
+that an extensible delimiter is built from).
 
 ## Main definitions
 
-* `mathConstantNames`: the constants' names, in table order, as the specification spells them.
+* `mathConstantNames`: the names of the constants, in table order, as the specification writes
+  them.
 * `readMathConstants`: the values of a `MATH` table, in the same order.
 * `MathVariants`, `readMathVariants`: the size variants.
 
@@ -61,7 +65,8 @@ def readMathConstants (s : Slice) : Result (Array Int) := do
   for k in [0:51] do out := out.push (← c.i16 (8 + 4 * k))
   return out.push (← c.i16 212)
 
-/-- The glyphs a coverage table covers, in coverage-index order; at most `limit` of them. -/
+/-- The glyphs that a coverage table covers, in the order of the coverage index. The result has
+at most `limit` glyphs. -/
 def Coverage.glyphs (c : Coverage) (limit : Nat) : Array Nat :=
   match c with
   | .list gs => gs.extract 0 limit
@@ -73,13 +78,14 @@ def Coverage.glyphs (c : Coverage) (limit : Nat) : Array Nat :=
         out := out.push g
     return out
 
-/-- The size variants of a math font: for a glyph, its variants as `(glyph, size)` in font
-units (height plus depth for vertical variants, width for horizontal ones), smallest first, as
-the table lists them; the first is usually the glyph itself. -/
+/-- The size variants of a math font. For a glyph, the variants are `(glyph, size)` pairs in
+font units, smallest first, as the table lists them. The size is the height plus the depth for
+vertical variants, and the width for horizontal variants. The first variant is usually the
+glyph itself. -/
 structure MathVariants where
-  /-- Vertical variants by glyph. -/
+  /-- The vertical variants, by glyph. -/
   vertical : Std.HashMap Nat (Array (Nat × Nat)) := {}
-  /-- Horizontal variants by glyph. -/
+  /-- The horizontal variants, by glyph. -/
   horizontal : Std.HashMap Nat (Array (Nat × Nat)) := {}
   deriving Inhabited
 
@@ -91,8 +97,8 @@ private def readConstruction (s : Slice) : Result (Array (Nat × Nat)) := do
   for i in [0:n] do out := out.push (← s.u16 (4 + 4 * i), ← s.u16 (6 + 4 * i))
   return out
 
-/-- The size variants of a `MATH` table (none if it has no `MathVariants`). The glyph counts are
-bounded by the coverage tables and the variant counts by the table's size. -/
+/-- The size variants of a `MATH` table (none if the table has no `MathVariants`). The coverage
+tables limit the glyph counts, and the size of the table limits the variant counts. -/
 def readMathVariants (s : Slice) : Result MathVariants := do
   let off ← s.u16 8
   if off == 0 then return {}

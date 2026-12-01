@@ -7,20 +7,20 @@ import LeAnTeX.Parse.Ops
 /-!
 # Function handlers
 
-The handlers of KaTeX's functions: given the parsed arguments they build the parse node, and
-some of them (`\left`, `\color`, `\def`, `\begin`, the style and size switches) read more of
-the input themselves. Each handler is keyed by the first name of the KaTeX definition it ports
-(the `handler` field of `LeAnTeX.Data.functionList`).
+The handlers of the functions of KaTeX. A handler gets the parsed arguments and builds the parse
+node. Some handlers (`\left`, `\color`, `\def`, `\begin`, the style and size switches) also read
+more of the input. The key of each handler is the first name of the KaTeX definition that the
+handler ports (the `handler` field of `LeAnTeX.Data.functionList`).
 
 ## Main definitions
 
 * `functionHandler`: the handler for a key, if there is one.
-* `isCharacterBox`, `binrelClass`, `checkDelimiter`: helpers several handlers share.
+* `isCharacterBox`, `binrelClass`, `checkDelimiter`: helpers that more than one handler uses.
 
 ## Implementation notes
 
-Errors keep KaTeX's classes: a `ParseError` where KaTeX throws one, and an internal `Error`
-where KaTeX's `assertNodeType` fails. Strict-mode reports have no location, as in KaTeX.
+Errors keep the classes of KaTeX: a `ParseError` where KaTeX throws one, and an internal `Error`
+where KaTeX's `assertNodeType` fails. Reports of strict mode have no location, as in KaTeX.
 
 ## References
 
@@ -29,14 +29,14 @@ where KaTeX's `assertNodeType` fails. Strict-mode reports have no location, as i
   includegraphics, kern, lap, math, mathchoice, mclass, op, operatorname, overline, phantom,
   pmb, raisebox, reflectbox, relax, rule, sizing, smash, sqrt, styling, text, underline,
   vcenter, verb), `src/environments/cd.ts` (the label functions), `src/parseNode.ts` and
-  `src/utils.ts` (MIT licence, see `LICENSE-KaTeX`).
+  `src/utils.ts` (MIT license, see `LICENSE-KaTeX`).
 -/
 
 namespace LeAnTeX
 
 open Std
 
-/-- The innermost group of a node through one-element groups, colours and fonts
+/-- The innermost group of a node, through groups of one element, colors and fonts
 (KaTeX's `getBaseElem`). -/
 def getBaseElem : Node → Node
   | n@(.ordgroup _ _ body _) => if h : body.size = 1 then getBaseElem body[0] else n
@@ -50,14 +50,15 @@ decreasing_by
     | (have := Array.sizeOf_getElem body 0 (by omega); omega)
     | omega
 
-/-- Whether a node is a single character, for TeX's character-box rules (KaTeX's
+/-- `true` if a node is a single character, for the character-box rules of TeX (KaTeX's
 `isCharacterBox`). -/
 def isCharacterBox (n : Node) : Bool :=
   match getBaseElem n with
   | .sym _ _ g _ => g.isAtom || g == .mathord || g == .textord
   | _ => false
 
-/-- The class `\binrel@` gives: `mbin` or `mrel` after a binary or relation atom, else `mord`. -/
+/-- The class that `\binrel@` gives: `mbin` or `mrel` after a binary or relation atom, and
+`mord` after other nodes. -/
 def binrelClass (arg : Node) : String :=
   let atom := match arg with
     | .ordgroup _ _ body _ => if h : 0 < body.size then body[0] else arg
@@ -67,7 +68,7 @@ def binrelClass (arg : Node) : String :=
   | .sym _ _ .rel _ => "mrel"
   | _ => "mord"
 
-/-- The delimiters `\big`, `\left`, `\right` and `\middle` accept. -/
+/-- The delimiters that `\big`, `\left`, `\right` and `\middle` accept. -/
 def delimiters : HashSet String := HashSet.ofList
   ["(", "\\lparen", ")", "\\rparen", "[", "\\lbrack", "]", "\\rbrack", "\\{", "\\lbrace",
     "\\}", "\\rbrace", "\\lfloor", "\\rfloor", "⌊", "⌋", "\\lceil", "\\rceil", "⌈", "⌉", "<",
@@ -76,7 +77,8 @@ def delimiters : HashSet String := HashSet.ofList
     "\\backslash", "|", "\\vert", "\\|", "\\Vert", "\\uparrow", "\\Uparrow", "\\downarrow",
     "\\Downarrow", "\\updownarrow", "\\Updownarrow", "."]
 
-/-- A delimiter argument's text, or KaTeX's error for anything else. -/
+/-- The text of a delimiter argument. For a node that is not a delimiter, the error of
+KaTeX. -/
 def checkDelimiter (delim : Node) (funcName : String) : M String := do
   match delim.symText? with
   | some t =>
@@ -150,7 +152,7 @@ private def letCommand (name : String) (tok : Token) (global : Bool) : M Token :
     setMacro name (some (.exp #[tok] 0 none unexp)) global
     return tok
 
-/-- JavaScript's `parseInt(s)` in base 10 (with the `0x` prefix meaning base 16). -/
+/-- JavaScript's `parseInt(s)` in base 10. The `0x` prefix gives base 16. -/
 def jsParseInt (s : String) : Option Int := Id.run do
   let cs := s.toList.dropWhile isJsSpace
   let (neg, cs) := match cs with
@@ -222,7 +224,7 @@ private def singleCharOp (s : String) : String :=
   | "∰" => "\\oiiint"
   | _ => s
 
-/-- The size switches, in order (size 1 to 11). -/
+/-- The size switches, in sequence (size 1 to 11). -/
 def sizeFuncs : Array String :=
   #["\\tiny", "\\sixptsize", "\\scriptsize", "\\footnotesize", "\\small", "\\normalsize",
     "\\large", "\\Large", "\\LARGE", "\\huge", "\\Huge"]
@@ -627,7 +629,7 @@ def functionHandler (key : String) : Option Handler :=
     return .cdlabelparent (← curMode) .absent (← argAt args 0)
   | _ => none
 where
-  /-- `\htmlData`'s comma-separated `key=value` list; `{,}` is a literal comma. -/
+  /-- The comma-separated `key=value` list of `\htmlData`. `{,}` is a literal comma. -/
   htmlData (value : String) : M (Array (String × String)) := do
     let cs := value.toList.toArray
     let mut items : Array String := #[]

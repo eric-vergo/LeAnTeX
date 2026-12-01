@@ -7,10 +7,16 @@ import LeAnTeX.Parse.Base
 /-!
 # Lexer
 
-Splits a TeX string into tokens as KaTeX's `Lexer` does: whitespace runs, control
-spaces, single characters with their combining accents, `\verb` and `\verb*` with their
-delimited text, control words (eating the spaces after them) and control symbols, with `%`
-comments skipped while `%` has category code 14.
+This module splits a TeX string into tokens, as KaTeX's `Lexer` does. The tokens are:
+
+* runs of whitespace
+* control spaces
+* single characters with their combining accents
+* `\verb` and `\verb*` with their delimited text
+* control words (the lexer also reads the spaces after a control word)
+* control symbols.
+
+The lexer skips `%` comments while `%` has category code 14.
 
 ## Main definitions
 
@@ -20,14 +26,15 @@ comments skipped while `%` has category code 14.
 
 ## Implementation notes
 
-KaTeX's lexer is one regular expression (`tokenRegex`) applied at the current position; this
-module spells the same alternatives out, in the same order. JavaScript's `.` does not match line
-terminators (`\n`, `\r`, U+2028, U+2029), which matters for where `\verb` may end. A character
-the expression does not match is KaTeX's "Unexpected character" error.
+KaTeX's lexer is one regular expression (`tokenRegex`) that it applies at the current position.
+This module writes the same alternatives out, in the same order. JavaScript's `.` does not match
+line terminators (`\n`, `\r`, U+2028, U+2029). This is important for the positions where
+`\verb` can end. A character that the expression does not match gives KaTeX's "Unexpected
+character" error.
 
 ## References
 
-* KaTeX's `src/Lexer.ts` (MIT licence, see `LICENSE-KaTeX`).
+* KaTeX's `src/Lexer.ts` (MIT license, see `LICENSE-KaTeX`).
 -/
 
 namespace LeAnTeX
@@ -42,8 +49,8 @@ structure Lexer where
   pos : Nat := 0
   /-- The current position, in UTF-16 code units. -/
   u16 : Nat := 0
-  /-- Category codes that differ from TeX's defaults: `%` is 14 (comment), `~` is 13
-  (active); the parser changes them temporarily for raw and URL arguments. -/
+  /-- The category codes that are different from the defaults of TeX: `%` is 14 (comment) and
+  `~` is 13 (active). The parser changes them temporarily for raw and URL arguments. -/
   catcodes : List (String × Nat) := [("%", 14), ("~", 13)]
   deriving Inhabited
 
@@ -155,9 +162,9 @@ private def matchAt (chars : Array Char) (i : Nat) : Option (Nat × String) := d
   if d.val < 0x10000 then return (i + 2, sliceStr chars i (i + 2))
   none
 
-/-- The next token and the lexer after it, KaTeX's `Lexer.lex`, with the strict-mode warning
-raised on the way, if any. Comments are skipped; one that runs to the end of the input is
-reported under `strict`. -/
+/-- The next token and the lexer after it (KaTeX's `Lexer.lex`), with the strict-mode warning
+that the lexer raised for the token, if there is one. The lexer skips comments. A comment that
+continues to the end of the input is reported under `strict`. -/
 partial def Lexer.lex (lx : Lexer) (strict : Strict) :
     Except KError (Token × Lexer × Option Warning) := do
   if lx.pos ≥ lx.chars.size then
@@ -184,13 +191,13 @@ partial def Lexer.lex (lx : Lexer) (strict : Strict) :
     else
       return ({ text, loc := .at ⟨lx.src, lx.u16, u16⟩ }, { lx with pos := e, u16 }, none)
 
-/-- Every token of a text up to (not including) the end, for a macro body, with the warnings
-raised while lexing it. -/
+/-- Each token of a text up to the end, but not the end token, for a macro body. The result
+also has the warnings that the lexer raised for the text. -/
 partial def lexAll (src : Source) (strict : Strict) :
     Except KError (Array Token × Array Warning) :=
   go (Lexer.ofSource src) #[] #[]
 where
-  /-- Lex from `lx`, appending to `acc` and `ws`. -/
+  /-- Lexes from `lx`, and appends to `acc` and `ws`. -/
   go (lx : Lexer) (acc : Array Token) (ws : Array Warning) :
       Except KError (Array Token × Array Warning) := do
     let (tok, lx, w) ← lx.lex strict

@@ -7,39 +7,43 @@ import LeAnTeX.Parse.State
 /-!
 # Macro expander
 
-TeX's "gullet" as KaTeX implements it: a stack of tokens over the lexer, macro arguments
-(undelimited, delimited, optional), one-step and full expansion with the expansion limit, and
-KaTeX's built-in macros that are functions rather than strings (`\noexpand`, `\expandafter`,
-`\@ifnextchar`, `\char`, `\newcommand`, the `\dots` family, `\tag@literal`, `\bra@ket`, …).
+The "gullet" of TeX, as KaTeX implements it. It has these parts:
+
+* a stack of tokens over the lexer
+* macro arguments (undelimited, delimited, optional)
+* expansion in one step and full expansion, with the expansion limit
+* the built-in macros of KaTeX that are functions, not strings (`\noexpand`, `\expandafter`,
+  `\@ifnextchar`, `\char`, `\newcommand`, the `\dots` family, `\tag@literal`, `\bra@ket`, …).
 
 ## Main definitions
 
 * `future`, `popToken`, `pushToken`, `consumeSpaces`, `consumeArg`, `consumeArgs`,
-  `scanArgument`: the token stack and argument scanning.
+  `scanArgument`: the token stack and the scan of arguments.
 * `expandOnce`, `expandNextToken`, `expandTokens`, `expandMacroAsText`: expansion.
 * `isDefined`, `isExpandable`: what a control sequence means.
 
 ## Implementation notes
 
-The token stack holds tokens in reverse order (the next token last), as KaTeX's does; so do the
-token lists of `MacroDef.exp`. The function-valued macros are interpreted by `runNative` inside
-the expansion's mutual recursion, since they themselves expand and consume tokens. KaTeX's
-`\message`, `\errmessage` and `\show` print to the console; here they consume their argument
-and print nothing.
+The token stack holds tokens in reverse order (the next token is last), as the stack of KaTeX
+does. The token lists of `MacroDef.exp` are also in reverse order. `runNative` interprets the
+function-valued macros inside the mutual recursion of the expansion, because these macros also
+expand and consume tokens. KaTeX's `\message`, `\errmessage` and `\show` print to the console.
+Here they consume their argument and print nothing.
 
 ## References
 
-* KaTeX's `src/MacroExpander.ts` and `src/macros.ts` (MIT licence, see `LICENSE-KaTeX`).
+* KaTeX's `src/MacroExpander.ts` and `src/macros.ts` (MIT license, see `LICENSE-KaTeX`).
 -/
 
 namespace LeAnTeX
 
 open Std
 
-/-- Commands that act like macros without being defined as one (`implicitCommands`). -/
+/-- Commands that act like macros but are not defined as macros (`implicitCommands`). -/
 def implicitCommands : List String := ["^", "_", "\\limits", "\\nolimits"]
 
-/-- The top token of the stack, lexing one if the stack is empty (KaTeX's `future`). -/
+/-- The top token of the stack (KaTeX's `future`). If the stack is empty, `future` lexes one
+token. -/
 def future : M Token := do
   let s ← get
   match s.stack.back? with
@@ -50,28 +54,28 @@ def future : M Token := do
     set { s with lexer := lx, stack := s.stack.push tok, warnings := ws }
     return tok
 
-/-- Remove and return the next unexpanded token. -/
+/-- Removes and returns the next unexpanded token. -/
 def popToken : M Token := do
   let t ← future
   modify fun s => { s with stack := s.stack.pop }
   return t
 
-/-- Push a token back. -/
+/-- Pushes a token back. -/
 def pushToken (t : Token) : M Unit := modify fun s => { s with stack := s.stack.push t }
 
-/-- Push a token list (in reverse order) onto the stack. -/
+/-- Pushes a token list (in reverse order) onto the stack. -/
 def pushTokens (ts : Array Token) : M Unit := modify fun s => { s with stack := s.stack ++ ts }
 
-/-- Drop space tokens without expanding anything. -/
+/-- Removes space tokens and expands nothing. -/
 partial def consumeSpaces : M Unit := do
   if (← future).text == " " then
     modify fun s => { s with stack := s.stack.pop }
     consumeSpaces
 
-/-- Count `n` tokens read as an argument; an error past `argumentReadFactor` times
-`maxTokens`. An argument is read to its end before it is parsed, so one inside `k` others is
-read `k + 1` times: without the count, arguments nested in each other cost the square of the
-formula's length. -/
+/-- Counts `n` tokens read as an argument. Above `argumentReadFactor` times `maxTokens`, it
+gives an error. The parser reads an argument to its end before it parses the argument. Thus an
+argument inside `k` other arguments is read `k + 1` times. Without the count, arguments nested
+in each other cost the square of the length of the formula. -/
 def countArgument (n : Nat) : M Unit := do
   let s ← get
   set { s with argumentCount := s.argumentCount + n }
@@ -80,10 +84,10 @@ def countArgument (n : Nat) : M Unit := do
       perr (s!"Too many tokens: arguments nested in each other were read as more than " ++
         s!"{argumentReadFactor * mx} tokens (maxTokens setting)")
 
-/-- One macro argument: its tokens in reverse order, and the first and last token read. An
-undelimited argument is the next non-space token or a braced group (without the braces); a
-delimited one runs to the delimiter list `delims` at brace depth zero. The tokens read are
-counted (`countArgument`). -/
+/-- One macro argument: its tokens in reverse order, and the first and the last token read. An
+undelimited argument is the next token that is not a space, or a braced group (without the
+braces). A delimited argument continues to the delimiter list `delims` at brace depth zero. The
+tokens read are counted (`countArgument`). -/
 partial def consumeArg (delims : Option (Array String) := none) :
     M (Array Token × Token × Token) := do
   let isDelimited := match delims with | some d => d.size > 0 | none => false
@@ -121,8 +125,8 @@ partial def consumeArg (delims : Option (Array String) := none) :
     else tokens
   return (tokens.reverse, start, last)
 
-/-- The arguments of a macro with `numArgs` parameters and, for a `\def` with a parameter text,
-its delimiters (`delimiters[0]` precedes the first argument). -/
+/-- The arguments of a macro with `numArgs` parameters. For a `\def` with a parameter text,
+`delimiters` gives its delimiters (`delimiters[0]` comes before the first argument). -/
 def consumeArgs (numArgs : Nat) (delimiters : Option (Array (Array String)) := none) :
     M (Array (Array Token)) := do
   if let some ds := delimiters then
@@ -137,9 +141,9 @@ def consumeArgs (numArgs : Nat) (delimiters : Option (Array (Array String)) := n
     args := args.push ts
   return args
 
-/-- Scan an argument without expanding it and push its tokens back followed by an end marker,
-so the parser reads it as a separate stream ending in `EOF`. Returns a token spanning the
-argument, or `none` for an absent optional argument. -/
+/-- Scans an argument and does not expand it. It then pushes the tokens of the argument back,
+followed by an end marker, so that the parser reads the argument as a separate stream that ends
+in `EOF`. The result is a token over the argument, or `none` for an absent optional argument. -/
 def scanArgument (isOptional : Bool) : M (Option Token) := do
   let mut tokens := #[]
   let mut start : Token := default
@@ -160,14 +164,14 @@ def scanArgument (isOptional : Bool) : M (Option Token) := do
   pushTokens tokens
   return some { text := "", loc := OLoc.range start.loc stop.loc }
 
-/-- Count `n` expansions; an error past `maxExpand`. -/
+/-- Counts `n` expansions. Above `maxExpand`, it gives an error. -/
 def countExpansion (n : Nat) : M Unit := do
   let s ← get
   set { s with expansionCount := s.expansionCount + n }
   if s.expansionCount + n > s.settings.maxExpand then
     perr "Too many expansions: infinite loop or need to increase maxExpand setting"
 
-/-- Count `n` tokens produced by an expansion; an error past `maxTokens`. -/
+/-- Counts `n` tokens that an expansion produced. Above `maxTokens`, it gives an error. -/
 def countTokens (n : Nat) : M Unit := do
   let s ← get
   set { s with tokenCount := s.tokenCount + n }
@@ -175,22 +179,22 @@ def countTokens (n : Nat) : M Unit := do
     if s.tokenCount + n > mx then
       perr s!"Too many tokens: the macros expand to more than {mx} tokens (maxTokens setting)"
 
-/-- Whether a command has a meaning: a macro, a function, a symbol or an implicit command. -/
+/-- `true` if a command has a meaning: a macro, a function, a symbol or an implicit command. -/
 def isDefined (name : String) : M Bool := do
   return (← get).macros.has name || Tables.functions.contains name ||
     Tables.mathSymbols.contains name || Tables.textSymbols.contains name ||
     implicitCommands.contains name
 
-/-- Whether a command is expandable: a macro not made unexpandable by `\let`, or a function
-that is not a primitive. -/
+/-- `true` if a command is expandable: a macro that `\let` did not make unexpandable, or a
+function that is not a primitive. -/
 def isExpandable (name : String) : M Bool := do
   match (← get).macros.get name with
   | some (.exp _ _ _ unexpandable) => return !unexpandable
   | some _ => return true
   | none => return (Tables.functions[name]?.map (!·.isPrimitive)).getD false
 
-/-- An expansion: tokens in reverse order, the parameter count, the `\def` delimiters, and
-whether it is unexpandable. -/
+/-- An expansion: the tokens in reverse order, the parameter count, the `\def` delimiters, and
+a flag that is `true` if the expansion is unexpandable. -/
 structure Expansion where
   /-- The tokens, in reverse order. -/
   tokens : Array Token
@@ -198,12 +202,12 @@ structure Expansion where
   numArgs : Nat
   /-- The delimiters of a `\def` parameter text. -/
   delimiters : Option (Array (Array String)) := none
-  /-- Set by `\let` for a non-expandable meaning. -/
+  /-- `true` for a meaning that is not expandable. `\let` sets this flag. -/
   unexpandable : Bool := false
 
-/-- What a macro function returns: a string body or a ready expansion. -/
+/-- What a macro function returns: a string body or an expansion that is ready. -/
 inductive NativeResult where
-  /-- A string, lexed like a string macro. -/
+  /-- A string, which is lexed as the body of a string macro is. -/
   | str (s : String)
   /-- A token expansion. -/
   | exp (e : Expansion)
@@ -267,7 +271,7 @@ private def countParams (body : String) : Nat := Id.run do
     n := n + 1
   return n
 
-/-- The function-valued built-in macros `runNative` implements. -/
+/-- The function-valued built-in macros that `runNative` runs. -/
 def implementedNatives : List String :=
   ["\\noexpand", "\\expandafter", "\\@firstoftwo", "\\@secondoftwo", "\\@ifnextchar",
     "\\TextOrMath", "\\char", "\\newcommand", "\\renewcommand", "\\providecommand",
@@ -276,9 +280,9 @@ def implementedNatives : List String :=
 
 mutual
 
-/-- The expansion of a macro name, or `none` if it is not a macro here (KaTeX's
-`_getExpansion`): string bodies are lexed afresh, function macros run. A single character with
-a category code other than 13 (active) never expands. -/
+/-- The expansion of a macro name, or `none` if the name is not a macro here (KaTeX's
+`_getExpansion`). String bodies are lexed again each time, and function macros run. A single
+character with a category code other than 13 (active) never expands. -/
 partial def getExpansion (name : String) : M (Option Expansion) := do
   let some d ← getMacro name | return none
   if utf16Length name == 1 then
@@ -298,10 +302,10 @@ partial def getExpansion (name : String) : M (Option Expansion) := do
     modify fun s => { s with warnings := s.warnings ++ ws }
     return some { tokens := tokens.reverse, numArgs := countParams body }
 
-/-- Expand the next token once if it is a macro (KaTeX's `expandOnce`). Returns the number of
-tokens the expansion pushed, or `none` (the token stays on the stack) if it does not expand;
-with `expandableOnly`, an unexpandable macro does not expand and an undefined control sequence
-is an error. -/
+/-- Expands the next token once if it is a macro (KaTeX's `expandOnce`). The result is the
+number of tokens that the expansion pushed. If the token does not expand, the result is `none`
+and the token stays on the stack. With `expandableOnly`, an unexpandable macro does not expand,
+and an undefined control sequence is an error. -/
 partial def expandOnce (expandableOnly : Bool := false) : M (Option Nat) := do
   let top ← popToken
   let name := top.text
@@ -341,13 +345,13 @@ partial def expandOnce (expandableOnly : Bool := false) : M (Option Nat) := do
   pushTokens tokens
   return some tokens.size
 
-/-- Expand once and return the top token (KaTeX's `expandAfterFuture`). -/
+/-- Expands once and returns the top token (KaTeX's `expandAfterFuture`). -/
 partial def expandAfterFuture : M Token := do
   let _ ← expandOnce
   future
 
-/-- Expand until the next token does not expand and return it; a token marked by `\noexpand`
-reads as `\relax` (KaTeX's `expandNextToken`). -/
+/-- Expands until the next token does not expand, and returns that token (KaTeX's
+`expandNextToken`). A token marked by `\noexpand` reads as `\relax`. -/
 partial def expandNextToken : M Token := do
   match ← expandOnce with
   | some _ => expandNextToken
@@ -355,8 +359,8 @@ partial def expandNextToken : M Token := do
     let tok ← popToken
     return if tok.treatAsRelax then { tok with text := "\\relax" } else tok
 
-/-- Fully expand a token list (in reverse order) and return the result in forward order
-(KaTeX's `expandTokens`); every output token counts as an expansion. -/
+/-- Fully expands a token list (in reverse order) and returns the result in forward order
+(KaTeX's `expandTokens`). Each output token counts as an expansion. -/
 partial def expandTokens (tokens : Array Token) : M (Array Token) := do
   let old := (← get).stack.size
   pushTokens tokens
@@ -531,7 +535,7 @@ partial def runNative (name : String) : M NativeResult := do
 
 end
 
-/-- Fully expand a macro and return its text, or `none` if it is not defined (KaTeX's
+/-- Fully expands a macro and returns its text, or `none` if the macro is not defined (KaTeX's
 `expandMacroAsText`). -/
 def expandMacroAsText (name : String) : M (Option String) := do
   if !(← get).macros.has name then return none

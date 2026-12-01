@@ -7,27 +7,27 @@ import LeAnTeX.Spec
 /-!
 # Source locations, tokens, errors and settings
 
-The parser's basic vocabulary: a source text, a location in it, a token, a parse error with
-KaTeX's exact message, and the settings that change how a formula is parsed.
+The basic vocabulary of the parser: a source text, a location in it, a token, a parse error with
+the exact message of KaTeX, and the settings that change how the parser reads a formula.
 
 ## Main definitions
 
-* `Source`, `Loc`, `OLoc`: a text, a range in it, and a location that may be absent or null.
+* `Source`, `Loc`, `OLoc`: a text, a range in it, and a location that can be absent or null.
 * `Token`: a lexed token.
 * `KError`: a `ParseError` (KaTeX's message and position) or an internal error.
 * `Settings`, `Strict`: the parse options.
 
 ## Implementation notes
 
-Positions are UTF-16 code unit offsets, as JavaScript counts them, so that error positions and
-the `loc` fields of parse nodes are KaTeX's numbers. KaTeX distinguishes a location that is not
-set (`undefined`, dropped from the JSON) from one that is `null` (the range of two tokens from
-different lexers); `OLoc` keeps that distinction.
+Positions are offsets in UTF-16 code units, as JavaScript counts them. Thus error positions and
+the `loc` fields of parse nodes are the numbers that KaTeX gives. KaTeX keeps a location that is
+not set (`undefined`, removed from the JSON) apart from a location that is `null` (the range of
+two tokens from different lexers). `OLoc` keeps that difference.
 
 ## References
 
 * KaTeX's `src/SourceLocation.ts`, `src/Token.ts`, `src/ParseError.ts`, `src/Settings.ts` and
-  `src/strict.ts` (MIT licence, see `LICENSE-KaTeX`).
+  `src/strict.ts` (MIT license, see `LICENSE-KaTeX`).
 -/
 
 namespace LeAnTeX
@@ -38,8 +38,8 @@ def utf16Len (c : Char) : Nat := if c.val ≥ 0x10000 then 2 else 1
 /-- The length of a string in UTF-16 code units (JavaScript's `length`). -/
 def utf16Length (s : String) : Nat := s.foldl (fun n c => n + utf16Len c) 0
 
-/-- The characters of `s` whose UTF-16 range lies within `[a, b)` (JavaScript's `slice`, except
-that a surrogate pair cut in half is dropped). -/
+/-- The characters of `s` whose UTF-16 range is in `[a, b)`. This is JavaScript's `slice`, but
+a surrogate pair cut in half is removed. -/
 def utf16Slice (s : String) (a b : Nat) : String := Id.run do
   let mut out := ""
   let mut pos := 0
@@ -49,22 +49,22 @@ def utf16Slice (s : String) (a b : Nat) : String := Id.run do
     pos := next
   return out
 
-/-- A text that tokens are lexed from: the formula itself or a macro body. `id` tells texts
-apart (KaTeX compares lexers by identity). -/
+/-- A text that the lexer reads tokens from: the formula or a macro body. `id` identifies the
+text, because KaTeX compares lexers by identity. -/
 structure Source where
-  /-- A number unique to this text within one parse. -/
+  /-- A number that is unique to this text in one parse. -/
   id : Nat
   /-- The text. -/
   text : String
   deriving Inhabited
 
-/-- A range of a source, in UTF-16 code units, end exclusive. -/
+/-- A range of a source, in UTF-16 code units. The end is exclusive. -/
 structure Loc where
   /-- The text. -/
   src : Source
-  /-- Start offset. -/
+  /-- The start offset. -/
   start : Nat
-  /-- End offset. -/
+  /-- The end offset. -/
   stop : Nat
   deriving Inhabited
 
@@ -78,33 +78,34 @@ inductive OLoc where
   | at (loc : Loc)
   deriving Inhabited
 
-/-- The range from the start of `a` to the end of `b` (`SourceLocation.range`): `null` unless
-both are ranges of the same text. -/
+/-- The range from the start of `a` to the end of `b` (`SourceLocation.range`). The result is
+`null` if `a` and `b` are not both ranges of the same text. -/
 def OLoc.range (a b : OLoc) : OLoc :=
   match a, b with
   | .at x, .at y => if x.src.id == y.src.id then .at ⟨x.src, x.start, y.stop⟩ else .null
   | _, _ => .null
 
-/-- A token: its text, its location and the two flags `\noexpand` sets. -/
+/-- A token: its text, its location and the two flags that `\noexpand` sets. -/
 structure Token where
   /-- The token text (`"EOF"` at the end of the input). -/
   text : String
-  /-- Where it came from. -/
+  /-- The location that the token comes from. -/
   loc : OLoc := .absent
-  /-- Do not expand this token. -/
+  /-- `true` if the token is not expanded. -/
   noexpand : Bool := false
-  /-- Treat this token as `\relax` (set by `\noexpand`). -/
+  /-- `true` if the token counts as `\relax`. `\noexpand` sets this flag. -/
   treatAsRelax : Bool := false
   deriving Inhabited
 
-/-- The token spanning `a` to `b` with the given text (`Token.range`). -/
+/-- The token from `a` to `b` with the given text (`Token.range`). -/
 def Token.range (a b : Token) (text : String) : Token := { text, loc := OLoc.range a.loc b.loc }
 
 /-- An error of the parser. -/
 inductive KError where
-  /-- KaTeX's `ParseError`: the message without context, and the location it points at. -/
+  /-- KaTeX's `ParseError`: the message without context, and the location that the message
+  refers to. -/
   | parse (raw : String) (loc : OLoc)
-  /-- An error KaTeX raises as a plain JavaScript error: its class and message. -/
+  /-- An error that KaTeX raises as a plain JavaScript error: its class and message. -/
   | internal (cls : String) (msg : String)
   deriving Inhabited
 
@@ -115,8 +116,9 @@ def KError.at (raw : String) (tok : Token) : KError := .parse raw tok.loc
 private def underline (s : String) : String :=
   s.foldl (fun acc c => (acc.push c).push '̲') ""
 
-/-- The full message of an error, as KaTeX's `ParseError` builds it: `KaTeX parse error: `, the
-raw message, and the position with fifteen characters of context on each side. -/
+/-- The full message of an error, as KaTeX's `ParseError` builds it. The message has
+`KaTeX parse error: `, the raw message, and the position with fifteen characters of context on
+each side. -/
 def KError.message : KError → String
   | .internal _ msg => msg
   | .parse raw loc =>
@@ -136,14 +138,15 @@ def KError.message : KError → String
       else base
     | _ => base
 
-/-- The position (UTF-16 offset) and length a `ParseError` reports, if it has a location. -/
+/-- The position (UTF-16 offset) and the length that a `ParseError` reports, if the error has a
+location. -/
 def KError.position : KError → Option (Nat × Nat)
   | .parse _ (.at l) => if l.start ≤ l.stop then some (l.start, l.stop - l.start) else none
   | _ => none
 
-/-- KaTeX's `strict` setting: what to do with input LaTeX would not accept. -/
+/-- KaTeX's `strict` setting: what to do with input that LaTeX does not accept. -/
 inductive Strict where
-  /-- Accept silently (`false`, `"ignore"`). -/
+  /-- Accept without a warning (`false`, `"ignore"`). -/
   | ignore
   /-- Accept with a warning (`"warn"`, the default). -/
   | warn
@@ -151,11 +154,11 @@ inductive Strict where
   | error
   deriving BEq, Repr, Inhabited
 
-/-- A strict-mode warning raised while parsing: KaTeX's full warning text. -/
+/-- A warning of strict mode that the parser raises: the full warning text of KaTeX. -/
 abbrev Warning := String
 
-/-- KaTeX's `handleStrict` with `report: true`: under `error` a `ParseError` (at `loc`), under
-`warn` the warning text, under `ignore` nothing. -/
+/-- KaTeX's `handleStrict` with `report: true`. Under `error`, the result is a `ParseError` at
+`loc`. Under `warn`, the result is the warning text. Under `ignore`, the result is nothing. -/
 def strictReport (strict : Strict) (code msg : String) (loc : OLoc) :
     Except KError (Option Warning) :=
   match strict with
@@ -165,11 +168,11 @@ def strictReport (strict : Strict) (code msg : String) (loc : OLoc) :
       s!"{msg} [{code}]"))
   | .ignore => pure none
 
-/-- The default limit on the tokens the macro expansions of one formula produce together
+/-- The default limit on the tokens that the macro expansions of one formula produce together
 (`Settings.maxTokens`). -/
 def defaultMaxTokens : Nat := 20000
 
-/-- How many times `Settings.maxTokens` the tokens read as arguments may come to (see
+/-- The limit on the tokens read as arguments, as a multiple of `Settings.maxTokens` (see
 `Settings.maxTokens`). -/
 def argumentReadFactor : Nat := 50
 
@@ -177,7 +180,8 @@ def argumentReadFactor : Nat := 50
 (`Settings.maxNesting`). -/
 def defaultMaxNesting : Nat := 1000
 
-/-- The options that affect parsing (KaTeX's `Settings`, minus the output-only ones). -/
+/-- The options that change the parse (KaTeX's `Settings`, without the options that change only
+the output). -/
 structure Settings where
   /-- Display style (`displayMode`). -/
   displayMode : Bool := false
@@ -185,40 +189,44 @@ structure Settings where
   leqno : Bool := false
   /-- Flush-left display equations (`fleqn`). -/
   fleqn : Bool := false
-  /-- Raise an error for an undefined command instead of rendering it in red. -/
+  /-- `true` if an undefined command raises an error. If `false`, the command is rendered in
+  red. -/
   throwOnError : Bool := true
-  /-- The colour of unsupported commands when `throwOnError` is off. -/
+  /-- The color of unsupported commands when `throwOnError` is off. -/
   errorColor : String := "#cc0000"
   /-- User macros: name and body (`macros`). -/
   macros : Array (String × String) := #[]
-  /-- `\color` behaves as `\textcolor`. -/
+  /-- `true` if `\color` behaves as `\textcolor`. -/
   colorIsTextColor : Bool := false
-  /-- The strict-mode behaviour. -/
+  /-- The behavior in strict mode. -/
   strict : Strict := .warn
-  /-- Whether `\href`, `\url`, `\includegraphics` and the `\html…` commands are trusted. -/
+  /-- `true` if `\href`, `\url`, `\includegraphics` and the `\html…` commands are trusted. -/
   trust : Bool := false
   /-- The limit on macro expansions. -/
   maxExpand : Nat := 1000
-  /-- The limit on the tokens all macro expansions produce together: LeAnTeX's own setting, not
-  KaTeX's (`maxExpand` counts expansions, so a few hundred of a long macro make a formula of
-  hundreds of thousands of tokens). Past it, an error (`Too many tokens: …`). The default,
-  `defaultMaxTokens`, is far above what a formula written by hand produces; `none`: no limit, as
-  in KaTeX. The same setting bounds the reading of arguments: an argument is read once to find
-  its end before it is parsed, so an argument inside `k` others is read `k + 1` times, and the
-  tokens so read may together come to `argumentReadFactor` times this limit. -/
+  /-- The limit on the tokens that all macro expansions produce together. This is a setting of
+  LeAnTeX, not of KaTeX. `maxExpand` counts expansions, thus a few hundred expansions of a long
+  macro can make a formula of hundreds of thousands of tokens. Above the limit, the parser gives
+  an error (`Too many tokens: …`). The default, `defaultMaxTokens`, is far above what a formula
+  written by hand produces. `none` means no limit, as in KaTeX.
+
+  The same setting limits the reading of arguments. The parser reads an argument once to find
+  its end before it parses the argument. Thus an argument inside `k` other arguments is read
+  `k + 1` times. The tokens read in this way can together come to `argumentReadFactor` times
+  this limit. -/
   maxTokens : Option Nat := some defaultMaxTokens
-  /-- The limit on the nesting of groups, arguments and environments: LeAnTeX's own setting,
-  not KaTeX's. The parser recurses once per level, so the depth it accepts has to be bounded
-  for its stack to be. Past it, an error (`Too deeply nested: …`). The default,
-  `defaultMaxNesting`, is far above what a formula written by hand reaches; `none`: no limit,
-  as in KaTeX. -/
+  /-- The limit on the nesting of groups, arguments and environments. This is a setting of
+  LeAnTeX, not of KaTeX. The parser recurses once for each level. Thus the depth that the parser
+  accepts must have a limit, so that its stack has a limit. Above the limit, the parser gives an
+  error (`Too deeply nested: …`). The default, `defaultMaxNesting`, is far above what a formula
+  written by hand reaches. `none` means no limit, as in KaTeX. -/
   maxNesting : Option Nat := some defaultMaxNesting
-  /-- The largest size a user may give, in em (`maxSize`): every size written in the formula
-  (`\rule`, `\hspace`, `\kern`, a row gap, …) is cut to it, as `calculateSize` cuts it; a
-  negative one counts as 0, as in KaTeX's `Settings`. `none` (KaTeX's default, `Infinity`) and an
-  infinite one: no limit. -/
+  /-- The largest size that a user can give, in em (`maxSize`). Each size written in the formula
+  (`\rule`, `\hspace`, `\kern`, a row gap, …) is cut to this size, as `calculateSize` cuts it. A
+  negative value counts as 0, as in KaTeX's `Settings`. `none` (KaTeX's default, `Infinity`) and
+  an infinite value mean no limit. -/
   maxSize : Option Float := none
-  /-- Definitions at top level are global (`globalGroup`). -/
+  /-- `true` if definitions at top level are global (`globalGroup`). -/
   globalGroup : Bool := false
   deriving Inhabited
 

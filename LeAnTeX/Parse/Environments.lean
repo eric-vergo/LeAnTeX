@@ -7,10 +7,11 @@ import LeAnTeX.Parse.Functions
 /-!
 # Environment handlers
 
-The handlers of KaTeX's environments: `array` and `darray`, the matrices, `smallmatrix`,
+The handlers of the environments of KaTeX: `array` and `darray`, the matrices, `smallmatrix`,
 `subarray`, `cases` and its variants, the AMS alignments (`align`, `aligned`, `split`,
-`alignat`, `gather`, `gathered`, `equation`) and the commutative diagram `CD`. All but `CD`
-read their body with `parseArray`, which splits it into rows at `\\` and cells at `&`.
+`alignat`, `gather`, `gathered`, `equation`) and the commutative diagram `CD`. All handlers
+except `CD` read their body with `parseArray`. `parseArray` splits the body into rows at `\\`
+and into cells at `&`.
 
 ## Main definitions
 
@@ -20,7 +21,7 @@ read their body with `parseArray`, which splits it into rows at `\\` and cells a
 
 ## References
 
-* KaTeX's `src/environments/array.ts` and `src/environments/cd.ts` (MIT licence, see
+* KaTeX's `src/environments/array.ts` and `src/environments/cd.ts` (MIT license, see
   `LICENSE-KaTeX`).
 -/
 
@@ -30,20 +31,20 @@ namespace LeAnTeX
 structure ArrayOpts where
   /-- `\hskip` before and after the array. -/
   hskipBeforeAndAfter : Option Bool := none
-  /-- Extra `\jot` between rows. -/
+  /-- An extra `\jot` between rows. -/
   addJot : Option Bool := none
-  /-- Column specifications. -/
+  /-- The column specifications. -/
   cols : Option (Array AlignSpec) := none
-  /-- Row stretch; `none` reads `\arraystretch`. -/
+  /-- The row stretch. If `none`, the parser reads `\arraystretch`. -/
   arraystretch : Option Float := none
-  /-- Column separation type. -/
+  /-- The type of column separation. -/
   colSeparationType : Option String := none
   /-- Equation numbering: `none` (no tags), `some true` (automatic), `some false` (only
   explicit `\tag`s). -/
   autoTag : Option Bool := none
-  /-- One row only, ended by `\end`. -/
+  /-- `true` if the environment has only one row, which `\end` ends. -/
   singleRow : Bool := false
-  /-- Keep an empty only row. -/
+  /-- `true` if an empty row is kept when it is the only row. -/
   emptySingleRow : Bool := false
   /-- The maximum number of columns. -/
   maxNumCols : Option Nat := none
@@ -66,8 +67,8 @@ private def getHLines : M (Array Bool) := do
     nxt := (← fetch).text
   return info
 
-/-- Rows and cells of an array-like environment, each cell in its own group and wrapped in
-`style` (KaTeX's `parseArray`). -/
+/-- The rows and cells of an array-like environment (KaTeX's `parseArray`). Each cell is in its
+own group and is wrapped in `style`. -/
 def parseArray (ops : Ops) (o : ArrayOpts) (style : String) : M Node := do
   beginGroup
   if !o.singleRow then setMacro "\\cr" (some (.str "\\\\\\relax"))
@@ -136,7 +137,7 @@ def parseArray (ops : Ops) (o : ArrayOpts) (style : String) : M Node := do
   return .array (← curMode) .absent o.colSeparationType o.hskipBeforeAndAfter o.addJot o.cols
     arraystretch body rowGaps hLines tags o.leqno
 where
-  /-- Record the tag of the row that just ended. -/
+  /-- Records the tag of the row that ended last. -/
   endRow (tags : Option (Array (Sum Bool (Array Node)))) :
       M (Option (Array (Sum Bool (Array Node)))) := do
     let some ts := tags | return none
@@ -147,7 +148,7 @@ where
     let sw ← getMacro "\\@eqnsw"
     let on := match sw with | some (.str "1") => true | _ => false
     return some (ts.push (.inl (o.autoTag == some true && on)))
-  /-- JavaScript's `parseFloat`: the longest decimal prefix after leading spaces. -/
+  /-- JavaScript's `parseFloat`: the longest decimal prefix after the leading spaces. -/
   jsParseFloat (s : String) : Float :=
     let cs := s.toList.dropWhile isJsSpace
     let (sign, cs) := match cs with
@@ -320,11 +321,11 @@ def parseCD (ops : Ops) : M Node := do
   return .array .math .absent (some "CD") none (some true) (some cols) 1.0 body #[none]
     ((List.replicate (body.size + 1) #[]).toArray) none none
 where
-  /-- An `@`, which starts an arrow. -/
+  /-- `true` if the node is an `@`, which starts an arrow. -/
   isStartOfArrow : Node → Bool
     | .sym _ _ .textord "@" => true
     | _ => false
-  /-- The character that ends an arrow label. -/
+  /-- `true` if `n` is the character that ends an arrow label. -/
   isLabelEnd (n : Node) (endChar : String) : Bool :=
     match n with
     | .sym _ _ g t => (g == .mathord || g.isAtom) && t == endChar

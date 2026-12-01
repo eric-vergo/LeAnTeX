@@ -8,21 +8,22 @@ import LeAnTeX.Path
 /-!
 # TrueType outlines
 
-The `loca` and `glyf` tables of a font with TrueType outlines: simple glyphs as quadratic
-paths (the on-curve points TrueType leaves implied between two off-curve points made explicit),
-and composite glyphs as their components placed by offset and 2×2 transform.
+The `loca` and `glyf` tables of a font with TrueType outlines. A simple glyph becomes a
+quadratic path. TrueType leaves an on-curve point implied between two off-curve points, and the
+path makes these points explicit. A composite glyph becomes its components, placed by offset
+and 2×2 transform.
 
 ## Main definitions
 
-* `Glyf`, `Glyf.read`: the glyph offsets, checked to ascend inside `glyf`.
-* `Glyf.outline`: a glyph's path in 1/65536 font units.
+* `Glyf`, `Glyf.read`: the glyph offsets, which are checked to ascend inside `glyf`.
+* `Glyf.outline`: the path of a glyph in 1/65536 font units.
 
 ## Implementation notes
 
-Composites nest at most `maxComponentDepth` deep and a glyph has at most `maxOutlinePoints`
-points with its components, so a cyclic or exponentially shared composite ends with an error.
-Components positioned by matching points (not by offsets) are reported as unsupported.
-Instructions (hinting) are skipped.
+Composite glyphs nest at most `maxComponentDepth` deep. A glyph, with its components, has at
+most `maxOutlinePoints` points. Thus a cyclic or exponentially shared composite glyph ends with
+an error. The reader reports components that are positioned by matching points (not by
+offsets) as unsupported. The reader skips instructions (hinting).
 
 ## References
 
@@ -31,10 +32,11 @@ Instructions (hinting) are skipped.
 
 namespace LeAnTeX.OpenType
 
-/-- How deep composite glyphs may nest. -/
+/-- The maximum depth to which composite glyphs can nest. -/
 def maxComponentDepth : Nat := 8
 
-/-- The most points (and components) one glyph may have, its components' included. -/
+/-- The maximum number of points (and components) of one glyph, with the points of its
+components included. -/
 def maxOutlinePoints : Nat := 65536
 
 /-- The glyph data of a TrueType font. -/
@@ -204,7 +206,7 @@ private def outlineInto (gl : Glyf) (g : Nat) (m : Affine) :
       if more then s.fail "composite glyph without an end"
       return st
 
-/-- Glyph `g`'s outline in 1/65536 font units. -/
+/-- The outline of glyph `g`, in 1/65536 font units. -/
 def Glyf.outline (gl : Glyf) (g : Nat) : Result (Path Int) := do
   let (cmds, _) ← outlineInto gl g {} (maxComponentDepth + 1) (#[], 0)
   return ⟨cmds⟩
