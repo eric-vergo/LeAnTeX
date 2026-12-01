@@ -7,11 +7,15 @@ import LeAnTeX.Layout.Common
 /-!
 # Stretchy images
 
-The SVG images KaTeX stretches to the width of what they cover: wide accents (`\widehat`,
-`\widetilde`, `\widecheck`, `\utilde`), arrows over and under material and of `\xrightarrow`,
-horizontal braces and brackets. A single image is a very wide path shown through a clipping
-span; two or three pieces (the halves of a double arrow, the ends and middle of a brace) are
-clipped to their share of the width.
+The SVG images that KaTeX stretches to the width of the material that they cover:
+
+* wide accents (`\widehat`, `\widetilde`, `\widecheck`, `\utilde`)
+* arrows over and under material, and the arrows of `\xrightarrow`
+* horizontal braces and brackets.
+
+A single image is a very wide path that is shown through a clipping span. An image can also
+have two or three pieces (the halves of a double arrow, the ends and middle of a brace). Each
+piece is clipped to its share of the width.
 
 ## Main definitions
 
@@ -19,13 +23,13 @@ clipped to their share of the width.
 
 ## References
 
-* KaTeX's `src/stretchy.ts` (MIT licence, see `LICENSE-KaTeX`).
+* KaTeX's `src/stretchy.ts` (MIT license, see `LICENSE-KaTeX`).
 -/
 
 namespace LeAnTeX
 
-/-- The pieces of a stretchy image: path names, least width (em), viewBox height, and for a
-single path its alignment (`katexImagesData`). -/
+/-- The pieces of a stretchy image (`katexImagesData`): the path names, the least width (em),
+the viewBox height and, for a single path, its alignment. -/
 def katexImagesData : String → Option (Array String × Em × Nat × Option String)
   | "overrightarrow" => some (#["rightarrow"], 0.888, 522, some "xMaxYMin")
   | "overleftarrow" => some (#["leftarrow"], 0.888, 522, some "xMinYMin")
@@ -76,8 +80,8 @@ def katexImagesData : String → Option (Array String × Em × Nat × Option Str
     some (#["shortbaraboveleftharpoon", "shortrightharpoonabovebar"], 1.75, 716, none)
   | _ => none
 
-/-- The image of a stretchy element (`stretchySvg`): `label` is the command (`\widehat`, …),
-`base` the material a wide accent covers. -/
+/-- The image of a stretchy element (`stretchySvg`). `label` is the command (`\widehat`, …).
+`base` is the material that a wide accent covers. -/
 def stretchySvg (label : String) (base : Option Node) (o : Options) : BuildM Box := do
   let label := (label.drop 1).toString
   let (span, minWidth, height) ← do

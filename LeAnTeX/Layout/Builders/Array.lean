@@ -7,12 +7,17 @@ import LeAnTeX.Layout.Html
 /-!
 # Arrays and environments
 
-The layout of KaTeX's `array` node, which every tabular environment produces (`array`,
+The layout of the `array` node of KaTeX. Every tabular environment makes this node: `array`,
 `matrix` and its delimited forms, `cases`, `aligned`, `gathered`, `alignat`, `smallmatrix`,
-`subarray`, `equation`, `split`, `{CD}`): rows of cells on struts, columns as vertical lists
-aligned left, centred or right, the gaps between columns, vertical and horizontal rules, and the
-equation numbers and tags of the AMS environments in a column of their own. Also the labels of
-the vertical arrows of `{CD}`.
+`subarray`, `equation`, `split` and `{CD}`. The layout has these parts:
+
+* rows of cells on struts
+* columns as vertical lists, aligned left, centered or right
+* the gaps between columns
+* vertical and horizontal rules
+* the equation numbers and tags of the AMS environments, in a column of their own.
+
+The module also lays out the labels of the vertical arrows of `{CD}`.
 
 ## Main definitions
 
@@ -22,20 +27,21 @@ the vertical arrows of `{CD}`.
 
 ## Implementation notes
 
-KaTeX sets each cell's height and depth to its row's before stacking the column (the cells are
-then positioned by `individualShift` from the row's baseline); the port does the same on its
-copies. Lengths are KaTeX's: `\arraycolsep` 5 pt, `\baselineskip` 12 pt (3 ex in `{CD}`),
-`\jot` 3 pt, struts of 0.7 and 0.3 times `\arraystretch × \baselineskip`.
+Before KaTeX stacks a column, it sets the height and depth of each cell to those of its row.
+Then `individualShift` positions the cells from the baseline of the row. The port does the same
+on its copies. The lengths are those of KaTeX: `\arraycolsep` 5 pt, `\baselineskip` 12 pt
+(3 ex in `{CD}`), `\jot` 3 pt, and struts of 0.7 and 0.3 times
+`\arraystretch × \baselineskip`.
 
 ## References
 
 * KaTeX's `src/environments/array.ts` (the HTML builder) and `src/environments/cd.ts` (the
-  label builders) (MIT licence, see `LICENSE-KaTeX`).
+  label builders) (MIT license, see `LICENSE-KaTeX`).
 -/
 
 namespace LeAnTeX
 
-/-- A row of an array as laid out: its cells, its height and depth, and the position of its
+/-- A laid-out row of an array: its cells, its height and depth, and the position of its
 baseline from the top of the array. -/
 structure OutRow where
   /-- The cells. -/
@@ -44,7 +50,7 @@ structure OutRow where
   height : Em
   /-- Depth of the row. -/
   depth : Em
-  /-- Distance from the top of the array to the row's baseline. -/
+  /-- The distance from the top of the array to the baseline of the row. -/
   pos : Em
   deriving Inhabited
 
@@ -184,8 +190,8 @@ def buildArray (ctx : BuildCtx) (colSeparationType : Option String)
   let eqnNumCol ← makeVList (.individualShift tagSpans)
   return makeFragment #[tableBody, makeSpan #["katex-tag"] #[eqnNumCol] (some o)]
 
-/-- A label beside a vertical arrow of `{CD}`, in script style, raised to the arrow's middle
-and taking no height or depth (`cdlabel`). -/
+/-- A label beside a vertical arrow of `{CD}`, in script style (`cdlabel`). The label is raised
+to the middle of the arrow, and it has no height or depth. -/
 def buildCdLabel (ctx : BuildCtx) (side : String) (label : Node) (o : Options) :
     BuildM Box := do
   let o' := o.havingStyle o.style.sup

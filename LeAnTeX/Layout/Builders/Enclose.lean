@@ -10,30 +10,33 @@ import LeAnTeX.Parse.Functions
 # Enclosures, extensible arrows and horizontal braces
 
 The constructs that draw a stretchy element around, across, over or under their contents:
-boxes and strikes (`\fbox`, `\boxed`, `\colorbox`, `\fcolorbox`, `\cancel`, `\bcancel`,
-`\xcancel`, `\sout`, `\angl`, `\phase`), the extensible arrows with labels above and below
-(`\xrightarrow` and friends, and the horizontal arrows of `{CD}`), and the horizontal braces and
-brackets (`\overbrace`, `\underbrace`, `\overbracket`, `\underbracket`) with their notes.
+
+* boxes and strikes (`\fbox`, `\boxed`, `\colorbox`, `\fcolorbox`, `\cancel`, `\bcancel`,
+  `\xcancel`, `\sout`, `\angl`, `\phase`)
+* the extensible arrows with labels above and below (`\xrightarrow` and the other extensible
+  arrows, and the horizontal arrows of `{CD}`)
+* the horizontal braces and brackets (`\overbrace`, `\underbrace`, `\overbracket`,
+  `\underbracket`), with their notes.
 
 ## Main definitions
 
 * `stretchyEnclose`: the box, border or strike lines of an enclosure.
 * `buildEnclose`: an enclosure.
 * `buildXArrow`: an extensible arrow.
-* `buildHorizBrace`: a horizontal brace, with the note a script puts beyond it.
+* `buildHorizBrace`: a horizontal brace, with the note that a script puts beyond it.
 
 ## References
 
 * KaTeX's `src/functions/enclose.ts`, `src/functions/arrow.ts`, `src/functions/horizBrace.ts`,
-  `src/stretchy.ts` (`stretchyEnclose`) and `src/svgGeometry.ts` (`phasePath`) (MIT licence,
+  `src/stretchy.ts` (`stretchyEnclose`) and `src/svgGeometry.ts` (`phasePath`) (MIT license,
   see `LICENSE-KaTeX`).
 -/
 
 namespace LeAnTeX
 
-/-- The image of an enclosure (`stretchyEnclose`): a bordered or filled span for the boxes and
-`\angl`, an SVG image of one or two diagonal lines for the strikes, as tall as the contents with
-the padding. `label` is the command without its backslash. -/
+/-- The image of an enclosure (`stretchyEnclose`). For the boxes and `\angl`, it is a span with
+a border or a fill. For the strikes, it is an SVG image of one or two diagonal lines. The image
+is as tall as the contents with the padding. `label` is the command without its backslash. -/
 def stretchyEnclose (inner : Box) (label : String) (topPad bottomPad : Em) (o : Options) : Box :=
   let totalHeight := inner.height + inner.depth + topPad + bottomPad
   let img :=
@@ -54,8 +57,8 @@ def stretchyEnclose (inner : Box) (label : String) (topPad bottomPad : Em) (o : 
       makeSvgSpan #[] #[svg] o
   { img with height := totalHeight }.setStyle "height" totalHeight
 
-/-- The path of `\phase`'s angle (`phasePath`): a rule along the bottom and a slanted stroke up
-to the top, `y` units tall. -/
+/-- The path of the angle of `\phase` (`phasePath`): a rule along the bottom and a slanted
+stroke up to the top, `y` units tall. -/
 def phasePath (y : Int) : String :=
   let x := Em.ofRatio y 2
   s!"M400000 {y} H0 L{x.decimal 5} 0 l65 45 L145 {y - 80} H400000z"
@@ -137,9 +140,10 @@ def buildEnclose (ctx : BuildCtx) (label : String) (backgroundColor borderColor 
   if isCancel && !isSingleChar then return makeSpan #["mord", "cancel-lap"] #[vlist] (some o)
   return makeSpan #["mord"] #[vlist] (some o)
 
-/-- An extensible arrow with its label above and the optional label below, in script style
-with 2 mu of space from the arrow (amsmath's `\ext@arrow`; KaTeX's `xArrow` HTML builder). A
-missing label (the horizontal `=` of `{CD}`) is an empty span. -/
+/-- An extensible arrow with its label above and the optional label below (amsmath's
+`\ext@arrow`, KaTeX's `xArrow` HTML builder). The labels are in script style, with 2 mu of
+space from the arrow. A label that is not there (the horizontal `=` of `{CD}`) is an empty
+span. -/
 def buildXArrow (ctx : BuildCtx) (label : String) (body : Option Node)
     (below : Option (Option Node)) (o : Options) : BuildM Box := do
   let style := o.style
@@ -168,9 +172,10 @@ def buildXArrow (ctx : BuildCtx) (label : String) (body : Option Node)
     | none => makeVList (.individualShift #[upper, arrow])
   return makeSpan #["mrel", "x-arrow"] #[vlist] (some o)
 
-/-- A horizontal brace or bracket over or under its base, in display style at the base size;
-with `note`, the superscript of an over-brace or the subscript of an under-brace, set beyond
-it (KaTeX's `horizBrace` HTML builder, which also builds such a `supsub` node). -/
+/-- A horizontal brace or bracket over or under its base, in display style at the base size
+(KaTeX's `horizBrace` HTML builder). With `note`, it also has the superscript of an over-brace
+or the subscript of an under-brace, set beyond the brace. The builder of KaTeX also builds such
+a `supsub` node. -/
 def buildHorizBrace (ctx : BuildCtx) (label : String) (isOver : Bool) (base : Node)
     (note : Option Node) (isSup : Bool) (o : Options) : BuildM Box := do
   let style := o.style

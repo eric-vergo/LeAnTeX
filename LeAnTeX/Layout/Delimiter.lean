@@ -7,34 +7,38 @@ import LeAnTeX.Layout.Html
 /-!
 # Delimiters
 
-Delimiters of a given size: the glyph of Main at script, text or display size, the Size1–Size4
-glyphs, or a stack of pieces with an SVG image for the extensible part (TeXbook chapter 17 and
-Appendix G rule 19, as KaTeX builds them).
+Delimiters of a given size. KaTeX builds them as in TeXbook chapter 17 and Appendix G rule 19.
+A delimiter is one of these:
+
+* the glyph of Main at script, text or display size
+* a glyph of Size1–Size4
+* a stack of pieces, with an SVG image for the extensible part.
 
 ## Main definitions
 
 * `makeSizedDelim`: `\big` … `\Bigg`: one of the four large sizes.
-* `makeCustomSizedDelim`: the smallest delimiter at least as tall as asked, centred on the axis
-  or not.
-* `makeLeftRightDelim`: the delimiter `\left` and `\right` put around material of a given
+* `makeCustomSizedDelim`: the smallest delimiter that is at least as tall as the given height,
+  centered on the axis or not.
+* `makeLeftRightDelim`: the delimiter that `\left` and `\right` put around material of a given
   height and depth.
 * `jsNumber`: a number as JavaScript prints it, for the SVG data.
 
 ## References
 
-* KaTeX's `src/delimiter.ts` and `src/svgGeometry.ts` (MIT licence, see `LICENSE-KaTeX`).
+* KaTeX's `src/delimiter.ts` and `src/svgGeometry.ts` (MIT license, see `LICENSE-KaTeX`).
 -/
 
 namespace LeAnTeX
 
-/-- An integer number of SVG units (1000 an em) as text. -/
+/-- An integer number of SVG units (1000 to the em) as text. -/
 def jsInt (n : Int) : String := toString n
 
-/-- A length in em as JavaScript prints it: the shortest decimal (at most five decimals here,
-enough for the SVG numbers KaTeX writes, which have at most two). -/
+/-- A length in em as JavaScript prints it: the shortest decimal. Here the decimal has at most
+five decimals. This is enough for the SVG numbers that KaTeX writes, which have at most two. -/
 def jsNumber (x : Em) : String := x.decimal 5
 
-/-- The metrics of a delimiter's glyph in a font; KaTeX fails if there are none (`getMetrics`). -/
+/-- The metrics of the glyph of a delimiter in a font (`getMetrics`). KaTeX fails if there are
+no metrics. -/
 def delimMetrics (symbol font : String) (mode : Mode) : BuildM CharMetrics := do
   let replace := match Tables.mathSymbols[symbol]? with
     | some { replace := some r, .. } => r
@@ -51,7 +55,7 @@ def styleWrap (delim : Box) (toStyle : MathStyle) (o : Options) (classes : Array
   { span with height := span.height * k, depth := span.depth * k,
               maxFontSize := o'.sizeMultiplier }
 
-/-- Centre a delimiter that was drawn at another size on the axis of the current size
+/-- Centers a delimiter that was drawn at another size on the axis of the current size
 (`centerSpan`). -/
 def centerSpan (span : Box) (o : Options) (style : MathStyle) : Box :=
   let o' := o.havingBaseStyle style
@@ -66,7 +70,7 @@ def makeSmallDelim (delim : String) (style : MathStyle) (center : Bool) (o : Opt
   let span := styleWrap text style o classes
   return if center then centerSpan span o style else span
 
-/-- A delimiter in one of the fonts Size1–Size4 (`makeLargeDelim`). -/
+/-- A delimiter in one of the fonts Size1 to Size4 (`makeLargeDelim`). -/
 def makeLargeDelim (delim : String) (size : Nat) (center : Bool) (o : Options) (mode : Mode)
     (classes : Array String) : BuildM Box := do
   let inner ← makeSymbol delim s!"Size{size}-Regular" mode o
@@ -80,7 +84,7 @@ def makeGlyphSpan (symbol font : String) (mode : Mode) (o : Options) : BuildM VC
   let sym ← makeSymbol symbol font mode o
   return .elem { elem := makeSpan #["delimsizinginner", sizeClass] #[makeSpan #[] #[sym]] }
 
-/-- Two copies of a path, for crisper edges at low resolution (`doubleBrushStroke`). -/
+/-- Two copies of a path, for sharper edges at low resolution (`doubleBrushStroke`). -/
 def doubleBrushStroke (p : String) : String := p ++ " " ++ p
 
 /-- The path of the extensible part of a stacked delimiter (`innerPath`). -/
@@ -100,8 +104,8 @@ def innerPath (name : String) (height : Int) : String :=
       doubleBrushStroke s!"M478 0 H521 V{h} H478z"
   | _ => ""
 
-/-- The path of a tall delimiter drawn as one SVG image, with `midHeight` SVG units of
-extension (`tallDelim`). -/
+/-- The path of a tall delimiter that is drawn as one SVG image, with an extension of
+`midHeight` SVG units (`tallDelim`). -/
 def tallDelim (label : String) (midHeight : Int) : BuildM String := do
   let m := jsInt midHeight
   let nm := jsInt (-midHeight)
@@ -149,7 +153,8 @@ def tallDelim (label : String) (midHeight : Int) : BuildM String := do
       "-470,-1265c-4.7,-6,-9.7,-11.7,-15,-17c-0.7,-0.7,-6.7,-1,-18,-1z")
   | _ => throwInternal "Unknown stretchy delimiter."
 
-/-- The extensible part of a stacked delimiter as an SVG image `height` em tall (`makeInner`). -/
+/-- The extensible part of a stacked delimiter, as an SVG image that is `height` em tall
+(`makeInner`). -/
 def makeInner (ch : String) (height : Em) (o : Options) : VChild :=
   let code := (utf16FirstOf ch).getD 0
   let width := match (Metrics.table["Size4-Regular"]?).bind (·[code]?) with
@@ -167,8 +172,8 @@ def makeInner (ch : String) (height : Em) (o : Options) : VChild :=
 /-- The overlap of the pieces of a stacked delimiter. -/
 def lapInEms : Em := 0.008
 
-/-- A delimiter built from pieces (top, repeated middle, optional middle, bottom), at least
-`heightTotal` em tall (`makeStackedDelim`). -/
+/-- A delimiter that is built from pieces (top, repeated middle, optional middle, bottom), and
+that is at least `heightTotal` em tall (`makeStackedDelim`). -/
 def makeStackedDelim (delim : String) (heightTotal : Em) (center : Bool) (o : Options)
     (mode : Mode) (classes : Array String) : BuildM Box := do
   let verts := ["|", "\\lvert", "\\rvert", "\\vert"]
@@ -273,7 +278,7 @@ def makeStackedDelim (delim : String) (heightTotal : Em) (center : Bool) (o : Op
   return styleWrap (makeSpan #["delimsizing", "mult"] #[inner] (some o')) MathStyle.text o
     classes
 
-/-- Delimiters that come in four large sizes and then stack. -/
+/-- Delimiters that have four large sizes, and then stack. -/
 def stackLargeDelimiters : List String :=
   ["(", "\\lparen", ")", "\\rparen", "[", "\\lbrack", "]", "\\rbrack", "\\{", "\\lbrace", "\\}",
    "\\rbrace", "\\lfloor", "\\rfloor", "⌊", "⌋", "\\lceil", "\\rceil", "⌈",
@@ -292,7 +297,7 @@ def stackNeverDelimiters : List String :=
 /-- The height of the four large sizes (`sizeToMaxHeight`). -/
 def sizeToMaxHeight : Array Em := #[0, 1.2, 1.8, 2.4, 3.0]
 
-/-- `<` and `>` (and their names) become angle brackets. -/
+/-- Changes `<` and `>` (and their names) to angle brackets. -/
 def normalizeDelim (delim : String) : String :=
   if delim == "<" || delim == "\\lt" || delim == "⟨" then "\\langle"
   else if delim == ">" || delim == "\\gt" || delim == "⟩" then "\\rangle"
@@ -308,25 +313,25 @@ def makeSizedDelim (delim : String) (size : Nat) (o : Options) (mode : Mode)
     makeStackedDelim delim (sizeToMaxHeight.getD size default) false o mode classes
   else throwParse s!"Illegal delimiter: '{delim}'"
 
-/-- A delimiter kind: Main at a style's size, a large size, or stacked. -/
+/-- A delimiter kind: Main at the size of a style, a large size, or stacked. -/
 inductive DelimType where
   /-- Main at the size of the style. -/
   | small (style : MathStyle)
-  /-- One of Size1–Size4. -/
+  /-- One of Size1 to Size4. -/
   | large (size : Nat)
   /-- Stacked pieces. -/
   | stack
   deriving Inhabited
 
-/-- The kinds tried in order for a delimiter that never stacks. -/
+/-- The kinds to try in order for a delimiter that never stacks. -/
 def stackNeverSequence : Array DelimType :=
   #[.small .scriptscript, .small .script, .small .text, .large 1, .large 2, .large 3, .large 4]
 
-/-- The kinds tried in order for a delimiter that always stacks above the text size. -/
+/-- The kinds to try in order for a delimiter that always stacks above the text size. -/
 def stackAlwaysSequence : Array DelimType :=
   #[.small .scriptscript, .small .script, .small .text, .stack]
 
-/-- The kinds tried in order for a delimiter with large sizes that then stacks. -/
+/-- The kinds to try in order for a delimiter that has large sizes and then stacks. -/
 def stackLargeSequence : Array DelimType :=
   #[.small .scriptscript, .small .script, .small .text, .large 1, .large 2, .large 3, .large 4,
     .stack]
@@ -337,8 +342,8 @@ def DelimType.font : DelimType → String
   | .large s => s!"Size{s}-Regular"
   | .stack => "Size4-Regular"
 
-/-- The first kind in the sequence whose delimiter is taller than `height`, from the current
-style's size on, or the last kind (`traverseSequence`). -/
+/-- The first kind in the sequence with a delimiter that is taller than `height`, from the size
+of the current style on, or the last kind (`traverseSequence`). -/
 def traverseSequence (delim : String) (height : Em) (seq : Array DelimType) (o : Options) :
     BuildM DelimType := do
   let start := min 2 (3 - o.style.size)
@@ -364,9 +369,9 @@ def makeCustomSizedDelim (delim : String) (height : Em) (center : Bool) (o : Opt
   | .large s => makeLargeDelim delim s center o mode classes
   | .stack => makeStackedDelim delim height center o mode classes
 
-/-- The delimiter `\left` or `\right` puts around material of the given height and depth: tall
-enough to cover it symmetrically about the axis, to TeX's `\delimiterfactor` and
-`\delimitershortfall` (`makeLeftRightDelim`). -/
+/-- The delimiter that `\left` or `\right` puts around material of the given height and depth
+(`makeLeftRightDelim`). The delimiter is tall enough to cover the material symmetrically about
+the axis, to TeX's `\delimiterfactor` and `\delimitershortfall`. -/
 def makeLeftRightDelim (delim : String) (height depth : Em) (o : Options) (mode : Mode)
     (classes : Array String) : BuildM Box := do
   let axisHeight := o.fontMetrics.axisHeight * o.sizeMultiplier

@@ -8,25 +8,27 @@ import LeAnTeX.Json
 /-!
 # The box tree as JSON
 
-A box tree to and from the compact JSON form that `tools/record.mjs --layout` writes for
-KaTeX's own trees, so that the two can be compared and KaTeX's tree evaluated by the same code.
+Conversion of a box tree to and from the compact JSON form that `tools/record.mjs --layout`
+writes for the trees of KaTeX. With this form, the two trees can be compared, and the same code
+can examine the tree of KaTeX.
 
 ## Main definitions
 
 * `Box.toJson`: the compact form (kind `k`, text `t`, classes `c`, height `h`, depth `d`,
   maxFontSize `m`, italic `i`, skew `sk`, width `w`, style `st`, attributes `at`, children
-  `ch`; zero numbers and empty lists left out).
+  `ch`). `Box.toJson` does not write zero numbers and empty lists.
 * `Box.ofJson`: a box tree from that form.
 
 ## Implementation notes
 
-`loc` and a symbol's metric font are not part of the form (KaTeX has neither); `ofJson` leaves
-them unset. A style length reads back as a length when its text is a number followed by `em`.
-Both conversions recurse on the children, by well-founded recursion on the size of the tree.
+`loc` and the metric font of a symbol are not part of the form, because KaTeX has neither.
+`ofJson` leaves these two fields unset. A style length reads back as a length when its text is a
+number followed by `em`. Both conversions recurse on the children, by well-founded recursion on
+the size of the tree.
 
 ## References
 
-* KaTeX's `src/domTree.ts` (the node kinds and their fields; MIT licence, see `LICENSE-KaTeX`).
+* KaTeX's `src/domTree.ts` (the node kinds and their fields, MIT license, see `LICENSE-KaTeX`).
 -/
 
 namespace LeAnTeX
@@ -104,7 +106,7 @@ def Box.toJson (b : Box) : Json :=
 termination_by b
 decreasing_by exact Box.sizeOf_lt_of_mem_children ‹_›
 
-/-- A JSON number field as a length (zero when absent). -/
+/-- A JSON number field as a length (zero if the field is not there). -/
 private def numField (j : Json) (key : String) : Em :=
   match (j.get? key).bind Json.getNum? with
   | some x => Em.ofFloat x

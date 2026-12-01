@@ -10,110 +10,122 @@ import LeAnTeX.Data.SvgPaths
 /-!
 # The display list
 
-A laid-out formula as positioned drawing operations, for back ends that draw it (an editor's
-glyph renderer, a rasteriser, SVG) without a browser: glyphs, filled rectangles and SVG paths,
-in em, with the source range of what they were built from. `DisplayList.ofBox` computes it from
-the box tree by evaluating the part of KaTeX's style sheet (`katex.scss`) that its trees use:
-inline flow with margins, the tables of `makeVList`, size changes, fonts, colours, alignment.
+A laid-out formula as positioned drawing operations: glyphs, filled rectangles and SVG paths,
+in em, with the source range of the material from which they were built. Back ends that draw
+the formula without a browser use it (the glyph renderer of an editor, a rasterizer, SVG).
+`DisplayList.ofBox` calculates it from the box tree. It evaluates the part of the style sheet
+of KaTeX (`katex.scss`) that the trees of KaTeX use: inline flow with margins, the tables of
+`makeVList`, size changes, fonts, colors and alignment.
 
 ## The display list
 
-* **Units.** Every length is an `Em`: a multiple of the formula's font size, which is the font
-  size of KaTeX's `katex` element (KaTeX sets it to 1.21 times the surrounding text).
-* **Coordinates.** The origin is the left end of the formula's baseline; `x` grows to the right
-  and `y` downwards, as on a screen, so a point above the baseline has a negative `y`.
-* **Extent.** `width` is the formula's advance; `height` and `depth` its extent above and below
-  the baseline as KaTeX's struts give it. Ink may extend beyond this box (italic overhangs,
-  the tails of SVG images), as it does in KaTeX's rendering.
-* **Glyphs.** A glyph is one character of one of KaTeX's font faces (`Face`, named as KaTeX's
-  font files are, e.g. `Main-Regular`), at a font size, with its baseline origin at `(x, y)`.
-  The character is a Unicode scalar value; a back end maps it to a glyph of the face's font
-  (through the font's `cmap`). Advances are the fonts' own, as a browser uses them (they differ
-  from the widths of KaTeX's metric tables by up to 5e-4 em, and for a few glyphs, such as
-  `\iint`, by more). `exact` is false for a
-  character KaTeX has no metrics for in that face (characters of other scripts, which KaTeX
-  measures as an `M` and leaves to the browser's fallback fonts, and a few symbols KaTeX lays
-  out with no width): a back end draws it with a fallback font, and its advance is KaTeX's
-  stand-in, an estimate, unless the back end gives the fallback font's own
-  (`DisplayOptions.fallbackAdvance`), as a browser lays the glyph out with it.
-* **Rules.** A rule is a filled rectangle: top-left corner, width and height (fraction bars,
-  overlines, `\rule`, the rules of arrays, `\sout`, the borders and backgrounds of boxes). A
-  dashed rule is a run of rules (`dashRules`).
+* **Units.** Every length is an `Em`, that is, a multiple of the font size of the formula. This
+  font size is the font size of the `katex` element of KaTeX. KaTeX sets it to 1.21 times the
+  surrounding text.
+* **Coordinates.** The origin is the left end of the baseline of the formula. `x` increases to
+  the right and `y` increases downwards, as on a screen. Thus a point above the baseline has a
+  negative `y`.
+* **Extent.** `width` is the advance of the formula. `height` and `depth` are its extent above
+  and below the baseline, as the struts of KaTeX give it. Ink can extend outside this box
+  (italic overhangs, the tails of SVG images), as it does in the rendering of KaTeX.
+* **Glyphs.** A glyph is one character of one of the font faces of KaTeX, at a font size, with
+  its baseline origin at `(x, y)`. The faces (`Face`) have the names of the font files of
+  KaTeX, for example `Main-Regular`.
+  - The character is a Unicode scalar value. A back end maps it to a glyph of the font of the
+    face, through the `cmap` of the font.
+  - The advances are those of the fonts, as a browser uses them. They differ from the widths
+    of the metric tables of KaTeX by up to 5e-4 em, and by more for a few glyphs, such as
+    `\iint`.
+  - `exact` is false for a character for which KaTeX has no metrics in that face. These are
+    characters of other scripts, which KaTeX measures as an `M` and leaves to the fallback
+    fonts of the browser, and a few symbols that KaTeX lays out with no width.
+  - A back end draws a character that is not `exact` with a fallback font. Its advance is the
+    stand-in of KaTeX, which is an estimate. But if the back end gives the advance of the
+    fallback font (`DisplayOptions.fallbackAdvance`), the advance is that value, as when a
+    browser lays the glyph out with that font.
+* **Rules.** A rule is a filled rectangle: top-left corner, width and height. Rules are fraction
+  bars, overlines, `\rule`, the rules of arrays, `\sout`, and the borders and backgrounds of
+  boxes. A dashed rule is a run of rules (`dashRules`).
 * **Paths.** A path is SVG path data with its `viewBox` and `preserveAspectRatio`, drawn into
-  the rectangle given (the surd of `\sqrt`, stretchy delimiters, accents, arrows and braces, the
-  strokes of `\cancel` as outlines). `clip`, when set, is the rectangle the image is clipped
-  to.
-* **Shadows.** `\pmb` thickens its material with a copy offset by (0.02 em, 0.01 em) of its
-  font size, drawn first (KaTeX's `text-shadow`, whose 0.04 px blur is left out); those glyphs
-  are marked `shadow`.
-* **Colour.** Every item has the colour it is drawn in (a CSS colour as the formula gave it), or
-  none for the surrounding text's colour. Material inside `\phantom` is not drawn and has no
-  items.
-* **Source.** Items and `regions` carry the source range (start and end offsets, in UTF-16 code
-  units of the formula, end exclusive) of the innermost parse node that has one.
-* **Order.** Items are in the order of KaTeX's markup, which is the order a browser paints them.
+  the given rectangle. Paths are the surd of `\sqrt`, stretchy delimiters, accents, arrows and
+  braces, and the strokes of `\cancel` as outlines. `clip`, when it is set, is the rectangle to
+  which the image is clipped.
+* **Shadows.** `\pmb` makes its material thicker with a copy that is drawn first, offset by
+  (0.02 em, 0.01 em) of its font size. This is the `text-shadow` of KaTeX, without its 0.04 px
+  blur. The glyphs of the copy are marked `shadow`.
+* **Color.** Every item has the color in which it is drawn (a CSS color as the formula gave it),
+  or none for the color of the surrounding text. Material inside `\phantom` is not drawn and
+  has no items.
+* **Source.** Items and `regions` carry the source range of the innermost parse node that has
+  one. A source range has start and end offsets, in UTF-16 code units of the formula, with the
+  end exclusive.
+* **Order.** Items are in the order of the markup of KaTeX, which is the order in which a
+  browser paints them.
 
 ## Invariants
 
-* Every glyph's face is one of KaTeX's twenty font files, and its size is positive.
+* The face of every glyph is one of the twenty font files of KaTeX, and its size is positive.
 * Rules and path rectangles have non-negative width and height.
-* `parts` lists the formula's unbreakable parts (KaTeX's `katex-base` spans) in order, without
-  gaps on a line: a back end that breaks lines may break between them, as a browser does. The
-  equation tag, if any, is the last part, marked as such: placed after the formula, or, for a
-  display-mode formula given a line width (`DisplayOptions`), at the end of the line, the
-  formula centred in it.
-* `mirrored` lists the items drawn mirrored by `\reflectbox`, as disjoint ranges in order; their
-  positions are the mirrored ones.
-* `lines` partitions `items` into the lines that `\\` and `\newline` break the formula into
-  (one line otherwise). Each line's items are relative to that line's own baseline and left
-  end; a back end stacks the lines with the spacing of its surrounding text, as a browser
-  does. `width` is the widest line's.
+* `parts` lists the unbreakable parts of the formula (the `katex-base` spans of KaTeX) in order,
+  with no gaps on a line. A back end that breaks lines can break between them, as a browser
+  does.
+* The equation tag, if there is one, is the last part, and it is marked as the tag. It is
+  placed after the formula. For a display-mode formula with a line width (`DisplayOptions`),
+  the tag is at the end of the line, and the formula is centered in the line.
+* `mirrored` lists the items that `\reflectbox` draws mirrored, as disjoint ranges in order.
+  The positions of these items are the mirrored positions.
+* `lines` partitions `items` into the lines into which `\\` and `\newline` break the formula
+  (one line if there is no break). The items of each line are relative to the baseline and
+  left end of that line. A back end stacks the lines with the spacing of its surrounding text,
+  as a browser does. `width` is the width of the widest line.
 
 ## Main definitions
 
 * `Face`, `Item`, `Region`, `Part`, `Line`, `DisplayList`, `DisplayOptions`.
 * `DisplayList.ofBox`: the display list of a box tree.
+* `DisplayList.wellFormed`: the invariants, as a check.
 
 ## Implementation notes
 
-`Display.lay` evaluates the style sheet on the box tree; the items and regions of a laid-out
-element are kept as a placement tree (`Placed`) whose moves and reflections are applied once,
-at the end, so that placing an element does not copy its items. Automatic equation numbers are
-written into the tree before the evaluation (`Display.numberEquations`).
-* `DisplayList.wellFormed`: the invariants, as a check.
+`Display.lay` evaluates the style sheet on the box tree. The items and regions of a laid-out
+element are kept as a placement tree (`Placed`). The moves and reflections of this tree are
+applied one time, at the end. Thus the placement of an element does not copy its items.
+Automatic equation numbers are written into the tree before the evaluation
+(`Display.numberEquations`).
 
 ## References
 
-* KaTeX's `src/styles/katex.scss` and `src/buildCommon.ts` (`makeVList`) (MIT licence, see
+* KaTeX's `src/styles/katex.scss` and `src/buildCommon.ts` (`makeVList`) (MIT license, see
   `LICENSE-KaTeX`).
-* The advances of KaTeX's fonts, `LeAnTeX.Data.FontAdvances` (measured from fonts under the SIL
-  Open Font License 1.1; see `THIRD-PARTY.md`).
+* The advances of the fonts of KaTeX, `LeAnTeX.Data.FontAdvances` (measured from fonts under the
+  SIL Open Font License 1.1, see `THIRD-PARTY.md`).
 -/
 
 namespace LeAnTeX
 
-/-- One of KaTeX's font faces: a family (`Main`, `Math`, `AMS`, `Caligraphic`, `Fraktur`,
+/-- One of the font faces of KaTeX: a family (`Main`, `Math`, `AMS`, `Caligraphic`, `Fraktur`,
 `SansSerif`, `Script`, `Size1`–`Size4`, `Typewriter`) in a weight and a style. -/
 structure Face where
-  /-- The family, without KaTeX's `KaTeX_` prefix. -/
+  /-- The family, without the `KaTeX_` prefix of KaTeX. -/
   family : String := "Main"
   /-- Bold. -/
   bold : Bool := false
   /-- Italic. -/
   italic : Bool := false
-  /-- For a glyph of the text layer (`LeAnTeX.Text`): the OpenType font it is set in, as the
-  caller named it (its file name); the character maps to the glyph through that font's
-  character map, and `family`, `bold` and `italic` are unused. `none` for KaTeX's faces. -/
+  /-- For a glyph of the text layer (`LeAnTeX.Text`): the OpenType font in which the glyph is
+  set, as the caller named it (its file name). The character maps to the glyph through the
+  character map of that font, and `family`, `bold` and `italic` are not used. `none` for the
+  faces of KaTeX. -/
   font : Option String := none
-  /-- For a text-layer glyph: a slant drawn onto it, in thousandths (horizontal shift per unit
-  of height); `0` for none and for KaTeX's faces. -/
+  /-- For a text-layer glyph: a slant that is added when the glyph is drawn, in thousandths
+  (horizontal shift for each unit of height). `0` for no slant and for the faces of KaTeX. -/
   slant : Int := 0
-  /-- For a text-layer glyph: the character is set in the font's small capitals (its `smcp`
-  feature). -/
+  /-- For a text-layer glyph: `true` if the character is set in the small capitals of the font
+  (its `smcp` feature). -/
   smallCaps : Bool := false
   deriving BEq, Inhabited, Repr
 
-/-- The name of one of KaTeX's faces (see `Face.name`). -/
+/-- The name of one of the faces of KaTeX (see `Face.name`). -/
 def Face.katexName (f : Face) : String :=
   let styles : List String := match f.family with
     | "Main" => ["Regular", "Bold", "Italic", "BoldItalic"]
@@ -130,21 +142,21 @@ def Face.katexName (f : Face) : String :=
     else styles.headD ""
   f.family ++ "-" ++ pick
 
-/-- The name of the face's font file (and metric table): `Main-BoldItalic`, `Math-Italic`,
-`Size2-Regular`, …, or a text-layer glyph's font. A weight or style the family does not have
-falls back to the nearest face it has, as a browser's font matching does with KaTeX's
-`@font-face` rules. -/
+/-- The name of the font file (and metric table) of the face: `Main-BoldItalic`,
+`Math-Italic`, `Size2-Regular`, …, or the font of a text-layer glyph. If the family does not
+have a weight or style, the name is that of the nearest face that the family has. The font
+matching of a browser does the same with the `@font-face` rules of KaTeX. -/
 def Face.name (f : Face) : String :=
   f.font.getD f.katexName
 
-/-- A source range: start and end offsets in UTF-16 code units, end exclusive. -/
+/-- A source range: start and end offsets in UTF-16 code units, with the end exclusive. -/
 abbrev SourceRange := Nat × Nat
 
 /-- A drawing operation. -/
 inductive Item where
-  /-- A character of a face at a size, its baseline origin at `(x, y)`; `exact` when KaTeX has
-  the character's own metrics in the face; `shadow` for the offset copy that `\pmb` draws
-  under its material (CSS `text-shadow`). -/
+  /-- A character of a face at a size, with its baseline origin at `(x, y)`. `exact` is `true`
+  when KaTeX has the metrics of the character in the face. `shadow` is `true` for the offset
+  copy that `\pmb` draws under its material (CSS `text-shadow`). -/
   | glyph (face : Face) (char : Char) (x y size : Em) (exact shadow : Bool)
       (color : Option String) (source : Option SourceRange)
   /-- A filled rectangle with its top-left corner at `(x, y)`. -/
@@ -152,15 +164,18 @@ inductive Item where
   /-- SVG path data drawn into the rectangle with top-left corner `(x, y)`. -/
   | path (data viewBox preserveAspectRatio : String) (x y width height : Em)
       (clip : Option (Em × Em × Em × Em)) (color : Option String) (source : Option SourceRange)
-  /-- An image (a document's `\includegraphics`) drawn into the rectangle with top-left corner
-  `(x, y)`: `id` names the image within its document (every use of one file has the same, so
-  a back end writes the data once), `href` is its data as a `data:` URL (PNG or SVG, checked
-  when it was read; uses of one image share the string). -/
+  /-- An image (the `\includegraphics` of a document), drawn into the rectangle with top-left
+  corner `(x, y)`.
+
+  * `id` names the image in its document. Every use of one file has the same `id`, so a back
+    end writes the data one time.
+  * `href` is the data of the image as a `data:` URL (PNG or SVG, checked when it was read).
+    The uses of one image share the string. -/
   | image (id href : String) (x y width height : Em)
   deriving Inhabited, Repr
 
-/-- The rectangle of a laid-out parse node, for mapping a position back to the source: its left
-end and width, its baseline, and its height and depth. -/
+/-- The rectangle of a laid-out parse node: its left end and width, its baseline, and its height
+and depth. A back end uses it to map a position back to the source. -/
 structure Region where
   /-- Left end. -/
   x : Em
@@ -176,21 +191,21 @@ structure Region where
   source : SourceRange
   deriving Inhabited, Repr
 
-/-- An unbreakable part of a formula (KaTeX's `katex-base` spans) or its equation tag: left end
-and width on its line. -/
+/-- An unbreakable part of a formula (the `katex-base` spans of KaTeX) or its equation tag: the
+left end and width on its line. -/
 structure Part where
   /-- Left end. -/
   x : Em
   /-- Width. -/
   width : Em
-  /-- The line it is on. -/
+  /-- The line of the part. -/
   line : Nat
-  /-- Whether it is the equation tag. -/
+  /-- `true` if the part is the equation tag. -/
   tag : Bool
   deriving Inhabited, Repr
 
 /-- A line of a formula that `\\` or `\newline` breaks: its items (a range of `items`), its
-width, and its height and depth (those of its parts). -/
+width, and its height and depth (the height and depth of its parts). -/
 structure Line where
   /-- The first item. -/
   start : Nat
@@ -202,25 +217,30 @@ structure Line where
   height : Em
   /-- Depth below the baseline. -/
   depth : Em
-  /-- Where the line's left end is: 0 for a formula's lines, which a back end places itself;
-  for the lines of a paragraph set by the text layer, the indentation. -/
+  /-- The position of the left end of the line. This is 0 for the lines of a formula, which a
+  back end places itself. For the lines of a paragraph that the text layer sets, it is the
+  indentation. -/
   x : Em := 0
-  /-- Where the line's baseline is, below the first line's: 0 for a formula's lines, which a
-  back end stacks itself; for the lines of a paragraph set by the text layer, the baseline as
-  TeX's interline glue places it. -/
+  /-- The position of the baseline of the line, below the baseline of the first line. This is 0
+  for the lines of a formula, which a back end stacks itself. For the lines of a paragraph that
+  the text layer sets, it is the baseline where the interline glue of TeX puts it. -/
   y : Em := 0
   deriving Inhabited, Repr
 
-/-- A formula inside a text display list: the items `[start, stop)` that the math layout drew,
-the formula's box (left end and baseline in its line's coordinates, width, height, depth), its
-source and whether it was displayed. Back ends that draw formulas apart from the text (HTML) use
-it. -/
+/-- A formula inside a text display list. It has these parts:
+
+* the items `[start, stop)` that the math layout drew
+* the box of the formula (left end and baseline in the coordinates of its line, width, height,
+  depth)
+* its source, and if it was displayed.
+
+Back ends that draw formulas separately from the text (HTML) use it. -/
 structure Formula where
   /-- The first item. -/
   start : Nat
   /-- One past the last item. -/
   stop : Nat
-  /-- The left end of the formula's box. -/
+  /-- The left end of the box of the formula. -/
   x : Em
   /-- Its baseline. -/
   y : Em
@@ -230,9 +250,9 @@ structure Formula where
   height : Em
   /-- Its depth below the baseline. -/
   depth : Em
-  /-- The formula's TeX source. -/
+  /-- The TeX source of the formula. -/
   source : String
-  /-- Whether it was set in display mode. -/
+  /-- `true` if the formula was set in display mode. -/
   display : Bool := false
   deriving Inhabited, Repr
 
@@ -250,31 +270,34 @@ structure DisplayList where
   regions : Array Region := #[]
   /-- The unbreakable parts. -/
   parts : Array Part := #[]
-  /-- The lines; one unless the formula breaks lines with `\\` or `\newline`. -/
+  /-- The lines. There is one line, if the formula does not break lines with `\\` or
+  `\newline`. -/
   lines : Array Line := #[]
-  /-- The items drawn mirrored (the material of `\reflectbox`), as ranges `[start, stop)` of
-  `items`, in order and disjoint: such a glyph is drawn reflected in the vertical line through
-  its origin (its advance runs leftwards from `x`), such a path reflected within its
-  rectangle. -/
+  /-- The items that are drawn mirrored (the material of `\reflectbox`), as ranges
+  `[start, stop)` of `items`, in order and disjoint. Such a glyph is drawn reflected in the
+  vertical line through its origin (its advance goes to the left from `x`). Such a path is
+  drawn reflected in its rectangle. -/
   mirrored : Array (Nat × Nat) := #[]
-  /-- For a display list of the text layer: the formulas in it, in order. A formula's own display
-  list has none, except when the text layer made it: then one, covering all its items, which
-  records its source. -/
+  /-- For a display list of the text layer: the formulas in it, in order. The display list of a
+  formula has no formulas, but if the text layer made it, it has one. That formula covers all
+  its items and records its source. -/
   formulas : Array Formula := #[]
   deriving Inhabited
 
-/-- How a formula is placed: display-mode formulas in a line of a given width, and the first
-number of KaTeX's automatic equation numbering. -/
+/-- The placement of a formula: display-mode formulas in a line of a given width, and the first
+number of the automatic equation numbering of KaTeX. -/
 structure DisplayOptions where
-  /-- For a display-mode formula, the width of the line (in em of the formula) it is centred
-  in, with its tag at the right end (the left end with `leqno`), as KaTeX's style sheet places
-  them. Without it the formula starts at `x = 0` and the tag follows it. -/
+  /-- For a display-mode formula, the width of the line (in em of the formula) in which the
+  formula is centered. The tag is at the right end (the left end with `leqno`), as the style
+  sheet of KaTeX places them. Without this width, the formula starts at `x = 0` and the tag
+  follows it. -/
   lineWidth : Option Em := none
-  /-- The number of the first automatically numbered equation (KaTeX's CSS counter). -/
+  /-- The number of the first equation with an automatic number (the CSS counter of KaTeX). -/
   firstEquationNumber : Nat := 1
-  /-- The advance, in em of the glyph's font size, of a character a face does not have
-  (`charWidth`'s second component `false`) as the font a back end draws it with in its place
-  gives it (a browser's fallback font); `none` keeps KaTeX's stand-in. The glyph stays inexact. -/
+  /-- The advance of a character that a face does not have (the second component of `charWidth`
+  is `false`), in em of the font size of the glyph. This advance comes from the font that a
+  back end uses to draw the character instead (the fallback font of a browser). `none`
+  keeps the stand-in of KaTeX. The glyph stays inexact. -/
   fallbackAdvance : String → Char → Option Em := fun _ _ => none
   deriving Inhabited
 
@@ -289,43 +312,43 @@ def Item.shift (dx dy : Em) : Item → Item
 
 namespace Display
 
-/-- Horizontal alignment of the lines of a block (CSS `text-align`). -/
+/-- The horizontal alignment of the lines of a block (CSS `text-align`). -/
 inductive Align where
   /-- Left. -/
   | left
-  /-- Centred. -/
+  /-- Centered. -/
   | center
   /-- Right. -/
   | right
   deriving BEq, Inhabited
 
-/-- The inherited CSS state of an element, and how display-mode formulas are placed. -/
+/-- The inherited CSS state of an element, and the placement of display-mode formulas. -/
 structure Ctx where
   /-- Font size, in em of the formula. -/
   scale : Em := 1
-  /-- The font face the element's text is in. -/
+  /-- The font face of the text of the element. -/
   face : Face := {}
-  /-- The colour. -/
+  /-- The color. -/
   color : Option String := none
   /-- `text-align`. -/
   align : Align := .left
   /-- The source range of the innermost enclosing parse node. -/
   source : Option SourceRange := none
-  /-- For a display-mode formula, the width of the line it is centred in. -/
+  /-- For a display-mode formula, the width of the line in which the formula is centered. -/
   lineWidth : Option Em := none
-  /-- Display mode: the tag at the left end (`leqno`). -/
+  /-- Display mode: the tag is at the left end (`leqno`). -/
   leqno : Bool := false
-  /-- Display mode: the formula flush left, indented 2 em (`fleqn`). -/
+  /-- Display mode: the formula is flush left, with an indent of 2 em (`fleqn`). -/
   fleqn : Bool := false
-  /-- The advances of characters a face does not have (`DisplayOptions.fallbackAdvance`). -/
+  /-- The advances of characters that a face does not have (`DisplayOptions.fallbackAdvance`). -/
   fallbackAdvance : String → Char → Option Em := fun _ _ => none
   deriving Inhabited
 
-/-- Positioned elements as a tree of placements: moving or mirroring a piece records the
-transformation, which is applied once when the tree is flattened, so placing a piece costs the
-same whatever its size. -/
+/-- Positioned elements as a tree of placements. A move or a reflection of a piece records the
+transformation. The transformation is applied one time, when the tree is flattened. Thus the
+placement of a piece has the same cost for all sizes of the piece. -/
 inductive Placed (α : Type) where
-  /-- Elements in the piece's own coordinates. -/
+  /-- Elements in the coordinates of the piece. -/
   | leaf (xs : Array α)
   /-- A piece moved by `(dx, dy)`. -/
   | moved (dx dy : Em) (t : Placed α)
@@ -337,7 +360,7 @@ inductive Placed (α : Type) where
 
 /-- An element that can be placed by `x ↦ ±x + dx`, `y ↦ y + dy`. -/
 class Placeable (α : Type) where
-  /-- The element under the map; `reflected` for the sign `-`. -/
+  /-- The element under the map. `reflected` is `true` for the sign `-`. -/
   place : Bool → Em → Em → α → α
 
 instance : Placeable Item where
@@ -354,8 +377,8 @@ instance : Placeable Region where
   place reflected dx dy r :=
     { r with x := if reflected then dx - r.x - r.width else r.x + dx, y := r.y + dy }
 
-/-- The elements of a placement tree in order, placed, each with whether it is reflected;
-`fuel` bounds the depth. -/
+/-- The elements of a placement tree in order, placed, each with a flag that is `true` if the
+element is reflected. `fuel` is the limit of the depth. -/
 def Placed.flattenInto {α : Type} [Placeable α] : Nat → Placed α → Bool → Em → Em →
     Array (α × Bool) → Array (α × Bool)
   | 0, _, _, _, _, acc => acc
@@ -366,12 +389,13 @@ def Placed.flattenInto {α : Type} [Placeable α] : Nat → Placed α → Bool �
     | .mirrored a t => flattenInto fuel t (!refl) (if refl then tx - 2 * a else tx + 2 * a) ty acc
     | .cat ts => ts.foldl (init := acc) fun acc t => flattenInto fuel t refl tx ty acc
 
-/-- The elements of a placement tree, placed, with whether each is reflected. -/
+/-- The elements of a placement tree, placed, each with a flag that is `true` if the element is
+reflected. -/
 def Placed.flatten {α : Type} [Placeable α] (t : Placed α) : Array (α × Bool) :=
   t.flattenInto (1 <<< 20) false 0 0 #[]
 
-/-- The leaves' elements kept or changed by `f`, in their pieces' coordinates; `fuel` bounds the
-depth. -/
+/-- The elements of the leaves that `f` keeps or changes, in the coordinates of their pieces.
+`fuel` is the limit of the depth. -/
 def Placed.filterMapLeaves {α : Type} (f : α → Option α) : Nat → Placed α → Placed α
   | 0, t => t
   | fuel + 1, t => match t with
@@ -380,10 +404,10 @@ def Placed.filterMapLeaves {α : Type} (f : α → Option α) : Nat → Placed �
     | .mirrored a t => .mirrored a (filterMapLeaves f fuel t)
     | .cat ts => .cat (ts.map (filterMapLeaves f fuel))
 
-/-- A laid-out element: its advance width (margins excluded), its left and right margins, and
-its items and regions relative to its own baseline origin. -/
+/-- A laid-out element: its advance width (without margins), its left and right margins, and
+its items and regions relative to its baseline origin. -/
 structure Laid where
-  /-- Advance width, margins excluded. -/
+  /-- Advance width, without margins. -/
   width : Em := 0
   /-- Left margin. -/
   marginLeft : Em := 0
@@ -393,12 +417,13 @@ structure Laid where
   items : Placed Item := .leaf #[]
   /-- The regions. -/
   regions : Placed Region := .leaf #[]
-  /-- For the formula's top-level span: the items placed, each with whether it is drawn
-  mirrored (inside an odd number of `\reflectbox`es), and the regions placed. -/
+  /-- For the top-level span of the formula: the placed items, each with a flag that is `true`
+  if the item is drawn mirrored (inside an odd number of `\reflectbox`es), and the placed
+  regions. -/
   flat : Array (Item × Bool) × Array Region := (#[], #[])
-  /-- The unbreakable parts (only for the formula's top-level span). -/
+  /-- The unbreakable parts (only for the top-level span of the formula). -/
   parts : Array Part := #[]
-  /-- The lines (only for the formula's top-level span). -/
+  /-- The lines (only for the top-level span of the formula). -/
   lines : Array Line := #[]
   deriving Inhabited
 
@@ -418,8 +443,8 @@ def sourceOf : OLoc → Option SourceRange
 def sizeMultiplier (n : Nat) : Em :=
   #[(0.5 : Em), 0.6, 0.7, 0.8, 0.9, 1.0, 1.2, 1.44, 1.728, 2.074, 2.488][n - 1]?.getD 1
 
-/-- The font size factor of a `katex-sizing reset-sizeA sizeB` element: B's multiplier over
-A's. -/
+/-- The font size factor of a `katex-sizing reset-sizeA sizeB` element: the multiplier of B
+divided by the multiplier of A. -/
 def sizingFactor (classes : Array String) : Option Em := do
   if !(classes.contains "katex-sizing" || classes.contains "fontsize-ensurer") then none
   let a ← classes.findSome? fun c =>
@@ -428,8 +453,8 @@ def sizingFactor (classes : Array String) : Option Em := do
     if c.startsWith "size" then (c.drop 4).toString.toNat? else none
   return sizeMultiplier b / sizeMultiplier a
 
-/-- The font rules of `katex.scss` with one class, in the style sheet's order: the class and
-what it sets (family, weight, style). -/
+/-- The font rules of `katex.scss` with one class, in the order of the style sheet: the class
+and the values that it sets (family, weight, style). -/
 def fontRules : Array (String × Option String × Option Bool × Option Bool) := #[
   ("textbf", none, some true, none), ("textit", none, none, some true),
   ("textrm", some "Main", none, none), ("textsf", some "SansSerif", none, none),
@@ -449,14 +474,15 @@ def fontRules : Array (String × Option String × Option Bool × Option Bool) :=
   ("mathitsf", some "SansSerif", none, some true),
   ("textitsf", some "SansSerif", none, some true), ("mainrm", some "Main", none, some false)]
 
-/-- The position of each class in `fontRules` (the last, for a class listed twice). -/
+/-- The position of each class in `fontRules` (the last position, for a class that is listed
+two times). -/
 def fontRuleIndex : Std.HashMap String Nat := Id.run do
   let mut m := {}
   for h : i in [0:fontRules.size] do
     m := m.insert fontRules[i].1 i
   return m
 
-/-- The face of an element from its classes and its parent's face and classes. -/
+/-- The face of an element, from its classes and the face and classes of its parent. -/
 def faceOf (classes parentClasses : Array String) (inMult : Bool) (parent : Face) : Face :=
   Id.run do
     let mut f := parent
@@ -478,8 +504,8 @@ def faceOf (classes parentClasses : Array String) (inMult : Bool) (parent : Face
     if inMult && parentClasses.contains "delim-size4" then f := { f with family := "Size4" }
     return f
 
-/-- The CSS length of a style property in em of the element's font size, as a length of the
-formula. -/
+/-- The CSS length of a style property, in em of the font size of the element, as a length of
+the formula. -/
 def styleEm (b : Box) (key : String) (scale : Em) : Option Em :=
   match b.style.get? key with
   | some (.em x) => some (x * scale)
@@ -488,12 +514,12 @@ def styleEm (b : Box) (key : String) (scale : Em) : Option Em :=
     | _ => none
   | none => none
 
-/-- The data of one of KaTeX's named SVG paths. -/
+/-- The data of one of the named SVG paths of KaTeX. -/
 def svgPathData (name : String) : Option String :=
   (Data.svgPathList.find? (·.1 == name)).map (·.2)
 
-/-- The advances of the characters of KaTeX's fonts, as the fonts give them, by face name and
-code point. -/
+/-- The advances of the characters of the fonts of KaTeX, as the fonts give them, by face name
+and code point. -/
 def advances : Std.HashMap String (Std.HashMap Nat Em) := Id.run do
   let mut out := {}
   for (face, flat) in Data.fontAdvanceTables do
@@ -503,11 +529,15 @@ def advances : Std.HashMap String (Std.HashMap Nat Em) := Id.run do
     out := out.insert face m
   return out
 
-/-- The advance of one character of a face, and whether the character is the face's own: the
-font's advance, or the metric width, or for a character the face does not have KaTeX's
-stand-in (the metrics of a look-alike, or of `M` for a character of another script), or
-zero. A character of KaTeX's metric table that the font does not have is not the face's
-own. -/
+/-- The advance of one character of a face, and a flag that is `true` if the character is in
+the face. The advance is one of these:
+
+* the advance of the font, or the metric width
+* for a character that the face does not have, the stand-in of KaTeX (the metrics of a
+  look-alike, or of `M` for a character of another script)
+* zero.
+
+A character of the metric table of KaTeX that the font does not have is not in the face. -/
 def charWidth (face : Face) (c : Char) : Em × Bool :=
   match (advances[face.name]?).bind (·[c.val.toNat]?) with
   | some w => (w, true)
@@ -518,14 +548,14 @@ def charWidth (face : Face) (c : Char) : Em × Bool :=
     | some m => (m.width, inFont)
     | none => (((charMetrics c.toString face.name .text).map (·.width)).getD 0, false)
 
-/-- Spans that are as wide as their containing block (`width: 100%`) and drawn as a rule from
-their bottom border. -/
+/-- `true` for spans that are as wide as their containing block (`width: 100%`) and that are
+drawn as a rule from their bottom border. -/
 def isFullWidthRule (b : Box) : Bool :=
   ["frac-line", "overline-line", "underline-line", "katex-hline", "katex-hdashline"].any
     b.hasClass
 
-/-- The left and right padding a class gives (`boxpad`, `cancel-pad`, `anglpad`, the label
-paddings of extensible arrows), in em of the element's font size. -/
+/-- The left and right padding that a class gives (`boxpad`, `cancel-pad`, `anglpad`, the label
+paddings of extensible arrows), in em of the font size of the element. -/
 def classPadding (b : Box) : Em × Em :=
   if b.hasClass "boxpad" then (0.3, 0.3)
   else if b.hasClass "cancel-pad" then (0.2, 0.2)
@@ -534,13 +564,13 @@ def classPadding (b : Box) : Em × Em :=
   else if b.hasClass "cd-arrow-pad" then (0.27778, 0.55556)
   else (0, 0)
 
-/-- The left and right margins a class gives (`cancel-lap`), in em of the element's font
-size. -/
+/-- The left and right margins that a class gives (`cancel-lap`), in em of the font size of
+the element. -/
 def classMargin (b : Box) : Em × Em :=
   if b.hasClass "cancel-lap" then (-0.2, -0.2) else (0, 0)
 
-/-- The left and right margins of a `margin` shorthand (`0 -0.02em`: one to four values, top,
-right, bottom, left), in em of the element's font size. -/
+/-- The left and right margins of a `margin` shorthand, in em of the font size of the element.
+The shorthand (for example `0 -0.02em`) has one to four values: top, right, bottom, left. -/
 def marginShorthand (b : Box) : Option (Em × Em) := do
   let v ← b.style.get? "margin"
   let parts := ((v.text.splitOn " ").filter (· != "")).map fun t =>
@@ -554,10 +584,11 @@ def marginShorthand (b : Box) : Option (Em × Em) := do
   | 4 => return (← at? 3, ← at? 1)
   | _ => none
 
-/-- A dashed line as rules (CSS `border-style: dashed`): dashes three times the thickness long
-with gaps of at least twice the thickness, as many as fit, spread so that the line starts and
-ends with a dash. A line too short for two dashes is solid. `along` is the line's length;
-`horizontal` its direction from `(x, y)`, the top-left corner. -/
+/-- A dashed line as rules (CSS `border-style: dashed`). Each dash is three times the thickness
+long. The gaps are at least two times the thickness. The line has as many dashes as fit, spread
+so that the line starts and ends with a dash. A line that is too short for two dashes is solid.
+`along` is the length of the line. `horizontal` gives its direction from `(x, y)`, the
+top-left corner. -/
 def dashRules (x y along thickness : Em) (horizontal : Bool) (color : Option String)
     (source : Option SourceRange) : Array Item := Id.run do
   let rect (a l : Em) : Item := if horizontal then .rule (x + a) y l thickness color source
@@ -569,7 +600,7 @@ def dashRules (x y along thickness : Em) (horizontal : Bool) (color : Option Str
   let space := Em.mk (Em.roundDiv (along - n * dash).raw (n - 1))
   return (List.range n.toNat).toArray.map fun (i : Nat) => rect ((i : Int) * (dash + space)) dash
 
-/-- A coordinate of an SVG `line`: a number of pixels-as-em or a percentage of `extent`. -/
+/-- A coordinate of an SVG `line`: a number of pixels as em, or a percentage of `extent`. -/
 def lineCoord (v : String) (extent : Em) : Em :=
   if v.endsWith "%" then
     match parseDecimal (v.dropEnd 1).toString with
@@ -577,8 +608,8 @@ def lineCoord (v : String) (extent : Em) : Em :=
     | none => 0
   else (parseDecimal v).getD 0
 
-/-- The outline of a stroked SVG `line` with butt ends, as a path filling the rectangle
-`(x, y, w, h)`: the viewBox is the rectangle in thousandths of an em, the stroke `stroke` em
+/-- The outline of a stroked SVG `line` with butt ends, as a path that fills the rectangle
+`(x, y, w, h)`. The viewBox is the rectangle in thousandths of an em. The stroke is `stroke` em
 wide. The image is clipped to the rectangle, as an `svg` element clips its content. -/
 def lineItem (attrs : Array (String × String)) (x y w h stroke : Em) (color : Option String)
     (source : Option SourceRange) : Option Item := do
@@ -599,14 +630,14 @@ def lineItem (attrs : Array (String × String)) (x y w h stroke : Em) (color : O
   let vb := s!"0 0 {(w * 1000).decimal 3} {(h * 1000).decimal 3}"
   return .path data vb "none" x y w h (some (x, y, w, h)) color source
 
-/-- Whether a box holds an SVG image. -/
+/-- `true` if a box holds an SVG image. -/
 def hasSvgChild (b : Box) : Bool := b.children.any (·.kind matches .svg _)
 
-/-- Spans as wide as their containing block (`width: 100%`): the clipping span of a single
-stretchy image or a surd, and the span of a multi-piece image. -/
+/-- `true` for spans that are as wide as their containing block (`width: 100%`). These are the
+clipping span of a single stretchy image or a surd, and the span of a multi-piece image. -/
 def fillsWidth (b : Box) : Bool := b.hasClass "hide-tail" || b.hasClass "katex-stretchy"
 
-/-- An element's `min-width`. -/
+/-- The `min-width` of an element. -/
 def minWidthOf (b : Box) (scale : Em) : Em :=
   match b.style.get? "minWidth" with
   | some (.em x) => x * scale
@@ -615,8 +646,8 @@ def minWidthOf (b : Box) (scale : Em) : Em :=
     | _ => 0
   | none => 0
 
-/-- The left end and width of a piece of a multi-piece stretchy image within the image's width
-(`halfarrow-left`, `brace-center`, …: KaTeX's percentages of the width). -/
+/-- The left end and width of a piece of a multi-piece stretchy image, in the width of the image
+(`halfarrow-left`, `brace-center`, …, the percentages of the width that KaTeX uses). -/
 def pieceRect (piece : Box) (w : Em) : Em × Em :=
   let pct (n : Int) : Em := Em.mk (Em.roundDiv (w.raw * n) 1000)
   if piece.hasClass "halfarrow-left" then (0, pct 502)
@@ -626,8 +657,8 @@ def pieceRect (piece : Box) (w : Em) : Em × Em :=
   else if piece.hasClass "brace-right" then (w - pct 251, pct 251)
   else (0, w)
 
-/-- The paths and lines of the SVG images of a span, drawn into the rectangle given; `scale`
-is the font size, which the width of a line's stroke is given in. -/
+/-- The paths and lines of the SVG images of a span, drawn into the given rectangle. `scale` is
+the font size. The width of the stroke of a line is given in this font size. -/
 def svgItems (b : Box) (x y w h : Em) (clip : Option (Em × Em × Em × Em)) (scale : Em)
     (color : Option String) (source : Option SourceRange) : Array Item :=
   (b.children.filter (·.kind matches .svg _)).flatMap fun svg =>
@@ -645,10 +676,10 @@ def svgItems (b : Box) (x y w h : Em) (clip : Option (Em × Em × Em × Em)) (sc
         lineItem attrs x y w h stroke color source
     | _ => #[]
 
-/-- The background and borders of an enclosure's box (`\fbox`, `\colorbox`, `\fcolorbox`,
-`\angl`: KaTeX's `fbox`, `colorbox`, `fcolorbox` and `angl` classes with the box's style), `w`
-wide and `h` high above its baseline: the background first, then the top, bottom, left and
-right borders. -/
+/-- The background and borders of the box of an enclosure, `w` wide and `h` high above its
+baseline. The enclosures are `\fbox`, `\colorbox`, `\fcolorbox` and `\angl`: the `fbox`,
+`colorbox`, `fcolorbox` and `angl` classes of KaTeX with the style of the box. The background
+comes first, then the top, bottom, left and right borders. -/
 def boxItems (b : Box) (w h scale : Em) (color : Option String)
     (source : Option SourceRange) : Array Item := Id.run do
   let len (key : String) (dflt : Em) : Em :=
@@ -676,7 +707,7 @@ def boxItems (b : Box) (w h scale : Em) (color : Option String)
     if right > 0 then out := out.push (.rule (w - right) (-h) right h borderColor source)
   return out
 
-/-- Place children side by side, each at its left margin, from `x = 0`. -/
+/-- Places children side by side, each at its left margin, from `x = 0`. -/
 def flow (laid : Array Laid) : Laid := Id.run do
   let mut x : Em := 0
   let mut items := #[]
@@ -689,10 +720,11 @@ def flow (laid : Array Laid) : Laid := Id.run do
     x := x + l.width + l.marginRight
   return { width := x, items := .cat items, regions := .cat regions }
 
-/-- The formula's top-level span (`katex-html`) from its laid-out children: the children are
-its unbreakable parts, and a `katex-newline` starts a new line, whose items are relative to its
-own baseline and left end. With a line width (display mode), each line is centred in it (or
-indented 2 em, `fleqn`) and the tag is at the right end (the left end, `leqno`). -/
+/-- The top-level span of the formula (`katex-html`), from its laid-out children. The children
+are its unbreakable parts. A `katex-newline` starts a new line, and the items of that line are
+relative to its baseline and left end. With a line width (display mode), each line is
+centered in the line width (or indented 2 em, `fleqn`). The tag is then at the right end (the
+left end, `leqno`). -/
 def layHtml (b : Box) (laid : Array Laid) (ctx : Ctx) : Laid := Id.run do
   let mut groups : Array (Array (Box × Laid)) := #[#[]]
   for (c, l) in b.children.zip laid do
@@ -744,10 +776,12 @@ def layHtml (b : Box) (laid : Array Laid) (ctx : Ctx) : Laid := Id.run do
   let width := lines.foldl (fun m (ln : Line) => max m ln.width) 0
   return { width, flat := (items, regions), parts, lines }
 
-/-- Lay out a box in its parent's context; `inMult` tells whether it is inside a stacked
-delimiter's `delimsizing mult` span (whose pieces take their face from the parent's class);
-`cb` is the width of the containing block, for elements as wide as it; `fuel` bounds the
-depth. -/
+/-- Lays out a box in the context of its parent.
+
+* `inMult` is `true` if the box is inside the `delimsizing mult` span of a stacked delimiter.
+  The pieces of this span take their face from the class of the parent.
+* `cb` is the width of the containing block, for elements that are as wide as that block.
+* `fuel` is the limit of the depth. -/
 def lay : Nat → Box → Ctx → Array String → Bool → Option Em → Laid
   | 0, _, _, _, _, _ => {}
   | fuel + 1, b, parent, parentClasses, inMult, cb => Id.run do
@@ -1000,21 +1034,23 @@ def lay : Nat → Box → Ctx → Array String → Bool → Option Em → Laid
       let l := finish { width, items, regions }
       return { l with marginLeft := ml, marginRight := mr }
 
-/-- The nesting depth the evaluation follows. -/
+/-- The nesting depth that the evaluation follows. -/
 def fuel : Nat := 1 <<< 20
 
 end Display
 
-/-- KaTeX's twenty font faces, by file name. -/
+/-- The twenty font faces of KaTeX, by file name. -/
 def Face.katexFaces : List String :=
   ["AMS-Regular", "Caligraphic-Bold", "Caligraphic-Regular", "Fraktur-Bold", "Fraktur-Regular",
    "Main-Bold", "Main-BoldItalic", "Main-Italic", "Main-Regular", "Math-BoldItalic",
    "Math-Italic", "SansSerif-Bold", "SansSerif-Italic", "SansSerif-Regular", "Script-Regular",
    "Size1-Regular", "Size2-Regular", "Size3-Regular", "Size4-Regular", "Typewriter-Regular"]
 
-/-- Whether a display list keeps the invariants of the module docstring: every glyph in one of
-KaTeX's faces at a positive size, rules and path rectangles of non-negative size, and the lines
-a partition of the items into consecutive ranges. -/
+/-- `true` if a display list keeps the invariants of the module docstring:
+
+* every glyph is in one of the faces of KaTeX, at a positive size
+* rules and path rectangles have a non-negative size
+* the lines are a partition of the items into consecutive ranges. -/
 def DisplayList.wellFormed (d : DisplayList) : Bool :=
   let itemsOk := d.items.all fun
     | .glyph f _ _ _ size _ _ _ _ => Face.katexFaces.contains f.name && size > 0
@@ -1037,14 +1073,14 @@ def Display.htmlOf (b : Box) : Box := Id.run do
     | none => break
   return html
 
-/-- Whether a box tree has an automatic equation number; `fuel` bounds the depth. -/
+/-- `true` if a box tree has an automatic equation number. `fuel` is the limit of the depth. -/
 def Display.hasEqnNum : Nat → Box → Bool
   | 0, _ => false
   | fuel + 1, b => b.hasClass "eqn-num" || b.children.any (hasEqnNum fuel)
 
-/-- The automatic equation numbers of a box tree written out: each empty `eqn-num` span gets
-the text `(n)` that KaTeX's style sheet generates for it, numbered from `next` in document
-order; `fuel` bounds the depth. -/
+/-- The box tree with its automatic equation numbers written out. Each empty `eqn-num` span gets
+the text `(n)` that the style sheet of KaTeX generates for it. The numbers start at `next`, in
+document order. `fuel` is the limit of the depth. -/
 def Display.numberEquations : Nat → Box → StateM Nat Box
   | 0, b => pure b
   | fuel + 1, b => do
@@ -1071,8 +1107,8 @@ def Display.runs (flags : Array Bool) : Array (Nat × Nat) := Id.run do
   return out
 
 /-- The display list of a box tree (the `katex` span, or `katex-display` around it). In display
-mode the material is centred within its own width, as KaTeX's display style centres every
-table cell, and placed in the line as `opts` says. -/
+mode, the material is centered in its own width, as the display style of KaTeX centers every
+table cell. The material is then placed in the line as `opts` gives. -/
 def DisplayList.ofBox (b : Box) (opts : DisplayOptions := {}) : DisplayList :=
   let display := b.hasClass "katex-display"
   let html := Display.htmlOf b

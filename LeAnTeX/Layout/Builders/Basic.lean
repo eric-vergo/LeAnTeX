@@ -5,16 +5,24 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 import LeAnTeX.Layout.Html
 
 /-!
-# Symbols, groups, styles, sizes, fonts and colours
+# Symbols, groups, styles, sizes, fonts and colors
 
-The builders of the constructs that lay out their contents in a changed context, or a single
-symbol: ordinary symbols and atoms, spaces, groups, `\displaystyle` and friends, `\large` and
-friends, `\mathbf` and friends, `\text` and friends, `\mathrel` and friends, colour, kerns.
+The builders of a single symbol, and of the constructs that lay out their contents in a changed
+context:
+
+* ordinary symbols and atoms, and spaces
+* groups
+* `\displaystyle` and the other style commands
+* `\large` and the other size commands
+* `\mathbf` and the other math font commands
+* `\text` and the other text commands
+* `\mathrel` and the other class commands
+* color, and kerns.
 
 ## Main definitions
 
 * `buildSymbol`: mathord, textord, atoms and spaces.
-* `sizingGroup`: a list in a new size, its spans tagged with the size change.
+* `sizingGroup`: a list in a new size, with its spans tagged with the size change.
 * `buildOrdgroup`, `buildStyling`, `buildSizing`, `buildFont`, `buildText`, `buildMclass`,
   `buildColor`, `buildKern`.
 
@@ -22,7 +30,7 @@ friends, `\mathbf` and friends, `\text` and friends, `\mathrel` and friends, col
 
 * KaTeX's `src/functions/symbolsOrd.ts`, `symbolsOp.ts`, `symbolsSpacing.ts`, `ordgroup.ts`,
   `styling.ts`, `sizing.ts`, `font.ts`, `text.ts`, `mclass.ts`, `color.ts` and `kern.ts`
-  (MIT licence, see `LICENSE-KaTeX`).
+  (MIT license, see `LICENSE-KaTeX`).
 -/
 
 namespace LeAnTeX
@@ -55,15 +63,15 @@ def buildSymbol (mode : Mode) (group : Group) (text : String) (o : Options) : Bu
   | .accentToken => throwParse "Got group of unknown type: 'accent-token'"
   | g => mathsym text mode o #["m" ++ g.name]
 
-/-- A group: a span of class `mord`, or for `\begingroup … \endgroup` the bare list. -/
+/-- A group: a span of class `mord`, or the bare list for `\begingroup … \endgroup`. -/
 def buildOrdgroup (ctx : BuildCtx) (body : Array Node) (semisimple : Option Bool) (o : Options) :
     BuildM Box := do
   if semisimple == some true then return makeFragment (← ctx.expr body o .no)
   return makeSpan #["mord"] (← ctx.expr body o .yes) (some o)
 
-/-- A list laid out in `o`, a size change from `base`: each box gets the sizing classes (or has
-its reset class rewritten to the outer size) and its height and depth scaled to the outer size
-(`sizingGroup`). -/
+/-- A list laid out in `o`, which is a size change from `base` (`sizingGroup`). Each box gets the
+sizing classes, or its reset class is changed to the outer size. The height and depth of each
+box are scaled to the outer size. -/
 def sizingGroup (ctx : BuildCtx) (body : Array Node) (o base : Options) : BuildM Box := do
   let inner ← ctx.expr body o .no
   let multiplier := o.sizeMultiplier / base.sizeMultiplier
@@ -77,7 +85,7 @@ def sizingGroup (ctx : BuildCtx) (body : Array Node) (o base : Options) : BuildM
     { b with height := b.height * multiplier, depth := b.depth * multiplier }
   return makeFragment out
 
-/-- `\displaystyle` and friends. -/
+/-- `\displaystyle` and the other style commands. -/
 def buildStyling (ctx : BuildCtx) (style : String) (resetFont : Option Bool) (body : Array Node)
     (o : Options) : BuildM Box := do
   let o' := o.havingStyle (MathStyle.ofName style)
@@ -92,7 +100,7 @@ def buildSizing (ctx : BuildCtx) (size : Nat) (body : Array Node) (o : Options) 
 def buildFont (ctx : BuildCtx) (font : String) (body : Node) (o : Options) : BuildM Box :=
   ctx.group body (o.withFont font) none
 
-/-- The options of a `\text`-like command (`optionsWithFont`). -/
+/-- The options of a command such as `\text` (`optionsWithFont`). -/
 def textOptions (font : Option String) (o : Options) : Options :=
   match font with
   | none => o
@@ -119,7 +127,7 @@ def buildMclass (ctx : BuildCtx) (mclass : String) (body : Array Node) (o : Opti
     BuildM Box := do
   return makeSpan #[mclass] (← ctx.expr body o .yes) (some o)
 
-/-- `\color` and `\textcolor`: the body in the colour, as part of the surrounding list. -/
+/-- `\color` and `\textcolor`: the body in the color, as part of the surrounding list. -/
 def buildColor (ctx : BuildCtx) (color : String) (body : Array Node) (o : Options) :
     BuildM Box := do
   return makeFragment (← ctx.expr body (o.withColor color) .no)

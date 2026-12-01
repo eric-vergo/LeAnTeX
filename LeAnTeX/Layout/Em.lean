@@ -6,14 +6,14 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 /-!
 # Fixed-point lengths
 
-`Em` is a length as an integer number of TeX's scaled points: 2⁻¹⁶ pt, at KaTeX's ten points
-to the em 1/655360 em. The layout computes with it instead of floating point so that its
-results are exact, reproducible on every platform, and open to proof.
+`Em` is a length as an integer number of TeX's scaled points. A scaled point is 2⁻¹⁶ pt. At
+KaTeX's ten points to the em, it is 1/655360 em. The layout calculates with `Em` instead of
+floating point. Thus its results are exact, the same on every platform, and open to proof.
 
-KaTeX computes in JavaScript doubles and writes its CSS lengths rounded to 1e-4 em; its tables
-have at most five decimals. A scaled point (about 1.5e-6 em) rounds each input by at most
-7.6e-7 em and every product or quotient by at most half a unit, so even a deeply nested layout
-stays far inside the 1e-4 em that KaTeX's own output resolves.
+KaTeX calculates with JavaScript doubles and writes its CSS lengths rounded to 1e-4 em. Its
+tables have at most five decimals. A scaled point is about 1.5e-6 em. Thus the rounding error
+is at most 7.6e-7 em for each input, and at most half a unit for each product or quotient. Even
+a deeply nested layout stays far inside the 1e-4 em that the output of KaTeX resolves.
 
 ## Main definitions
 
@@ -23,12 +23,12 @@ stays far inside the 1e-4 em that KaTeX's own output resolves.
 
 ## Implementation notes
 
-Rounding is to the nearest unit with halves away from zero, everywhere (literals, products,
-quotients, `css`), matching JavaScript's `toFixed` and the table generator.
+All rounding (literals, products, quotients, `css`) is to the nearest unit, with halves away
+from zero. This agrees with JavaScript's `toFixed` and with the table generator.
 
 ## References
 
-* KaTeX's `src/units.ts` (`makeEm`, MIT licence, see `LICENSE-KaTeX`).
+* KaTeX's `src/units.ts` (`makeEm`, MIT license, see `LICENSE-KaTeX`).
 -/
 
 namespace LeAnTeX
@@ -44,7 +44,8 @@ namespace Em
 /-- The number of scaled points in one em: 2¹⁶ to the point, ten points to the em. -/
 def unit : Nat := 655360
 
-/-- `a / b` rounded to the nearest integer, halves away from zero; `0` when `b = 0`. -/
+/-- `a / b` rounded to the nearest integer, with halves away from zero. The result is `0` when
+`b = 0`. -/
 def roundDiv (a b : Int) : Int :=
   if b == 0 then 0
   else
@@ -105,11 +106,11 @@ def ceil (a : Em) : Int := -((-a.raw) / unit)
 /-- The largest integer number of em at most `a` (`Math.floor`). -/
 def floor (a : Em) : Int := a.raw / unit
 
-/-- `a` rounded to the nearest integer number of em, halves up (`Math.round`). -/
+/-- `a` rounded to the nearest integer number of em, with halves up (`Math.round`). -/
 def round (a : Em) : Int := (a.raw + unit / 2) / unit
 
-/-- The digits of `a` rounded to `places` decimals, halves away from zero, without trailing
-zeros (JavaScript's `+a.toFixed(places)` printed as a number). -/
+/-- The digits of `a` rounded to `places` decimals, with halves away from zero and without
+trailing zeros. This is JavaScript's `+a.toFixed(places)` printed as a number. -/
 def decimal (a : Em) (places : Nat) : String :=
   let q := roundDiv (a.raw * 10 ^ places) unit
   if q == 0 then "0"

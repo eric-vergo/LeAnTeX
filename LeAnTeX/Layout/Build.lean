@@ -11,32 +11,32 @@ import LeAnTeX.Layout.Builders.Enclose
 import LeAnTeX.Parse.Parser
 
 /-!
-# Laying out a formula
+# The layout of a formula
 
-The dispatch from parse nodes to their builders, and KaTeX's `buildHTML`: the formula as a
-sequence of unbreakable parts with struts, inside the `katex` span.
+The dispatch from parse nodes to their builders, and KaTeX's `buildHTML`. `buildHTML` gives the
+formula as a sequence of unbreakable parts with struts, inside the `katex` span.
 
 ## Main definitions
 
 * `buildGroupF`: KaTeX's `buildGroup`, with a bound on the nesting depth.
 * `buildHTML`: the `katex-html` span of a parse tree.
 * `buildHTMLTree`: the whole box tree as KaTeX's `__renderToHTMLTree` returns it.
-* `LayoutResult`, `layout`: parse and lay out a formula.
+* `LayoutResult`, `layout`: the parse and the layout of a formula.
 
 ## Implementation notes
 
-The builders call back into `buildGroupF` through a `BuildCtx`, so the recursion is in this one
-function, structural on its `fuel` argument: a node nested `fuel` deep fails with an error
-instead of looping. The fuel is far above any depth the parser produces.
+The builders call back `buildGroupF` through a `BuildCtx`. Thus all the recursion is in this
+one function, and it is structural on its `fuel` argument. A node at nesting depth `fuel` fails
+with an error and does not loop. The fuel is far above all depths that the parser produces.
 
 ## References
 
-* KaTeX's `src/buildHTML.ts` and `src/buildTree.ts` (MIT licence, see `LICENSE-KaTeX`).
+* KaTeX's `src/buildHTML.ts` and `src/buildTree.ts` (MIT license, see `LICENSE-KaTeX`).
 -/
 
 namespace LeAnTeX
 
-/-- Lay out one node with the given context (the builders of every construct). -/
+/-- Lays out one node with the given context (the builders of every construct). -/
 def buildNode (ctx : BuildCtx) (n : Node) (o : Options) : BuildM Box := do
   match n with
   | .sym mode _ group text => buildSymbol mode group text o
@@ -106,8 +106,8 @@ def buildNode (ctx : BuildCtx) (n : Node) (o : Options) : BuildM Box := do
   | .«infix» .. | .leftrightRight .. | .tag .. =>
     throwParse s!"Got group of unknown type: '{n.type}'"
 
-/-- Give a box (and the children of a fragment) the source range of the node it was built
-for, unless it has one. -/
+/-- Gives a box (and the children of a fragment) the source range of the node for which it was
+built, if the box does not have a source range. -/
 def Box.withLoc (b : Box) (loc : OLoc) : Box :=
   let stamp (b : Box) : Box := match b.loc with
     | .absent => { b with loc }
@@ -115,9 +115,9 @@ def Box.withLoc (b : Box) (loc : OLoc) : Box :=
   let b := if b.isFragment then { b with children := b.children.map stamp } else b
   stamp b
 
-/-- KaTeX's `buildGroup`: lay out `n` in `o`, and when the parent's options `base` have
-another size, wrap the result in a span that changes the size, its height and depth scaled to
-the parent's size. -/
+/-- KaTeX's `buildGroup`. It lays out `n` in `o`. When the options `base` of the parent have
+another size, it wraps the result in a span that changes the size. The height and depth of the
+span are scaled to the size of the parent. -/
 def buildGroupF : Nat → Node → Options → Option Options → BuildM Box
   | 0, _, _, _ => throwInternal "Formula nested too deeply"
   | fuel + 1, n, o, base => do
@@ -133,7 +133,7 @@ def buildGroupF : Nat → Node → Options → Option Options → BuildM Box
       return out
     | none => return out
 
-/-- The nesting depth the layout accepts. -/
+/-- The nesting depth that the layout accepts. -/
 def layoutFuel : Nat := 1 <<< 20
 
 /-- The top-level context. -/
@@ -147,9 +147,9 @@ def buildHTMLUnbreakable (children : Array Box) (o : Options) : Box :=
   let strut := if body.depth != 0 then strut.setStyle "verticalAlign" (-body.depth) else strut
   { body with children := #[strut] ++ body.children }
 
-/-- The `katex-html` span of a parse tree (`buildHTML`): the formula broken after each binary
-operator and relation (with the spaces that follow), each part with its strut, and the equation
-tag. -/
+/-- The `katex-html` span of a parse tree (`buildHTML`). The span contains the equation tag and
+the formula, broken after each binary operator and relation (with the spaces that follow). Each
+part has its strut. -/
 def buildHTML (tree : Array Node) (o : Options) : BuildM Box := do
   let (tree, tag) := match tree with
     | #[.tag _ _ body tag] => (body, some tag)
@@ -204,14 +204,14 @@ def buildHTML (tree : Array Node) (o : Options) : BuildM Box := do
       html := { html with children := html.children.pop.push tc' }
   return html
 
-/-- The layout options of a formula's settings (`optionsFromSettings`). -/
+/-- The layout options from the settings of a formula (`optionsFromSettings`). -/
 def optionsOfSettings (s : Settings) : Options :=
   { style := if s.displayMode then MathStyle.display else MathStyle.text, strict := s.strict,
     maxSize := s.maxSize.bind fun m =>
       if m.isNaN || m ≤ 0 then some 0 else if m.isInf then none else some (Em.ofFloat m) }
 
-/-- The whole box tree of a parse tree: the `katex` span, wrapped in `katex-display` in display
-mode (`buildHTMLTree`). -/
+/-- The whole box tree of a parse tree (`buildHTMLTree`). This is the `katex` span, wrapped in
+`katex-display` in display mode. -/
 def buildHTMLTree (tree : Array Node) (s : Settings) : BuildM Box := do
   let html ← buildHTML tree (optionsOfSettings s)
   let node := makeSpan #["katex"] #[html]
@@ -221,23 +221,23 @@ def buildHTMLTree (tree : Array Node) (s : Settings) : BuildM Box := do
     return makeSpan classes #[node]
   return node
 
-/-- A formula laid out: the box tree or the error, and every strict-mode warning of parsing
-and layout, in order. -/
+/-- The layout of a formula: the box tree or the error, and every strict-mode warning of the
+parse and the layout, in order. -/
 structure LayoutResult where
-  /-- The box tree, or why there is none. -/
+  /-- The box tree, or the reason why there is no tree. -/
   result : Except BuildError Box
   /-- The warnings. -/
   warnings : Array Warning
 
-/-- The formula's source in the error colour, with the error as its title, as KaTeX shows a
-formula it rejects when `throwOnError` is off (`renderError`). -/
+/-- The source of the formula in the error color, with the error as its title (`renderError`).
+KaTeX shows a formula that it rejects in this form when `throwOnError` is off. -/
 def renderError (input : String) (e : KError) (s : Settings) : Box :=
   let span := makeSpan #["katex-error"] #[newSymbol input "" 0 0 0 0 0 #[]]
   { span with attrs := #[("title", "ParseError: " ++ e.message),
                          ("style", "color:" ++ s.errorColor)] }
 
-/-- Parse and lay out a formula. A `ParseError` gives `renderError`'s box when `throwOnError` is
-off, as in KaTeX. -/
+/-- Parses and lays out a formula. When `throwOnError` is off, a `ParseError` gives the box of
+`renderError`, as in KaTeX. -/
 def layout (input : String) (settings : Settings := {}) : LayoutResult :=
   let p := parse input settings
   let fail (e : BuildError) (ws : Array Warning) : LayoutResult :=

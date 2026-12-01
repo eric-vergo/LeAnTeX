@@ -7,35 +7,45 @@ import LeAnTeX.Layout.Common
 /-!
 # Lists of atoms
 
-KaTeX's `buildExpression`: a list of parse nodes laid out side by side, with TeX's rules for
-binary operators (TeXbook Appendix G, rules 5 and 6) and the spacing between atom classes
-(rule 20, the table on page 170).
+KaTeX's `buildExpression`. It lays out a list of parse nodes side by side. It applies the rules
+of TeX for binary operators (TeXbook Appendix G, rules 5 and 6) and the spacing between atom
+classes (rule 20, the table on page 170).
 
 ## Main definitions
 
-* `BuildCtx`: what a construct's builder calls back into: the layout of a node in given options.
-* `RealGroup`: whether a list is a group of its own, a part of one, or the whole formula.
-* `buildExpressionWith`: KaTeX's `buildExpression`, given how to lay out one node.
-* `getTypeOfDomTree`, `makeNullDelimiter`: helpers several builders share.
+* `BuildCtx`: the function that the builder of a construct calls back, that is, the layout of
+  a node in given options.
+* `RealGroup`: the kind of a list, that is, a group of its own, a part of a group, or the whole
+  formula.
+* `buildExpressionWith`: KaTeX's `buildExpression`, with a given function that lays out one
+  node.
+* `getTypeOfDomTree`, `makeNullDelimiter`: helper functions that some builders share.
 
 ## Implementation notes
 
-KaTeX inserts the spaces by walking the laid-out boxes with a callback that mutates classes and
-splices glue into whichever array holds the previous box, descending into document fragments,
-links and `enclosing` spans. Here the walk first lists the boxes it visits with their paths,
-decides the class changes and the insertions on that list, then applies them to the tree:
-class changes first, insertions deepest first and right to left, so that no recorded path is
-invalidated by an earlier edit.
+KaTeX inserts the spaces with a walk over the boxes that it laid out. A callback of the walk
+changes classes and puts glue into the array that holds the previous box. The walk goes down
+into document fragments, links and `enclosing` spans.
+
+LeAnTeX does the walk in a different way:
+
+1. The walk makes a list of the boxes that it visits, with their paths.
+2. It decides the class changes and the insertions on that list.
+3. It applies the changes to the tree. Class changes come first. Then the insertions come,
+   deepest first and from right to left. Thus an earlier edit does not make a recorded path
+   incorrect.
 
 ## References
 
-* KaTeX's `src/buildHTML.ts` and `src/spacingData.ts` (MIT licence, see `LICENSE-KaTeX`).
+* KaTeX's `src/buildHTML.ts` and `src/spacingData.ts` (MIT license, see `LICENSE-KaTeX`).
 -/
 
 namespace LeAnTeX
 
-/-- Whether a list is a group of its own (`true`), part of one (`false`: no spaces are inserted,
-as for the body of `\color`) or the whole formula (`"root"`: `\newline` restarts the line). -/
+/-- The kind of a list: a group of its own (`true`), a part of a group, or the whole formula.
+
+* No spaces are inserted in a part of a group (`false`), as for the body of `\color`.
+* In the whole formula (`"root"`), `\newline` starts the line again. -/
 inductive RealGroup where
   /-- Part of a group. -/
   | no
@@ -45,26 +55,28 @@ inductive RealGroup where
   | root
   deriving BEq, Inhabited
 
-/-- What a builder calls back into: the layout of one node in the given options, wrapped in a
-size change when `baseOptions` (the parent's options) has a different size (KaTeX's
-`buildGroup`). -/
+/-- The function that a builder calls back (KaTeX's `buildGroup`). It lays out one node in the
+given options. When `baseOptions` (the options of the parent) has a different size, the result
+is wrapped in a size change. -/
 structure BuildCtx where
-  /-- Lay out a node: the node, its options, the parent's options. -/
+  /-- Lays out a node. The arguments are the node, its options and the options of the parent. -/
   group : Node → Options → Option Options → BuildM Box
 
-/-- The atom class of a box (`getTypeOfDomTree`): its first class, if that is one of the eight
-atom classes. -/
+/-- The atom class of a box (`getTypeOfDomTree`). This is its first class, if that class is
+one of the eight atom classes. -/
 def atomType (classes : Array String) : Option String :=
   match classes[0]? with
   | some c => if ["mord", "mop", "mbin", "mrel", "mopen", "mclose", "mpunct",
       "minner"].contains c then some c else none
   | none => none
 
-/-- Whether a box is a partial group the spacing walk descends into (`checkPartialGroup`). -/
+/-- `true` if a box is a partial group into which the spacing walk goes down
+(`checkPartialGroup`). -/
 def isPartialGroup (b : Box) : Bool :=
   b.kind == .fragment || b.kind == .anchor || (b.kind == .span && b.hasClass "enclosing")
 
-/-- The box at the left or right end of a box, through partial groups (`getOutermostNode`). -/
+/-- The box at the left or the right end of a box, through partial groups
+(`getOutermostNode`). -/
 def outermost (b : Box) (right : Bool) : Box := Id.run do
   let mut cur := b
   -- each step goes one level down; the depth of a box tree bounds the steps
@@ -83,7 +95,7 @@ def getTypeOfDomTree (b : Box) (side : Option Bool := none) : Option String :=
   | some right => atomType (outermost b right).classes
   | none => atomType b.classes
 
-/-- The space between atoms of two classes in mu, in display and text style (`spacings`). -/
+/-- The space in mu between atoms of two classes, in display and text style (`spacings`). -/
 def atomSpacing (left right : String) : Option Nat :=
   match left, right with
   | "mord", "mop" | "mord", "minner" => some 3
@@ -118,14 +130,14 @@ def makeNullDelimiter (o : Options) (classes : Array String) : Box :=
 
 /-! ### The spacing walk -/
 
-/-- A box the spacing walk visits: its path through partial groups, its classes, and whether it
-is a space or a line break. -/
+/-- A box that the spacing walk visits: its path through partial groups, its classes, and if
+it is a space or a line break. -/
 structure WalkLeaf where
   /-- Indices from the list down to the box. -/
   path : Array Nat
-  /-- The box's classes. -/
+  /-- The classes of the box. -/
   classes : Array String
-  /-- An `mspace` box (skipped by the rules, but glue may follow it). -/
+  /-- An `mspace` box. The rules skip it, but glue can follow it. -/
   isSpace : Bool
   /-- A `\newline`. -/
   isNewline : Bool
@@ -133,8 +145,8 @@ structure WalkLeaf where
   tight : Bool
   deriving Inhabited
 
-/-- The boxes of a list in the walk's order, descending into partial groups; `fuel` bounds the
-nesting. -/
+/-- The boxes of a list in the order of the walk, which goes down into partial groups. `fuel`
+is the limit of the nesting. -/
 def walkLeaves : Nat → Array Box → Array Nat → Array WalkLeaf
   | 0, _, _ => #[]
   | fuel + 1, xs, pre => Id.run do
@@ -149,7 +161,7 @@ def walkLeaves : Nat → Array Box → Array Nat → Array WalkLeaf
             isNewline := b.hasClass "katex-newline", tight := b.hasClass "mtight" }
     return out
 
-/-- Apply `f` to the array of children at `path` (the list itself for the empty path). -/
+/-- Applies `f` to the array of children at `path` (the list itself for the empty path). -/
 def modifyArrayAt (xs : Array Box) : List Nat → (Array Box → Array Box) → Array Box
   | [], f => f xs
   | i :: rest, f =>
@@ -158,15 +170,15 @@ def modifyArrayAt (xs : Array Box) : List Nat → (Array Box → Array Box) → 
       xs.set i { b with children := modifyArrayAt b.children rest f }
     else xs
 
-/-- Apply `f` to the box at `path`. -/
+/-- Applies `f` to the box at `path`. -/
 def modifyBoxAt (xs : Array Box) (path : Array Nat) (f : Box → Box) : Array Box :=
   match path.back? with
   | some i => modifyArrayAt xs path.pop.toList fun ys => ys.modify i f
   | none => xs
 
-/-- The `mbin` and `mrel` rules (TeXbook rules 5 and 6) and the spacing (rule 20) over a list
-(KaTeX's two `traverseNonSpaceNodes` passes), with the classes of the boxes assumed before and
-after it. -/
+/-- Applies the `mbin` and `mrel` rules (TeXbook rules 5 and 6) and the spacing (rule 20) to a
+list (KaTeX's two `traverseNonSpaceNodes` passes). The classes of the boxes before and after the
+list are given as assumptions. -/
 def insertSpacing (groups : Array Box) (o glueOptions : Options) (isRoot : Bool)
     (before after : String) : BuildM (Array Box) := do
   let leaves := walkLeaves (1 <<< 16) groups #[]
@@ -240,9 +252,9 @@ def insertSpacing (groups : Array Box) (o glueOptions : Options) (isRoot : Bool)
     out := modifyArrayAt out frame.toList fun ys => ys.insertIdxIfInBounds idx glue
   return out
 
-/-- KaTeX's `buildExpression`: each node laid out (fragments flattened), adjacent symbols
-merged, and for a real group the binary-operator rules and the spacing applied, with the
-classes `surrounding` assumed on either side. -/
+/-- KaTeX's `buildExpression`. It lays out each node and flattens fragments. It merges adjacent
+symbols. For a real group, it applies the binary-operator rules and the spacing, with the
+classes `surrounding` assumed on each side. -/
 def buildExpressionWith (ctx : BuildCtx) (expression : Array Node) (o : Options)
     (isRealGroup : RealGroup) (surrounding : Option String × Option String := (none, none)) :
     BuildM (Array Box) := do
@@ -259,7 +271,7 @@ def buildExpressionWith (ctx : BuildCtx) (expression : Array Node) (o : Options)
   insertSpacing groups o glueOptions (isRealGroup == .root)
     (surrounding.1.getD "leftmost") (surrounding.2.getD "rightmost")
 
-/-- A node laid out in `o`, or an empty span for a missing node. -/
+/-- A node laid out in `o`, or an empty span if there is no node. -/
 def BuildCtx.groupOpt (ctx : BuildCtx) (n : Option Node) (o : Options)
     (base : Option Options := none) :
     BuildM Box :=

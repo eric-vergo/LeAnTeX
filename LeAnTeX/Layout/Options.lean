@@ -8,25 +8,26 @@ import LeAnTeX.Parse.Base
 /-!
 # Styles and options
 
-TeX's eight math styles and the options a group is laid out with: style, size, font, colour.
+TeX's eight math styles, and the options with which a group is laid out: style, size, font and
+color.
 
 ## Main definitions
 
-* `MathStyle`: display, text, script, scriptscript, each cramped or not, with TeX's transitions
-  (KaTeX's `Style`).
-* `Options`: KaTeX's `Options`, with `havingStyle`, `havingSize`, `withFont` and the rest, and
-  the sizing classes a size change puts on a span.
+* `MathStyle`: display, text, script and scriptscript, each cramped or not, with the
+  transitions of TeX (KaTeX's `Style`).
+* `Options`: KaTeX's `Options`, with `havingStyle`, `havingSize`, `withFont` and the other
+  operations, and the sizing classes that a size change puts on a span.
 
 ## References
 
-* KaTeX's `src/Style.ts` and `src/Options.ts` (MIT licence, see `LICENSE-KaTeX`).
+* KaTeX's `src/Style.ts` and `src/Options.ts` (MIT license, see `LICENSE-KaTeX`).
 -/
 
 namespace LeAnTeX
 
 /-- A math style: KaTeX's style id, 0 to 7 (`D`, `D'`, `T`, `T'`, `S`, `S'`, `SS`, `SS'`). -/
 structure MathStyle where
-  /-- The id: twice the size, plus one when cramped. -/
+  /-- The id: two times the size, plus one if the style is cramped. -/
   id : Nat
   deriving BEq, DecidableEq, Inhabited, Repr
 
@@ -44,7 +45,7 @@ def scriptscript : MathStyle := ⟨6⟩
 /-- The size: 0 display, 1 text, 2 script, 3 scriptscript. -/
 def size (s : MathStyle) : Nat := s.id / 2
 
-/-- Whether the style is cramped. -/
+/-- `true` if the style is cramped. -/
 def cramped (s : MathStyle) : Bool := s.id % 2 == 1
 
 /-- The style id after a transition table. -/
@@ -60,13 +61,14 @@ def fracNum : MathStyle → MathStyle := step #[2, 3, 4, 5, 6, 7, 6, 7]
 def fracDen : MathStyle → MathStyle := step #[3, 3, 5, 5, 7, 7, 7, 7]
 /-- The cramped version. -/
 def cramp : MathStyle → MathStyle := step #[1, 1, 3, 3, 5, 5, 7, 7]
-/-- The text style of the same crampedness (for display and text) or text style. -/
+/-- The style of text in this style. Display and text styles stay the same. Script and
+scriptscript styles become text style, with the same crampedness. -/
 def textOf : MathStyle → MathStyle := step #[0, 1, 2, 3, 2, 3, 2, 3]
 
 /-- Script and scriptscript styles are tight (`mtight`). -/
 def isTight (s : MathStyle) : Bool := s.size ≥ 2
 
-/-- The style a `\displaystyle`-like command names (`display`, `text`, `script`,
+/-- The style that a command such as `\displaystyle` names (`display`, `text`, `script`,
 `scriptscript`). -/
 def ofName : String → MathStyle
   | "display" => display
@@ -76,7 +78,7 @@ def ofName : String → MathStyle
 
 end MathStyle
 
-/-- KaTeX's size multipliers, sizes 1 to 11 (`\tiny` … `\Huge`; 6 is `\normalsize`). -/
+/-- KaTeX's size multipliers, sizes 1 to 11 (`\tiny` … `\Huge`, where 6 is `\normalsize`). -/
 def sizeMultipliers : Array Em :=
   #[0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.2, 1.44, 1.728, 2.074, 2.488]
 
@@ -92,17 +94,18 @@ def sizeAtStyle (size : Nat) (style : MathStyle) : Nat :=
     let (_, b, c) := sizeStyleMap.getD (size - 1) default
     if style.size == 2 then b else c
 
-/-- The options a group is laid out with (KaTeX's `Options`). -/
+/-- The options with which a group is laid out (KaTeX's `Options`). -/
 structure Options where
   /-- The math style. -/
   style : MathStyle
-  /-- The colour, if set. -/
+  /-- The color, if it is set. -/
   color : Option String := none
   /-- The size, 1 to 11. -/
   size : Nat := 6
-  /-- The size of text style at this point (the size before script styles shrank it). -/
+  /-- The size of text style at this point, that is, the size before script styles made it
+smaller. -/
   textSize : Nat := 6
-  /-- Inside a phantom: drawn transparent. -/
+  /-- `true` inside a phantom. The material is drawn transparent. -/
   phantom : Bool := false
   /-- The math font (`mathbf`, `mathrm`, …), or empty. -/
   font : String := ""
@@ -112,13 +115,13 @@ structure Options where
   fontWeight : String := ""
   /-- The text font shape (`textit`, `textup`), or empty. -/
   fontShape : String := ""
-  /-- The size's multiplier. -/
+  /-- The multiplier of the size. -/
   sizeMultiplier : Em := 1
-  /-- The largest size a user may give (`maxSize`); `none` for no limit. -/
+  /-- The largest size that a user can give (`maxSize`), or `none` for no limit. -/
   maxSize : Option Em := none
   /-- The least rule thickness (`minRuleThickness`). -/
   minRuleThickness : Em := 0
-  /-- The strict-mode behaviour. -/
+  /-- The strict-mode behavior. -/
   strict : Strict := .warn
   deriving Inhabited
 
@@ -127,7 +130,7 @@ namespace Options
 /-- The base size (`\normalsize`). -/
 def baseSize : Nat := 6
 
-/-- `o` with a new size: the size's multiplier follows. -/
+/-- `o` with a new size. The multiplier changes to the multiplier of the new size. -/
 def withSize (o : Options) (size : Nat) : Options :=
   { o with size, sizeMultiplier := sizeMultipliers.getD (size - 1) default }
 
@@ -158,7 +161,7 @@ def havingBaseSizing (o : Options) : Options :=
     | _ => 6
   { o.withSize size with style := o.style.textOf }
 
-/-- The options with a colour. -/
+/-- The options with a color. -/
 def withColor (o : Options) (color : String) : Options := { o with color := some color }
 
 /-- The options inside a phantom. -/
@@ -167,19 +170,20 @@ def withPhantom (o : Options) : Options := { o with phantom := true }
 /-- The options with a math font. -/
 def withFont (o : Options) (font : String) : Options := { o with font }
 
-/-- The options with a text font family; the math font is reset. -/
+/-- The options with a text font family. The math font is reset. -/
 def withTextFontFamily (o : Options) (fontFamily : String) : Options :=
   { o with fontFamily, font := "" }
 
-/-- The options with a text font weight; the math font is reset. -/
+/-- The options with a text font weight. The math font is reset. -/
 def withTextFontWeight (o : Options) (fontWeight : String) : Options :=
   { o with fontWeight, font := "" }
 
-/-- The options with a text font shape; the math font is reset. -/
+/-- The options with a text font shape. The math font is reset. -/
 def withTextFontShape (o : Options) (fontShape : String) : Options :=
   { o with fontShape, font := "" }
 
-/-- The classes that change the font size from `old`'s to `o`'s (`sizingClasses`). -/
+/-- The classes that change the font size from the size of `old` to the size of `o`
+(`sizingClasses`). -/
 def sizingClasses (o old : Options) : Array String :=
   if old.size != o.size then
     #["katex-sizing", s!"reset-size{old.size}", s!"size{o.size}"]
@@ -194,7 +198,7 @@ def baseSizingClasses (o : Options) : Array String :=
 /-- The font parameters at this size. -/
 def fontMetrics (o : Options) : FontParams := fontParams o.size
 
-/-- The colour to draw with: transparent in a phantom. -/
+/-- The color for drawing, or transparent in a phantom. -/
 def getColor (o : Options) : Option String :=
   if o.phantom then some "transparent" else o.color
 

@@ -12,33 +12,34 @@ import LeAnTeX.Parse.Tables
 /-!
 # Font metrics
 
-The metrics of KaTeX's glyphs and TeX's font parameters, looked up as KaTeX does.
+The metrics of the glyphs of KaTeX and the font parameters of TeX. LeAnTeX finds them as KaTeX
+finds them.
 
 ## Main definitions
 
-* `CharMetrics`: a glyph's depth, height, italic correction, skew and width.
-* `CharMetrics.exactFloat`: a table value as the double KaTeX computes with.
+* `CharMetrics`: the depth, height, italic correction, skew and width of a glyph.
+* `CharMetrics.exactFloat`: a table value as the double with which KaTeX calculates.
 * `charMetrics`: KaTeX's `getCharacterMetrics`.
 * `FontParams`, `fontParams`: TeX's σ and ξ parameters for a size (KaTeX's `getGlobalMetrics`).
 
 ## Implementation notes
 
-KaTeX keys its metrics by the first UTF-16 code unit of a character, so a character outside the
-Basic Multilingual Plane is looked up by its high surrogate (and has no metrics); `utf16First`
-gives that unit.
+KaTeX keys its metrics by the first UTF-16 code unit of a character. Thus LeAnTeX finds a
+character outside the Basic Multilingual Plane by its high surrogate, and that character has no
+metrics. `utf16First` gives that code unit.
 
 ## References
 
-* KaTeX's `src/fontMetrics.ts` (MIT licence, see `LICENSE-KaTeX`).
+* KaTeX's `src/fontMetrics.ts` (MIT license, see `LICENSE-KaTeX`).
 -/
 
 namespace LeAnTeX
 
 open Std
 
-/-- The metrics of one glyph, in em of its font size. `exact` keeps the table's values
-(depth, height, italic, skew, width in 1e-5 em), for the few places where the layout must
-reproduce a decision KaTeX takes on its floating-point value. -/
+/-- The metrics of one glyph, in em of its font size. `exact` keeps the values of the table
+(depth, height, italic, skew, width in 1e-5 em). The layout uses these values in the few places
+where it must make the same decision that KaTeX makes on the floating-point value. -/
 structure CharMetrics where
   /-- Depth below the baseline. -/
   depth : Em
@@ -50,18 +51,18 @@ structure CharMetrics where
   skew : Em
   /-- Advance width. -/
   width : Em
-  /-- The table's values in 1e-5 em: depth, height, italic, skew, width. -/
+  /-- The values of the table in 1e-5 em: depth, height, italic, skew, width. -/
   exact : Array Int := #[]
   deriving Inhabited, BEq, Repr
 
-/-- A table value (`0` depth, `1` height, `2` italic, `3` skew, `4` width) as the double
-JavaScript reads from KaTeX's table. -/
+/-- A table value (`0` depth, `1` height, `2` italic, `3` skew, `4` width) as the double that
+JavaScript reads from the table of KaTeX. -/
 def CharMetrics.exactFloat (m : CharMetrics) (i : Nat) : Float :=
   Float.ofInt (m.exact[i]?.getD 0) / 100000
 
 namespace Metrics
 
-/-- Every font's glyph table, by font name and UTF-16 code unit. -/
+/-- The glyph table of every font, by font name and UTF-16 code unit. -/
 def table : HashMap String (HashMap Nat CharMetrics) := Id.run do
   let mut out := {}
   for (font, flat) in Data.fontMetricTables do
@@ -73,7 +74,7 @@ def table : HashMap String (HashMap Nat CharMetrics) := Id.run do
     out := out.insert font m
   return out
 
-/-- Characters measured with the metrics of a look-alike, by code point. -/
+/-- The characters that are measured with the metrics of a look-alike, by code point. -/
 def extraCharacters : HashMap Nat Nat := HashMap.ofList Data.extraCharacterList.toList
 
 end Metrics
@@ -85,12 +86,12 @@ def utf16First (c : Char) : Nat :=
 /-- The first UTF-16 code unit of a string, or `none` for the empty string. -/
 def utf16FirstOf (s : String) : Option Nat := s.toList.head?.map utf16First
 
-/-- Whether metrics exist for the font name (KaTeX throws for an unknown font). -/
+/-- `true` if metrics exist for the font name. KaTeX throws an error for an unknown font. -/
 def hasFontMetrics (font : String) : Bool := Metrics.table.contains font
 
-/-- KaTeX's `getCharacterMetrics`: the metrics of the first character of `character` in `font`,
-or of its look-alike, or, in text mode, of `M` for a character of a supported script. Assumes
-`hasFontMetrics font`. -/
+/-- KaTeX's `getCharacterMetrics`. It returns the metrics of the first character of `character`
+in `font`, or of its look-alike. In text mode, for a character of a supported script, it
+returns the metrics of `M`. The function assumes `hasFontMetrics font`. -/
 def charMetrics (character : String) (font : String) (mode : Mode) : Option CharMetrics := do
   let tbl ← Metrics.table[font]?
   let some c := character.toList.head? | none
@@ -105,7 +106,7 @@ def charMetrics (character : String) (font : String) (mode : Mode) : Option Char
       if mode == .text && Tables.supportedCodepoint ch then tbl[77]? else none
 
 /-- TeX's font parameters σ and ξ at one size class, in em of that size (KaTeX's
-`getGlobalMetrics`); field names are KaTeX's. -/
+`getGlobalMetrics`). The field names are the names that KaTeX uses. -/
 structure FontParams where
   /-- σ1. -/
   slant : Em
@@ -197,8 +198,8 @@ def params : Array FontParams := #[paramsAt 0, paramsAt 1, paramsAt 2]
 
 end Metrics
 
-/-- The font parameters for KaTeX size `size` (1–11): sizes 5 and up use the text class, 3 and
-4 the script class, 1 and 2 the scriptscript class. -/
+/-- The font parameters for KaTeX size `size` (1–11). Sizes 5 and more use the text class,
+sizes 3 and 4 use the script class, and sizes 1 and 2 use the scriptscript class. -/
 def fontParams (size : Nat) : FontParams :=
   Metrics.params.getD (if size ≥ 5 then 0 else if size ≥ 3 then 1 else 2) default
 

@@ -7,18 +7,18 @@ import LeAnTeX.Layout.Delimiter
 /-!
 # Boxes, rules, phantoms and other small constructs
 
-The builders of the constructs that move, hide, overlap or decorate their contents, or draw a
-rule: `\mathchoice`, `\html@mathml`, `\mathllap` and friends, `\smash`, `\phantom`,
-`\vphantom`, `\rule`, `\overline`, `\underline`, `\raisebox`, `\vcenter`, `\hbox`, `\pmb`,
-`\verb`, `\reflectbox`, the `\html…` commands, `\href` and `\includegraphics`; and the sized
-delimiters, `\left … \right` and `\middle`.
+The builders of the constructs that move, hide, overlap or decorate their contents, or that draw
+a rule: `\mathchoice`, `\html@mathml`, `\mathllap` and the other lap commands, `\smash`,
+`\phantom`, `\vphantom`, `\rule`, `\overline`, `\underline`, `\raisebox`, `\vcenter`, `\hbox`,
+`\pmb`, `\verb`, `\reflectbox`, the `\html…` commands, `\href` and `\includegraphics`. The
+module also has the builders of the sized delimiters, `\left … \right` and `\middle`.
 
 ## References
 
 * KaTeX's `src/functions/mathchoice.ts`, `htmlmathml.ts`, `lap.ts`, `smash.ts`, `phantom.ts`,
   `rule.ts`, `overline.ts`, `underline.ts`, `raisebox.ts`, `vcenter.ts`, `hbox.ts`, `pmb.ts`,
   `verb.ts`, `reflectbox.ts`, `html.ts`, `href.ts`, `includegraphics.ts` and `delimsizing.ts`
-  (MIT licence, see `LICENSE-KaTeX`).
+  (MIT license, see `LICENSE-KaTeX`).
 -/
 
 namespace LeAnTeX
@@ -37,8 +37,8 @@ def buildMathchoice (ctx : BuildCtx) (display text script scriptscript : Array N
 def buildHtmlmathml (ctx : BuildCtx) (html : Array Node) (o : Options) : BuildM Box := do
   return makeFragment (← ctx.expr html o .no)
 
-/-- `\mathllap`, `\mathrlap`, `\mathclap` and their text forms: the body overlapping its
-neighbours, with a strut for its height. -/
+/-- `\mathllap`, `\mathrlap`, `\mathclap` and their text forms: the body, which overlaps its
+neighbors, with a strut for its height. -/
 def buildLap (ctx : BuildCtx) (alignment : String) (body : Node) (o : Options) :
     BuildM Box := do
   let built ← ctx.group body o none
@@ -70,7 +70,7 @@ def buildSmash (ctx : BuildCtx) (body : Node) (smashHeight smashDepth : Bool) (o
 def buildPhantom (ctx : BuildCtx) (body : Array Node) (o : Options) : BuildM Box := do
   return makeFragment (← ctx.expr body o.withPhantom .no)
 
-/-- `\vphantom`: the body's height and depth with no width. -/
+/-- `\vphantom`: the height and depth of the body, with no width. -/
 def buildVphantom (ctx : BuildCtx) (body : Node) (o : Options) : BuildM Box := do
   let inner := makeSpan #["katex-inner"] #[← ctx.group body o.withPhantom none]
   return makeSpan #["mord", "rlap"] #[inner, makeSpan #["katex-fix"]] (some o)
@@ -114,7 +114,7 @@ def buildRaisebox (ctx : BuildCtx) (dy : Measurement) (body : Node) (o : Options
   let d ← calculateSize dy o
   makeVList (.shift (-d) #[.elem { elem := b }])
 
-/-- `\vcenter`: the body centred on the axis. -/
+/-- `\vcenter`: the body, centered on the axis. -/
 def buildVcenter (ctx : BuildCtx) (body : Node) (o : Options) : BuildM Box := do
   let b ← ctx.group body o none
   let axis := o.fontMetrics.axisHeight
@@ -125,13 +125,14 @@ def buildVcenter (ctx : BuildCtx) (body : Node) (o : Options) : BuildM Box := do
 def buildHbox (ctx : BuildCtx) (body : Array Node) (o : Options) : BuildM Box := do
   return makeFragment (← ctx.expr body (o.withFont "") .no)
 
-/-- `\pmb`: the body with a shadow that thickens it. -/
+/-- `\pmb`: the body with a shadow that makes it thicker. -/
 def buildPmb (ctx : BuildCtx) (mclass : String) (body : Array Node) (o : Options) :
     BuildM Box := do
   let node := makeSpan #[mclass] (← ctx.expr body o .yes) (some o)
   return node.setStyleStr "textShadow" "0.02em 0.01em 0.04px"
 
-/-- `\verb`: the text in typewriter, spaces as no-break spaces (`\verb*`: open boxes). -/
+/-- `\verb`: the text in typewriter, with spaces as no-break spaces (or open boxes, for
+`\verb*`). -/
 def buildVerb (mode : Mode) (body : String) (star : Bool) (o : Options) : BuildM Box := do
   let text := body.replace " " (if star then "␣" else " ")
   let o' := o.havingStyle o.style.textOf
@@ -175,19 +176,19 @@ def buildIncludegraphics (alt : String) (width height totalheight : Measurement)
   if d > 0 then style := style.setEm "verticalAlign" (-d)
   return { kind := .img src alt, classes := #["mord"], style, height := h, depth := d }
 
-/-- `\big` and friends: a delimiter of one of the four large sizes. -/
+/-- `\big` and the other sized delimiters: a delimiter of one of the four large sizes. -/
 def buildDelimsizing (mode : Mode) (size : Nat) (mclass delim : String) (o : Options) :
     BuildM Box := do
   if delim == "." then return makeSpan #[mclass]
   makeSizedDelim delim size o mode #[mclass]
 
-/-- `\middle`: a delimiter that `\left … \right` rebuilds at its contents' height. -/
+/-- `\middle`: a delimiter that `\left … \right` builds again at the height of its contents. -/
 def buildMiddle (mode : Mode) (delim : String) (o : Options) : BuildM Box := do
   if delim == "." then return makeNullDelimiter o #[]
   let d ← makeSizedDelim delim 1 o mode #[]
   return { d with middle := some (delim, o) }
 
-/-- `\left … \right`: the body between delimiters tall enough for it. -/
+/-- `\left … \right`: the body between delimiters that are tall enough for it. -/
 def buildLeftright (ctx : BuildCtx) (mode : Mode) (body : Array Node) (left right : String)
     (rightColor : Option String) (o : Options) : BuildM Box := do
   let inner ← ctx.expr body o .yes (some "mopen", some "mclose")

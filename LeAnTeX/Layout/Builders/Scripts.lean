@@ -8,22 +8,22 @@ import LeAnTeX.Parse.Functions
 /-!
 # Scripts, large operators and fractions
 
-TeXbook Appendix G rules 13 (operators and their limits), 15 (fractions and generalised
-fractions) and 17–18 (sub- and superscripts), as KaTeX implements them.
+TeXbook Appendix G rules 13 (operators and their limits), 15 (fractions and generalized
+fractions) and 17–18 (sub- and superscripts), as KaTeX does them.
 
 ## Main definitions
 
 * `assembleSupSub`: limits above and below an operator.
 * `buildOp`: large operators (`\sum`, `\int`, `\lim`, `\mathop{…}`).
 * `buildOperatorname`: `\operatorname`.
-* `buildSupsub`: a nucleus with scripts, or the operator it hands them to.
-* `buildGenfrac`: `\frac`, `\binom`, `\genfrac` and the rest.
-* `staticSvg`: one of KaTeX's fixed SVG images (the ovals of `\oiint`).
+* `buildSupsub`: a nucleus with scripts, or the operator to which it gives the scripts.
+* `buildGenfrac`: `\frac`, `\binom`, `\genfrac` and the other fraction commands.
+* `staticSvg`: one of the fixed SVG images of KaTeX (the ovals of `\oiint`).
 
 ## References
 
 * KaTeX's `src/functions/op.ts`, `operatorname.ts`, `supsub.ts`, `genfrac.ts`,
-  `utils/assembleSupSub.ts` and `src/buildCommon.ts` (`staticSvg`) (MIT licence, see
+  `utils/assembleSupSub.ts` and `src/buildCommon.ts` (`staticSvg`) (MIT license, see
   `LICENSE-KaTeX`).
 -/
 
@@ -38,7 +38,7 @@ def svgData : String → Option (String × Em × Em × String)
   | "oiiintSize2" => some ("oiiintSize2", 1.98, 0.659, "0 0 1980 659")
   | _ => none
 
-/-- A span with one of KaTeX's fixed SVG images (`staticSvg`). -/
+/-- A span with one of the fixed SVG images of KaTeX (`staticSvg`). -/
 def staticSvg (value : String) (o : Options) : BuildM Box := do
   let some (pathName, width, height, viewBox) := svgData value
     | throwInternal s!"Unknown SVG image {value}"
@@ -49,9 +49,9 @@ def staticSvg (value : String) (o : Options) : BuildM Box := do
   let span := makeSvgSpan #["katex-overlay"] #[svg] o
   return ({ span with height }.setStyle "height" height).setStyle "width" width
 
-/-- Limits above and below a large operator (TeXbook rule 13a; `assembleSupSub`). `slant` is
-the operator's italic correction, by which the limits are shifted apart; `baseShift` how far the
-operator symbol was moved down to centre it on the axis. -/
+/-- Limits above and below a large operator (TeXbook rule 13a, `assembleSupSub`). `slant` is the
+italic correction of the operator, by which the limits are shifted apart. `baseShift` is the
+distance by which the operator symbol was moved down to center it on the axis. -/
 def assembleSupSub (ctx : BuildCtx) (base : Box) (supGroup subGroup : Option Node) (o : Options)
     (style : MathStyle) (slant baseShift : Em) : BuildM Box := do
   let base := makeSpan #[] #[base]
@@ -88,7 +88,7 @@ def assembleSupSub (ctx : BuildCtx) (base : Box) (supGroup subGroup : Option Nod
     parts := #[spacer] ++ parts
   return makeSpan #["mop", "op-limits"] parts (some o)
 
-/-- The font of a large operator symbol: Size2 in display style, else Size1. -/
+/-- The font of a large operator symbol: Size2 in display style, and Size1 in other styles. -/
 def opFont (large : Bool) : String := if large then "Size2-Regular" else "Size1-Regular"
 
 /-- The symbol drawn for an operator: `\oiint` and `\oiiint` are drawn as `\iint` and
@@ -96,8 +96,9 @@ def opFont (large : Bool) : String := if large then "Size2-Regular" else "Size1-
 def symName (name : String) : String :=
   if name == "\\oiint" then "\\iint" else if name == "\\oiiint" then "\\iiint" else name
 
-/-- A large operator (TeXbook rule 13): a symbol from Size1 (text) or Size2 (display) centred on
-the axis, a name in roman, or a body; with limits when `hasLimits` (KaTeX's `op` builder). -/
+/-- A large operator (TeXbook rule 13, KaTeX's `op` builder). The operator is a symbol from
+Size1 (text) or Size2 (display) centered on the axis, a name in roman, or a body. It has limits
+when `hasLimits` is `true`. -/
 def buildOp (ctx : BuildCtx) (mode : Mode) (symbol : Bool) (name : Option String)
     (body : Option (Array Node)) (suppressBaseShift : Option Bool) (supGroup subGroup : Option Node)
     (hasLimits : Bool) (o : Options) : BuildM Box := do
@@ -149,8 +150,8 @@ def buildOp (ctx : BuildCtx) (mode : Mode) (symbol : Bool) (name : Option String
       base := (base.setStyleStr "position" "relative").setStyle "top" baseShift
     return base
 
-/-- `\operatorname`: the body in roman with symbols as text, minus signs as hyphens, with limits
-when `hasLimits`. -/
+/-- `\operatorname`: the body in roman, with symbols as text and minus signs as hyphens. It has
+limits when `hasLimits` is `true`. -/
 def buildOperatorname (ctx : BuildCtx) (body : Array Node) (supGroup subGroup : Option Node)
     (hasLimits : Bool) (o : Options) : BuildM Box := do
   let mut base := makeSpan #["mop"] #[] (some o)
@@ -167,10 +168,10 @@ def buildOperatorname (ctx : BuildCtx) (body : Array Node) (supGroup subGroup : 
   if hasLimits then assembleSupSub ctx base supGroup subGroup o o.style 0 0
   else return base
 
-/-- A nucleus with scripts (TeXbook rules 17–18): the scripts in a vertical list beside the
-nucleus, or, for an operator with limits in display style, the operator's own layout. (An
-accented single character takes its scripts in the accent's builder, which the dispatch calls
-directly.) -/
+/-- A nucleus with scripts (TeXbook rules 17–18). The scripts are in a vertical list beside the
+nucleus. For an operator with limits in display style, the layout is that of the operator. (An
+accented single character takes its scripts in the builder of the accent, which the dispatch
+calls directly.) -/
 def buildSupsub (ctx : BuildCtx) (valueBase valueSup valueSub : Option Node) (o : Options) :
     BuildM Box := do
   match valueBase with
@@ -235,8 +236,9 @@ def buildSupsub (ctx : BuildCtx) (valueBase valueSup valueSub : Option Node) (o 
   let mclass := (getTypeOfDomTree base (some true)).getD "mord"
   return makeSpan #[mclass] #[base, makeSpan #["msupsub"] #[supsub]] (some o)
 
-/-- A fraction or generalised fraction (TeXbook rule 15): numerator and denominator in the
-styles below the current one, the bar on the axis, delimiters of the size the style asks for. -/
+/-- A fraction or generalized fraction (TeXbook rule 15): the numerator and denominator in the
+styles below the current style, the bar on the axis, and delimiters of the size that the style
+gives. -/
 def buildGenfrac (ctx : BuildCtx) (mode : Mode) (continued : Bool) (numer denom : Node)
     (hasBarLine : Bool) (leftDelim rightDelim : Option String) (barSize : Option Measurement)
     (o : Options) : BuildM Box := do

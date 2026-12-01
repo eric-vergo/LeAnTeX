@@ -8,21 +8,23 @@ import LeAnTeX.Layout.Builders.Scripts
 /-!
 # Accents and radicals
 
-Accents over and under their base (TeXbook Appendix G rule 12, with the base's skew), wide and
-stretchy accents as SVG images, and square roots with an SVG surd (rule 11), as KaTeX builds
-them.
+The layout of accents and square roots, as KaTeX builds them:
+
+* accents over and under their base (TeXbook Appendix G rule 12, with the skew of the base)
+* wide and stretchy accents as SVG images
+* square roots with an SVG surd (rule 11).
 
 ## Main definitions
 
 * `buildAccent`: `\hat`, `\vec`, `\widehat`, `\overrightarrow`, the text accents `\'` …, with
   scripts when the base is a single character.
-* `buildAccentUnder`: `\underrightarrow`, `\utilde` and friends.
+* `buildAccentUnder`: `\underrightarrow`, `\utilde` and the other accents under a base.
 * `makeSqrtImage`, `buildSqrt`: the surd sized to the radicand, and `\sqrt[n]{…}`.
 
 ## References
 
 * KaTeX's `src/functions/accent.ts`, `accentunder.ts`, `sqrt.ts`, `src/delimiter.ts`
-  (`makeSqrtImage`) and `src/svgGeometry.ts` (`sqrtPath`) (MIT licence, see `LICENSE-KaTeX`).
+  (`makeSqrtImage`) and `src/svgGeometry.ts` (`sqrtPath`) (MIT license, see `LICENSE-KaTeX`).
 -/
 
 namespace LeAnTeX
@@ -36,8 +38,8 @@ def getBaseSymbol : Nat → Box → Option Box
       | #[c] => getBaseSymbol fuel c
       | _ => none
 
-/-- An accent over its base; with `scripts`, the base's sub- and superscripts, which a
-single-character base takes beside the accent (KaTeX's `accent` builder). -/
+/-- An accent over its base (KaTeX's `accent` builder). With `scripts`, it also has the sub- and
+superscripts of the base. A single-character base takes these scripts beside the accent. -/
 def buildAccent (ctx : BuildCtx) (mode : Mode) (label : String) (isStretchy isShifty : Bool)
     (base : Node) (scripts : Option (Option Node × Option Node)) (o : Options) :
     BuildM Box := do
@@ -103,8 +105,8 @@ def vbPad : Int := 80
 /-- A number of SVG units as JavaScript prints it. -/
 def svgNum (x : Em) : String := x.decimal 5
 
-/-- The path of a surd (`sqrtPath`): one of the font's five sizes, or the tall surd with a
-vertical segment that reaches `viewBoxHeight`; `extraVinculum` thickens the rule (in em). -/
+/-- The path of a surd (`sqrtPath`): one of the five sizes of the font, or the tall surd with a
+vertical segment that goes to `viewBoxHeight`. `extraVinculum` makes the rule thicker (in em). -/
 def sqrtPath (size : String) (extraVinculum : Em) (viewBoxHeight : Int) : String :=
   let ev := extraVinculum * 1000
   let e := svgNum ev
@@ -177,8 +179,8 @@ def sqrtSvg (name : String) (height : Em) (viewBoxHeight : Int) (extraVinculum :
         ("preserveAspectRatio", "xMinYMin slice")] }
   makeSvgSpan #["hide-tail"] #[svg] o
 
-/-- The surd for a radicand of the given height: its span, the thickness of its rule and its
-advance (`makeSqrtImage`). -/
+/-- The surd for a radicand of the given height (`makeSqrtImage`): its span, the thickness of its
+rule and its advance. -/
 def makeSqrtImage (height : Em) (o : Options) : BuildM (Box × Em × Em) := do
   let o' := o.havingBaseSizing
   let delim ← traverseSequence "\\surd" (height * o'.sizeMultiplier) stackLargeSequence o'
@@ -233,8 +235,8 @@ def buildSqrt (ctx : BuildCtx) (body : Node) (index : Option Node) (o : Options)
     let rootVList ← makeVList (.shift (-toShift) #[.elem { elem := rootm }])
     return makeSpan #["mord", "sqrt"] #[makeSpan #["katex-root"] #[rootVList], body] (some o)
 
-/-- A line break: an `mspace`, marked as a new line for `\\` and `\newline`, with the extra
-space below. -/
+/-- A line break: an `mspace` with the extra space below. For `\\` and `\newline`, it is
+marked as a new line. -/
 def buildCr (newLine : Bool) (size : Option Measurement) (o : Options) : BuildM Box := do
   let span := makeSpan #["mspace"] #[] (some o)
   if !newLine then return span

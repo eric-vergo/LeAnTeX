@@ -9,45 +9,50 @@ import LeAnTeX.Parse.Node
 /-!
 # Building blocks of the layout
 
-The layout's monad and KaTeX's `buildCommon`: symbols in the right font with their metrics,
-spans sized from their children, vertical lists, glue, and the font tables.
+The monad of the layout, and KaTeX's `buildCommon`:
+
+* symbols in the correct font, with their metrics
+* spans sized from their children
+* vertical lists
+* glue
+* the font tables.
 
 ## Main definitions
 
-* `BuildError`, `BuildM`: errors (KaTeX's own, or a construct LeAnTeX does not lay out yet) and
-  the strict-mode warnings of a layout.
+* `BuildError`, `BuildM`: the errors (the errors of KaTeX, or a construct that LeAnTeX does not
+  lay out yet) and the strict-mode warnings of a layout.
 * `makeSymbol`, `mathsym`, `makeOrd`: a symbol node for a character (KaTeX's functions of the
   same names).
 * `makeSpan`, `makeFragment`, `makeLineSpan`, `wrapFragment`, `tryCombineChars`.
-* `VListParam`, `makeVList`: KaTeX's vertical list, positioned five ways.
+* `VListParam`, `makeVList`: KaTeX's vertical list, with five ways to position it.
 * `calculateSize`, `makeGlue`: a TeX dimension in em, and a space.
 
 ## References
 
 * KaTeX's `src/buildCommon.ts`, `src/domTree.ts` (`SymbolNode`), `src/units.ts`,
-  `src/unicodeScripts.ts` and `src/strict.ts` (MIT licence, see `LICENSE-KaTeX`).
+  `src/unicodeScripts.ts` and `src/strict.ts` (MIT license, see `LICENSE-KaTeX`).
 -/
 
 namespace LeAnTeX
 
 /-- Why a layout failed. -/
 inductive BuildError where
-  /-- An error KaTeX raises too (a `ParseError` or a JavaScript error). -/
+  /-- An error that KaTeX also raises (a `ParseError` or a JavaScript error). -/
   | katex (e : KError)
-  /-- A construct LeAnTeX does not lay out yet (the parse node type or the detail). -/
+  /-- A construct that LeAnTeX does not lay out yet (the parse node type or the detail). -/
   | unsupported (what : String)
   deriving Inhabited
 
-/-- The layout's monad: errors, and the strict-mode warnings raised so far. -/
+/-- The monad of the layout: errors, and the strict-mode warnings raised up to this point. -/
 abbrev BuildM := StateT (Array Warning) (Except BuildError)
 
-/-- Fail with KaTeX's `ParseError` without a location. -/
+/-- Fails with KaTeX's `ParseError` without a location. -/
 def throwParse {α : Type} (msg : String) : BuildM α := throw (.katex (.parse msg .absent))
 
-/-- Fail with a JavaScript `Error`, as KaTeX does for an internal inconsistency. -/
+/-- Fails with a JavaScript `Error`, as KaTeX does for an internal inconsistency. -/
 def throwInternal {α : Type} (msg : String) : BuildM α := throw (.katex (.internal "Error" msg))
 
-/-- Fail for a construct not laid out yet. -/
+/-- Fails for a construct that the layout does not lay out yet. -/
 def throwUnsupported {α : Type} (what : String) : BuildM α := throw (.unsupported what)
 
 /-- KaTeX's `handleStrict` with `report: true` and no location. -/
@@ -69,8 +74,8 @@ def scriptFromCodepoint (cp : Nat) : Option String :=
     ("hangul", 0xac00, 0xd7af)]
   (blocks.find? fun (_, a, b) => a ≤ cp && cp ≤ b).map (·.1)
 
-/-- A symbol node (KaTeX's `SymbolNode` constructor): a class for the writing system's fallback
-font, and the dotless i for an accented i. -/
+/-- A symbol node (KaTeX's `SymbolNode` constructor). The node gets a class for the fallback
+font of the writing system, and the dotless i for an accented i. -/
 def newSymbol (text font : String) (height depth italic skew width : Em)
     (classes : Array String) : Box := Id.run do
   let mut classes := classes
@@ -83,7 +88,7 @@ def newSymbol (text font : String) (height depth italic skew width : Em)
   return { kind := .symbol text font, classes, height, depth, italic := some italic, skew,
            width := some width }
 
-/-- A symbol's replacement character and its metrics (`lookupSymbol`). -/
+/-- The replacement character of a symbol and its metrics (`lookupSymbol`). -/
 def lookupSymbol (value font : String) (mode : Mode) : BuildM (String × Option CharMetrics) := do
   let value := match (Tables.symbolsIn mode)[value]? with
     | some { replace := some r, .. } => r
@@ -91,8 +96,8 @@ def lookupSymbol (value font : String) (mode : Mode) : BuildM (String × Option 
   if !hasFontMetrics font then throwInternal s!"Font metrics not found for font: {font}."
   return (value, charMetrics value font mode)
 
-/-- Classes and style that `options` gives every node: `mtight` in script styles, the
-colour. -/
+/-- The classes and style that `options` gives every node: `mtight` in script styles, and the
+color. -/
 def Box.withOptions (b : Box) (o : Options) : Box :=
   let b := if o.style.isTight then b.addClass "mtight" else b
   match o.getColor with
@@ -114,12 +119,12 @@ def makeSymbol (value font : String) (mode : Mode) (o : Options)
   let node := { node with maxFontSize := o.sizeMultiplier }
   return node.withOptions o
 
-/-- The font a symbol table entry names (`main` or `ams`). -/
+/-- The font that an entry of the symbol table names (`main` or `ams`). -/
 def symbolFont (mode : Mode) (value : String) : Option Font :=
   ((Tables.symbolsIn mode)[value]?).map (·.font)
 
-/-- A symbol in Main-Regular or AMS-Regular, as relations, binary operators, delimiters and
-punctuation are drawn (`mathsym`). -/
+/-- A symbol in Main-Regular or AMS-Regular (`mathsym`). Relations, binary operators,
+delimiters and punctuation are drawn in this way. -/
 def mathsym (value : String) (mode : Mode) (o : Options) (classes : Array String := #[]) :
     BuildM Box := do
   if o.font == "boldsymbol" && ((← lookupSymbol value "Main-Bold" mode).2).isSome then
@@ -168,7 +173,8 @@ def retrieveTextFontName (family weight shape : String) : String :=
   base ++ "-" ++ st
 
 /-- The font and class of a character from the Mathematical Alphanumeric Symbols block
-(`wideCharacterFont`): `(font, math class, text class)`, empty when KaTeX has no font. -/
+(`wideCharacterFont`): `(font, math class, text class)`. The values are empty when KaTeX has no
+font. -/
 def wideCharacterFont (text : String) : BuildM (String × String × String) := do
   let cp := (text.toList.head?.map (·.val.toNat)).getD 0
   let boldUpright := ("Main-Bold", "mathbf", "textbf")
@@ -207,8 +213,8 @@ def sizeFromChildren (b : Box) : Box :=
 def makeFragment (children : Array Box) : Box :=
   sizeFromChildren { kind := .fragment, children }
 
-/-- A mathord, textord or spacing symbol in its font (`makeOrd`). `isMathord` tells a mathord
-from the others. -/
+/-- A mathord, textord or spacing symbol in its font (`makeOrd`). `isMathord` is `true` for a
+mathord and `false` for the others. -/
 def makeOrd (isMathord : Bool) (mode : Mode) (text : String) (o : Options) : BuildM Box := do
   let classes := #["mord"]
   let useFont := mode == .math || (mode == .text && o.font != "")
@@ -249,8 +255,8 @@ def makeOrd (isMathord : Bool) (mode : Mode) (text : String) (o : Options) : Bui
       let fontName := retrieveTextFontName "textrm" o.fontWeight o.fontShape
       makeSymbol text fontName mode o (classes ++ #[o.fontWeight, o.fontShape])
 
-/-- Whether two adjacent symbols may be merged into one run (`canCombine`). Classes are compared
-without the empty ones, as KaTeX's `createClass` does. -/
+/-- `true` if two adjacent symbols can be merged into one run (`canCombine`). The comparison of
+classes ignores empty classes, as KaTeX's `createClass` does. -/
 def canCombine (prev next : Box) : Bool :=
   let cls (b : Box) := b.classes.filter (· != "")
   cls prev == cls next && prev.skew == next.skew && prev.maxFontSize == next.maxFontSize &&
@@ -259,8 +265,8 @@ def canCombine (prev next : Box) : Bool :=
       (prev.classes[0]? == some "mbin" || prev.classes[0]? == some "mord")) &&
     prev.style.sameAs next.style
 
-/-- Merge runs of combinable symbols (`tryCombineChars`): the text is joined, height and depth
-are the maxima, the italic correction is the last one's. -/
+/-- Merges runs of symbols that can be combined (`tryCombineChars`). The texts are joined. The
+height and depth are the maxima. The italic correction is that of the last symbol. -/
 def tryCombineChars (xs : Array Box) : Array Box := Id.run do
   let mut out : Array Box := #[]
   for x in xs do
@@ -278,8 +284,8 @@ def tryCombineChars (xs : Array Box) : Array Box := Id.run do
     | none => out := out.push x
   return out
 
-/-- A span with classes, children, the options' classes and colour, and a style, sized from its
-children (`makeSpan`). -/
+/-- A span with classes, children, the classes and color of the options, and a style
+(`makeSpan`). The span is sized from its children. -/
 def makeSpan (classes : Array String := #[]) (children : Array Box := #[])
     (o : Option Options := none) (style : Css := {}) : Box :=
   let b : Box := { classes, children, style }
@@ -288,7 +294,7 @@ def makeSpan (classes : Array String := #[]) (children : Array Box := #[])
     | none => b
   sizeFromChildren b
 
-/-- A span holding an SVG image; it is not sized from its children (`makeSvgSpan`). -/
+/-- A span that holds an SVG image (`makeSvgSpan`). The span is not sized from its children. -/
 def makeSvgSpan (classes : Array String) (children : Array Box) (o : Options)
     (style : Css := {}) : Box :=
   ({ classes, children, style } : Box).withOptions o
@@ -308,12 +314,12 @@ def wrapFragment (b : Box) (o : Options) : Box :=
 
 /-! ### Vertical lists -/
 
-/-- An element of a vertical list, with how far it is shifted down (for `individualShift`),
-the margins and the classes and style of the span that wraps it. -/
+/-- An element of a vertical list, with its downward shift (for `individualShift`), and the
+margins, classes and style of the span that wraps it. -/
 structure VElem where
   /-- The element. -/
   elem : Box
-  /-- How far it is shifted down (`individualShift` only). -/
+  /-- The downward shift of the element (`individualShift` only). -/
   shift : Em := 0
   /-- Left margin of the wrapper. -/
   marginLeft : Option Em := none
@@ -333,7 +339,7 @@ inductive VChild where
   | kern (size : Em)
   deriving Inhabited
 
-/-- How a vertical list is positioned (KaTeX's `VListParam`). -/
+/-- The position method of a vertical list (KaTeX's `VListParam`). -/
 inductive VListParam where
   /-- Each element shifted down by its own `shift`. -/
   | individualShift (children : Array VElem)
@@ -343,10 +349,10 @@ inductive VListParam where
   | bottom (depth : Em) (children : Array VChild)
   /-- The baseline of the first element shifted down by the given amount. -/
   | shift (amount : Em) (children : Array VChild)
-  /-- The baseline at the first element's baseline. -/
+  /-- The baseline at the baseline of the first element. -/
   | firstBaseline (children : Array VChild)
 
-/-- The children with kerns between them and the depth of the list
+/-- The children, with kerns between them, and the depth of the list
 (`getVListChildrenAndDepth`). -/
 def vlistChildrenAndDepth : VListParam → BuildM (Array VChild × Em)
   | .individualShift cs => do
@@ -377,8 +383,9 @@ def vlistChildrenAndDepth : VListParam → BuildM (Array VChild × Em)
     | some (.elem e) => pure (cs, -e.elem.depth)
     | _ => throwInternal "First child must have type \"elem\"."
 
-/-- A vertical list (`makeVList`): every element in a span with a strut taller than any element,
-offset with `top` so that its baseline lands at its position. -/
+/-- A vertical list (`makeVList`). Each element is in a span with a strut that is taller than
+all elements. The span is moved with `top`, so that the baseline of the element is at its
+position. -/
 def makeVList (p : VListParam) : BuildM Box := do
   let (children, depth) ← vlistChildrenAndDepth p
   let pstrutSize := children.foldl (init := (0 : Em)) (fun acc c => match c with
@@ -430,7 +437,7 @@ def ptPerUnit : String → Option (Int × Int)
   | "px" => some (803, 800)
   | _ => none
 
-/-- A dimension in em at the current size (`calculateSize`), capped at `maxSize`. -/
+/-- A dimension in em at the current size (`calculateSize`), with `maxSize` as its limit. -/
 def calculateSize (m : Measurement) (o : Options) : BuildM Em := do
   let n := Em.ofFloat m.number
   let fm := o.fontMetrics
@@ -453,7 +460,7 @@ def calculateSize (m : Measurement) (o : Options) : BuildM Em := do
     | some mx => min size mx
     | none => size
 
-/-- A space of the given dimension: an empty `mspace` span with a right margin (`makeGlue`). -/
+/-- A space of the given dimension (`makeGlue`): an empty `mspace` span with a right margin. -/
 def makeGlue (m : Measurement) (o : Options) : BuildM Box := do
   let size ← calculateSize m o
   return (makeSpan #["mspace"] #[] (some o)).setStyle "marginRight" size
