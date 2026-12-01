@@ -65,7 +65,7 @@ def cramp : MathStyle → MathStyle := step #[1, 1, 3, 3, 5, 5, 7, 7]
 scriptscript styles become text style, with the same crampedness. -/
 def textOf : MathStyle → MathStyle := step #[0, 1, 2, 3, 2, 3, 2, 3]
 
-/-- Script and scriptscript styles are tight (`mtight`). -/
+/-- `true` if `s` is a tight style (`mtight`). These are the script and scriptscript styles. -/
 def isTight (s : MathStyle) : Bool := s.size ≥ 2
 
 /-- The style that a command such as `\displaystyle` names (`display`, `text`, `script`,

@@ -88,13 +88,13 @@ order. -/
 structure FloatSpec where
   /-- The box. -/
   box : VNode
-  /-- `h` permitted. -/
+  /-- `true` if the placement `h` is permitted. -/
   here : Bool := false
-  /-- `t` permitted. -/
+  /-- `true` if the placement `t` is permitted. -/
   top : Bool := true
-  /-- `b` permitted. -/
+  /-- `true` if the placement `b` is permitted. -/
   bottom : Bool := true
-  /-- `p` permitted. -/
+  /-- `true` if the placement `p` is permitted. -/
   page : Bool := true
   /-- The type. -/
   kind : String := "figure"

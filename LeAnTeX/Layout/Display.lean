@@ -337,9 +337,9 @@ structure Ctx where
   source : Option SourceRange := none
   /-- For a display-mode formula, the width of the line in which the formula is centered. -/
   lineWidth : Option Em := none
-  /-- Display mode: the tag is at the left end (`leqno`). -/
+  /-- `true` if the tag is at the left end in display mode (`leqno`). -/
   leqno : Bool := false
-  /-- Display mode: the formula is flush left, with an indent of 2 em (`fleqn`). -/
+  /-- `true` if the formula is flush left in display mode, with an indent of 2 em (`fleqn`). -/
   fleqn : Bool := false
   /-- The advances of characters that a face does not have (`DisplayOptions.fallbackAdvance`). -/
   fallbackAdvance : String → Char → Option Em := fun _ _ => none

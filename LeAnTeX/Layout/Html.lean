@@ -141,7 +141,7 @@ structure WalkLeaf where
   isSpace : Bool
   /-- A `\newline`. -/
   isNewline : Bool
-  /-- The box has `mtight`. -/
+  /-- `true` if the box has `mtight`. -/
   tight : Bool
   deriving Inhabited
 
