@@ -261,9 +261,11 @@ def pagesOf : DirectiveExpanderOf SampleArgs
 site's `fonts/` folder). An HTML sample that asks for another font fails the build. -/
 def siteFonts : List String := ["NewCM10-Book.otf", "NewCM10-BookItalic.otf", "NewCM10-Bold.otf"]
 
-/-- Where the HTML samples find the fonts, relative to the page that embeds them (the pages of
-the guide's chapters are one level below the site's root). -/
-def siteFontUrl : String := "../fonts"
+/-- Where the HTML samples find the fonts. The address is relative to the root of the site: each
+page sets its `<base>` to the root, and a frame with `srcdoc` uses the base address of its page.
+The address has no leading `/` and no `..`, so the site also works below a subpath, such as
+`/LeAnTeX/` on GitHub Pages. -/
+def siteFontUrl : String := "fonts"
 
 /-- The font files an HTML page asks for in its `@font-face` rules (the last segment of each
 `url("…")`). -/
@@ -279,6 +281,9 @@ no script (`sandbox` without `allow-scripts`). `f` must write its fonts' address
 def htmlOf : DirectiveExpanderOf SampleArgs
   | {fn, height, ..}, blocks => do
     let page ← runRender fn
+    -- the site is served below a subpath: an address from the root or above it does not resolve
+    if siteFontUrl.startsWith "/" || (siteFontUrl.splitOn "..").length > 1 then
+      throwErrorAt fn "siteFontUrl must be relative to the site's root, without `/` or `..`"
     let low := page.toLower
     if (low.splitOn "<script").length > 1 then
       throwErrorAt fn "the page {fn.getId} made contains a script"

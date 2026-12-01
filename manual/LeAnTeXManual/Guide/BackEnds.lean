@@ -60,7 +60,7 @@ def mixedHtml (fonts : Fonts) : Except (Nat × String) String :=
 can be selected, copied and searched, while a formula such as
 $\int_0^1 x^2\,dx = \frac{1}{3}$ is an inline SVG picture whose
 alternative text is its source."#
-    { html := true, fontUrl := "../fonts" }
+    { html := true, fontUrl := "fonts" }
 ```
 
 :::htmlOf mixedHtml (height := 110)
