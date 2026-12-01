@@ -160,8 +160,8 @@ tag := "untrusted-output"
 %%%
 
 The SVG and HTML back ends write some data from the source. These data are text, color names,
-and the source of the formula in titles and alternative text. The back ends escape all these data, or check
-them against a strict form ({name}`LeAnTeX.Backend.escape`, {name}`LeAnTeX.Backend.cssColor?`).
+and the source of the formula in titles and alternative text. The back ends escape all these
+data, or check them against a strict form ({name}`LeAnTeX.Backend.escape`, {name}`LeAnTeX.Backend.cssColor?`).
 The output contains no script and no event handler. {ref "proofs"}[What Is Proved] tells which
 of these properties are proved and which are tested:
 
