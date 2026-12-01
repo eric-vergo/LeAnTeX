@@ -6,12 +6,12 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 /-!
 # English hyphenation patterns (plain TeX's)
 
-Knuth's hyphenation patterns and exceptions for English from plain TeX's `hyphen.tex`, as TeX
-Live ships it (`tex/generic/hyphen/hyphen.tex`): TeX Live's language `english`, the language 0
-of LaTeX's formats and so the hyphenation LaTeX uses by default. Copied by
-`tools/gen-hyphen.py`: 4447 patterns and 14 exceptions.
+The hyphenation patterns and exceptions of Knuth for English, from `hyphen.tex` of plain TeX, as
+TeX Live supplies it (`tex/generic/hyphen/hyphen.tex`). This is the language `english` of TeX
+Live, the language 0 of the LaTeX formats. Thus, LaTeX uses this hyphenation by default.
+`tools/gen-hyphen.py` copied 4447 patterns and 14 exceptions.
 
-The source file's notice, kept with the copy as its terms ask:
+The notice of the source file follows. The copy keeps it, as its terms ask:
 
 ```
  The Plain TeX hyphenation tables [NOT TO BE CHANGED IN ANY WAY!]

@@ -77,10 +77,10 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 /-!
 # {title}
 
-{textwrap.fill(doc + f" Copied by `tools/gen-hyphen.py`: {len(pats)} patterns and "
+{textwrap.fill(doc + f" `tools/gen-hyphen.py` copied {len(pats)} patterns and "
                 f"{len(hyps)} exceptions.", 96, break_on_hyphens=False)}
 
-The source file's notice, kept with the copy as its terms ask:
+The notice of the source file follows. The copy keeps it, as its terms ask:
 
 ```
 {note}
@@ -125,19 +125,20 @@ def main():
     write("LeAnTeX/Data/HyphenEnUs.lean", module(
         "EnUs", "US English hyphenation patterns (`usenglishmax`)",
         "The hyphenation patterns and exceptions for American English of the hyph-utf8 package, "
-        "as TeX Live ships them\n(`tex/generic/hyph-utf8/patterns/txt/hyph-en-us.pat.txt` and "
-        "`hyph-en-us.hyp.txt`, the data of\n`hyph-en-us.tex`): Knuth's patterns with Gerard "
-        "Kuiken's additions (`ushyphmax.tex`), TeX Live's\nlanguage `usenglishmax`.",
+        "as TeX Live supplies them\n(`tex/generic/hyph-utf8/patterns/txt/hyph-en-us.pat.txt` and "
+        "`hyph-en-us.hyp.txt`, the data of\n`hyph-en-us.tex`). These are the patterns of Knuth "
+        "with the additions of Gerard Kuiken\n(`ushyphmax.tex`), the language `usenglishmax` of "
+        "TeX Live.",
         notice(tex), pat, hyp))
     knuth_path = os.path.join(root, "tex/generic/hyphen/hyphen.tex")
     knuth = open(knuth_path, encoding="utf-8").read()
     kp, kh = tex_lists(knuth)
     write("LeAnTeX/Data/HyphenEnglish.lean", module(
         "English", "English hyphenation patterns (plain TeX's)",
-        "Knuth's hyphenation patterns and exceptions for English from plain TeX's `hyphen.tex`, "
-        "as TeX\nLive ships it (`tex/generic/hyphen/hyphen.tex`): TeX Live's language "
-        "`english`, the language 0\nof LaTeX's formats and so the hyphenation LaTeX uses by "
-        "default.",
+        "The hyphenation patterns and exceptions of Knuth for English, from `hyphen.tex` of plain "
+        "TeX, as TeX\nLive supplies it (`tex/generic/hyphen/hyphen.tex`). This is the language "
+        "`english` of TeX Live,\nthe language 0 of the LaTeX formats. Thus, LaTeX uses this "
+        "hyphenation by default.",
         notice(knuth), kp, kh))
     print(f"gen-hyphen: usenglishmax {len(pat)}/{len(hyp)}, english {len(kp)}/{len(kh)}")
 
