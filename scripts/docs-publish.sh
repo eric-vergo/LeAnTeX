@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# Released under Apache 2.0 license as described in the file LICENSE.
+# Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+#
+# Builds the manual on this machine and publishes it to the `gh-pages` branch, which GitHub
+# Pages serves at https://eric-vergo.github.io/LeAnTeX/. There is no CI: this script is the
+# only way the site is updated.
+#
+# Usage, from anywhere in the repository:
+#
+#   scripts/docs-publish.sh            # build, commit to gh-pages, push
+#   scripts/docs-publish.sh --no-push  # build and commit in a temporary worktree, then stop
+#                                      # (the worktree is kept and its path printed)
+#
+# Steps:
+#   1. Refuses to run when tracked files have uncommitted changes, so that the site matches a
+#      commit. The commit on gh-pages names that commit.
+#   2. Deletes manual/_out/html-multi, then runs `lake build` and `lake exe leantex-manual` in
+#      manual/. The manual's build runs the test driver for its agreement chapter and fails if a
+#      figure does not match, so a site is published only from a build that passed.
+#   3. Adds a temporary worktree of origin's gh-pages branch (or a new orphan branch if there is
+#      none), replaces its files with the built site, adds `.nojekyll` (so that GitHub Pages
+#      serves the folders whose names start with `-` or `_`), and commits.
+#   4. Pushes that commit to origin's gh-pages as a fast-forward (never a force-push), then
+#      removes the worktree and the temporary branch.
+#
+# The site uses relative links only, so it works under the /LeAnTeX/ subpath.
+
+set -euo pipefail
+
+push=1
+case "${1:-}" in
+  "") ;;
+  --no-push) push=0 ;;
+  *) echo "usage: scripts/docs-publish.sh [--no-push]" >&2; exit 2 ;;
+esac
+
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+
+if ! git diff --quiet HEAD --; then
+  echo "docs-publish: tracked files have uncommitted changes; commit them first" >&2
+  exit 1
+fi
+rev=$(git rev-parse --short HEAD)
+
+# 2. Build the site from a clean output folder.
+site="$root/manual/_out/html-multi"
+rm -rf "$site"
+(cd manual && lake build && lake exe leantex-manual)
+test -f "$site/index.html"
+
+# 3. A temporary worktree of gh-pages.
+branch="docs-publish-$$"
+wt=$(mktemp -d "${TMPDIR:-/tmp}/leantex-gh-pages.XXXXXX")
+cleanup() {
+  git -C "$root" worktree remove --force "$wt" 2>/dev/null || rm -rf "$wt"
+  git -C "$root" worktree prune
+  git -C "$root" branch -D "$branch" >/dev/null 2>&1 || true
+}
+if [ "$push" = 1 ]; then trap cleanup EXIT; fi
+
+git fetch --quiet origin
+if git rev-parse --verify --quiet refs/remotes/origin/gh-pages >/dev/null; then
+  git worktree add --quiet -b "$branch" "$wt" origin/gh-pages
+else
+  git worktree add --quiet --orphan -b "$branch" "$wt"
+fi
+
+# Replace the worktree's files with the site (everything but .git).
+find "$wt" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+cp -R "$site"/. "$wt"/
+touch "$wt/.nojekyll"
+
+git -C "$wt" add -A
+if git -C "$wt" diff --cached --quiet; then
+  echo "docs-publish: the site is unchanged; nothing to publish"
+  exit 0
+fi
+git -C "$wt" commit --quiet -m "Manual built from $rev"
+
+if [ "$push" = 0 ]; then
+  echo "docs-publish: committed in $wt (branch $branch); not pushed"
+  exit 0
+fi
+
+# 4. Fast-forward origin's gh-pages.
+git -C "$wt" push --quiet origin "HEAD:refs/heads/gh-pages"
+echo "docs-publish: published the manual built from $rev"
