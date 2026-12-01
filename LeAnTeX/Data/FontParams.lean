@@ -7,8 +7,8 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 # KaTeX's font parameters
 
 The TeX font parameters σ and ξ (the `fontdimen`s of `cmsy` and `cmex`) and the additions of KaTeX,
-for text, script and scriptscript size, from `sigmasAndXis` in `fontMetrics.ts` of KaTeX. The file
-also has the characters that KaTeX measures with the metrics of a look-alike
+for text, script and scriptscript size. They come from `sigmasAndXis` in `fontMetrics.ts` of KaTeX.
+The file also has the characters that KaTeX measures with the metrics of a look-alike
 (`extraCharacterMap`).
 
 `tools/gen-layout-tables.mjs` generates this file from KaTeX 0.19.1. Do not edit it by hand.

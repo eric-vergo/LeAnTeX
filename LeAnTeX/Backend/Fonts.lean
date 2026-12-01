@@ -18,29 +18,32 @@ outlines must have a font and a glyph index for each glyph. `FontSet.resolve` gi
 * **KaTeX's faces** are drawn with an OpenType math font at the positions that the KaTeX
   metrics give. By default this font is New Computer Modern Math, Book weight
   (`NewCMMath-Book.otf`). Each face maps a character to the code point of the same symbol in
-  the Unicode mathematical alphanumeric symbols:
-  `Math-Italic` to the italic letters and Greek (`U+1D434`…, with `ℎ` for `h`), `AMS-Regular`
-  capitals to the double-struck capitals, `Caligraphic` and `Script` to the script letters,
-  `Fraktur` to the Fraktur letters, and `SansSerif` and `Typewriter` to the sans-serif and
-  monospace letters. These maps include the letters that Unicode puts in its Letterlike Symbols
+  the Unicode mathematical alphanumeric symbols. The maps are these:
+  * `Math-Italic` to the italic letters and Greek (`U+1D434`…, with `ℎ` for `h`)
+  * `AMS-Regular` capitals to the double-struck capitals
+  * `Caligraphic` and `Script` to the script letters
+  * `Fraktur` to the Fraktur letters
+  * `SansSerif` and `Typewriter` to the sans-serif and monospace letters.
+
+  These maps include the letters that Unicode puts in its Letterlike Symbols
   block. `Main-Bold` uses the bold math font (`NewCMMath-Bold.otf`). `Main-Italic` and
   `Main-BoldItalic` use the text italics (`NewCM10-BookItalic.otf`, `NewCM10-BoldItalic.otf`).
   `Size1`–`Size4` use the size variants of the math font (`MATH` table). The variant is the
-  smallest one that is at least as tall as the KaTeX glyph in that face, or the largest if
-  there is no such variant. For a glyph that grows sideways, "as wide" replaces "as tall".
+  smallest one that is at least as tall as the KaTeX glyph in that face. If there is no such
+  variant, it is the largest. For a glyph that grows sideways, "as wide" replaces "as tall".
 * KaTeX's private-use characters (`privateUse`) name glyphs of KaTeX's own fonts. The math font
   draws the glyph of the same symbol for each of them:
-  * the slash of `\not` as the combining long solidus, moved right onto the relation after it;
-  * the negated and variant AMS relations as their Unicode characters (the variants through
-    the `cv01` feature of the font), or as the own glyphs of the math font for them;
+  * the slash of `\not` as the combining long solidus, moved right onto the relation after it
+  * the negated and variant AMS relations as their Unicode characters, or as the own glyphs of
+    the math font for them. The variants come through the `cv01` feature of the font.
   * the dotless `ı` and `ȷ` of math italic as the mathematical italic dotless letters.
 
   The private-use characters of the math font are other glyphs. Thus LeAnTeX never looks up
   KaTeX's private-use characters without change.
 * Some glyphs are at a different position in New Computer Modern than in the KaTeX fonts.
   `placement` puts them where the KaTeX glyphs are. These are the radical of `\surd`, which
-  hangs below the baseline, and the short bars of `\shortmid` and its relatives, which the math
-  font has only at full height.
+  hangs below the baseline, and the short bars of `\shortmid` and its relatives. The math font
+  has these bars only at full height.
 * A character that the KaTeX fonts do not have takes the advance of the glyph that draws it
   (`fallbackAdvance`, for `DisplayOptions.fallbackAdvance`). A fallback font in a browser gives
   it the same advance.
@@ -145,8 +148,8 @@ def mathAlphanumeric (face : String) (c : Char) : Option Char :=
 result has three parts (see the module docstring):
 
 * the code point (for the negated AMS relations that Unicode does not encode, one of the own
-  private-use characters of the font);
-* the `GSUB` features applied to its glyph;
+  private-use characters of the font)
+* the `GSUB` features applied to its glyph
 * the shift right, in thousandths of an em, that centers the glyph where the KaTeX glyph is.
 
 The result is `none` for all other characters. -/
@@ -260,13 +263,14 @@ structure Placement where
 
 /-- The placement of the glyph that `resolve` gives for `face` and `c`. It is the identity,
 but not for the glyphs that New Computer Modern draws at a different position from the KaTeX
-fonts (in thousandths of an em):
+fonts. These glyphs are (in thousandths of an em):
 
-* the slash of `\not` (`privateUse`);
+* the slash of `\not` (`privateUse`)
 * `\surd`, whose radical hangs below the baseline in the math font (raised 0.76 em to the
-  KaTeX position);
+  KaTeX position)
 * the short bars of `\shortmid`, `\shortparallel` and their negations, which the math font has
-  only at full height (scaled to the KaTeX height, 0.452 of it, and raised 0.092 em). -/
+  only at full height. They are scaled to the KaTeX height (0.452 of it) and raised 0.092
+  em. -/
 def placement (face : Face) (c : Char) : Placement :=
   let units := fun (v : Int) =>
     v * ((((fs.resolve face c).bind (fs.fonts[·.font]?)).map (·.unitsPerEm)).getD 1000 : Nat) /

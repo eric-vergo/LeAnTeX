@@ -16,9 +16,9 @@ put this MathML next to the picture. The MathML tells what the formula is, not h
 It contains:
 
 * identifiers, numbers and operators (`mi`, `mn`, `mo`), with their characters from the KaTeX
-  symbol table;
+  symbol table
 * fractions, roots, scripts, limits, fences, accents, over- and underbraces, matrices and
-  arrays, and text;
+  arrays, and text
 * font changes, as the Unicode mathematical alphanumeric characters.
 
 Spacing, colors, sizes, boxes and other presentational commands keep only their content. A

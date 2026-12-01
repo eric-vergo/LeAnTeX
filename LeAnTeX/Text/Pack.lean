@@ -8,13 +8,13 @@ import LeAnTeX.Text.LineBreak
 # Lines from breaks
 
 What TeX does after it chooses the breaks (its `post_line_break` and `hpack`). The result is
-the nodes of each line, with `\leftskip` and `\rightskip`, and the glue setting that makes the
-line as long as its line length.
+the nodes of each line, with `\leftskip` and `\rightskip`. Each line also has the glue setting
+that makes the line as long as its line length.
 
 * A line ends at its break:
-  * glue at the break is replaced by `\rightskip`;
-  * a penalty stays;
-  * a kern stays, with width 0;
+  * glue at the break is replaced by `\rightskip`
+  * a penalty stays
+  * a kern stays, with width 0
   * a discretionary ends the line with its `pre` text.
 
   `\rightskip` ends each line, and `\leftskip` (when not zero) starts it.
@@ -36,8 +36,8 @@ line as long as its line length.
 
 namespace LeAnTeX.Text
 
-/-- How the glue of a box is set: `sign` (0 natural, 1 stretched, 2 shrunk), the order of the
-glue that is set, and the ratio. -/
+/-- How the glue of a box is set. It has `sign` (0 natural, 1 stretched, 2 shrunk), the order
+of the glue that is set, and the ratio. -/
 structure GlueSet where
   /-- 0 natural, 1 stretched, 2 shrunk. -/
   sign : Nat := 0
@@ -70,8 +70,8 @@ structure Line where
 a glue ratio (a 32-bit float). -/
 def ratio32 (x s : Int) : Float := (Float.ofInt x / Float.ofInt s).toFloat32.toFloat
 
-/-- The glue setting of a list in a box `width` long, from the natural width of the list and
-its totals of stretch and shrink of each order (TeX's `hpack`). -/
+/-- The glue setting of a list in a box `width` long (TeX's `hpack`). It comes from the natural
+width of the list and its totals of stretch and shrink of each order. -/
 def hpackGlue (natural width : Int) (stretch shrink : Array Int) : GlueSet :=
   let x := width - natural
   let order (a : Array Int) : Nat :=
@@ -127,9 +127,9 @@ def nextStart (items : Array HNode) (b next : Nat) : Nat :=
   | some (.glue ..) | some (.penalty _) | some (.kern ..) => pruneFrom items (b + 1) next
   | _ => b + 1
 
-/-- For each line, the range of input nodes that it holds (`start`, `stop`, where `stop` is the
-index of its break), from the breaks in increasing order. The first line starts at 0. Each
-later line starts where `nextStart` puts it. -/
+/-- For each line, the range of input nodes that it holds, from the breaks in increasing order.
+The range is `start`, `stop`, where `stop` is the index of the break of the line. The first line
+starts at 0. Each later line starts where `nextStart` puts it. -/
 def lineRanges (items : Array HNode) (breaks : Array Nat) : Array (Nat × Nat) :=
   Array.ofFn fun (k : Fin breaks.size) =>
     (match k.val with

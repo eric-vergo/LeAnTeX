@@ -98,8 +98,8 @@ def DictNum.toInt : DictNum → Int
 /-- A DICT: each operator (escaped operators as `1200 + b`) with its operands, in order. -/
 abbrev Dict := Array (Nat × Array DictNum)
 
-/-- The nibbles of a real operand from `off`: the value in 1/65536 (rounded toward zero, with
-exponents above 10⁹ saturated), and the offset after its end nibble. -/
+/-- The nibbles of a real operand from `off`. The result is the value in 1/65536 and the offset
+after its end nibble. The value is rounded toward zero, with exponents above 10⁹ saturated. -/
 def readReal (s : Slice) (off0 : Nat) : Result (Int × Nat) := do
   let mut off := off0
   let mut digits : Int := 0
@@ -384,7 +384,7 @@ private def rrcurveto (t : T2) (s : Array Int) : T2 := Id.run do
   return t
 
 /-- `hvcurveto` (`horizontal` first) and `vhcurveto`: curves whose first and last tangents
-alternate between horizontal and vertical; an odd last argument is the final tangent's
+alternate between horizontal and vertical. An odd last argument is the final tangent's
 offset. -/
 private def altCurves (t : T2) (s : Array Int) (horizontal : Bool) : T2 := Id.run do
   let mut t := t
@@ -398,8 +398,8 @@ private def altCurves (t : T2) (s : Array Int) (horizontal : Bool) : T2 := Id.ru
     h := !h
   return t
 
-/-- `hhcurveto` (`horizontal`) and `vvcurveto`: curves with horizontal (vertical) end tangents;
-an odd first argument offsets the first curve's start tangent. -/
+/-- `hhcurveto` (`horizontal`) and `vvcurveto`: curves with horizontal (vertical) end tangents.
+An odd first argument offsets the first curve's start tangent. -/
 private def sameCurves (t : T2) (s : Array Int) (horizontal : Bool) : T2 := Id.run do
   let mut t := t
   let odd := s.size % 4 == 1

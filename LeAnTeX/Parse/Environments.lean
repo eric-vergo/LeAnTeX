@@ -7,9 +7,10 @@ import LeAnTeX.Parse.Functions
 /-!
 # Environment handlers
 
-The handlers of the environments of KaTeX: `array` and `darray`, the matrices, `smallmatrix`,
-`subarray`, `cases` and its variants, the AMS alignments (`align`, `aligned`, `split`,
-`alignat`, `gather`, `gathered`, `equation`) and the commutative diagram `CD`. All handlers
+The handlers of the environments of KaTeX. These are `array` and `darray`, the matrices,
+`smallmatrix`, `subarray`, `cases` and its variants, and the commutative diagram `CD`. They are
+also the AMS alignments `align`, `aligned`, `split`, `alignat`, `gather`, `gathered` and
+`equation`. All handlers
 except `CD` read their body with `parseArray`. `parseArray` splits the body into rows at `\\`
 and into cells at `&`.
 

@@ -7,8 +7,8 @@ import LeAnTeX.Parse.MacroExpander
 /-!
 # Parser primitives and the handler interface
 
-The parts of KaTeX's `Parser` that do not recurse into the grammar, and the interface through
-which the handlers of functions and environments call the parser. These parts are the
+The parts of KaTeX's `Parser` that do not recurse into the grammar. They are the interface
+through which the handlers of functions and environments call the parser. These parts are the
 lookahead token, mode switches, and the string, color, size, URL and raw arguments.
 
 ## Main definitions

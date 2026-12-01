@@ -12,10 +12,10 @@ import LeAnTeX.Text.Output
 A typeset document (`LeAnTeX.Doc.typesetDocument`) as pictures and pages:
 
 * `pageDisplayList`: one page as a display list in sp from the top-left corner of the paper.
-  It holds rules, formulas, images, the dotted leaders of the table of contents, and each box,
-  placed as TeX places it when it ships out (`vlist_out`, `hlist_out`). The leaders are
-  `\leaders` of a dot box `2 × 4.5 mu` wider than the dot, aligned on the left edge of the
-  line, as LaTeX's `\@dottedtocline` sets them.
+  It holds rules, formulas, images, the dotted leaders of the table of contents, and each box.
+  Each item is placed as TeX places it when it ships out (`vlist_out`, `hlist_out`). The
+  leaders are `\leaders` of a dot box `2 × 4.5 mu` wider than the dot. As LaTeX's
+  `\@dottedtocline` sets them, they are aligned on the left edge of the line.
 * `svgPages`: one SVG picture for each page, with the size of the paper.
 * `svgCombined`: all pages in one picture, one below the other with a gap. Each page is on a
   white sheet with a thin border.

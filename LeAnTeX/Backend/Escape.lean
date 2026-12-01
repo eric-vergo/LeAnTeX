@@ -7,9 +7,9 @@ import LeAnTeX.Layout.Em
 /-!
 # Escaping and numbers for the back ends
 
-The SVG and HTML back ends write some text that comes from TeX source: text, the source of a
-formula in titles and alternative text, and color names. All of this text is untrusted. The
-back ends escape it, or they check it against a strict form and drop it if it does not agree.
+The SVG and HTML back ends write some text that comes from TeX source. This is text, the
+source of a formula in titles and alternative text, and color names. All of this text is untrusted.
+The back ends escape it, or they check it against a strict form and drop it if it does not agree.
 The back ends write numbers from integers, thus the output is the same on every machine.
 
 * **Escaping** (`escape`): `<`, `>`, `&`, `"` and `'` become the entities `&lt;`, `&gt;`,
@@ -17,13 +17,13 @@ The back ends write numbers from integers, thus the output is the same on every 
   characters other than tab, line feed and carriage return, and `U+FFFE` and `U+FFFF`. One
   function is used for text and for attribute values (it escapes quotes in both).
   `LeAnTeX.Backend.Proofs` proves that the result has no `<`, `>`, `"` or `'`. It also proves
-  that if you decode the five entities, you get the input back without the dropped characters
-  (thus every `&` that is written starts an entity).
+  that if you decode the five entities, you get the input back without the dropped characters.
+  Thus every `&` that is written starts an entity.
 * **Colors** (`cssColor?`): `#` and 3, 4, 6 or 8 hexadecimal digits, or a name of ASCII
   letters (at most 32). Anything else is no color, thus the item takes the surrounding color.
   A browser does the same with a color that it cannot read.
 * **Numbers** (`fixed`, `ptText`): a decimal with at most a given number of places, rounded
-  half away from zero, without trailing zeros and without an exponent, and `0` instead of `-0`.
+  half away from zero. It has no trailing zeros and no exponent, and `0` replaces `-0`.
 
 ## Main definitions
 
@@ -80,8 +80,8 @@ def hexDigit (c : Char) : Bool :=
 /-- `true` if a character is an ASCII letter. -/
 def asciiLetter (c : Char) : Bool := ('a' ≤ c && c ≤ 'z') || ('A' ≤ c && c ≤ 'Z')
 
-/-- A color from TeX source in a form that CSS can take: `#` and 3, 4, 6 or 8 hexadecimal
-digits, or a name of 1 to 32 ASCII letters. The result is `none` for anything else. -/
+/-- A color from TeX source in a form that CSS can take. The form is `#` and 3, 4, 6 or 8
+hexadecimal digits, or a name of 1 to 32 ASCII letters. The result is `none` for anything else. -/
 def cssColor? (s : String) : Option String :=
   match s.toList with
   | '#' :: ds => if [3, 4, 6, 8].contains ds.length && ds.all hexDigit then some s else none
@@ -104,10 +104,10 @@ def fixed (num den : Int) (places : Nat) : String :=
 /-- A length in scaled points as points with at most three decimals (`12.5`, `-0.004`). -/
 def ptText (sp : Int) : String := fixed sp 65536 3
 
-/-- A length in scaled points (TeX points, 1/72.27 inch) as the points of CSS and SVG (1/72
-inch, the big points of PostScript), with at most three decimals. A page writes this value in
-`pt` units. Thus ten TeX points are as long on a screen or in a PDF viewer as in the output of
-TeX. -/
+/-- A length in scaled points (TeX points, 1/72.27 inch) as the points of CSS and SVG, with at
+most three decimals. These points are 1/72 inch, the big points of PostScript. A page writes this
+value in `pt` units. Thus ten TeX points are as long on a screen or in a PDF viewer as in the output
+of TeX. -/
 def bpText (sp : Int) : String := fixed (sp * 7200) (7227 * 65536) 3
 
 /-- A display-list length in scaled points, for a display list whose em is `em` sp. -/
@@ -127,10 +127,10 @@ def cssIdent (s : String) : String :=
 /-- `true` if a character must not go to a terminal or a log without change. These characters
 are:
 
-* the C0 and C1 control characters and `U+007F`;
-* the line and paragraph separators `U+2028`, `U+2029` (and `U+0085`, a C1 control);
+* the C0 and C1 control characters and `U+007F`
+* the line and paragraph separators `U+2028`, `U+2029` (and `U+0085`, a C1 control)
 * the bidirectional formatting characters (`U+061C`, `U+200E`, `U+200F`, `U+202A` to `U+202E`,
-  `U+2066` to `U+2069`);
+  `U+2066` to `U+2069`)
 * the invisible formatting characters `U+00AD`, `U+034F`, `U+115F`, `U+1160`, `U+17B4`,
   `U+17B5`, `U+180B` to `U+180F`, `U+200B` to `U+200D`, `U+2060` to `U+2064`, `U+3164`,
   `U+FE00` to `U+FE0F`, `U+FEFF`, `U+FFA0` and `U+FFF9` to `U+FFFB`.

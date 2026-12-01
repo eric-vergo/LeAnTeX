@@ -17,20 +17,20 @@ preference of TeX.
 ## What TeX does, and what this module does
 
 * **Legal breakpoints.** These are:
-  * glue after a non-discardable node (a glyph, a box, a rule, a discretionary, a font kern);
-  * an explicit kern or italic correction that glue follows;
-  * a penalty below 10000;
-  * a discretionary;
+  * glue after a non-discardable node (a glyph, a box, a rule, a discretionary, a font kern)
+  * an explicit kern or italic correction that glue follows
+  * a penalty below 10000
+  * a discretionary
   * the end of the paragraph.
 * **Badness** of a line comes from its shortfall and its stretch or shrink (TeX's `badness`,
   an approximation of 100 (t/s)³ in integers). A line with infinite stretch has badness 0.
 * **Fitness classes**: very loose (badness above 99 when stretched), loose (above 12), decent,
   tight (above 12 when shrunk).
 * **Demerits**: `(\linepenalty + b)²` (10⁸ when that sum reaches 10000), with these terms:
-  * plus the square of a positive penalty;
-  * minus the square of a negative penalty above -10000;
-  * plus `\doublehyphendemerits` for two hyphenated lines in a row;
-  * plus `\finalhyphendemerits` when the second-last line ends hyphenated;
+  * plus the square of a positive penalty
+  * minus the square of a negative penalty above -10000
+  * plus `\doublehyphendemerits` for two hyphenated lines in a row
+  * plus `\finalhyphendemerits` when the second-last line ends hyphenated
   * plus `\adjdemerits` between lines whose fitness classes are not adjacent.
 * **Passes.**
   * A first pass with `\pretolerance`. It does not break at the hyphenation points that the
@@ -51,9 +51,9 @@ preference of TeX.
 
 This module does not do these:
 
-* `\lastlinefit` (TeX's ε-TeX extension, 0 in LaTeX);
-* margin kerning and font expansion (pdfTeX's and LuaTeX's extensions, off in LaTeX);
-* insertions, marks and adjust material (the work of a document layer);
+* `\lastlinefit` (TeX's ε-TeX extension, 0 in LaTeX)
+* margin kerning and font expansion (pdfTeX's and LuaTeX's extensions, off in LaTeX)
+* insertions, marks and adjust material (the work of a document layer)
 * math nodes (a formula is an unbreakable box, see `HNode.math`).
 
 ## Main definitions
@@ -74,10 +74,10 @@ inserts them, thus ties are resolved as in TeX.
 
 The work has a limit:
 
-* the input can have at most `Params.maxNodes` nodes;
-* the active list can have at most `Params.maxActive` breakpoints;
-* all passes together can take at most `Params.maxWork` steps (a step is a visit of an active
-  breakpoint, and an insertion or removal counts as the length of the list).
+* the input can have at most `Params.maxNodes` nodes
+* the active list can have at most `Params.maxActive` breakpoints
+* all passes together can take at most `Params.maxWork` steps. A step is a visit of an active
+  breakpoint. An insertion or removal counts as the length of the list.
 
 If the work goes past any of these limits, `breakParagraph` returns an error that names the
 limit. Thus the work of a paragraph is at most `maxWork` plus a constant times its number of
@@ -267,7 +267,7 @@ def legalBreak (items : Array HNode) (i : Nat) : Bool :=
   legalAt items i (i > 0 && (items[i - 1]?.map precedesBreak).getD false) true
 
 /-- The first index at or after `j` that holds a node that is not dropped at the start of a
-line, or the size of the list. -/
+line. If there is no such index, the result is the size of the list. -/
 def firstKept (items : Array HNode) (j : Nat) : Nat := Id.run do
   let mut k := j
   for _ in [j:items.size] do
@@ -278,9 +278,9 @@ def firstKept (items : Array HNode) (j : Nat) : Nat := Id.run do
 
 namespace LineBreak
 
-/-- An active breakpoint: the line number of the line that starts after it, its fitness class
-and kind, its total demerits, its passive record, and the totals of the material before the
-start of its line. -/
+/-- An active breakpoint. It has the line number of the line that starts after it, its fitness
+class and kind, its total demerits and its passive record. It also has the totals of the
+material before the start of its line. -/
 structure Active where
   /-- The number of the line that starts here. -/
   line : Nat
@@ -354,8 +354,8 @@ def Pass.lineWidth (ps : Pass) (l : Nat) : Int :=
   else if ps.p.parShape.isEmpty then ps.firstWidth
   else ((ps.p.parShape[l - 1]?).map (·.2)).getD ps.secondWidth
 
-/-- The demerits of a line of badness `b` that ends at a break of penalty `pi` (TeX's formula,
-without the two hyphen terms and the fitness term). -/
+/-- The demerits of a line of badness `b` that ends at a break of penalty `pi`. This is TeX's
+formula without the two hyphen terms and the fitness term. -/
 def lineDemerits (linePenalty b pi : Int) : Int :=
   let d := linePenalty + b
   let d := if d.natAbs ≥ 10000 then 100000000 else d * d

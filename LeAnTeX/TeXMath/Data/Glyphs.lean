@@ -7,15 +7,22 @@ import Std.Data.HashMap
 /-!
 # The characters of the Computer Modern math fonts
 
-The Unicode character each slot of a Computer Modern metric file shows (by the font encodings
-OT1, OML, OMS, OMX and the AMS fonts' layouts), so it can be drawn with an OpenType math font.
+The Unicode character each slot of a Computer Modern metric file shows, so it can be drawn with
+an OpenType math font. The font encodings OT1, OML, OMS, OMX and the AMS fonts' layouts give
+these characters.
 
-The slots are those of the fonts' encodings: `cmr` and `cmbx` (OT1), `cmmi` and `cmmib` (OML),
-`cmsy` and `cmbsy` (OMS), `cmex` (OMX), `msam` and `msbm` (the AMS symbol fonts), and `eufm` and
-`eufb` (Euler Fraktur). A bold face shares its regular face's table: the weight is the font's.
-Where one slot could be drawn by two characters, the table takes the one TeX's glyph looks like
-(for example `\epsilon` at OML slot 0x0F is the lunate `ϵ`, `\varepsilon` at 0x22 is `ε`, both in
-their mathematical italic forms).
+The slots are those of the fonts' encodings:
+
+* `cmr` and `cmbx` (OT1)
+* `cmmi` and `cmmib` (OML)
+* `cmsy` and `cmbsy` (OMS)
+* `cmex` (OMX)
+* `msam` and `msbm` (the AMS symbol fonts)
+* `eufm` and `eufb` (Euler Fraktur).
+ A bold face shares its regular face's table: the weight is the font's.
+Where one slot can be drawn by two characters, the table takes the one TeX's glyph looks like.
+For example, `\epsilon` at OML slot 0x0F is the lunate `ϵ` and `\varepsilon` at 0x22 is `ε`, both
+in their mathematical italic forms.
 
 ## Main definitions
 
@@ -30,10 +37,14 @@ namespace LeAnTeX.TeXMath.Data
 def fontFamily (name : String) : String :=
   String.ofList (name.toList.takeWhile (!·.isDigit))
 
-/-- The slots of the OT1 text encoding (`cmr`, `cmbx`) as `(slot, code point)`: the ASCII
-slots as themselves, upright Greek capitals at 0–10, the `ff`–`ffl` ligatures, dotless `ı` `ȷ`,
-the accents of slots 0x12–0x18 and 0x5E, 0x5F, 0x7D–0x7F as the spacing characters, the
-quotes and dashes, and the letters of the Latin supplement. Slot 0x20 (a suppressed space)
+/-- The slots of the OT1 text encoding (`cmr`, `cmbx`) as `(slot, code point)`. They are:
+
+* the ASCII slots as themselves
+* upright Greek capitals at 0–10
+* the `ff`–`ffl` ligatures and dotless `ı` `ȷ`
+* the accents of slots 0x12–0x18 and 0x5E, 0x5F, 0x7D–0x7F as the spacing characters
+* the quotes and dashes, and the letters of the Latin supplement.
+ Slot 0x20 (a suppressed space)
 is not listed. -/
 private def ot1Table : Array (Nat × Nat) := #[
   (0x00, 0x393), (0x01, 0x394), (0x02, 0x398), (0x03, 0x39B), (0x04, 0x39E), (0x05, 0x3A0),
@@ -60,11 +71,15 @@ private def ot1Table : Array (Nat × Nat) := #[
   (0x7F, 0xA8)
   ]
 
-/-- The slots of the OML encoding (`cmmi`, `cmmib`) as `(slot, code point)`: italic Greek
-capitals (0–10) and lowercase (0x0B–0x27, with `ϵ`, `ε`, `ϑ`, `ϖ`, `ϱ`, `ς`, `ϕ`, `φ` at their own
-mathematical italic characters), the harpoons 0x28–0x2B, the triangles, the digits, the
-punctuation and symbols of 0x3A–0x40 and 0x5B–0x60, mathematical italic Latin letters
-(`ℎ` for `h`), `ı` `ȷ` `℘`, and `\vec`'s combining arrow U+20D7 at 0x7E. The hook pieces 0x2C,
+/-- The slots of the OML encoding (`cmmi`, `cmmib`) as `(slot, code point)`. They are:
+
+* italic Greek capitals (0–10) and lowercase (0x0B–0x27), with `ϵ`, `ε`, `ϑ`, `ϖ`, `ϱ`, `ς`,
+  `ϕ`, `φ` at their own mathematical italic characters
+* the harpoons 0x28–0x2B, the triangles and the digits
+* the punctuation and symbols of 0x3A–0x40 and 0x5B–0x60
+* mathematical italic Latin letters (`ℎ` for `h`), and `ı` `ȷ` `℘`
+* `\vec`'s combining arrow U+20D7 at 0x7E.
+ The hook pieces 0x2C,
 0x2D and the tie accent 0x7F, which are not whole characters, are not listed. -/
 private def omlTable : Array (Nat × Nat) := #[
   (0x00, 0x1D6E4), (0x01, 0x1D6E5), (0x02, 0x1D6E9), (0x03, 0x1D6EC), (0x04, 0x1D6EF),
@@ -149,11 +164,11 @@ private def msamTable : Array (Nat × Nat) := #[
   (0x7B, 0x2201), (0x7C, 0x22BA), (0x7D, 0x229A), (0x7E, 0x229B), (0x7F, 0x229D)
   ]
 
-/-- The slots of the AMS symbol font `msbm` as `(slot, code point)`: the negated relations,
-the double-struck capitals (0x41–0x5A, with `ℂ ℍ ℕ ℙ ℚ ℝ ℤ`), the Hebrew letters and the
-remaining symbols. Slots whose glyph Unicode has no single character for (a relation with a
-variation selector or a negation overlay, the short-bar relations `\nshortmid` and
-`\nshortparallel`, and the wide accents 0x5B–0x5E) are not listed. -/
+/-- The slots of the AMS symbol font `msbm` as `(slot, code point)`. They are the negated
+relations, the double-struck capitals (0x41–0x5A, with `ℂ ℍ ℕ ℙ ℚ ℝ ℤ`), the Hebrew letters
+and the other symbols. Slots whose glyph Unicode has no single character for are not listed.
+These are a relation with a variation selector or a negation overlay, the short-bar relations
+`\nshortmid` and `\nshortparallel`, and the wide accents 0x5B–0x5E. -/
 private def msbmTable : Array (Nat × Nat) := #[
   (0x02, 0x2270), (0x03, 0x2271), (0x04, 0x226E), (0x05, 0x226F), (0x06, 0x2280), (0x07, 0x2281),
   (0x08, 0x2268), (0x09, 0x2269), (0x0C, 0x2A87), (0x0D, 0x2A88), (0x10, 0x22E8), (0x11, 0x22E9),
@@ -175,9 +190,9 @@ private def msbmTable : Array (Nat × Nat) := #[
   (0x7A, 0x3DD), (0x7B, 0x3F0), (0x7C, 0x1D55C), (0x7D, 0x210F), (0x7E, 0x127), (0x7F, 0x3F6)
   ]
 
-/-- The slots of Euler Fraktur (`eufm`) as `(slot, code point)`: the Fraktur capitals and
-lowercase letters (with `ℭ ℌ ℑ ℜ ℨ` from the Letterlike Symbols block), and the digits and
-punctuation as themselves. The alternate letter forms in slots 0–7 and 0x7F are not listed. -/
+/-- The slots of Euler Fraktur (`eufm`) as `(slot, code point)`. They are the Fraktur capitals
+and lowercase letters (with `ℭ ℌ ℑ ℜ ℨ` from the Letterlike Symbols block). The digits and
+punctuation are themselves. The alternate letter forms in slots 0–7 and 0x7F are not listed. -/
 private def eufmTable : Array (Nat × Nat) := #[
   (0x12, 0x2018), (0x13, 0x2019), (0x21, 0x21), (0x26, 0x26), (0x27, 0x27), (0x28, 0x28),
   (0x29, 0x29), (0x2A, 0x2A), (0x2B, 0x2B), (0x2C, 0x2C), (0x2D, 0x2212), (0x2E, 0x2E),
@@ -219,16 +234,21 @@ private def eufbTable : Array (Nat × Nat) := #[
   (0x7A, 0x1D59F), (0x7D, 0x22)
   ]
 
-/-- The slots of the OMX encoding (`cmex`) as `(slot, face, code point)`: the face that selects
-the size variant (`Size1` to `Size4`) and the base character, or the empty face for the pieces
-of an extensible delimiter. The delimiters `\big`, `\Big`, `\bigg`, `\Bigg` of one kind take
-`Size1`, `Size2`, `Size3`, `Size4` (the sizes' order in the font; the parentheses, brackets,
-floors, ceilings, braces, angle brackets, slash and backslash). A text-style large operator
-takes `Size1` and its display-style form `Size2`. The radical signs of the four sizes take
-`Size1` to `Size4`, and the wide hat and tilde accents of the three sizes `Size1` to `Size3`
-(the accents are the characters `ˆ` U+02C6 and `˜` U+02DC). The pieces take the Unicode
-bracket pieces (U+239B to U+23AD), `∣` and `∥` for the vertical bar extensions, `⏐` for the
-arrow shaft, `↑ ↓ ⇑ ⇓` for the arrow heads and `⎷` for the radical's lower piece. The
+/-- The slots of the OMX encoding (`cmex`) as `(slot, face, code point)`. A slot has the face
+that selects the size variant (`Size1` to `Size4`) and the base character. A piece of an
+extensible delimiter has the empty face.
+
+* The delimiters `\big`, `\Big`, `\bigg`, `\Bigg` of one kind take `Size1`, `Size2`, `Size3`,
+  `Size4`. This is the sizes' order in the font. The delimiters are the parentheses,
+  brackets, floors, ceilings, braces, angle brackets, slash and backslash.
+* A text-style large operator takes `Size1` and its display-style form `Size2`.
+* The radical signs of the four sizes take `Size1` to `Size4`.
+* The wide hat and tilde accents of the three sizes take `Size1` to `Size3`. The accents are
+  the characters `ˆ` U+02C6 and `˜` U+02DC.
+* The pieces take the Unicode bracket pieces (U+239B to U+23AD) and other characters. These
+  are `∣` and `∥` for the vertical bar extensions and `⏐` for the arrow shaft. They are also
+  `↑ ↓ ⇑ ⇓` for the arrow heads and `⎷` for the radical's lower piece.
+ The
 radical's extension and top pieces (0x75, 0x76) and the horizontal brace tips (0x7A to 0x7D)
 are not listed. -/
 private def omxTable : Array (Nat × String × Nat) := #[
@@ -268,9 +288,9 @@ private def omxTable : Array (Nat × String × Nat) := #[
   (0x79, "", 0x2193), (0x7E, "", 0x21D1), (0x7F, "", 0x21D3)
   ]
 
-/-- The code points of every family's slots, as `(family, slot, code point)`; the family is that
-of `fontFamily` with the bold faces `cmbx`, `cmmib`, `cmbsy` read as their regular faces (`cmr`,
-`cmmi`, `cmsy`). The `cmex` slots are in `sizedTable`. -/
+/-- The code points of every family's slots, as `(family, slot, code point)`. The family is that
+of `fontFamily`. The bold faces `cmbx`, `cmmib`, `cmbsy` are read as their regular faces
+(`cmr`, `cmmi`, `cmsy`). The `cmex` slots are in `sizedTable`. -/
 def glyphTable : Array (String × Nat × Nat) :=
   ot1Table.map (fun (s, c) => ("cmr", s, c)) ++ omlTable.map (fun (s, c) => ("cmmi", s, c)) ++
   omsTable.map (fun (s, c) => ("cmsy", s, c)) ++ msamTable.map (fun (s, c) => ("msam", s, c)) ++
@@ -296,18 +316,23 @@ def glyphMap : Std.HashMap (String × Nat) Char :=
 def sizedMap : Std.HashMap Nat (String × Char) :=
   Std.HashMap.ofList (sizedTable.toList.map fun (s, face, c) => (s, (face, Char.ofNat c)))
 
-/-- The character slot `slot` of the metric file `name` shows, if known: `none` for a slot that
-is not a character (an arrow's shaft, a hook piece, an accent that is part of a construction)
-and for a font that is not one of the Computer Modern or AMS math fonts. For `cmex` it is the
+/-- The character slot `slot` of the metric file `name` shows, if known. The result is `none`
+for a slot that is not a character. Examples are an arrow's shaft, a hook piece and an accent
+that is part of a construction. It is also `none` for a font that is not one of the Computer
+Modern or AMS math fonts. For `cmex` it is the
 base character of `largeOf`. -/
 def unicodeOf (name : String) (slot : Nat) : Option Char :=
   if tableFamily name == "cmex" then (sizedMap[slot]?).map (·.2)
   else glyphMap[(tableFamily name, slot)]?
 
-/-- For a slot of a `cmex` metric file, the face that draws it and the base character: `Size1`
-to `Size4` select the size variant of the OpenType math font's `MATH` table (`\big` to `\Bigg`
-delimiters, text-style operators and radicals at `Size1`, display-style operators at `Size2`,
-wide accents `Size1` to `Size3`), and the empty face is an extensible piece. -/
+/-- For a slot of a `cmex` metric file, the face that draws it and the base character. The
+empty face is an extensible piece. `Size1` to `Size4` select the size variant of the OpenType
+math font's `MATH` table:
+
+* `\big` to `\Bigg` delimiters
+* text-style operators and radicals at `Size1`
+* display-style operators at `Size2`
+* wide accents `Size1` to `Size3`. -/
 def largeOf (name : String) (slot : Nat) : Option (String × Char) :=
   if tableFamily name == "cmex" then sizedMap[slot]? else none
 

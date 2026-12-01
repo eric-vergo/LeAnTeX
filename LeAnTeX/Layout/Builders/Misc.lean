@@ -8,7 +8,7 @@ import LeAnTeX.Layout.Delimiter
 # Boxes, rules, phantoms and other small constructs
 
 The builders of the constructs that move, hide, overlap or decorate their contents, or that draw
-a rule: `\mathchoice`, `\html@mathml`, `\mathllap` and the other lap commands, `\smash`,
+a rule. These are `\mathchoice`, `\html@mathml`, `\mathllap` and the other lap commands, `\smash`,
 `\phantom`, `\vphantom`, `\rule`, `\overline`, `\underline`, `\raisebox`, `\vcenter`, `\hbox`,
 `\pmb`, `\verb`, `\reflectbox`, the `\html…` commands, `\href` and `\includegraphics`. The
 module also has the builders of the sized delimiters, `\left … \right` and `\middle`.

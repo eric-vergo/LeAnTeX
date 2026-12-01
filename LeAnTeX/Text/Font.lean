@@ -18,19 +18,19 @@ default features of LaTeX):
   is the advance of the glyph. Its height and depth are those of its tight box (above and below
   the baseline, none below 0). They are scaled to the size and rounded to the nearest scaled
   point.
-* **TeX ligatures** (`tlig`), before the ligatures of the font: ``--`` an en dash, ``---`` an
-  em dash, `` ` `` and `'` single quotes, ``` `` ``` and `''` double quotes, `!``, `?``
-  inverted marks.
+* **TeX ligatures** (`tlig`) come before the ligatures of the font. They are ``--`` an en
+  dash, ``---`` an em dash, `` ` `` and `'` single quotes, ``` `` ``` and `''` double quotes, `!``,
+  `?`` inverted marks.
 * **Ligatures** of the `liga` feature of the font (`ff`, `fi`, `fl`, `ffi`, `ffl` in Latin
-  Modern), and **kerns** from its `kern` feature (or `kern` table) between consecutive glyphs.
+  Modern). **Kerns** between consecutive glyphs come from its `kern` feature (or `kern` table).
 * **Hyphenation points** become discretionaries:
   * A point between two glyphs that no ligature joins is a discretionary. It has a hyphen
     before the break and, when no break occurs, the kern that the two glyphs had.
-  * A point inside a ligature is a discretionary that holds the characters of the ligature,
-    set before the break (with a hyphen), after it, and unbroken.
+  * A point inside a ligature is a discretionary that holds the characters of the ligature.
+    They are set before the break (with a hyphen), after it, and unbroken.
 * **Interword space** comes from the space character of the font. The space is its advance.
-  The stretch is a half of it, the shrink is a third of it, and the extra space after a
-  sentence is a third of it, as luaotfload derives the TeX font dimensions. A monospaced font
+  As luaotfload derives the TeX font dimensions, the stretch is a half of it and the shrink is
+  a third of it. The extra space after a sentence is a third of it. A monospaced font
   has none of these three. The `post` table or the PANOSE proportion of the font marks it as
   monospaced, as luaotfload reads it.
 
@@ -53,8 +53,8 @@ namespace LeAnTeX.Text
 
 open LeAnTeX.OpenType
 
-/-- The data of a font that the text layer uses, read one time: the font, its name, the boxes
-of the glyphs in font units, and the characters that map to each glyph. -/
+/-- The data of a font that the text layer uses, read one time. It has the font, its name, the
+boxes of the glyphs in font units, and the characters that map to each glyph. -/
 structure FontInfo where
   /-- The font. -/
   font : OpenType.Font

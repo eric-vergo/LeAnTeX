@@ -185,8 +185,9 @@ function functionLine(name, spec) {
         lines.map((l) => breakSpec(l)).join(",\n") + "\n]\n\nend LeAnTeX.Data\n";
     writeLean("LeAnTeX/Data/Functions.lean", "KaTeX's function table",
         "Each function that KaTeX " + KATEX_VERSION + " defines (" + names.length + " names), " +
-        "with its argument count, its argument types, the modes that permit it and the key of " +
-        "its handler. The key is the first name of the `defineFunction` call that defines the " +
+        "with its argument count and its argument types. It also has the modes that permit it " +
+        "and the key of its handler. The key is the first name of the `defineFunction` call " +
+        "that defines the " +
         "function.",
         body, "import LeAnTeX.Spec\n");
 }
@@ -318,9 +319,9 @@ function symbolLine(name, info) {
     const hex = (n) => "0x" + n.toString(16).toUpperCase();
     writeLean("LeAnTeX/Data/Unicode.lean", "KaTeX's Unicode tables",
         "The Unicode data that the parser of KaTeX " + KATEX_VERSION + " uses. The data are " +
-        "precomposed accented letters and their decomposition (`unicodeSymbols.js`), " +
-        "combining accents and their commands (`unicodeAccents.js`), Unicode sub- and " +
-        "superscript characters (`unicodeSupOrSub.ts`) and the script blocks that KaTeX " +
+        "precomposed accented letters and their decomposition (`unicodeSymbols.js`), and " +
+        "combining accents and their commands (`unicodeAccents.js`). They are also Unicode sub- " +
+        "and superscript characters (`unicodeSupOrSub.ts`) and the script blocks that KaTeX " +
         "supports in text (`unicodeScripts.ts`).",
         "namespace LeAnTeX.Data\n\n" +
         "/-- Precomposed letters and their base letter followed by combining accents. -/\n" +

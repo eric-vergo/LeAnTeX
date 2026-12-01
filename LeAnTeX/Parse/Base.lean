@@ -7,8 +7,9 @@ import LeAnTeX.Spec
 /-!
 # Source locations, tokens, errors and settings
 
-The basic vocabulary of the parser: a source text, a location in it, a token, a parse error with
-the exact message of KaTeX, and the settings that change how the parser reads a formula.
+The basic vocabulary of the parser. This is a source text, a location in it, a token, a parse
+error with the exact message of KaTeX, and the settings. The settings change how the parser
+reads a formula.
 
 ## Main definitions
 
@@ -21,8 +22,8 @@ the exact message of KaTeX, and the settings that change how the parser reads a 
 
 Positions are offsets in UTF-16 code units, as JavaScript counts them. Thus error positions and
 the `loc` fields of parse nodes are the numbers that KaTeX gives. KaTeX keeps a location that is
-not set (`undefined`, removed from the JSON) apart from a location that is `null` (the range of
-two tokens from different lexers). `OLoc` keeps that difference.
+not set (`undefined`, removed from the JSON) apart from a location that is `null`. A `null`
+location is the range of two tokens from different lexers. `OLoc` keeps that difference.
 
 ## References
 

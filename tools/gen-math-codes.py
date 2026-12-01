@@ -30,9 +30,15 @@ reference setup. `tools/math-codes.sh` recorded these data from LuaLaTeX
 
 `tools/gen-math-codes.py` generates this file. Do not edit it by hand.
 
-The families, with the numbers that LuaLaTeX gives them in this setup: 0 operators (the text
-font), 1 letters (`cmmi`), 2 symbols (`cmsy`), 3 large symbols (`cmex`), 4 `AMSa` (`msam`),
-5 `AMSb` (`msbm`), 6 the legacy operators (`cmr`).
+The families have the numbers that LuaLaTeX gives them in this setup:
+
+* 0 operators (the text font)
+* 1 letters (`cmmi`)
+* 2 symbols (`cmsy`)
+* 3 large symbols (`cmex`)
+* 4 `AMSa` (`msam`)
+* 5 `AMSb` (`msbm`)
+* 6 the legacy operators (`cmr`).
 -/
 
 namespace LeAnTeX.TeXMath.Data

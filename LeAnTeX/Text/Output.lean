@@ -18,10 +18,10 @@ draws text and formulas with the same items:
   and `Line.y` is its baseline below the baseline of the first line. The `width` of the list is
   the width of the text. Its `height` is the height of the first line. Its `depth` is the
   distance from the first baseline to the bottom of the last line.
-* **Glyphs.** A glyph is a glyph item at the size of the font, whose `Face.font` names the font
-  (with the name that the `FontResolver` of the caller gave). A back end maps the character to
-  the glyph through the character map of that font. A glyph that no character maps to (a
-  ligature of a font without a code point for it) is drawn as its outline, a path item. Thus
+* **Glyphs.** A glyph is a glyph item at the size of the font. Its `Face.font` names the font
+  with the name that the `FontResolver` of the caller gave. A back end maps the character to
+  the glyph through the character map of that font. A glyph that no character maps to is drawn as
+  its outline, a path item. An example is a ligature of a font without a code point for it. Thus
   nothing depends on the back end to find it.
 * **Glue** is set as TeX sets it when it ships out a line. The stretch or shrink of each glue is
   in proportion to the glue ratio of the line. It is rounded so that the rounding does not
@@ -51,10 +51,10 @@ where
   /-- A length scaled. -/
   sc (e : Em) : Em := ⟨Em.roundDiv (e.raw * k) Em.unit⟩
 
-/-- The items of a list of nodes set with glue `g` from `x0` on the baseline `y`, added to the
-end of `acc`, with the formulas in them (TeX's `hlist_out`). The item ranges of the formulas
-start their count at `base`, the number of items before those of `acc`. Boxes nested deeper
-than `fuel` are left out. -/
+/-- The items of a list of nodes set with glue `g` from `x0` on the baseline `y` (TeX's
+`hlist_out`). The items and the formulas in them are added to the end of `acc`. The item ranges of
+the formulas start their count at `base`, the number of items before those of `acc`. Boxes nested
+deeper than `fuel` are left out. -/
 def placeNodes (fonts : Array (FontInfo × Int)) (fuel : Nat) (nodes : Array HNode)
     (g : GlueSet) (x0 y : Int) (base : Nat := 0)
     (acc : Array Item × Array Formula := (#[], #[])) : Array Item × Array Formula := Id.run do

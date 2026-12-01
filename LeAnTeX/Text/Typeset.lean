@@ -19,9 +19,9 @@ The front end of the text layer. LaTeX source goes in, and paragraphs broken int
 out. The front end does these steps:
 
 1. It reads the source as TeX does (tokens, macros, groups).
-2. It builds the horizontal list of each paragraph: glyphs through the fonts of the caller,
-   interword glue with the TeX space factors, hyphenation points, and formulas through the
-   math layout.
+2. It builds the horizontal list of each paragraph. The list holds glyphs through the fonts of
+   the caller, interword glue with the TeX space factors, hyphenation points, and formulas
+   through the math layout.
 3. It breaks the list with the TeX line breaker.
 4. It stacks the lines with the TeX interline glue.
 
@@ -48,26 +48,26 @@ out. The front end does these steps:
   defined for the formulas (but not those with a default argument).
 * Parameters:
   * dimensions: `\hsize`, `\textwidth`, `\linewidth`, `\parindent`, `\emergencystretch`,
-    `\hangindent`;
+    `\hangindent`
   * integers: `\tolerance`, `\pretolerance`, `\looseness`, `\linepenalty`, `\hyphenpenalty`,
     `\exhyphenpenalty`, `\adjdemerits`, `\doublehyphendemerits`, `\finalhyphendemerits`,
-    `\hangafter`, `\lefthyphenmin`, `\righthyphenmin`;
-  * glue: `\leftskip`, `\rightskip`, `\parfillskip`, `\baselineskip`, `\parskip`;
+    `\hangafter`, `\lefthyphenmin`, `\righthyphenmin`
+  * glue: `\leftskip`, `\rightskip`, `\parfillskip`, `\baselineskip`, `\parskip`
   * `\parshape`.
 
   They are assigned as TeX assigns them (`\tolerance=500`) or with `\setlength`. They are
   local to groups, as in TeX. The paragraph shape is reset after each paragraph.
 * Escaped characters `\%`, `\&`, `\#`, `\$`, `\_`, `\{`, `\}`, and `\textbackslash`.
 
-Everything else is an error that names the command: environments, lists and sectioning,
-counters, references, floats, tables, accents (`\'e`), `\vadjust`, `\vbox`, and the
+Everything else is an error that names the command. This includes environments, lists and
+sectioning, counters, references, floats, tables, accents (`\'e`), `\vadjust`, `\vbox`, and the
 programming primitives of TeX. The document layer (`LeAnTeX.Doc`) adds most of these for a
 full document. Source is untrusted. These values have caps:
 
-* the source length;
-* the number of tokens that all macro expansions make together (`Settings.maxTokens`);
-* the number of expansions;
-* the nesting of groups and boxes;
+* the source length
+* the number of tokens that all macro expansions make together (`Settings.maxTokens`)
+* the number of expansions
+* the nesting of groups and boxes
 * the steps of the line breaker (for each paragraph and over the document,
   `Settings.maxBreakWork`).
 
@@ -84,21 +84,21 @@ Past a cap, the result is an error that names the cap, never a hang.
 
 TeX's space factor: the `\sfcode` of a character sets it. The codes are:
 
-* 999 for capitals;
-* 3000 after `.`, `?`, `!`;
-* 2000 after `:`;
-* 1500 after `;`;
-* 1250 after `,`;
-* 0 for `)`, `]`, `'` and closing quotes, which leave the space factor unchanged;
+* 999 for capitals
+* 3000 after `.`, `?`, `!`
+* 2000 after `:`
+* 1500 after `;`
+* 1250 after `,`
+* 0 for `)`, `]`, `'` and closing quotes, which leave the space factor unchanged
 * 1000 for all other characters.
 
 The TeX rule applies: a code above 1000 right after a capital gives 1000. A space is set from
 the current font at the current space factor.
 
 Hyphenation is applied as LuaTeX applies it (found by comparison with its output), with the
-current minima. It applies to each run of letters (`Char.isAlpha` and the Latin letters of
-U+00C0–U+024F) that starts the list or follows a glue, a box or a character that is not a
-letter. It does not apply to a run that follows a penalty, a kern, a discretionary or an
+current minima. It applies to each run of letters that starts the list or follows a glue, a box
+or a character that is not a letter. A letter here is `Char.isAlpha` or a Latin letter of
+U+00C0–U+024F. It does not apply to a run that follows a penalty, a kern, a discretionary or an
 explicit hyphen. A word whose letters are split over a font change is cut there.
 -/
 
@@ -226,8 +226,8 @@ structure Vars where
   crPar : Bool := false
   deriving Inhabited
 
-/-- The reason that source cannot be typeset: a message, and the source offset (in characters)
-of the token that the message is about, if it is known. -/
+/-- The reason that source cannot be typeset. It has a message and the source offset (in
+characters) of the token that the message is about, if this offset is known. -/
 structure TypesetError where
   /-- The message. -/
   message : String
@@ -237,10 +237,10 @@ structure TypesetError where
 
 /-- A set document. It has:
 
-* its fonts, as the glyph nodes index them (the font and the size);
+* its fonts, as the glyph nodes index them (the font and the size)
 * its lines with their positions (`Line.indent` from the left margin, and `y` the baseline
-  below the baseline of the first line);
-* its width (`\hsize` of the last paragraph);
+  below the baseline of the first line)
+* its width (`\hsize` of the last paragraph)
 * the warnings. -/
 structure Document where
   /-- The fonts, as glyph nodes index them. -/
@@ -881,9 +881,10 @@ def preDisplaySize (l : Line) (em : Int) : Int := Id.run do
 
 /-- Ends the paragraph that is being built (TeX's `\par`). The last glue of the list is
 removed, and `\penalty10000\parfillskip` is added at the end. Then the lines are broken, set
-and stacked. On the vertical list, TeX's interline penalties go between the lines:
-`\interlinepenalty`, with `\clubpenalty` after the first line, `\widowpenalty` before the last
-line (or `\displaywidowpenalty` when a display follows), and `\brokenpenalty` after a hyphen.
+and stacked. On the vertical list, TeX's interline penalties go between the lines. Each
+penalty is `\interlinepenalty`, with `\clubpenalty` after the first line, `\widowpenalty`
+before the last line and `\brokenpenalty` after a hyphen. When a display follows,
+`\displaywidowpenalty` replaces `\widowpenalty`.
 The vertical material made in each line goes after that line. An empty paragraph (after a
 display) adds no line. Inside a list, the lines take the margin and width of the list (LaTeX's
 `\parshape`). -/
@@ -955,9 +956,9 @@ def endParagraph (display : Bool := false) : M Unit := do
                            clubMax := display && s.clubMax }
 where
   /-- The line that holds material made before node `i`. This is the first line whose break is
-  at or after `i`, or the last line if there is no such line. Material made in the glue and
-  penalties that a break removes from the start of a line goes with the line before (as
-  LuaTeX moves a `\vadjust` there). -/
+  at or after `i`, or the last line if there is no such line. A break removes glue and
+  penalties from the start of a line. Material made in them goes with the line before, as
+  LuaTeX moves a `\vadjust` there. -/
   lineOf (ranges : Array (Nat × Nat)) (n i : Nat) : Nat :=
     match ranges.findIdx? (fun r => i ≤ r.2) with
     | some k =>
@@ -1004,11 +1005,11 @@ def mathFamilies : M (Option LeAnTeX.TeXMath.Families) := do
 
 /-- A formula laid out by the TeX-rule layout at the current size, as TeX's `mlist_to_hlist`
 makes it. A displayed formula is in display style. `penalties` is for a formula in a
-paragraph. The result is the list and the families, or `none` when the formula is not built
-in this way (no metric files, or a construct that the layout refuses). Sometimes the layout
-refuses a formula although the metric files are there (a construct that it does not build, or
-a formula past its work budget or nesting cap). Then the formula is recorded in
-`St.mathFallbacks` with the offset of the token `at_`. -/
+paragraph. The result is the list and the families. The result is `none` when the formula is
+not built in this way: there are no metric files, or the layout refuses a construct. Sometimes
+the layout refuses a formula although the metric files are there. The cause is a construct
+that it does not build, or a formula past its work budget or nesting cap. Then the formula is
+recorded in `St.mathFallbacks` with the offset of the token `at_`. -/
 def texFormula (at_ : Tok) (src : String) (display penalties : Bool) :
     M (Option (Array LeAnTeX.TeXMath.Node × LeAnTeX.TeXMath.Families)) := do
   let some fs ← mathFamilies | return none
@@ -1040,8 +1041,9 @@ def texFormula (at_ : Tok) (src : String) (display penalties : Bool) :
   | .ok (h, _) => return some (h, fs)
   | .error e => note e; return none
 
-/-- A part of a formula drawn as one unbreakable node: the display list of its list, in em of
-the size, with the record of the formula (`source` is empty for a part after the first). -/
+/-- A part of a formula drawn as one unbreakable node. The node holds the display list of its
+list, in em of the size, with the record of the formula. `source` is empty for a part after the
+first. -/
 def mathChunk (fs : LeAnTeX.TeXMath.Families) (l : Array LeAnTeX.TeXMath.Node) (size : Int)
     (src : String) (display : Bool) : HNode :=
   let b := LeAnTeX.TeXMath.hpack l
@@ -1083,17 +1085,17 @@ def formula (at_ : Tok) (src : String) (display : Bool) : M HNode := do
 When the TeX-rule layout lays it out, it is TeX's list of the formula between its math nodes:
 
 * the math nodes become explicit kerns of 0 (a line can break after the end of the formula
-  before glue, as TeX's math node permits);
+  before glue, as TeX's math node permits)
 * glue and penalties stay the same, with a `\nobreak` before each glue (TeX does not break at
-  glue inside a formula);
+  glue inside a formula)
 * the material between them is drawn as unbreakable parts.
 
 Thus a line can break at the penalties after relations and binary operations (in a paragraph,
 but not in a box).
 
 When the KaTeX-compatible layout lays it out, it is one box, which no line break enters, at
-any width. This occurs when there are no metric files, or for a formula that the TeX-rule
-layout refuses, for example a formula past its work budget (about ten thousand atoms).
+any width. This occurs when there are no metric files. It also occurs for a formula that the
+TeX-rule layout refuses, for example a formula past its work budget (about ten thousand atoms).
 
 The space factor becomes 1000. -/
 def inlineFormula (at_ : Tok) (src : String) : M Unit := do
@@ -1150,11 +1152,11 @@ paragraph.
 
 On the vertical list it is TeX's display (*TeX: The Program* §1199–§1205):
 
-* `\predisplaypenalty`;
+* `\predisplaypenalty`
 * `\abovedisplayskip` (or `\abovedisplayshortskip` when the formula starts to the right of
-  `\predisplaysize`);
-* the box of the formula, shifted to the center of the display width (inside a list, the line
-  width of the list), with its interline glue;
+  `\predisplaysize`)
+* the box of the formula with its interline glue, centered in the display width (inside a
+  list, the line width of the list)
 * `\postdisplaypenalty` and the matching skip below.
 
 An equation number `eqno` goes at the right. With `fullWidth` (amsmath's equations), the line

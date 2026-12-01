@@ -88,8 +88,8 @@ structure SvgUse where
 
 /-- The parts of a picture:
 
-* its box (in sp: left, top, width, height);
-* the glyph definitions (id and path data);
+* its box (in sp: left, top, width, height)
+* the glyph definitions (id and path data)
 * the body, in painting order: drawn glyphs (`Sum.inl`) and other elements, as text
   (`Sum.inr`). -/
 structure SvgPicture where
@@ -124,8 +124,8 @@ def glyphPathData (p : Path Int) : String := Id.run do
       | .close => "Z"
   return String.join out.toList
 
-/-- The position of the origin of each line, in sp, for a display list whose em is `em` sp (see
-the module docstring), with the lines themselves. If the list has no lines, the result has one
+/-- The position of the origin of each line, in sp, with the lines themselves. The display list
+has an em of `em` sp (see the module docstring). If the list has no lines, the result has one
 line that covers all items. -/
 def linePlacement (dl : DisplayList) (em : Int) : Array (LeAnTeX.Line × Int × Int) := Id.run do
   let lines := if dl.lines.isEmpty then
@@ -152,10 +152,10 @@ private def mirroredAt (dl : DisplayList) (i : Nat) : Bool :=
 /-- An attribute ` name="value"` with the value escaped. -/
 private def attr (name value : String) : String := s!" {name}=\"{escape value}\""
 
-/-- An attribute whose value is written as it is when it has only characters that need no
-escape in an attribute (ASCII letters, digits, `+ / = : ; , . -`), as a `data:` URL in base64
-has, and escaped otherwise: the same text as `attr` in either case, without building the
-escaped copy of a value of many megabytes. -/
+/-- An attribute whose value is written unescaped if it has only characters that need no escape.
+These are ASCII letters, digits and `+ / = : ; , . -`, as a `data:` URL in base64 has.
+Otherwise the value is escaped. The text equals `attr` in both cases. No escaped copy of a
+large value (many megabytes) is built. -/
 private def plainAttr (name value : String) : String :=
   let plain := value.foldl (init := true) fun ok (c : Char) =>
     ok && ((c.isAlphanum && c.toNat < 128) || "+/=:;,.-".contains c)

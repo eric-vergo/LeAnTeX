@@ -14,7 +14,7 @@ two percentages, two heights, 51 values (device corrections are ignored) and a f
 percentage, in font units.
 
 This module also reads the size variants of the `MathVariants` table. For a glyph, these are
-the larger glyphs of the same symbol (a bigger parenthesis, the display-style sum), each with
+the larger glyphs of the same symbol (a bigger parenthesis, the display-style sum). Each has
 its size along the axis that it grows in. The module does not read glyph assemblies (the pieces
 that an extensible delimiter is built from).
 

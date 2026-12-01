@@ -436,8 +436,8 @@ def runIn (at_ : Tok) : M Unit := do
 /-! ### The table of contents -/
 
 /-- `\tableofcontents`: an unnumbered section "Contents" and the entries of the previous pass
-(levels up to 3). Each entry is set as the article class sets it: sections in bold with their
-page at the right, and lower levels indented with dotted leaders. -/
+(levels up to 3). Each entry is set as the article class sets it. Sections are in bold with their
+page at the right. Lower levels are indented, with dotted leaders. -/
 def tableOfContents (at_ : Tok) : M Unit := do
   let p := at_.pos
   let lb := Tok.char '{' 1 p
@@ -449,8 +449,9 @@ def tableOfContents (at_ : Tok) : M Unit := do
       textToks at_ e.number ++ #[rb, lb] ++ e.title ++ #[rb, lb] ++ textToks at_ page ++ #[rb]
   inject at_ out
 
-/-- A line of the table of contents (`\l@section`, `\@dottedtocline`): the indentation and
-number width of its level, the title, the leaders, and the page in a box of `\@pnumwidth`. -/
+/-- A line of the table of contents (`\l@section`, `\@dottedtocline`). It has the indentation
+and number width of its level, the title and the leaders. It also has the page in a box of
+`\@pnumwidth`. -/
 def tocLine (at_ : Tok) : M Unit := do
   let level := ((← readWord at_).toNat?).getD 1
   let num ← readArg at_

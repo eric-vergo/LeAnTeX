@@ -13,7 +13,7 @@ The metric tables of KaTeX give the widths of TeX, which are slightly different.
 ## References
 
 * KaTeX's fonts, version 0.19.1 (Design Science and Khan Academy, SIL Open Font License 1.1,
-  Reserved Font Names `KaTeX_*`; see `THIRD-PARTY.md`): <https://github.com/KaTeX/KaTeX>.
+  Reserved Font Names `KaTeX_*`, see `THIRD-PARTY.md`): <https://github.com/KaTeX/KaTeX>.
   This file contains numbers measured from the fonts, and no font data.
 -/
 

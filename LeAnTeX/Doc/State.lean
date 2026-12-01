@@ -190,9 +190,9 @@ structure EnvFrame where
   depth : Nat := 0
   deriving Inhabited
 
-/-- A column of the preamble of a table: its alignment (`l`, `c`, `r`, `p`), the width of a `p`
-column and the rules before and after it. It also records, for each side, if `\tabcolsep` is
-left out (`@{}`). -/
+/-- A column of the preamble of a table. It has its alignment (`l`, `c`, `r`, `p`), the width
+of a `p` column and the rules before and after it. It also records, for each side, if `\tabcolsep`
+is left out (`@{}`). -/
 structure Column where
   /-- `l`, `c`, `r` or `p`. -/
   align : Char := 'l'

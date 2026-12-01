@@ -25,8 +25,9 @@ its own.
 
 ## References
 
-* D. E. Knuth, *The TeXbook*, Chapter 17 and Appendix G; *TeX: The Program*, §680–§698
-  (the noad types and the style codes), §702 (the style functions).
+* D. E. Knuth, *The TeXbook*, Chapter 17 and Appendix G.
+* D. E. Knuth, *TeX: The Program*, §680–§698 (the noad types and the style codes), §702 (the
+  style functions).
 -/
 
 namespace LeAnTeX.TeXMath
@@ -113,8 +114,9 @@ inductive AtomKind where
   | vcenter
   deriving BEq, DecidableEq, Inhabited, Repr
 
-/-- The index of an atom kind in the table of spacing between atoms: 0 ord, 1 op, 2 bin, 3 rel,
-4 open, 5 close, 6 punct, 7 inner. In this table, `over`, `under` and `vcenter` are ordinary. -/
+/-- The index of an atom kind in the table of spacing between atoms. The indices are 0 ord,
+1 op, 2 bin, 3 rel, 4 open, 5 close, 6 punct, 7 inner. In this table, `over`, `under` and `vcenter`
+are ordinary. -/
 def AtomKind.spacingIndex : AtomKind → Fin 8
   | .ord | .over | .under | .vcenter => 0
   | .op => 1 | .bin => 2 | .rel => 3 | .open => 4 | .close => 5 | .punct => 6 | .inner => 7

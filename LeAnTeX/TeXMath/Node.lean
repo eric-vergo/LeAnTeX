@@ -7,9 +7,9 @@ import LeAnTeX.Text.Pack
 /-!
 # TeX's boxes
 
-The horizontal and vertical lists that the math layout of TeX builds. Their nodes are these:
-characters of fonts, boxes with their glue setting, rules, glue, kerns, penalties, and the math
-nodes that open and close an inline formula. Lengths are in sp.
+The horizontal and vertical lists that the math layout of TeX builds. Their nodes are
+characters of fonts, boxes with their glue setting, rules, glue, kerns and penalties. There are
+also the math nodes that open and close an inline formula. Lengths are in sp.
 
 `hpack` packs a list into a box at its natural size or to a given size, as TeX does. `vpack`
 packs a list at its natural size. Boxes keep their content, so it is possible to draw a box and

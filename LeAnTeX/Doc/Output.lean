@@ -25,8 +25,8 @@ column, one-sided.
   article class's default for one-sided documents).
 * **The page**:
   * the size of the paper
-  * the top-left corner of the text body, at one inch plus `\oddsidemargin` from the left, and
-    at one inch plus `\topmargin`, `\headheight` and `\headsep` from the top
+  * the top-left corner of the text body. It is at one inch plus `\oddsidemargin` from the
+    left, and at one inch plus `\topmargin`, `\headheight` and `\headsep` from the top.
   * the baseline of the foot, `\footskip` below the bottom of the body
   * the head (empty in the `plain` and `empty` styles).
 * **Positions**: `Page.lines` lists every line on a page. A line is a horizontal box that holds

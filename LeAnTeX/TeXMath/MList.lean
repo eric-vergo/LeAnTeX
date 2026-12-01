@@ -41,9 +41,9 @@ boxes are the boxes of TeX to the sp when the fonts are the fonts of TeX.
 ## Implementation notes
 
 The input is untrusted. The fuel of the recursion bounds the nesting of a formula. Each step
-is charged to a work budget: an atom set, a variant of a delimiter examined, a piece of an
-extensible delimiter, or a ligature applied. Past either limit, the result is an error, never a
-hang. A missing character is skipped with a warning, as TeX skips it. A family without a font
+is charged to a work budget. A step is an atom set, a variant of a delimiter examined, a piece
+of an extensible delimiter, or a ligature applied. Past either limit, the result is an error, never
+a hang. A missing character is skipped with a warning, as TeX skips it. A family without a font
 is an error, as in TeX.
 
 `\middle` (e-TeX) is a delimiter sized with the whole list. Before it, the spacing is the
@@ -54,7 +54,8 @@ the style goes back to the style of the list.
 
 * D. E. Knuth, *The TeXbook*, Chapter 17 (styles), Chapter 18 (the spacing table),
   Appendix G (rules 1–22).
-* D. E. Knuth, *TeX: The Program*, §699–§767; the e-TeX extensions for `\middle`.
+* D. E. Knuth, *TeX: The Program*, §699–§767.
+* The e-TeX extensions for `\middle`.
 -/
 
 namespace LeAnTeX.TeXMath
@@ -304,8 +305,12 @@ inductive RType where
   | left
   deriving BEq, Inhabited
 
-/-- An item after the first pass: a set atom (its spacing class and its list), a delimiter that
-waits for the size of the list, a style change, or a node passed through. -/
+/-- An item after the first pass. It is one of these:
+
+* a set atom (its spacing class and its list)
+* a delimiter that waits for the size of the list
+* a style change
+* a node passed through. -/
 inductive Item where
   /-- An atom: its kind for spacing, and its horizontal list. -/
   | atom (kind : AtomKind) (hlist : Array Node)
@@ -341,8 +346,8 @@ def spacingTable (l r : Fin 8) : Fin 5 :=
     | _ => #[1, 2, 3, 4, 1, 0, 1, 1]
   row.getD r.val 0
 
-/-- The glue between atoms of spacing indices `l` and `r` in style `s` at math unit `mu`, with
-the subtype of LuaTeX (17 thin, 18 medium, 19 thick), or `none`. -/
+/-- The glue between atoms of spacing indices `l` and `r` in style `s` at math unit `mu`, or
+`none`. The glue has the subtype of LuaTeX (17 thin, 18 medium, 19 thick). -/
 def interAtomGlue (p : Params) (l r : Fin 8) (s : Style) (mu : Int) : Option Node :=
   match spacingTable l r with
   | 1 => if s.isLarge then some (.glue (mathGlue p.thinMuSkip mu) 17) else none
@@ -600,10 +605,10 @@ def makeAccent (rec : Rec) (nuc sup sub : Field) (fam code : Nat) (style : Style
     else y
   return (.box y, took)
 
-/-- Rule 14 of the first pass on the ord atom at `i` of `l`. While the nucleus of the atom is a
-character, and the next atom has a nucleus that is a character of the same family, the ligature
-or kern of the font for the pair is applied. The result is the list, and `true` if the nucleus
-of the atom became a text character.
+/-- Rule 14 of the first pass on the ord atom at `i` of `l`. The nucleus of the atom can be a
+character, and the next atom can have a nucleus that is a character of the same family. While
+this is true, the ligature or kern of the font for the pair is applied. The result is the list, and
+`true` if the nucleus of the atom became a text character.
 
 Each round, each program step walked and each atom inserted is charged to the budget. One atom
 takes at most `Tfm.maxLigChain` rounds that do not take the next atom into a ligature. After

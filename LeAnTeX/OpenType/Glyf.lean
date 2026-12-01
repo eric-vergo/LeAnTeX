@@ -78,9 +78,9 @@ private def Affine.comp (m n : Affine) : Affine :=
     dx := (m.apply ⟨n.dx, n.dy⟩).x, dy := (m.apply ⟨n.dx, n.dy⟩).y }
 
 /-- The quadratic path of one contour's points (`on` marks on-curve points). It starts at the
-first on-curve point, or (no point on the curve) at the implied point between the last and the
-first; a closing line back to the start is left to `close`. These are the start and segments
-fontTools' reader gives. -/
+first on-curve point. If no point is on the curve, it starts at the implied point between the
+last and the first. A closing line back to the start is left to `close`. These are the start and
+segments fontTools' reader gives. -/
 private def contourPath (pts : Array (Point Int × Bool)) : Array (PathCmd Int) := Id.run do
   let n := pts.size
   let mid := fun (p q : Point Int) => (⟨(p.x + q.x) / 2, (p.y + q.y) / 2⟩ : Point Int)
@@ -154,8 +154,8 @@ private def simplePoints (s : Slice) (contours : Nat) :
     startIdx := e + 1
   return out
 
-/-- Glyph `g`'s outline under the transform, appended to `acc`, at composite depth `depth`;
-the count of points so far is kept in `acc.2`. -/
+/-- Glyph `g`'s outline under the transform, appended to `acc`, at composite depth `depth`.
+The count of points so far is kept in `acc.2`. -/
 private def outlineInto (gl : Glyf) (g : Nat) (m : Affine) :
     Nat → Array (PathCmd Int) × Nat → Result (Array (PathCmd Int) × Nat)
   | 0, _ => fail "glyf" "composite glyphs nested too deep"

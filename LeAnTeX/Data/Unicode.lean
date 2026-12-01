@@ -7,10 +7,10 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 # KaTeX's Unicode tables
 
 The Unicode data that the parser of KaTeX 0.19.1 uses. The data are precomposed accented letters and
-their decomposition (`unicodeSymbols.js`), combining accents and their commands
-(`unicodeAccents.js`), Unicode sub- and superscript characters (`unicodeSupOrSub.ts`) and the script
-blocks that KaTeX supports in text (`unicodeScripts.ts`). `tools/gen-tables.mjs` generates this file
-from KaTeX 0.19.1. Do not edit it by hand.
+their decomposition (`unicodeSymbols.js`), and combining accents and their commands
+(`unicodeAccents.js`). They are also Unicode sub- and superscript characters (`unicodeSupOrSub.ts`)
+and the script blocks that KaTeX supports in text (`unicodeScripts.ts`). `tools/gen-tables.mjs`
+generates this file from KaTeX 0.19.1. Do not edit it by hand.
 
 ## References
 

@@ -37,8 +37,9 @@ source (in characters). It is 0 for tokens that a macro made. -/
 inductive Tok where
   /-- A control sequence. -/
   | cs (name : String) (pos : Nat)
-  /-- A character: a letter or other character (`cat` 11 or 12), a space (10), `{` (1),
-  `}` (2), `$` (3), `&` (4), `#` (6), `^` (7), `_` (8), `~` (13). -/
+  /-- A character: a letter or other character (`cat` 11 or 12), or a character of another
+  category. These are a space (10), `{` (1), `}` (2), `$` (3), `&` (4), `#` (6), `^` (7), `_` (8),
+  `~` (13). -/
   | char (c : Char) (cat : Nat) (pos : Nat)
   /-- Parameter `n` (1–9) of a macro body. -/
   | param (n : Nat)

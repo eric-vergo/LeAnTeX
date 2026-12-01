@@ -24,12 +24,13 @@ where KaTeX's `assertNodeType` fails. Reports of strict mode have no location, a
 
 ## References
 
-* KaTeX's `src/functions/*.ts` (accent, accentunder, arrow, char, color, cr, def, delimsizing,
-  enclose, environment, font, genfrac, hbox, horizBrace, href, html, htmlmathml,
-  includegraphics, kern, lap, math, mathchoice, mclass, op, operatorname, overline, phantom,
-  pmb, raisebox, reflectbox, relax, rule, sizing, smash, sqrt, styling, text, underline,
-  vcenter, verb), `src/environments/cd.ts` (the label functions), `src/parseNode.ts` and
-  `src/utils.ts` (MIT license, see `LICENSE-KaTeX`).
+* KaTeX's `src/functions/*.ts`, `src/environments/cd.ts` (the label functions),
+  `src/parseNode.ts` and `src/utils.ts` (MIT license, see `LICENSE-KaTeX`). The files of
+  `src/functions` are `accent`, `accentunder`, `arrow`, `char`, `color`, `cr`, `def`,
+  `delimsizing`, `enclose`, `environment`, `font`, `genfrac`, `hbox`, `horizBrace`, `href`,
+  `html`, `htmlmathml`, `includegraphics`, `kern`, `lap`, `math`, `mathchoice`, `mclass`, `op`,
+  `operatorname`, `overline`, `phantom`, `pmb`, `raisebox`, `reflectbox`, `relax`, `rule`,
+  `sizing`, `smash`, `sqrt`, `styling`, `text`, `underline`, `vcenter` and `verb`.
 -/
 
 namespace LeAnTeX
@@ -139,7 +140,7 @@ private def getRHS : M Token := do
     if tok.text == " " then tok ← popToken
   return tok
 
-/-- Give `name` the meaning of `tok` (KaTeX's `letCommand`); returns `tok` as `\let` leaves it
+/-- Give `name` the meaning of `tok` (KaTeX's `letCommand`). Returns `tok` as `\let` leaves it
 (marked not to expand when it is not a macro). -/
 private def letCommand (name : String) (tok : Token) (global : Bool) : M Token := do
   match ← getMacro tok.text with
@@ -172,7 +173,7 @@ def jsParseInt (s : String) : Option Int := Id.run do
   let v := ds.foldl (fun acc c => acc * base + (digit c).getD 0) 0
   return some (if neg then -(v : Int) else v)
 
-/-- The text of a code point, as JavaScript builds it; a lone surrogate becomes U+FFFD. -/
+/-- The text of a code point, as JavaScript builds it. A lone surrogate becomes U+FFFD. -/
 private def codePointText (code : Nat) : String :=
   if code ≥ 0xD800 && code ≤ 0xDFFF then "�" else (Char.ofNat code).toString
 

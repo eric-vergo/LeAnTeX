@@ -98,8 +98,8 @@ function writeLean(rel, title, summary, body) {
         `0x${m[2].codePointAt(0).toString(16).toUpperCase()})`);
     writeLean("LeAnTeX/Data/FontParams.lean", "KaTeX's font parameters",
         "The TeX font parameters σ and ξ (the `fontdimen`s of `cmsy` and `cmex`) and the additions " +
-        "of KaTeX,\nfor text, script and scriptscript size, from `sigmasAndXis` in " +
-        "`fontMetrics.ts` of KaTeX. The file\nalso has the characters that KaTeX measures with " +
+        "of KaTeX,\nfor text, script and scriptscript size. They come from `sigmasAndXis` in " +
+        "`fontMetrics.ts` of KaTeX.\nThe file also has the characters that KaTeX measures with " +
         "the metrics of a look-alike\n(`extraCharacterMap`).\n",
         "namespace LeAnTeX.Data\n\n" +
         "/-- Each parameter's value at text, script and scriptscript size, in 1e-5 em. -/\n" +
@@ -133,7 +133,7 @@ function writeLean(rel, title, summary, body) {
     };
     writeLean("LeAnTeX/Data/SvgPaths.lean", "KaTeX's SVG paths",
         `The ${names.length} fixed SVG paths of \`svgGeometry.ts\` of KaTeX (stretchy arrows, braces, ` +
-        "the vector\naccent and others), in the viewBox units of KaTeX (1000 a em).\n",
+        "the vector\naccent and others). They are in the viewBox units of KaTeX (1000 a em).\n",
         "namespace LeAnTeX.Data\n\n" +
         "/-- KaTeX's named SVG paths. -/\n" +
         "def svgPathList : Array (String × String) := #[\n" + names.map(entry).join(",\n") +

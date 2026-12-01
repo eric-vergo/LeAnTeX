@@ -343,7 +343,8 @@ def DelimType.font : DelimType → String
   | .stack => "Size4-Regular"
 
 /-- The first kind in the sequence with a delimiter that is taller than `height`, from the size
-of the current style on, or the last kind (`traverseSequence`). -/
+of the current style on (`traverseSequence`). If there is no such kind, the result is the last
+kind. -/
 def traverseSequence (delim : String) (height : Em) (seq : Array DelimType) (o : Options) :
     BuildM DelimType := do
   let start := min 2 (3 - o.style.size)

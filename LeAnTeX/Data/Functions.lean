@@ -7,8 +7,8 @@ import LeAnTeX.Spec
 /-!
 # KaTeX's function table
 
-Each function that KaTeX 0.19.1 defines (312 names), with its argument count, its argument types,
-the modes that permit it and the key of its handler. The key is the first name of the
+Each function that KaTeX 0.19.1 defines (312 names), with its argument count and its argument types.
+It also has the modes that permit it and the key of its handler. The key is the first name of the
 `defineFunction` call that defines the function. `tools/gen-tables.mjs` generates this file from
 KaTeX 0.19.1. Do not edit it by hand.
 

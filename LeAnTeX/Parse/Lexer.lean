@@ -75,8 +75,9 @@ def isCombining (c : Char) : Bool := c.val ≥ 0x300 && c.val ≤ 0x36F
 private def isLineTerminator (c : Char) : Bool :=
   c == '\n' || c == '\r' || c.val == 0x2028 || c.val == 0x2029
 
-/-- A character that may form a token on its own: printable ASCII except `\`, the BMP except
-controls, U+2028/U+2029, surrogates and the private use area, and every astral character. -/
+/-- A character that can form a token on its own. These are printable ASCII except `\`, and
+every astral character. They are also the BMP except controls, U+2028/U+2029, surrogates and
+the private use area. -/
 private def isTokenChar (c : Char) : Bool :=
   let v := c.val
   (v ≥ 0x21 && v ≤ 0x5B) || (v ≥ 0x5D && v ≤ 0x2027) || (v ≥ 0x202A && v ≤ 0xD7FF) ||
@@ -105,8 +106,9 @@ private partial def skipBlank (chars : Array Char) (i : Nat) : Nat :=
 private partial def skipWhile (chars : Array Char) (p : Char → Bool) (i : Nat) : Nat :=
   if h : i < chars.size then (if p chars[i] then skipWhile chars p (i + 1) else i) else i
 
-/-- The end of `\verb` text: the position after the first `delim` at or after `i`, unless a line
-terminator comes first (JavaScript's lazy `.*?` followed by the delimiter). -/
+/-- The end of `\verb` text: the position after the first `delim` at or after `i`. If a line
+terminator comes first, the result is `none` (JavaScript's lazy `.*?` followed by the
+delimiter). -/
 private partial def verbEnd (chars : Array Char) (delim : Char) (i : Nat) : Option Nat :=
   if h : i < chars.size then
     let c := chars[i]

@@ -31,17 +31,17 @@ import LeAnTeX.Doc.Graphics
   out of the source before the source is read (`prepareVerbatim`). Each line is a separate
   paragraph with its spaces.
 * **Accents** `\'` `` \` `` `\^` `\"` `\~` `\=` `\.` `\u` `\v` `\H` `\c` `\r` `\k` and `\i`, `\j`,
-  `\aa`, `\AA`, `\ae`, `\AE`, `\oe`, `\OE`, `\o`, `\O`, `\ss`, `\l`, `\L`: the composed
-  character when the font has it (as LuaLaTeX's Unicode fonts give it). If not, the character
-  is built as TeX's `\accent` builds it: the accent is centered over the letter and raised by
-  the height of the letter minus the x-height.
+  `\aa`, `\AA`, `\ae`, `\AE`, `\oe`, `\OE`, `\o`, `\O`, `\ss`, `\l`, `\L`. Each gives the
+  composed character when the font has it (as LuaLaTeX's Unicode fonts give it). If not, the
+  character is built as TeX's `\accent` builds it. The accent is centered over the letter and
+  raised by the height of the letter minus the x-height.
 * **Rules**: `\hrule` in vertical mode (0.4 pt, the width of the list), `\vrule` in a paragraph
   (0.4 pt wide), both with `width`, `height`, `depth`.
 * **Lengths**: `\newlength`, `\setlength` and `\addtolength` of user lengths and of the
   layout lengths.
 * **The title**: `\title`, `\author` (`\and` between authors), `\date` (by default `\today`,
-  from `Settings.today`), `\thanks`, `\maketitle` as the article class sets them without a title
-  page, and `abstract`.
+  from `Settings.today`), `\thanks`, `\maketitle` and `abstract`. They are set as the article
+  class sets them without a title page.
 -/
 
 namespace LeAnTeX.Text.Typeset
@@ -284,8 +284,9 @@ def equationEnv (at_ : Tok) (name : String) : M Unit := do
 
 /-! ### amsmath's alignments -/
 
-/-- A row of an alignment: the source of its cells, the labels in it, if it is numbered, and
-the space that `\\[dim]` adds after it. `\notag` and `\nonumber` drop the number. -/
+/-- A row of an alignment. It has the source of its cells, the labels in it, and if it is
+numbered. It also has the space that `\\[dim]` adds after it. `\notag` and `\nonumber` drop the
+number. -/
 structure AlignRow where
   /-- The source of the cells. -/
   cells : Array String
@@ -387,7 +388,8 @@ def splitAlignRows (src : String) : Array AlignRow := Id.run do
     return { r with cells := out, tag }
 
 /-- amsmath's `align`, `align*`, `gather`, `gather*`, `multline`, `multline*` as amsmath builds
-them: a display whose rows are separate boxes, one after the other on the vertical list.
+them. Each is a display whose rows are separate boxes, one after the other on the vertical
+list.
 
 * **Vertical**:
   1. `\predisplaypenalty` and `\abovedisplayskip` (never the short skip).

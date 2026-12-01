@@ -60,8 +60,8 @@ def drawFont (f : MathFont) (code : Nat) : Option (Face × Char) :=
 
 /-- How far to the right of its place a character of a metric font goes, when it is drawn as
 `u` in the math font. The slash of `\not` is character 54 of `cmsy`, drawn as the combining
-long solidus U+0338. In the font of TeX, this slash has no width, and its ink is over the
-relation to its right, centered 0.389 em to the right of the origin. But the combining solidus
+long solidus U+0338. In the font of TeX, this slash has no width. Its ink is over the relation
+to its right, centered 0.389 em to the right of the origin. But the combining solidus
 of the math font is centered 0.2635 em to the left of its origin. Thus the slash moves 0.653 em
 of the size. For each other character, the result is 0. -/
 def combiningShift (u : Char) (size : Int) : Int :=

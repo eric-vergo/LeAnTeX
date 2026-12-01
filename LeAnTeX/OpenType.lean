@@ -12,8 +12,8 @@ import LeAnTeX.OpenType.Math
 # OpenType fonts
 
 An OpenType font, read from its bytes, in pure Lean. This module reads the metrics, the
-character map, the glyph outlines (CFF or TrueType), the ligatures, the pair kerning and the
-constants of the `MATH` table.
+character map and the glyph outlines (CFF or TrueType). It also reads the ligatures, the pair
+kerning and the constants of the `MATH` table.
 
 A font file is untrusted input. `Font.read` checks each offset and length that it follows, and
 each query on the result is total. A malformed font gives a `FontError`, never a crash, a hang
@@ -25,9 +25,8 @@ or an unbounded allocation (`LeAnTeX.OpenType.Binary`, and the limits in `Cff`, 
 * `Font`, `Font.read`: the font. `Font.read` fails if a table that it reads is malformed. This
   includes the optional tables (`OS/2`, `post`, `name`, `cmap`, `kern`, `GSUB`, `GPOS`,
   `MATH`).
-* `Font.glyph`, `Font.advance`, `Font.outline`, `Font.bounds`: the glyph of a character, and
-  the advance width (font units), the outline and the tight box (1/65536 font units) of a
-  glyph.
+* `Font.glyph`, `Font.advance`, `Font.outline`, `Font.bounds`: the glyph of a character. For a
+  glyph, the advance width (font units), the outline and the tight box (1/65536 font units).
 * `Font.ligate`, `Font.kerning`: the `liga` ligatures of a run of glyphs, and the kerning of a
   pair.
 * `Font.layoutText`: the glyphs of a string, with their advances after ligatures and kerning.

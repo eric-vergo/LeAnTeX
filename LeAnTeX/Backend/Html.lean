@@ -11,9 +11,9 @@ A display list of the text layer as HTML. The text is real text, which a reader 
 copy and search, in the fonts that it was set in. Each run of glyphs is at the place where TeX
 put it. Each formula is an inline SVG picture (`LeAnTeX.Backend.Svg`) with a text alternative.
 
-* **Runs.** A run is a sequence of glyphs of one font, size and color that are at the positions
-  that the advances and kerning of the font give. The back end writes a run as one `span` at
-  the position of the run. A gap (an interword space, stretched or shrunk) or any other move
+* **Runs.** A run is a sequence of glyphs of one font, size and color. The glyphs are at the
+  positions that the advances and kerning of the font give. The back end writes a run as one `span`
+  at the position of the run. A gap (an interword space, stretched or shrunk) or any other move
   starts a new run. Thus justified and hyphenated lines keep the TeX positions, and the browser
   shapes each run with the same font. The ligatures and kerning of the run are those that the
   text layer applied. A run followed by a gap of at least a sixth of its size ends with a
@@ -22,8 +22,8 @@ put it. Each formula is an inline SVG picture (`LeAnTeX.Backend.Svg`) with a tex
 * **Units.** Lengths are written in CSS `pt` (1/72 inch), converted from TeX points
   (1/72.27 inch). Thus the text has the TeX size.
 * **Baselines.** The back end places a run by its baseline, without the ascent of the font. The
-  box of the run is a baseline-aligned flex box. Its first item is an empty strut two ems tall,
-  thus the top of the box is two ems above the baseline (`.ltx-w` in the style sheet).
+  box of the run is a baseline-aligned flex box. Its first item is an empty strut two ems tall
+  (`.ltx-w` in the style sheet). Thus the top of the box is two ems above the baseline.
 * **Fonts.** There is one `@font-face` for each font that is used. It loads the font file from
   `HtmlOptions.fontUrl` (the files of `fonts/newcomputermodern`). The page refers to no other
   resource. Slanted fonts are skewed (`transform`). Small capitals use the `smcp` feature of
@@ -70,8 +70,8 @@ structure HtmlOptions where
   writeImageDefs : Bool := true
   deriving Inhabited
 
-/-- A run of text: the name of its font, its size (sp), slant, small capitals, color, position
-(sp, in the box of the fragment) and text. -/
+/-- A run of text. It has the name of its font, its size (sp), slant, small capitals, color,
+position and text. The position is in sp, in the box of the fragment. -/
 structure HtmlRun where
   /-- The name of the font. -/
   font : String
@@ -111,8 +111,8 @@ def cssString (s : String) : String :=
 /-- The font family name that a page gives to a font file. -/
 def familyOf (font : String) : String := "LeAnTeX " ++ (font.dropSuffix ".otf").toString
 
-/-- The runs of text, and the items of each line that are drawn as pictures (outside
-formulas), for a display list drawn with the fonts of `fs`. Positions are in the box of the
+/-- The runs of text for a display list drawn with the fonts of `fs`. The result also has the
+items of each line that are drawn as pictures (outside formulas). Positions are in the box of the
 fragment: from its left edge, with the first baseline at `top` sp below its top. -/
 def htmlRuns (fs : FontSet) (dl : DisplayList) (em top : Int) :
     Array HtmlRun × Array (Array Nat) := Id.run do

@@ -107,7 +107,7 @@ def buildNode (ctx : BuildCtx) (n : Node) (o : Options) : BuildM Box := do
     throwParse s!"Got group of unknown type: '{n.type}'"
 
 /-- Gives a box (and the children of a fragment) the source range of the node for which it was
-built, if the box does not have a source range. -/
+built. A box that has a source range keeps it. -/
 def Box.withLoc (b : Box) (loc : OLoc) : Box :=
   let stamp (b : Box) : Box := match b.loc with
     | .absent => { b with loc }

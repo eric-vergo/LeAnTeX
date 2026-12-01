@@ -10,7 +10,8 @@ import LeAnTeX.Data.HyphenEnUs
 # Hyphenation
 
 Liang's algorithm, as TeX applies it. The hyphenation points of a word come from the patterns
-of a language, but not if the word is one of the exceptions of the language. Then the points
+of a language. If the word is one of the exceptions of the language, the patterns do not
+apply. Then the points
 are cut to the hyphen minima.
 
 * A pattern is a string of letters with a digit between some of them (`a1b`, `.ach4`). A `.`
@@ -92,7 +93,7 @@ def ofStrings (patterns exceptions : String) : Patterns := Id.run do
   return t
 
 /-- The places where the patterns permit a hyphen in `w` (lower case), before the cut to the
-minima: `k` for a hyphen after the `k`th letter. -/
+minima. The value `k` is a hyphen after the `k`th letter. -/
 def patternPoints (ps : Patterns) (w : String) : Array Nat := Id.run do
   let chars := (('.' :: w.toList) ++ ['.']).toArray
   let n := chars.size

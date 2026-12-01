@@ -9,8 +9,8 @@ import LeAnTeX.TeXMath.Arith
 # LaTeX's math fonts
 
 The families that LaTeX prepares for a formula at a size. The setup is the one that was used to
-record the document fixtures: LuaLaTeX, the `article` class, `fontspec` with New Computer Modern
-for text, the default math fonts of TeX, and optionally `amssymb`. The families are these:
+record the document fixtures. It is LuaLaTeX, the `article` class, `fontspec` with New Computer
+Modern for text, the default math fonts of TeX, and optionally `amssymb`. The families are these:
 
 | Family | Font | Bold math version |
 |---|---|---|

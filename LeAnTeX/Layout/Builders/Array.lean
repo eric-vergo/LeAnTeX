@@ -29,9 +29,12 @@ The module also lays out the labels of the vertical arrows of `{CD}`.
 
 Before KaTeX stacks a column, it sets the height and depth of each cell to those of its row.
 Then `individualShift` positions the cells from the baseline of the row. The port does the same
-on its copies. The lengths are those of KaTeX: `\arraycolsep` 5 pt, `\baselineskip` 12 pt
-(3 ex in `{CD}`), `\jot` 3 pt, and struts of 0.7 and 0.3 times
-`\arraystretch × \baselineskip`.
+on its copies. The lengths are those of KaTeX:
+
+* `\arraycolsep` 5 pt
+* `\baselineskip` 12 pt (3 ex in `{CD}`)
+* `\jot` 3 pt
+* struts of 0.7 and 0.3 times `\arraystretch × \baselineskip`.
 
 ## References
 

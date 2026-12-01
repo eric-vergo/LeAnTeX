@@ -7,7 +7,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 # KaTeX's SVG paths
 
 The 59 fixed SVG paths of `svgGeometry.ts` of KaTeX (stretchy arrows, braces, the vector
-accent and others), in the viewBox units of KaTeX (1000 a em).
+accent and others). They are in the viewBox units of KaTeX (1000 a em).
 
 `tools/gen-layout-tables.mjs` generates this file from KaTeX 0.19.1. Do not edit it by hand.
 

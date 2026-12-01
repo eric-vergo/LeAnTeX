@@ -36,8 +36,8 @@ weight, which is the default.
 
 namespace LeAnTeX.Text
 
-/-- A font of New Computer Modern for a key: the file (without `.otf`), the slant to draw onto
-it (in thousandths), and if small capitals are wanted. -/
+/-- A font of New Computer Modern for a key. It has the file (without `.otf`), the slant to
+draw onto it (in thousandths), and if small capitals are wanted. -/
 structure NcmFace where
   /-- The file name without `.otf`. -/
   file : String

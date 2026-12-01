@@ -8,8 +8,8 @@ import LeAnTeX.Layout.Common
 # Lists of atoms
 
 KaTeX's `buildExpression`. It lays out a list of parse nodes side by side. It applies the rules
-of TeX for binary operators (TeXbook Appendix G, rules 5 and 6) and the spacing between atom
-classes (rule 20, the table on page 170).
+of TeX for binary operators (TeXbook Appendix G, rules 5 and 6). It also applies the spacing
+between atom classes (rule 20, the table on page 170).
 
 ## Main definitions
 

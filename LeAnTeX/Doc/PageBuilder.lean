@@ -82,8 +82,8 @@ structure InsertClass where
   /-- `\dimen n`. -/
   dimen : Int
 
-/-- A float as the page builder sees it: its box (a vertical box), the placements that it
-permits (`h`, `t`, `b`, `p`), and its type (`figure`, `table`). Floats of one type keep their
+/-- A float as the page builder sees it. It has its box (a vertical box), the placements that
+it permits (`h`, `t`, `b`, `p`), and its type (`figure`, `table`). Floats of one type keep their
 order. -/
 structure FloatSpec where
   /-- The box. -/
@@ -706,8 +706,9 @@ def buildPagesCore (items : Array VNode) (p : PageParams) :
 /-- Builds the pages of a contribution list (`items` in order). TeX's page builder runs until
 the list is used up. At the end, the last page is cut as `\end` cuts it: a page with material
 left is cut with a forced break. The result is the pages in order, or an error when the step
-cap is reached. The result is checked before it is returned: the boxes on the pages have the
-sizes of the boxes of the list, in order (`pagesPartition`, `buildPages_boxes`). -/
+cap is reached. The result is checked before it is returned (`pagesPartition`,
+`buildPages_boxes`). The check is that the boxes on the pages have the sizes of the boxes of
+the list, in order. -/
 def buildPages (items : Array VNode) (p : PageParams) :
     Except String (Array PageOut) :=
   match buildPagesCore items p with

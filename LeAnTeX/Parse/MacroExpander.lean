@@ -142,8 +142,8 @@ def consumeArgs (numArgs : Nat) (delimiters : Option (Array (Array String)) := n
   return args
 
 /-- Scans an argument and does not expand it. It then pushes the tokens of the argument back,
-followed by an end marker, so that the parser reads the argument as a separate stream that ends
-in `EOF`. The result is a token over the argument, or `none` for an absent optional argument. -/
+followed by an end marker. Thus the parser reads the argument as a separate stream that ends in
+`EOF`. The result is a token over the argument, or `none` for an absent optional argument. -/
 def scanArgument (isOptional : Bool) : M (Option Token) := do
   let mut tokens := #[]
   let mut start : Token := default

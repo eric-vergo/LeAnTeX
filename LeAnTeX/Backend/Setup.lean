@@ -8,8 +8,8 @@ import LeAnTeX.Text.NewComputerModern
 /-!
 # New Computer Modern for typesetting and drawing
 
-The resolver of the text layer and the font set of the back ends, both from one directory of
-New Computer Modern files (`fonts/newcomputermodern` in this repository). The files are the
+The resolver of the text layer and the font set of the back ends. Both come from one directory
+of New Computer Modern files (`fonts/newcomputermodern` in this repository). The files are the
 text fonts of `newComputerModernFiles` and the math fonts `NewCMMath-Book.otf` and
 `NewCMMath-Bold.otf`.
 

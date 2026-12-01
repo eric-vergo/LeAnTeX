@@ -14,9 +14,9 @@ can examine the tree of KaTeX.
 
 ## Main definitions
 
-* `Box.toJson`: the compact form (kind `k`, text `t`, classes `c`, height `h`, depth `d`,
-  maxFontSize `m`, italic `i`, skew `sk`, width `w`, style `st`, attributes `at`, children
-  `ch`). `Box.toJson` does not write zero numbers and empty lists.
+* `Box.toJson`: the compact form. Its keys are kind `k`, text `t`, classes `c`, height `h`,
+  depth `d` and maxFontSize `m`. The other keys are italic `i`, skew `sk`, width `w`, style
+  `st`, attributes `at` and children `ch`. `Box.toJson` does not write zero numbers and empty lists.
 * `Box.ofJson`: a box tree from that form.
 
 ## Implementation notes

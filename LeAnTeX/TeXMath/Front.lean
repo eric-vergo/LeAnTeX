@@ -9,10 +9,11 @@ import LeAnTeX.TeXMath.Data.MathCodes
 /-!
 # From the parse tree to TeX's math list
 
-This module changes the tree of the parser (KaTeX's tree, `LeAnTeX.Parse`) into the math list
-that TeX builds for the same source in LaTeX with amsmath and amssymb. Each symbol gets the
-math code that LaTeX gives it (recorded from LuaLaTeX, `LeAnTeX.TeXMath.Data`). Each command is
-built as the macros of LaTeX and amsmath build it, so that its boxes are the boxes of TeX.
+This module changes the tree of the parser (KaTeX's tree, `LeAnTeX.Parse`) into a math list.
+This is the list that TeX builds for the same source in LaTeX with amsmath and amssymb. Each symbol
+gets the math code that LaTeX gives it (recorded from LuaLaTeX, `LeAnTeX.TeXMath.Data`). Each
+command is built as the macros of LaTeX and amsmath build it, so that its boxes are the boxes of
+TeX.
 
 ## What is built as LaTeX builds it
 
@@ -35,13 +36,13 @@ built as the macros of LaTeX and amsmath build it, so that its boxes are the box
   * `\operatorname`, `\operatorname*`, `\limits` and `\nolimits`.
 * The fractions of `\frac`, `\dfrac`, `\tfrac`, `\binom` and `\genfrac`, inside the groups of
   amsmath.
-* `\sqrt` as LaTeX's `\radical"270370`. `\sqrt[n]` as LaTeX's `\root`: `\mathpalette`, the
-  index in scriptscript style raised by 0.6 of the height minus the depth of the radical,
-  `\mkern5mu` before the index and `\mkern-10mu` after it.
+* `\sqrt` as LaTeX's `\radical"270370`. `\sqrt[n]` as LaTeX's `\root`, with `\mathpalette`.
+  The index is in scriptscript style, raised by 0.6 of the height minus the depth of the
+  radical. There is `\mkern5mu` before the index and `\mkern-10mu` after it.
 * `\left`, `\middle` and `\right` with the delimiter codes of LaTeX.
-* `\bigl` … `\Biggr` and their relatives, as amsmath's `\bBigg@` builds them: a
-  `\left…\right.` around a `\vcenter` of 1, 1.5, 2 or 2.5 times 1.2 `\ht\strutbox`, in text
-  style, with `\nulldelimiterspace` 0.
+* `\bigl` … `\Biggr` and their relatives, as amsmath's `\bBigg@` builds them. Each is a
+  `\left…\right.` around a `\vcenter` of 1, 1.5, 2 or 2.5 times 1.2 `\ht\strutbox`. It is in
+  text style, with `\nulldelimiterspace` 0.
 * Accents with their math codes (`\hat`, `\bar`, `\vec`, …). `\widehat` and `\widetilde`, with
   the choice of amsmath of the `msbm` accent for a nucleus wider than 2em. `\overline` and
   `\underline`.
@@ -50,10 +51,10 @@ built as the macros of LaTeX and amsmath build it, so that its boxes are the box
 * `\text`, `\textrm`, `\textbf`, `\textit` and `\mbox`: the text font at the size of the style
   (amstext's `\mathchoice`), shaped by the font of the text layer.
 * Spacing:
-  * `\,`, `\:`, `\;` and `\!` as `\thinmuskip`, `\medmuskip` and `\thickmuskip` glue. An
-    explicit `\mkern` of 3, 4 or 5mu is read in the same way, because the tree of the parser
-    does not make a distinction between them. The width is the same, and only the stretch is
-    different.
+  * `\,`, `\:`, `\;` and `\!` as `\thinmuskip`, `\medmuskip` and `\thickmuskip` glue. The tree
+    of the parser does not make a distinction between these and an explicit `\mkern` of 3, 4 or
+    5mu. Thus such a `\mkern` is read in the same way. The width is the same, and only the stretch
+    is different.
   * other kerns in their units
   * `\quad` and `\qquad` as 1em and 2em of the text font, and `\ ` as its interword space
   * `~` with a `\nobreak` before it, `\nobreak` and `\allowbreak`.
@@ -117,9 +118,9 @@ structure FrontCtx where
   dots : Array Bool := #[]
 
 /-- The monad of the conversion. It holds the context, the monad of the layout, and the count of
-the dots commands found until now (`FrontCtx.dots`). The conversion uses the monad of the
-layout for the boxes that LaTeX sets while it builds the list: the index of `\sqrt[n]`,
-`\text` and phantoms. -/
+the dots commands found until now (`FrontCtx.dots`). LaTeX sets some boxes while it builds
+the list: the index of `\sqrt[n]`, `\text` and phantoms. The conversion uses the monad of the
+layout for these boxes. -/
 abbrev FM := ReaderT FrontCtx (StateT Nat M)
 
 /-- An error for something the conversion does not build. -/
@@ -732,7 +733,7 @@ def texMacros (display : Bool) : Array (String × String) := #[
   ("\\ne", "\\@not="), ("\\neq", "\\@not="), ("\\not", "\\@not"), ("\\mbox", "\\hbox{#1}")]
 
 /-- The dots commands of a source in order, each with `true` if amsmath sets a thin space after
-it. amsmath sets the thin space as follows:
+it. The package amsmath sets the thin space as follows:
 
 * `\cdots`, `\dotsb`, `\dotsm` and `\dotso`: before `,`, `;` or `.` (`\extrap@`), the end of
   the formula, or a closing delimiter (`\extra@`'s `\rightdelim@`).
@@ -775,9 +776,9 @@ def dotsInSource (src : String) : Array Bool := Id.run do
   return out
 
 /-- `true` if a source uses constructs that the tree of the parser cannot tell apart from other
-constructs. These are the generalized fractions `\over`, `\atop`, `\above`, `\choose`,
-`\brace` and `\brack` (the fractions of TeX, without the groups of amsmath), and glue with
-`plus` or `minus`. -/
+constructs. These are glue with `plus` or `minus`, and the generalized fractions
+`\over`, `\atop`, `\above`, `\choose`, `\brace` and `\brack`. These fractions are the fractions
+of TeX, without the groups of amsmath. -/
 def hasUnsupportedSyntax (src : String) : Bool :=
   ["\\over", "\\atop", "\\above", "\\choose", "\\brace", "\\brack"].any (fun c =>
     (src.splitOn c).drop 1 |>.any fun r => !(r.toList.headD ' ').isAlpha) ||

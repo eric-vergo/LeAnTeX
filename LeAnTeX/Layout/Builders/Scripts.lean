@@ -236,9 +236,9 @@ def buildSupsub (ctx : BuildCtx) (valueBase valueSup valueSub : Option Node) (o 
   let mclass := (getTypeOfDomTree base (some true)).getD "mord"
   return makeSpan #[mclass] #[base, makeSpan #["msupsub"] #[supsub]] (some o)
 
-/-- A fraction or generalized fraction (TeXbook rule 15): the numerator and denominator in the
-styles below the current style, the bar on the axis, and delimiters of the size that the style
-gives. -/
+/-- A fraction or generalized fraction (TeXbook rule 15). The numerator and denominator are in
+the styles below the current style, and the bar is on the axis. The delimiters have the size
+that the style gives. -/
 def buildGenfrac (ctx : BuildCtx) (mode : Mode) (continued : Bool) (numer denom : Node)
     (hasBarLine : Bool) (leftDelim rightDelim : Option String) (barSize : Option Measurement)
     (o : Options) : BuildM Box := do

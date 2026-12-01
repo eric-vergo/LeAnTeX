@@ -60,9 +60,9 @@ inductive KernKind where
   | italic
   deriving BEq, DecidableEq, Inhabited, Repr
 
-/-- The kind of a discretionary, as the LuaTeX subtypes: `\discretionary`, `\-`, the automatic
-discretionary after an explicit hyphen, and a hyphenation point that the patterns found
-(`syllable`). The first pass of the line breaker does not break at a `syllable`
+/-- The kind of a discretionary, as the LuaTeX subtypes. The kinds are `\discretionary`, `\-`,
+the automatic discretionary after an explicit hyphen, and a hyphenation point that the patterns
+found (`syllable`). The first pass of the line breaker does not break at a `syllable`
 discretionary, because the first pass of TeX does not hyphenate. -/
 inductive DiscKind where
   /-- `\discretionary` (subtype 0). -/
@@ -77,8 +77,8 @@ inductive DiscKind where
 
 /-- A node of a horizontal list. Lengths are in sp. -/
 inductive HNode where
-  /-- A glyph: its character (after ligatures), its glyph index in its font, its width,
-  height and depth, and its font (an index into the table of fonts of the caller). -/
+  /-- A glyph. It has its character (after ligatures), its glyph index in its font, its width,
+  height and depth, and its font. The font is an index into the table of fonts of the caller. -/
   | glyph (char : Char) (glyph : Nat) (width height depth : Int) (font : Nat)
   /-- A kern. -/
   | kern (width : Int) (kind : KernKind)
@@ -88,9 +88,11 @@ inductive HNode where
   /-- A penalty. A value of 10000 or more forbids a break. A value of -10000 or less forces a
   break. -/
   | penalty (p : Int)
-  /-- A discretionary: the penalty for a break at it, the text that ends the line (`pre`), the
-  text that starts the next line (`post`), and the text when no break occurs at it
-  (`replace`). -/
+  /-- A discretionary. It has the penalty for a break at it and three texts:
+
+  * the text that ends the line (`pre`)
+  * the text that starts the next line (`post`)
+  * the text when no break occurs at it (`replace`). -/
   | disc (penalty : Int) (pre post replace : Array HNode) (kind : DiscKind)
   /-- A box of material set at its natural width: its dimensions, its shift down from the
   baseline, and its content. -/

@@ -33,7 +33,8 @@ that they walked, for a caller that charges these steps to a budget.
 
 `Tfm.read` also refuses a font whose ligatures do not end, as the check of `tftopl` for an
 infinite ligature loop does. For each pair that a program names, the check follows the
-ligatures that rule 14 of math applies to the pair (and to the characters that they make). If
+ligatures that rule 14 of math applies to the pair. It also follows the ligatures for the
+characters that they make. If
 a pair still makes ligatures after `maxLigChain` steps, `Tfm.read` refuses the font
 (`Tfm.ligaturesEnd`).
 
@@ -209,10 +210,10 @@ atom. -/
 def maxLigChain : Nat := 256
 
 /-- `true` if the ligatures that rule 14 of math makes from the pair `(x, y)` end in
-`maxLigChain` steps, and the number of steps walked in the programs. The characters after `y`
-are the characters that the ligatures inserted (a stack, with the next one last). A ligature
-`=:` that takes the character after the pair ends the chain when there is no such character,
-as the end of a formula does. -/
+`maxLigChain` steps. The result also has the number of steps walked in the programs. The characters
+after `y` are the characters that the ligatures inserted (a stack, with the next one last). A
+ligature `=:` takes the character after the pair. If there is no such character, this ligature ends
+the chain, as the end of a formula does. -/
 def ligaturesEnd (t : Tfm) (x y : Nat) : Bool × Nat := Id.run do
   let mut x := x
   let mut y := y
@@ -386,8 +387,8 @@ structure CharMetrics where
   tag : Tag
   deriving Inhabited, Repr
 
-/-- The result of a ligature and kern program for a pair: a kern (sp), a ligature (the kind
-`op_byte` of TeX and the character that it makes), or nothing. -/
+/-- The result of a ligature and kern program for a pair. It is a kern (sp), a ligature, or
+nothing. A ligature has the kind `op_byte` of TeX and the character that it makes. -/
 inductive LigKern where
   /-- No step for the pair. -/
   | none

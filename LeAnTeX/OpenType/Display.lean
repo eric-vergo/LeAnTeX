@@ -40,9 +40,9 @@ namespace Font
 
 variable (f : Font)
 
-/-- The outline of a glyph as SVG path data in font units, with the `y` axis down, and its view
-box (`xMin -yMax width height`, the tight box of the glyph). The result is `none` for a glyph
-without points. -/
+/-- The outline of a glyph as SVG path data in font units, with the `y` axis down. The result
+also has its view box (`xMin -yMax width height`, the tight box of the glyph). The result is `none`
+for a glyph without points. -/
 def glyphPathData (g : Nat) : Result (Option (String × String × Bounds Int)) := do
   let p ← f.outline g
   let some b := p.bounds | return none
@@ -56,7 +56,7 @@ def glyphPathData (g : Nat) : Result (Option (String × String × Bounds Int)) :
     {fixedText (b.yMax - b.yMin)}"
   return some (down.svgData fixedText, vb, b)
 
-/-- Glyph `g` at `size` (em per em of the font), with its baseline origin at `(x, y)`, as a
+/-- Glyph `g` at `size` (em per em of the font), with its baseline origin at `(x, y)`. It is a
 display-list path item that fills the tight box of the glyph. The result is `none` for a glyph
 without points. -/
 def glyphItem (g : Nat) (x y size : Em) (color : Option String := none)

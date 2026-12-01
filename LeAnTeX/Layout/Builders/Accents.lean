@@ -105,8 +105,9 @@ def vbPad : Int := 80
 /-- A number of SVG units as JavaScript prints it. -/
 def svgNum (x : Em) : String := x.decimal 5
 
-/-- The path of a surd (`sqrtPath`): one of the five sizes of the font, or the tall surd with a
-vertical segment that goes to `viewBoxHeight`. `extraVinculum` makes the rule thicker (in em). -/
+/-- The path of a surd (`sqrtPath`). It is one of the five sizes of the font, or the tall surd.
+The tall surd has a vertical segment that goes to `viewBoxHeight`. `extraVinculum` makes the rule
+thicker (in em). -/
 def sqrtPath (size : String) (extraVinculum : Em) (viewBoxHeight : Int) : String :=
   let ev := extraVinculum * 1000
   let e := svgNum ev

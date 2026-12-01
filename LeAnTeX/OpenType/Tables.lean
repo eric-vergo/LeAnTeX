@@ -234,8 +234,8 @@ def decodeUtf16 (s : Slice) : Result String := do
       else out := out.push (Char.ofNat u)
   return out
 
-/-- The names of the font by name id (0 copyright, 1 family, 2 subfamily, 4 full name,
-5 version, 6 PostScript name, 13 license, 14 license URL, …), one string for each id. -/
+/-- The names of the font by name id, one string for each id. Examples of ids are 0 copyright,
+1 family, 2 subfamily, 4 full name, 5 version, 6 PostScript name, 13 license, 14 license URL. -/
 structure Names where
   /-- `(nameID, text)` pairs, in ascending order of id. -/
   entries : Array (Nat × String)
@@ -244,8 +244,8 @@ structure Names where
 /-- The name with the id, if the font has it. -/
 def Names.get? (n : Names) (id : Nat) : Option String := (n.entries.find? (·.1 == id)).map (·.2)
 
-/-- Reads `name`. For each id, the reader chooses the record of the most preferred platform:
-Windows Unicode in US English, then other Windows Unicode, then Unicode, then Macintosh Roman. -/
+/-- Reads `name`. For each id, the reader chooses the record of the most preferred platform.
+The order is Windows Unicode in US English, other Windows Unicode, Unicode, Macintosh Roman. -/
 def Names.read (s : Slice) : Result Names := do
   let count ← s.u16 2
   let strings ← s.drop (← s.u16 4)
@@ -358,8 +358,8 @@ def Cmap.readSubtable (s : Slice) : Result (Option Cmap) := do
   | _ => return none
 
 /-- Reads `cmap`. The reader prefers a full-repertoire Unicode subtable (3,10 or 0,4/0,6) to a
-BMP subtable (3,1 or 0,3 and older Unicode encodings), and a BMP subtable to a symbol subtable
-(3,0). -/
+BMP subtable (3,1 or 0,3 and older Unicode encodings). It prefers a BMP subtable to a symbol
+subtable (3,0). -/
 def Cmap.read (s : Slice) : Result Cmap := do
   let n ← s.u16 2
   s.need 4 (8 * n)

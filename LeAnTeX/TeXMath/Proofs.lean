@@ -18,7 +18,7 @@ Theorems about the functions that the layout runs.
   * The scripts of a script style are scriptscript.
 * In script styles, the spacing between atoms gives no space other than the unconditional thin
   space. This space is exactly where the table of *The TeXbook* (Chapter 18) has it without
-  brackets: between an operator and an ordinary atom or another operator, and before an
+  brackets. It is between an operator and an ordinary atom or another operator, and before an
   operator after a closing or an inner atom.
 * There is never a space after an opening atom. There is a space before a closing atom only
   after punctuation (a conditional thin space, as in the table of TeX).
@@ -65,7 +65,7 @@ theorem size_le_num (s : Style) : s.size ≤ s.num.size := by
 end Style
 
 /-- The unconditional thin space (code `2`) is between an operator (1) and an ordinary atom (0)
-or another operator, and before an operator after a closing (5) or an inner (7) atom. It is
+or another operator. It is also before an operator after a closing (5) or an inner (7) atom. It is
 nowhere else. -/
 theorem spacingTable_eq_two_iff (l r : Fin 8) :
     spacingTable l r = 2 ↔

@@ -10,9 +10,9 @@ import LeAnTeX.Parse.Tables
 # Parser state
 
 The state that the macro expander and the parser share during the parse of one formula, and the
-monad that they run in. The state has the main lexer, the token stack, the macro namespace with
-its group nesting, the expansion count, the mode, the lookahead token and the strict-mode
-warnings.
+monad that they run in. The state has the main lexer, the token stack, and the macro namespace with
+its group nesting. It also has the expansion count, the mode, the lookahead token and the
+strict-mode warnings.
 
 ## Main definitions
 
@@ -44,8 +44,8 @@ open Std
 inductive MacroDef where
   /-- A string body, which is lexed at each expansion. `#1`…`#9` are its parameters. -/
   | str (body : String)
-  /-- A token list (in reverse order), with the parameter count, the delimiters of a `\def`
-  parameter text, and a flag that is `true` if `\let` made the macro unexpandable. -/
+  /-- A token list (in reverse order), with the parameter count and the delimiters of a `\def`
+  parameter text. It also has a flag that is `true` if `\let` made the macro unexpandable. -/
   | exp (tokens : Array Token) (numArgs : Nat) (delimiters : Option (Array (Array String)))
       (unexpandable : Bool)
   /-- A built-in macro that KaTeX writes as a function, by name. -/
