@@ -17,16 +17,16 @@ import LeAnTeX.Doc.Graphics
   The `definition` and `remark` styles set the text upright. **`proof`** (`amsthm`): an italic
   "Proof." head, the text, and the end mark □ at the right of the last line (the
   `\penalty9999 \hbox{}\nobreak\hfill\quad □` of `\qed`).
-* **Equations**: the math layout lays out these environments with its `aligned` and
-  `gathered`, as one displayed formula:
+* **Equations**: the math layout lays out these environments as one displayed formula:
   * `equation` (numbered, with `\theequation` in parentheses at the right, and amsmath's
     layout when `amsmath` is loaded)
-  * `equation*`, `displaymath`, `align`, `align*`, `gather`, `gather*`, `multline`,
-    `multline*`.
+  * `equation*` and `displaymath`
+  * `flalign` and `flalign*`, set as `aligned`. Their rows step `equation`, but only one
+    number is drawn.
 
-  Their rows step `equation`, but the row numbers are not drawn. (TeX sets each row as a
-  separate line. Here the display is one box.) `\label` inside these environments records the
-  number. `\nonumber` and `\notag` drop the number.
+  `\label` inside these environments records the number. `\nonumber` and `\notag` drop the
+  number. The environments `align`, `align*`, `gather`, `gather*`, `multline` and `multline*`
+  are set row by row, with a number for each row (`alignEnv`).
 * **`verbatim`** and **`\verb`**: the raw text in the typewriter font. The raw text is taken
   out of the source before the source is read (`prepareVerbatim`). Each line is a separate
   paragraph with its spaces.
