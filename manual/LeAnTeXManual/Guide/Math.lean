@@ -21,8 +21,9 @@ purposes:
 * The *KaTeX-compatible layout* ({name}`LeAnTeX.layout`) is a port of KaTeX 0.19.1. It
   accepts the input that KaTeX accepts. It rejects the input that KaTeX rejects, with the
   message of KaTeX. It builds the same box tree as KaTeX, with the KaTeX font metrics compiled
-  into the library. It reads no file at run time. This layout sets each formula that is alone. Examples are the
-  `math := true` mode of the back ends and the formula preview of an editor.
+  into the library. It reads no file at run time. This layout sets a formula that is not part
+  of a text or a document, for example in the `math := true` mode of the back ends or in the
+  formula preview of an editor.
 * The *TeX-rule layout* ({name}`LeAnTeX.TeXMath.mlistToHlist`) follows the rules of TeX
   (*The TeXbook*, Appendix G). It uses the metrics of the fonts that LaTeX uses. It reads these
   metrics at run time from the Computer Modern metric (TFM) files of a TeX installation. The
