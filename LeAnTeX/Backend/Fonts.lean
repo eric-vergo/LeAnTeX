@@ -9,45 +9,52 @@ import LeAnTeX.Layout.Metrics
 /-!
 # Fonts for drawing a display list
 
-A display list names its glyphs by face and character; a back end that draws them as outlines
-needs, for each, a font and a glyph index. `FontSet.resolve` gives them:
+A display list names its glyphs by face and character. A back end that draws the glyphs as
+outlines must have a font and a glyph index for each glyph. `FontSet.resolve` gives them:
 
 * **Text-layer glyphs** (`Face.font` set) come from the font of that name, through its
-  character map, with its small capitals (`smcp`) when the face asks for them.
-* **KaTeX's faces** are drawn with an OpenType math font (by default New Computer Modern Math,
-  Book weight, `NewCMMath-Book.otf`) at the positions KaTeX's metrics give. Each face maps a
-  character to the code point of the same symbol in Unicode's mathematical alphanumeric
-  symbols: `Math-Italic` to the italic letters and Greek (`U+1D434`…, with `ℎ` for `h`),
-  `AMS-Regular` capitals to the double-struck ones, `Caligraphic` and `Script` to the script
-  letters, `Fraktur` to the Fraktur letters, `SansSerif` and `Typewriter` to the sans-serif and
-  monospace ones (with the letters Unicode places in its Letterlike Symbols block). `Main-Bold`
-  is the bold math font (`NewCMMath-Bold.otf`), `Main-Italic` and `Main-BoldItalic` the text
-  italics (`NewCM10-BookItalic.otf`, `NewCM10-BoldItalic.otf`). `Size1`–`Size4` take the math
-  font's size variants (`MATH` table): the smallest variant at least as tall (or, for a glyph
-  that grows sideways, as wide) as KaTeX's glyph in that face, else the largest.
-* KaTeX's private-use characters (`privateUse`), which name glyphs of KaTeX's own fonts, are
-  drawn with the math font's glyph of the same symbol: `\not`'s slash as the combining long
-  solidus moved right onto the relation after it, the negated and variant AMS relations as
-  their Unicode characters (the variants through the font's `cv01` feature) or the math font's
-  own glyphs of them, the dotless `ı` and `ȷ` of math italic as the mathematical italic ones.
-  The math font's own private-use characters are other glyphs, so KaTeX's are never looked up
-  as they are.
-* A few glyphs sit elsewhere in New Computer Modern than in KaTeX's fonts and are placed
-  where KaTeX's are (`placement`): `\surd`'s radical, which hangs below the baseline, and the
-  short bars of `\shortmid` and its relatives, which the math font has only at full height.
-* A character KaTeX's fonts lack takes the advance of the glyph that draws it
-  (`fallbackAdvance`, for `DisplayOptions.fallbackAdvance`), as a browser's fallback font
-  would give it.
-* A character the chosen font lacks is looked up in the math font, then in the main text font;
-  a glyph no font has is not drawn.
+  character map. If the face asks for small capitals, they come from the `smcp` feature of
+  that font.
+* **KaTeX's faces** are drawn with an OpenType math font at the positions that the KaTeX
+  metrics give. By default this font is New Computer Modern Math, Book weight
+  (`NewCMMath-Book.otf`). Each face maps a character to the code point of the same symbol in
+  the Unicode mathematical alphanumeric symbols:
+  `Math-Italic` to the italic letters and Greek (`U+1D434`…, with `ℎ` for `h`), `AMS-Regular`
+  capitals to the double-struck capitals, `Caligraphic` and `Script` to the script letters,
+  `Fraktur` to the Fraktur letters, and `SansSerif` and `Typewriter` to the sans-serif and
+  monospace letters. These maps include the letters that Unicode puts in its Letterlike Symbols
+  block. `Main-Bold` uses the bold math font (`NewCMMath-Bold.otf`). `Main-Italic` and
+  `Main-BoldItalic` use the text italics (`NewCM10-BookItalic.otf`, `NewCM10-BoldItalic.otf`).
+  `Size1`–`Size4` use the size variants of the math font (`MATH` table). The variant is the
+  smallest one that is at least as tall as the KaTeX glyph in that face, or the largest if
+  there is no such variant. For a glyph that grows sideways, "as wide" replaces "as tall".
+* KaTeX's private-use characters (`privateUse`) name glyphs of KaTeX's own fonts. The math font
+  draws the glyph of the same symbol for each of them:
+  * the slash of `\not` as the combining long solidus, moved right onto the relation after it;
+  * the negated and variant AMS relations as their Unicode characters (the variants through
+    the `cv01` feature of the font), or as the own glyphs of the math font for them;
+  * the dotless `ı` and `ȷ` of math italic as the mathematical italic dotless letters.
 
-The outlines are not KaTeX's own fonts' (which LeAnTeX does not include): New Computer Modern's
-glyphs differ from KaTeX's in places (`docs/back-ends.md`), while their positions are KaTeX's.
+  The private-use characters of the math font are other glyphs. Thus LeAnTeX never looks up
+  KaTeX's private-use characters without change.
+* Some glyphs are at a different position in New Computer Modern than in the KaTeX fonts.
+  `placement` puts them where the KaTeX glyphs are. These are the radical of `\surd`, which
+  hangs below the baseline, and the short bars of `\shortmid` and its relatives, which the math
+  font has only at full height.
+* A character that the KaTeX fonts do not have takes the advance of the glyph that draws it
+  (`fallbackAdvance`, for `DisplayOptions.fallbackAdvance`). A fallback font in a browser gives
+  it the same advance.
+* If the chosen font does not have a character, LeAnTeX looks for it in the math font, then in
+  the main text font. A glyph that no font has is not drawn.
+
+The outlines are not those of KaTeX's own fonts (LeAnTeX does not include those fonts). Some
+glyphs of New Computer Modern are different from the KaTeX glyphs (`docs/back-ends.md`), but
+their positions are the KaTeX positions.
 
 ## Main definitions
 
 * `FontSet`, `GlyphRef`, `FontSet.resolve`, `FontSet.placement`, `FontSet.fallbackAdvance`.
-* `mathAlphanumeric`: KaTeX's face and character to the Unicode mathematical character.
+* `mathAlphanumeric`: from a KaTeX face and a character to the Unicode mathematical character.
 * `FontSet.load`: fonts read from files.
 -/
 
@@ -55,14 +62,15 @@ namespace LeAnTeX.Backend
 
 open LeAnTeX.OpenType
 
-/-- The fonts a back end draws with: fonts by the name display lists use (a text font's file
-name, `NewCM10-Book.otf`), and which of them serve KaTeX's faces. -/
+/-- The fonts that a back end draws with. Each font has the name that display lists use (the
+file name of a text font, `NewCM10-Book.otf`). The set also names the fonts that draw KaTeX's
+faces. -/
 structure FontSet where
   /-- The fonts, by name. -/
   fonts : Std.HashMap String OpenType.Font := {}
   /-- The math font. -/
   math : String := "NewCMMath-Book.otf"
-  /-- The bold math font (`Main-Bold`), falling back to `math`. -/
+  /-- The bold math font (`Main-Bold`). If it is not there, `math` is used. -/
   mathBold : String := "NewCMMath-Bold.otf"
   /-- The text italic (`Main-Italic`). -/
   italic : String := "NewCM10-BookItalic.otf"
@@ -72,9 +80,9 @@ structure FontSet where
   text : String := "NewCM10-Book.otf"
   deriving Inhabited
 
-/-- A glyph to draw: the font's name and the glyph index in it. -/
+/-- A glyph to draw: the name of the font and the glyph index in it. -/
 structure GlyphRef where
-  /-- The font's name in the `FontSet`. -/
+  /-- The name of the font in the `FontSet`. -/
   font : String
   /-- The glyph index. -/
   glyph : Nat
@@ -112,8 +120,8 @@ private def greek (cap small vars : Nat) (c : Char) : Option Char :=
   (shift c 0x391 25 cap).orElse fun _ => (shift c 0x3B1 25 small).orElse fun _ =>
     (variants.idxOf? c.toNat).map fun i => Char.ofNat (vars + i)
 
-/-- The Unicode mathematical character KaTeX's face draws `c` as (see the module docstring),
-`none` when the face draws it as itself. -/
+/-- The Unicode mathematical character that the KaTeX face draws for `c` (see the module
+docstring). The result is `none` when the face draws `c` as itself. -/
 def mathAlphanumeric (face : String) (c : Char) : Option Char :=
   match face with
   | "Math-Italic" => (latin "italic" 0x1D434 0x1D44E none c).orElse fun _ =>
@@ -133,11 +141,15 @@ def mathAlphanumeric (face : String) (c : Char) : Option Char :=
   | "Typewriter-Regular" => latin "" 0x1D670 0x1D68A (some 0x1D7F6) c
   | _ => none
 
-/-- KaTeX's private-use character `c` of face `face` as drawn with New Computer Modern Math:
-the code point (one of the font's own private-use characters for the negated AMS relations
-Unicode does not encode), the `GSUB` features applied to its glyph, and the shift right in
-thousandths of an em that centres the glyph where KaTeX's is (see the module docstring);
-`none` for every other character. -/
+/-- KaTeX's private-use character `c` of face `face` as New Computer Modern Math draws it. The
+result has three parts (see the module docstring):
+
+* the code point (for the negated AMS relations that Unicode does not encode, one of the own
+  private-use characters of the font);
+* the `GSUB` features applied to its glyph;
+* the shift right, in thousandths of an em, that centers the glyph where the KaTeX glyph is.
+
+The result is `none` for all other characters. -/
 def privateUse (face : String) (c : Char) : Option (Nat × List String × Int) :=
   match face, c.toNat with
   -- `\not`: KaTeX's slash is centred 0.389 em right of the origin (0.4465 em in bold), New
@@ -178,9 +190,9 @@ def glyphIn (name : String) (c : Char) : Option GlyphRef := do
 def glyphWithFallback (name : String) (c : Char) : Option GlyphRef :=
   (fs.glyphIn name c).orElse fun _ => (fs.glyphIn fs.math c).orElse fun _ => fs.glyphIn fs.text c
 
-/-- For a glyph, its smallest vertical size variant of at least `tall` font units, else its
-largest; for a glyph with horizontal variants only, the same by `wide`; the glyph itself
-without variants. -/
+/-- For a glyph, its smallest vertical size variant of at least `tall` font units, or its
+largest if there is no such variant. For a glyph with only horizontal variants, the same with
+`wide`. For a glyph without variants, the glyph itself. -/
 def sizeVariant (r : GlyphRef) (tall wide : Nat) : GlyphRef := Id.run do
   let some f := fs.fonts[r.font]? | return r
   let (vs, target) := match f.mathVariants.vertical[r.glyph]? with
@@ -190,8 +202,8 @@ def sizeVariant (r : GlyphRef) (tall wide : Nat) : GlyphRef := Id.run do
   | some (g, _) => return ⟨r.font, g⟩
   | none => return match vs.back? with | some (g, _) => ⟨r.font, g⟩ | none => r
 
-/-- The glyph to draw for a display list's glyph item of `face` and `c` (see the module
-docstring); `none` if no font has it. -/
+/-- The glyph to draw for a glyph item of a display list with `face` and `c` (see the module
+docstring). The result is `none` if no font has the glyph. -/
 def resolve (face : Face) (c : Char) : Option GlyphRef :=
   match face.font with
   | some name => do
@@ -234,10 +246,9 @@ def resolve (face : Face) (c : Char) : Option GlyphRef :=
         | some m => (fs.glyphIn font m).orElse fun _ => fs.glyphWithFallback font c
         | none => fs.glyphWithFallback font c
 
-/-- How the glyph `resolve` gives for `face` and `c` is placed against the display list's
-glyph item: moved right by `dx` and up by `dy` (in the units of its font) and scaled
-vertically by `yScale` thousandths about the baseline before it is moved
-(`FontSet.placement`). -/
+/-- How the glyph that `resolve` gives for `face` and `c` is placed against the glyph item of
+the display list (`FontSet.placement`). The glyph is scaled vertically by `yScale` thousandths
+about the baseline. Then it moves right by `dx` and up by `dy`, in the units of its font. -/
 structure Placement where
   /-- The shift right, in font units. -/
   dx : Int := 0
@@ -247,12 +258,15 @@ structure Placement where
   yScale : Nat := 1000
   deriving BEq, Inhabited, Repr
 
-/-- The placement of the glyph `resolve` gives for `face` and `c`: the identity but for the
-glyphs New Computer Modern draws elsewhere than KaTeX's fonts do (in thousandths of an em):
-`\not`'s slash (`privateUse`), `\surd`, whose radical hangs below the baseline in the math
-font (raised 0.76 em to KaTeX's place), and the short bars of `\shortmid`, `\shortparallel`
-and their negations, which the math font has only at full height (scaled to KaTeX's height,
-0.452 of it, and raised 0.092 em). -/
+/-- The placement of the glyph that `resolve` gives for `face` and `c`. It is the identity,
+but not for the glyphs that New Computer Modern draws at a different position from the KaTeX
+fonts (in thousandths of an em):
+
+* the slash of `\not` (`privateUse`);
+* `\surd`, whose radical hangs below the baseline in the math font (raised 0.76 em to the
+  KaTeX position);
+* the short bars of `\shortmid`, `\shortparallel` and their negations, which the math font has
+  only at full height (scaled to the KaTeX height, 0.452 of it, and raised 0.092 em). -/
 def placement (face : Face) (c : Char) : Placement :=
   let units := fun (v : Int) =>
     v * ((((fs.resolve face c).bind (fs.fonts[·.font]?)).map (·.unitsPerEm)).getD 1000 : Nat) /
@@ -270,10 +284,11 @@ def placement (face : Face) (c : Char) : Placement :=
     | "AMS-Regular", 0xE007 => { dy := units 92, yScale := 452 }
     | _, _ => {}
 
-/-- The advance, in em of the glyph's size, of a character KaTeX's face `name` does not have,
-as the font `resolve` draws it with gives it (`LeAnTeX.DisplayOptions.fallbackAdvance`): a
-browser lays such a character out with its fallback font, and this back end draws it with that
-glyph, so the layout leaves the glyph's own room for it. -/
+/-- The advance of a character that the KaTeX face `name` does not have, in em of the size of
+the glyph. The font that `resolve` draws the character with gives this advance
+(`LeAnTeX.DisplayOptions.fallbackAdvance`). A browser lays out such a character with its
+fallback font, and this back end draws it with that glyph. Thus the layout leaves the room of
+that glyph for it. -/
 def fallbackAdvance (name : String) (c : Char) : Option Em := do
   let family := (name.splitOn "-").headD name
   let style := ((name.splitOn "-").drop 1).headD "Regular"
@@ -283,8 +298,9 @@ def fallbackAdvance (name : String) (c : Char) : Option Em := do
   let f ← fs.fonts[r.font]?
   return Em.ofRatio (f.advance r.glyph) f.unitsPerEm
 
-/-- The font set over the fonts read from the files `names` in `dir`, each under its file name;
-a file missing or unreadable is left out, with the reason in the second component. -/
+/-- The font set of the fonts read from the files `names` in `dir`, each under its file name. A
+file that is missing or that LeAnTeX cannot read is left out. The second component gives the
+reason. -/
 def load (dir : System.FilePath) (names : List String) (base : FontSet := {}) :
     IO (FontSet × Array String) := do
   let mut fonts := base.fonts

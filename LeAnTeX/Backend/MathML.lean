@@ -10,31 +10,36 @@ import LeAnTeX.Parse.Tables
 /-!
 # MathML
 
-A formula's parse tree written as MathML (Core), for screen readers and other software that
-reads mathematics: a page that shows the formula as a picture (`LeAnTeX.Backend.Svg`) can carry
-this beside it. The MathML says what the formula is, not how it is drawn: identifiers, numbers
-and operators (`mi`, `mn`, `mo`) with their characters from KaTeX's symbol table, fractions,
-roots, scripts, limits, fences, accents, over- and underbraces, matrices and arrays, text, and
-font changes as Unicode's mathematical alphanumeric characters. Spacing, colours, sizes, boxes
-and other presentational commands keep only their content; a phantom stays a phantom. The
-source is kept as an `application/x-tex` annotation.
+The parse tree of a formula written as MathML (Core), for screen readers and other software
+that reads mathematics. A page that shows the formula as a picture (`LeAnTeX.Backend.Svg`) can
+put this MathML next to the picture. The MathML tells what the formula is, not how it is drawn.
+It contains:
 
-Every text is escaped (`escape`), and nesting deeper than `maxDepth` is left out, so hostile
+* identifiers, numbers and operators (`mi`, `mn`, `mo`), with their characters from the KaTeX
+  symbol table;
+* fractions, roots, scripts, limits, fences, accents, over- and underbraces, matrices and
+  arrays, and text;
+* font changes, as the Unicode mathematical alphanumeric characters.
+
+Spacing, colors, sizes, boxes and other presentational commands keep only their content. A
+phantom stays a phantom. The source is kept as an `application/x-tex` annotation.
+
+All text is escaped (`escape`), and nesting deeper than `maxDepth` is left out. Thus hostile
 source gives well-formed markup of bounded size.
 
 ## Main definitions
 
 * `mathMLOfTree`: a parse tree as a `<math>` element.
-* `mathML`: a formula's source parsed and written, or the parse error.
+* `mathML`: the source of a formula, parsed and written, or the parse error.
 -/
 
 namespace LeAnTeX.Backend
 
-/-- The deepest nesting of the tree written; deeper material is left out. -/
+/-- The deepest nesting of the tree that is written. Deeper material is left out. -/
 def maxDepth : Nat := 200
 
-/-- The character KaTeX draws for a symbol's name in math mode (the name itself when the
-table has no character for it, without its backslash). -/
+/-- The character that KaTeX draws for the name of a symbol in math mode. When the table has no
+character for the name, the result is the name itself, without its backslash. -/
 def symbolChar (name : String) : String :=
   match (Tables.mathSymbols.get? name).bind (·.replace) with
   | some r => r
@@ -67,7 +72,7 @@ def accentChar : String → String
   | "\\underline" | "\\underbar" => "_"
   | l => symbolChar l
 
-/-- The KaTeX face a font command sets letters in, for `mathAlphanumeric`. -/
+/-- The KaTeX face that a font command sets letters in, for `mathAlphanumeric`. -/
 def fontFace (font : String) : String :=
   match if font.startsWith "\\" then (font.drop 1).toString else font with
   | "mathbf" | "boldsymbol" | "bm" | "bold" => "Main-Bold"
@@ -80,15 +85,15 @@ def fontFace (font : String) : String :=
   | "mathit" | "it" => "Math-Italic"
   | _ => "Main-Regular"
 
-/-- A text in the mathematical alphanumeric characters of the face (unchanged where Unicode
-has none). -/
+/-- A text in the mathematical alphanumeric characters of the face. A character stays
+unchanged if Unicode has no such character for it. -/
 def styled (face : String) (s : String) : String :=
   if face == "Main-Regular" || face == "Math-Italic" then s
   else String.ofList (s.toList.map fun c => (mathAlphanumeric face c).getD c)
 
-/-- Whether a character (one the symbol table does not class, such as the MathML branch of
-`\\ne`) is an operator: a relation sign, an arrow or one of Unicode's mathematical
-operators. -/
+/-- `true` if a character is an operator: a relation sign, an arrow or one of the Unicode
+mathematical operators. The character is one that the symbol table does not class, for example
+the MathML branch of `\\ne`. -/
 def isOperatorChar (ch : String) : Bool :=
   match ch.toList with
   | [c] => "=<>+-*/|:".contains c || (0x2190 ≤ c.toNat && c.toNat ≤ 0x22FF) ||
@@ -96,7 +101,8 @@ def isOperatorChar (ch : String) : Bool :=
   | _ => false
 
 /-- A symbol as a token element: a digit string as `mn`, an atom of an operator class as `mo`,
-anything else as `mi` (a single letter in the face's characters when a font is set). -/
+and anything else as `mi`. When a font is set, a single letter is in the characters of the
+face. -/
 def symbolToken (face : Option String) (group : Group) (text : String) : String :=
   let ch := symbolChar text
   if ch.isEmpty then ""
@@ -123,7 +129,8 @@ def plainText : Nat → Array Node → String
     | .font _ _ _ b => plainText fuel #[b]
     | _ => ""
 
-/-- The MathML of nodes in a row, with the font a font command set (`none`: the default). -/
+/-- The MathML of nodes in a row, with the font that a font command set (`none`: the
+default). -/
 def rowOf (face : Option String) : Nat → Array Node → String
   | 0, _ => ""
   | fuel + 1, ns => String.join (ns.toList.map (nodeOf face fuel))
@@ -211,16 +218,16 @@ where
       | .mathchoice _ _ d _ _ _ => el "mrow" "" (row d)
       | _ => ""
 
-/-- A parse tree as a `<math>` element (in display mode `display="block"`), the source kept as
-its TeX annotation. -/
+/-- A parse tree as a `<math>` element (in display mode, `display="block"`). The source is kept
+as its TeX annotation. -/
 def mathMLOfTree (tree : Array Node) (display : Bool) (source : String) : String :=
   let body := rowOf none maxDepth tree
   s!"<math xmlns=\"http://www.w3.org/1998/Math/MathML\"\
     {if display then " display=\"block\"" else ""}><semantics><mrow>{body}</mrow>\
     <annotation encoding=\"application/x-tex\">{escape source}</annotation></semantics></math>"
 
-/-- A formula's source parsed with `settings` and written as MathML (see the module
-docstring), or the parser's error message. -/
+/-- The source of a formula, parsed with `settings` and written as MathML (see the module
+docstring), or the error message of the parser. -/
 def mathML (source : String) (settings : Settings := {}) : Except String String :=
   match (parse source settings).result with
   | .ok tree => .ok (mathMLOfTree tree settings.displayMode source)

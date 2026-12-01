@@ -8,26 +8,27 @@ import LeAnTeX.OpenType.Display
 /-!
 # Set text as a display list
 
-A typeset `Document` as LeAnTeX's display list (`LeAnTeX.DisplayList`), so that a back end
+A typeset `Document` as the display list of LeAnTeX (`LeAnTeX.DisplayList`). Thus a back end
 draws text and formulas with the same items:
 
-* **Units.** The display list's em is ten points, so an `Em`'s raw value is a length in TeX's
-  scaled points.
-* **Lines.** Each line of the document is a `Line` of the display list: its items relative to
-  its own left end and baseline, as for a formula's lines; `Line.x` is its indentation and
-  `Line.y` its baseline below the first line's. The list's `width` is the text's width, its
-  `height` the first line's height and its `depth` the distance from the first baseline to the
-  bottom of the last line.
-* **Glyphs.** A glyph is a glyph item whose `Face.font` names the font (as the caller's
-  `FontResolver` named it), at the font's size; a back end maps the character to the glyph
-  through that font's character map. A glyph no character maps to (a ligature of a font without
-  a code point for it) is drawn as its outline, a path item, so that nothing depends on the
-  back end finding it.
-* **Glue** is set as TeX sets it when it ships a line out: each glue's stretch or shrink in
-  proportion to the line's glue ratio, rounded so that the rounding does not accumulate along the
-  line (TeX's `hlist_out`).
-* **Boxes** are drawn in place, **rules** as rule items, **formulas** as the math layout's
-  items scaled to the font size, and a discretionary not broken at by its unbroken text.
+* **Units.** The em of the display list is ten points. Thus the raw value of an `Em` is a
+  length in TeX scaled points.
+* **Lines.** Each line of the document is a `Line` of the display list. Its items are relative
+  to its own left end and baseline, as for the lines of a formula. `Line.x` is its indentation,
+  and `Line.y` is its baseline below the baseline of the first line. The `width` of the list is
+  the width of the text. Its `height` is the height of the first line. Its `depth` is the
+  distance from the first baseline to the bottom of the last line.
+* **Glyphs.** A glyph is a glyph item at the size of the font, whose `Face.font` names the font
+  (with the name that the `FontResolver` of the caller gave). A back end maps the character to
+  the glyph through the character map of that font. A glyph that no character maps to (a
+  ligature of a font without a code point for it) is drawn as its outline, a path item. Thus
+  nothing depends on the back end to find it.
+* **Glue** is set as TeX sets it when it ships out a line. The stretch or shrink of each glue is
+  in proportion to the glue ratio of the line. It is rounded so that the rounding does not
+  accumulate along the line (TeX's `hlist_out`).
+* **Boxes** are drawn in place, and **rules** as rule items. **Formulas** are the items of the
+  math layout, scaled to the font size. A discretionary where no break occurs is drawn as its
+  unbroken text.
 
 ## Main definitions
 
@@ -37,8 +38,8 @@ draws text and formulas with the same items:
 
 namespace LeAnTeX.Text
 
-/-- An item scaled by `k / 655360` and moved by `(dx, dy)` (a formula's item, laid out in em
-of the formula, placed at a font size of `k` sp). -/
+/-- An item scaled by `k / 655360` and moved by `(dx, dy)`. The item is an item of a formula,
+laid out in em of the formula, and placed at a font size of `k` sp. -/
 def scaleItem (k : Int) (dx dy : Int) : Item → Item
   | .glyph f c x y s e sh col src => .glyph f c (sc x + ⟨dx⟩) (sc y + ⟨dy⟩) (sc s) e sh col src
   | .rule x y w h col src => .rule (sc x + ⟨dx⟩) (sc y + ⟨dy⟩) (sc w) (sc h) col src
@@ -50,9 +51,10 @@ where
   /-- A length scaled. -/
   sc (e : Em) : Em := ⟨Em.roundDiv (e.raw * k) Em.unit⟩
 
-/-- The items of a list of nodes set with glue `g` from `x0` on the baseline `y`, appended to
-`acc`, with the formulas among them (their item ranges counted from `base`, the number of items
-before `acc`'s): TeX's `hlist_out`; boxes nested deeper than `fuel` are left out. -/
+/-- The items of a list of nodes set with glue `g` from `x0` on the baseline `y`, added to the
+end of `acc`, with the formulas in them (TeX's `hlist_out`). The item ranges of the formulas
+start their count at `base`, the number of items before those of `acc`. Boxes nested deeper
+than `fuel` are left out. -/
 def placeNodes (fonts : Array (FontInfo × Int)) (fuel : Nat) (nodes : Array HNode)
     (g : GlueSet) (x0 y : Int) (base : Nat := 0)
     (acc : Array Item × Array Formula := (#[], #[])) : Array Item × Array Formula := Id.run do
@@ -110,7 +112,7 @@ def placeNodes (fonts : Array (FontInfo × Int)) (fuel : Nat) (nodes : Array HNo
     | n => x := x + n.width
   return (out, forms)
 where
-  /-- A float rounded to the nearest integer, within ±2³⁰ (TeX's `vet_glue` bound). -/
+  /-- A float rounded to the nearest integer, in the range ±2³⁰ (TeX's `vet_glue` bound). -/
   roundFloat (v : Float) : Int :=
     let v := if v > 1073741823 then 1073741823 else if v < -1073741823 then -1073741823 else v
     let r := (v.abs + 0.5).floor
@@ -136,9 +138,9 @@ def Document.toDisplayList (d : Document) : DisplayList := Id.run do
   let depth := (d.lines.back?.map fun (l, y) => y - y0 + l.depth).getD 0
   return { width := ⟨d.width⟩, height := ⟨height⟩, depth := ⟨depth⟩, items, lines, formulas }
 
-/-- A display list as text: a header line with its extent, then per line its range, extent and
-position, then its items, one per line, every length in sp (`Em.raw`). Stable across runs and
-machines. -/
+/-- A display list as text. The text has a header line with the extent of the list. Then, for
+each line, it has the range, extent and position of the line, and its items, one on each text
+line. Each length is in sp (`Em.raw`). The text is the same across runs and machines. -/
 def _root_.LeAnTeX.DisplayList.textForm (dl : DisplayList) : String := Id.run do
   let mut out := s!"display width {dl.width.raw} height {dl.height.raw} depth {dl.depth.raw}\n"
   let item := fun (it : Item) => match it with
@@ -164,7 +166,7 @@ where
   hex (n : Nat) : String :=
     let s := String.ofList (Nat.toDigits 16 n) |>.toUpper
     String.ofList (List.replicate (4 - s.length) '0') ++ s
-  /-- A colour, if any, as ` color …`. -/
+  /-- A color, if there is one, as ` color …`. -/
   colorText : Option String → String
     | some c => " color " ++ c
     | none => ""

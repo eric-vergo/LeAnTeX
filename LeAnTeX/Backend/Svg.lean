@@ -8,41 +8,43 @@ import LeAnTeX.Backend.Fonts
 /-!
 # The SVG back end
 
-A display list (a paragraph of the text layer, a formula, or both) as an SVG picture that
-needs nothing else: every glyph is drawn as its outline, read from the font with
-`LeAnTeX.OpenType`, so the picture refers to no font file and looks the same everywhere.
+A display list (a paragraph of the text layer, a formula, or both) as an SVG picture that uses
+nothing else. Each glyph is drawn as its outline, read from the font with `LeAnTeX.OpenType`.
+Thus the picture refers to no font file and looks the same everywhere.
 
-* **Units.** One SVG user unit is one of TeX's points; `width` and `height` are given in CSS's
-  `pt` (1/72 inch, which is 72.27/72 of TeX's point), so the picture has TeX's size. A display
-  list's em is `SvgOptions.em` scaled points (ten points by default, the text layer's em; a
-  formula laid out alone may be given its own size).
-* **Glyphs.** Each glyph used is defined once, in `<defs>`, as a `<path>` in its font's units
-  (`y` down), and drawn with `<use>` and a transformation that scales it to its size, places
-  its origin, slants it (`Face.slant`) or mirrors it (`DisplayList.mirrored`). `\pmb`'s shadow
-  copies are offset by (0.02 em, 0.01 em) of their size. A character no font of the
-  `FontSet` has, and a glyph whose outline cannot be read, is drawn as the missing-glyph box
-  (`notdefPath`), defined once like a glyph: a missing character is visible, never dropped.
-* **Rules** are `<rect>`s; **paths** are nested `<svg>` elements with the item's `viewBox` and
-  `preserveAspectRatio`, which clip to their rectangle as the display list's paths are drawn;
-  an item's own clip is one more nested `<svg>`.
-* **Lines.** Each line is placed at its `Line.x` and `Line.y` (the text layer's lines); the
-  lines of a formula broken with `\\`, which have no position, are stacked with their height and
-  depth and a gap of a fifth of an em.
-* **Colour.** An item's colour, if it is a colour CSS can read (`cssColor?`), is its `fill`;
-  others take the picture's colour (`SvgOptions.color`, else the SVG default, black).
+* **Units.** One SVG user unit is one TeX point. `width` and `height` are in CSS `pt` (1/72
+  inch, which is 72.27/72 of a TeX point), thus the picture has the TeX size. The em of a
+  display list is `SvgOptions.em` scaled points. By default this is ten points, the em of the
+  text layer. A formula laid out alone can have its own size.
+* **Glyphs.** Each glyph that is used is defined one time, in `<defs>`, as a `<path>` in the
+  units of its font (`y` down). It is drawn with `<use>` and a transformation. The
+  transformation scales the glyph to its size, places its origin, and slants it (`Face.slant`)
+  or mirrors it (`DisplayList.mirrored`). The shadow copies of `\pmb` are offset by
+  (0.02 em, 0.01 em) of their size. A character that no font of the `FontSet` has, and a glyph
+  whose outline cannot be read, are drawn as the missing-glyph box (`notdefPath`). This box is
+  defined one time, like a glyph. Thus a missing character is visible and never dropped.
+* **Rules** are `<rect>`s. **Paths** are nested `<svg>` elements with the `viewBox` and
+  `preserveAspectRatio` of the item. These elements clip to their rectangle, as the paths of
+  the display list are drawn. The own clip of an item is one more nested `<svg>`.
+* **Lines.** Each line is placed at its `Line.x` and `Line.y` (the lines of the text layer).
+  The lines of a formula broken with `\\` have no position. They are stacked with their height
+  and depth and a gap of a fifth of an em.
+* **Color.** If the color of an item is a color that CSS can read (`cssColor?`), it is the
+  `fill` of the item. Other items take the color of the picture (`SvgOptions.color`, or if
+  there is none, the SVG default, black).
 * **Accessibility.** The picture has `role="img"`, a `<title>` (`SvgOptions.title`: the source
   text by default) and a `<desc>`.
-* **Untrusted input.** Every string from TeX source or from the display list is escaped
-  (`escape`); colours are checked. The bytes are a function of the display list, the fonts and
-  the options, the same on every machine.
+* **Untrusted input.** Each string from TeX source or from the display list is escaped
+  (`escape`). Colors are checked. The bytes are a function of the display list, the fonts and
+  the options, and are the same on every machine.
 
-`LeAnTeX.Backend.Proofs` proves that every glyph the picture draws has its definition in it
-(`exists_def_of_mem_picture_body`).
+`LeAnTeX.Backend.Proofs` proves that each glyph that the picture draws has its definition in
+the picture (`exists_def_of_mem_picture_body`).
 
 ## Main definitions
 
 * `SvgOptions`, `SvgUse`, `SvgPicture`.
-* `picture`: the picture's parts as values.
+* `picture`: the parts of the picture as values.
 * `svgElement`, `svgDocument`: as an `<svg>` element and as a file.
 * `glyphPathData`: a glyph outline as SVG path data.
 -/
@@ -53,44 +55,47 @@ open LeAnTeX.OpenType
 
 /-- How a display list is drawn as SVG. -/
 structure SvgOptions where
-  /-- The length of the display list's em, in sp (ten points). -/
+  /-- The length of the em of the display list, in sp (ten points). -/
   em : Int := 10 * 65536
-  /-- The margin around the display list's box, in sp. -/
+  /-- The margin around the box of the display list, in sp. -/
   padding : Int := 2 * 65536
-  /-- The picture's accessible name, `<title>` (the source text, typically). -/
+  /-- The accessible name of the picture, `<title>` (usually the source text). -/
   title : String := ""
-  /-- The picture's description, `<desc>`. -/
+  /-- The description of the picture, `<desc>`. -/
   desc : String := "Typeset by LeAnTeX"
-  /-- The colour of material without a colour of its own; `none` leaves SVG's default. -/
+  /-- The color of material without its own color. `none` keeps the SVG default. -/
   color : Option String := none
-  /-- The prefix of the glyph definitions' ids, for pictures that share a page. -/
+  /-- The prefix of the ids of the glyph definitions, for pictures that share a page. -/
   idPrefix : String := "g"
-  /-- The prefix of the images' ids (`imageDefs`); pictures that share a page share it, so an
-  image used in several of them is written once. -/
+  /-- The prefix of the ids of the images (`imageDefs`). Pictures that share a page use the same
+  prefix. Thus an image that more than one of them uses is written one time. -/
   imagePrefix : String := "leantex-"
-  /-- Whether the element writes the definitions of the images it uses; `false` when the page
-  writes them once for all its pictures (`imageDefs`). -/
+  /-- `true` if the element writes the definitions of the images that it uses. It is `false`
+  when the page writes them one time for all its pictures (`imageDefs`). -/
   writeImageDefs : Bool := true
   deriving Inhabited
 
-/-- A glyph drawn: the id of its definition, its transformation (`a b c d e f` of SVG's
-`matrix`) and its colour. -/
+/-- A drawn glyph: the id of its definition, its transformation (`a b c d e f` of the SVG
+`matrix`) and its color. -/
 structure SvgUse where
-  /-- The id of the glyph's definition. -/
+  /-- The id of the definition of the glyph. -/
   ref : String
-  /-- The transformation's six numbers, written. -/
+  /-- The six numbers of the transformation, as text. -/
   matrix : String
-  /-- The `fill`, if any. -/
+  /-- The `fill`, if there is one. -/
   fill : Option String
   deriving Inhabited, BEq
 
-/-- The parts of a picture: its box (in sp: left, top, width, height), the glyph definitions
-(id and path data), and the body, in painting order: glyphs drawn (`Sum.inl`) and other
-elements, written (`Sum.inr`). -/
+/-- The parts of a picture:
+
+* its box (in sp: left, top, width, height);
+* the glyph definitions (id and path data);
+* the body, in painting order: drawn glyphs (`Sum.inl`) and other elements, as text
+  (`Sum.inr`). -/
 structure SvgPicture where
-  /-- The box's left edge, in sp. -/
+  /-- The left edge of the box, in sp. -/
   left : Int
-  /-- The box's top edge, in sp. -/
+  /-- The top edge of the box, in sp. -/
   top : Int
   /-- The width, in sp. -/
   width : Int
@@ -119,8 +124,9 @@ def glyphPathData (p : Path Int) : String := Id.run do
       | .close => "Z"
   return String.join out.toList
 
-/-- Where each line's origin is, in sp, for a display list whose em is `em` sp (see the module
-docstring), with the lines themselves (one covering every item when the list has none). -/
+/-- The position of the origin of each line, in sp, for a display list whose em is `em` sp (see
+the module docstring), with the lines themselves. If the list has no lines, the result has one
+line that covers all items. -/
 def linePlacement (dl : DisplayList) (em : Int) : Array (LeAnTeX.Line × Int × Int) := Id.run do
   let lines := if dl.lines.isEmpty then
       #[{ start := 0, stop := dl.items.size, width := dl.width, height := dl.height,
@@ -163,13 +169,13 @@ private def fillAttr (c : Option String) : String :=
   | some c => attr "fill" c
   | none => ""
 
-/-- Whether a body element may be written next to `defs`: a glyph whose definition is among
-them, or any other element. -/
+/-- `true` if a body element can be written next to `defs`: a glyph whose definition is in
+`defs`, or any other element. -/
 def keepElement (defs : Array (String × String)) : SvgUse ⊕ String → Bool
   | .inl u => (defs.map (·.1)).contains u.ref
   | .inr _ => true
 
-/-- A picture from its box (left, top, width, height), its glyph definitions and its body; the
+/-- A picture from its box (left, top, width, height), its glyph definitions and its body. The
 glyphs without a definition are dropped from the body (`keepElement`). -/
 def SvgPicture.ofParts (box : Int × Int × Int × Int) (defs : Array (String × String))
     (body : Array (SvgUse ⊕ String)) : SvgPicture :=
@@ -179,15 +185,16 @@ def SvgPicture.ofParts (box : Int × Int × Int × Int) (defs : Array (String ×
 /-- The id of the missing-glyph box of a picture. -/
 def notdefId (opts : SvgOptions) : String := cssIdent opts.idPrefix ++ "notdef"
 
-/-- The missing-glyph box, in units of a 1000-unit em with `y` down: an outlined rectangle
-500 wide and 700 high on the baseline, drawn where a character has no glyph in any font or a
-glyph's outline cannot be read, so that a missing character is visible, never silently left
-out. -/
+/-- The missing-glyph box, in units of a 1000-unit em with `y` down. It is an outlined
+rectangle, 500 wide and 700 high, on the baseline. It is drawn where a character has no glyph
+in any font, or where the outline of a glyph cannot be read. Thus a missing character is
+visible, and it is never silently left out. -/
 def notdefPath : String :=
   "M50 0V-700H550V0ZM110 -60H490V-640H110Z"
 
 /-- The parts of the picture of a display list drawn with the fonts of `fs` (see the module
-docstring): its box, its glyph definitions and its body before `SvgPicture.ofParts`. -/
+docstring). These are its box, its glyph definitions and its body before
+`SvgPicture.ofParts`. -/
 def pictureParts (fs : FontSet) (dl : DisplayList) (opts : SvgOptions) :
     (Int × Int × Int × Int) × Array (String × String) × Array (SvgUse ⊕ String) := Id.run do
   let em := opts.em
@@ -280,14 +287,15 @@ def pictureParts (fs : FontSet) (dl : DisplayList) (opts : SvgOptions) :
   let top := -(sp dl.height) - pad
   return ((-pad, top, sp dl.width + 2 * pad, bottom - top + pad), defs, body)
 
-/-- The picture of a display list drawn with the fonts of `fs` (see the module docstring): only
+/-- The picture of a display list drawn with the fonts of `fs` (see the module docstring). Only
 glyphs with a definition are drawn. -/
 def picture (fs : FontSet) (dl : DisplayList) (opts : SvgOptions := {}) : SvgPicture :=
   let (box, defs, body) := pictureParts fs dl opts
   SvgPicture.ofParts box defs body
 
-/-- The definitions of the images the display lists use, each once (by its id), as a `<defs>`
-element of unit-size `<image>`s that `<use>` scales into place; empty if there are none. -/
+/-- The definitions of the images that the display lists use, each one time (by its id). They
+are a `<defs>` element of unit-size `<image>`s that `<use>` scales into place. The result is
+empty if there are no images. -/
 def imageDefs (dls : Array DisplayList) (imagePrefix : String := "leantex-") : String :=
   Id.run do
   let mut seen : Std.HashSet String := {}
@@ -301,8 +309,8 @@ def imageDefs (dls : Array DisplayList) (imagePrefix : String := "leantex-") : S
             preserveAspectRatio=\"none\"{plainAttr "href" href}/>"
   return if out.isEmpty then "" else "<defs>" ++ String.join out.toList ++ "</defs>"
 
-/-- The picture as an `<svg>` element (for a page that holds several, give each its own
-`SvgOptions.idPrefix`). -/
+/-- The picture as an `<svg>` element. For a page that holds more than one picture, give each
+picture its own `SvgOptions.idPrefix`. -/
 def svgElement (fs : FontSet) (dl : DisplayList) (opts : SvgOptions := {}) : String := Id.run do
   let p := picture fs dl opts
   let mut out : Array String := #[]

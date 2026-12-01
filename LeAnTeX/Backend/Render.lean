@@ -10,13 +10,14 @@ import LeAnTeX.Doc.Front
 /-!
 # From source to SVG or HTML
 
-`render` typesets LaTeX source with the text layer (or lays it out as one formula) and writes
-it with the SVG or the HTML back end, with the source as the picture's title.
+`render` typesets LaTeX source with the text layer, or lays it out as one formula. Then it
+writes the result with the SVG or the HTML back end. The source is the title of the picture.
 
 ## Main definitions
 
 * `RenderOptions`, `render`.
-* `readSource`: a source file's text, refused unread when it is too large to be typeset.
+* `readSource`: the text of a source file. If the file is too large to typeset, `readSource`
+  refuses it and does not read it.
 -/
 
 namespace LeAnTeX.Backend
@@ -29,14 +30,15 @@ structure RenderOptions where
   math : Bool := false
   /-- Where an HTML page finds the fonts. -/
   fontUrl : String := "fonts/newcomputermodern"
-  /-- The size of a formula's em, in sp, when `math` (ten points). -/
+  /-- The size of the em of a formula, in sp, when `math` is `true` (ten points). -/
   mathEm : Int := 10 * 65536
   deriving Inhabited
 
-/-- The source as SVG or HTML (see the module docstring), or the error's position and message.
-With `math` the position is KaTeX's, a UTF-16 offset in the source (`KError.position`: a
-character outside the Basic Multilingual Plane counts two); otherwise it is a character offset
-(for an error inside a formula, the offset of the formula's start). -/
+/-- The source as SVG or HTML (see the module docstring), or the position and the message of the
+error. With `math`, the position is the KaTeX position: a UTF-16 offset in the source
+(`KError.position`). A character outside the Basic Multilingual Plane counts as two. Without
+`math`, the position is a character offset. For an error inside a formula, it is the offset of
+the start of the formula. -/
 def render (fonts : Fonts) (src : String) (opts : RenderOptions := {}) :
     Except (Nat × String) String := do
   let dl ← if opts.math then
@@ -59,9 +61,10 @@ def render (fonts : Fonts) (src : String) (opts : RenderOptions := {}) :
     let em := if opts.math then opts.mathEm else 10 * 65536
     return svgDocument fonts.set dl { em, title }
 
-/-- The text of a source file, or why it is not read: a file with more bytes than
-`Settings.maxSource` characters can have (four each) is refused before it is read, so that a
-program given a file by a stranger holds no more of it than the typesetter would take. -/
+/-- The text of a source file, or the reason that it is not read. `readSource` refuses a file
+before it reads it if the file has more bytes than `Settings.maxSource` characters can have
+(four bytes each). Thus a program that gets a file from a stranger holds no more of it than the
+typesetter will take. -/
 def readSource (path : System.FilePath) (cfg : Text.Settings := {}) :
     IO (Except String String) := do
   let size := (← path.metadata).byteSize.toNat

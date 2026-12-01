@@ -11,29 +11,31 @@ import LeAnTeX.Text.Output
 
 A typeset document (`LeAnTeX.Doc.typesetDocument`) as pictures and pages:
 
-* `pageDisplayList`: one page as a display list in sp from the paper's top-left corner: every
-  box placed as TeX's shipping out places it (`vlist_out`, `hlist_out`), rules, formulas,
-  images, and the table of contents' dotted leaders (`\leaders` of a dot box `2 × 4.5 mu`
-  wider than the dot, aligned on the line's left edge, as LaTeX's `\@dottedtocline` sets them).
-* `svgPages`: an SVG picture per page, the paper's size; `svgCombined`: all pages in one
-  picture, one below the other with a gap, each on a white sheet with a thin border.
-* `htmlPages`: an HTML page holding every page as a sheet (text as positioned runs in the web
-  fonts, formulas and rules as inline SVG, as the HTML back end sets a fragment); with
-  `HtmlDocOptions.externalStyles` the positions and sizes go into a generated style sheet
-  (classes instead of `style` attributes), so that a content policy without
-  `'unsafe-inline'` styles can be met. The default is inline styles: one self-contained file.
+* `pageDisplayList`: one page as a display list in sp from the top-left corner of the paper.
+  It holds rules, formulas, images, the dotted leaders of the table of contents, and each box,
+  placed as TeX places it when it ships out (`vlist_out`, `hlist_out`). The leaders are
+  `\leaders` of a dot box `2 × 4.5 mu` wider than the dot, aligned on the left edge of the
+  line, as LaTeX's `\@dottedtocline` sets them.
+* `svgPages`: one SVG picture for each page, with the size of the paper.
+* `svgCombined`: all pages in one picture, one below the other with a gap. Each page is on a
+  white sheet with a thin border.
+* `htmlPages`: an HTML page that holds each page as a sheet. Text is positioned runs in the web
+  fonts, and formulas and rules are inline SVG, as the HTML back end sets a fragment. With
+  `HtmlDocOptions.externalStyles`, the positions and sizes go into a generated style sheet
+  (classes instead of `style` attributes). Thus the page can agree with a content policy
+  without `'unsafe-inline'` styles. The default is inline styles in one self-contained file.
   The continuous "web" view is the same back end on a document typeset with
-  `Settings.continuous` (one tall page, floats where they are given).
+  `Settings.continuous` (one tall page, with floats where they are given).
 -/
 
 namespace LeAnTeX.Backend
 
 open LeAnTeX.Text LeAnTeX.Doc
 
-/-- A horizontal list with its leaders (glue of subtype 100) replaced by dots: the leader's
-size under the box's glue setting, filled with the line font's dot in boxes aligned on the
-list's left edge `x0` (the list starts at `cx`). The rest of the list keeps its glue sizes:
-returns the new list with every glue fixed at its size. -/
+/-- A horizontal list with its leaders (glue of subtype 100) replaced by dots. Each leader keeps
+its size under the glue setting of the box. The dot of the line font fills it, in boxes aligned
+on the left edge `x0` of the list (the list starts at `cx`). The rest of the list keeps its glue
+sizes: the result is the new list with each glue fixed at its size. -/
 def expandLeaders (fonts : Array (FontInfo × Int)) (nodes : Array HNode) (g : GlueSet)
     (cx x0 : Int) : Array HNode := Id.run do
   if !nodes.any (fun n => match n with | .glue _ 100 => true | _ => false) then return nodes
@@ -94,8 +96,8 @@ def vItems (fonts : Array (FontInfo × Int)) (items : Array VNode) (g : GlueSet)
       | _ => pure ()
     return acc
 
-/-- One page as a display list (see the module docstring): its width the paper's, its depth
-the paper's height, one line holding every item. -/
+/-- One page as a display list (see the module docstring). Its width is the width of the paper,
+its depth is the height of the paper, and one line holds all items. -/
 def pageDisplayList (fonts : Array (FontInfo × Int)) (p : Page) : DisplayList :=
   let (items, forms) := vItems fonts p.body.content p.body.glue p.bodyX p.bodyY p.body.width 64
   let (items, forms) := match p.foot with
@@ -106,7 +108,7 @@ def pageDisplayList (fonts : Array (FontInfo × Int)) (p : Page) : DisplayList :
     lines := #[{ start := 0, stop := items.size, width := ⟨p.width⟩, height := 0,
                  depth := ⟨p.height⟩ }] }
 
-/-- Every page as an SVG picture. -/
+/-- Each page as an SVG picture. -/
 def svgPages (fs : FontSet) (r : DocResult) (title : String := "") : Array String :=
   r.pages.map fun p =>
     svgDocument fs (pageDisplayList r.fonts p)
@@ -146,15 +148,15 @@ structure HtmlDocOptions where
   fontUrl : String := "fonts/newcomputermodern"
   /-- The document's title. -/
   title : String := ""
-  /-- Put positions and sizes into a generated style sheet instead of `style` attributes;
-  the sheet is returned beside the page and linked as `styleUrl`. -/
+  /-- Put positions and sizes into a generated style sheet instead of `style` attributes.
+  `htmlPages` returns the sheet with the page, and the page links to it as `styleUrl`. -/
   externalStyles : Bool := false
   /-- Where the page finds the generated style sheet. -/
   styleUrl : String := "document.css"
   deriving Inhabited
 
-/-- Every page as a sheet of one HTML page; with `externalStyles` also the generated style
-sheet (else empty). -/
+/-- Each page as a sheet of one HTML page. With `externalStyles`, also the generated style
+sheet (if not, an empty string). -/
 def htmlPages (fs : FontSet) (r : DocResult) (o : HtmlDocOptions := {}) : String × String :=
   Id.run do
   let mut body : Array String := #[]

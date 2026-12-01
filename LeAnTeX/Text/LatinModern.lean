@@ -7,12 +7,12 @@ import LeAnTeX.Text.Typeset
 /-!
 # Latin Modern's files
 
-Which Latin Modern OpenType file LaTeX uses for a font, by its font definition files for the
-`TU` encoding (`tulmr.fd`, `tulmss.fd`, `tulmtt.fd`): the optical size nearest the requested
-size, as those files choose it, and the substitutions they make (sans serif italic is its
-oblique, small capitals come from the roman). LeAnTeX bundles no Latin Modern font; a caller
-that has the fonts (in a TeX installation, for instance) reads the file named here and gives it
-to `typeset` through its `FontResolver`.
+The Latin Modern OpenType file that LaTeX uses for a font, as given by its font definition
+files for the `TU` encoding (`tulmr.fd`, `tulmss.fd`, `tulmtt.fd`). These files choose the
+optical size nearest the requested size. They also make substitutions: sans serif italic is
+its oblique, and small capitals come from the roman. LeAnTeX bundles no Latin Modern font. A
+caller that has the fonts (for example, in a TeX installation) reads the file named here. Then
+it gives the font to `typeset` through its `FontResolver`.
 
 ## Main definitions
 
@@ -29,7 +29,7 @@ private def pickSize (size : Int) (ranges : List (Nat × String)) (last : String
   | some (_, f) => f
   | none => last
 
-/-- The Latin Modern file LaTeX loads for a font key (see the module docstring). -/
+/-- The Latin Modern file that LaTeX loads for a font key (see the module docstring). -/
 def latinModernFile (k : FontKey) : String :=
   match k.family, k.bold, k.shape with
   | .roman, false, .upright => pickSize k.size [(55, "lmroman5-regular"),

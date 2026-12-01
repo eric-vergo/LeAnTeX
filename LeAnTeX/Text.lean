@@ -17,7 +17,8 @@ import LeAnTeX.Text.Proofs
 /-!
 # Text mode
 
-LeAnTeX's text layer: LaTeX source set into lines as TeX sets it (`docs/text.md`).
+The text layer of LeAnTeX. It sets LaTeX source into lines in the same way as TeX
+(`docs/text.md`).
 
 * `LeAnTeX.Text.typeset`: source to a `Document` (`LeAnTeX.Text.Typeset`).
 * `LeAnTeX.Text.breakParagraph`, `setLines`: TeX's line breaker and the lines it gives.

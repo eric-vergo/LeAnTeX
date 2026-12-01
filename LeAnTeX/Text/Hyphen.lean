@@ -9,51 +9,53 @@ import LeAnTeX.Data.HyphenEnUs
 /-!
 # Hyphenation
 
-Liang's algorithm, as TeX applies it: a word's hyphenation points from a language's patterns,
-unless the word is one of the language's exceptions, then cut to the hyphen minima.
+Liang's algorithm, as TeX applies it. The hyphenation points of a word come from the patterns
+of a language, but not if the word is one of the exceptions of the language. Then the points
+are cut to the hyphen minima.
 
-* A pattern is a string of letters with a digit between some of them (`a1b`, `.ach4`; `.` marks
-  the start or end of a word). Every pattern whose letters occur in the word, with the word
-  written between two dots, gives its digits to the places between those letters; each place
-  takes the largest digit it is given, and an odd digit allows a hyphen there.
-* An exception is a word with its hyphens written in (`ta-ble`); a word that is an exception is
-  hyphenated there and nowhere else.
-* No hyphen is allowed within the first `left` letters or the last `right` letters
+* A pattern is a string of letters with a digit between some of them (`a1b`, `.ach4`). A `.`
+  marks the start or end of a word. Write the word between two dots. Then each pattern whose
+  letters occur in the word gives its digits to the places between those letters. Each place
+  takes the largest digit that it gets. An odd digit permits a hyphen at that place.
+* An exception is a word with its hyphens written in (`ta-ble`). A word that is an exception
+  gets hyphens at those places and nowhere else.
+* No hyphen is permitted in the first `left` letters or the last `right` letters
   (`\lefthyphenmin`, `\righthyphenmin`).
-* Letters are compared in lower case (TeX's `\lccode`; capitals are hyphenated, as with
-  `\uchyph=1`).
+* Letters are compared in lower case (TeX's `\lccode`). Capitals are hyphenated, as with
+  `\uchyph=1`.
 
 ## Main definitions
 
-* `Patterns`, `Patterns.ofStrings`: a language's patterns and exceptions.
+* `Patterns`, `Patterns.ofStrings`: the patterns and exceptions of a language.
 * `Patterns.points`: the hyphenation points of a word.
 * `Patterns.hyphenate`: the word with `-` at its points.
 * `Patterns.english`: plain TeX's English patterns (`LeAnTeX.Data.HyphenEnglish`), LaTeX's
-  default; `Patterns.enUsMax`: hyph-utf8's US English (`LeAnTeX.Data.HyphenEnUs`).
+  default.
+* `Patterns.enUsMax`: hyph-utf8's US English (`LeAnTeX.Data.HyphenEnUs`).
 
 ## Implementation notes
 
-Patterns are kept in a hash map from their letters to their digits rather than in Liang's
-packed trie: a word of `n` letters looks up at most `n · m` substrings, `m` the longest
-pattern's length (9 for US English). The result does not depend on the representation.
+Patterns are kept in a hash map from their letters to their digits, not in Liang's packed
+trie. A word of `n` letters looks up at most `n · m` substrings, where `m` is the length of
+the longest pattern (9 for US English). The result does not depend on the representation.
 
 ## References
 
 * Franklin M. Liang, *Word Hy-phen-a-tion by Com-put-er*, PhD thesis, Stanford University,
   1983 (the algorithm).
 * Donald E. Knuth, *The TeXbook*, appendix H, and *TeX: The Program*, parts 40–43 (how TeX
-  applies it; written from the published description).
+  applies it, written from the published description).
 -/
 
 namespace LeAnTeX.Text
 
-/-- A language's hyphenation patterns and exceptions. -/
+/-- The hyphenation patterns and exceptions of a language. -/
 structure Patterns where
-  /-- Each pattern's letters, mapped to its digits (one more than the letters). -/
+  /-- The letters of each pattern, mapped to its digits (one more than the letters). -/
   table : Std.HashMap String (Array Nat) := {}
   /-- The most letters in a pattern. -/
   maxLen : Nat := 0
-  /-- Each exception's letters, mapped to its hyphenation points. -/
+  /-- The letters of each exception, mapped to its hyphenation points. -/
   exceptions : Std.HashMap String (Array Nat) := {}
 
 /-- The letters of a pattern and its digits: `a1b` gives `("ab", #[0, 1, 0])`. -/
@@ -76,7 +78,7 @@ def parseException (e : String) : String × Array Nat := Id.run do
 
 namespace Patterns
 
-/-- The patterns and exceptions written one per whitespace-separated word. -/
+/-- The patterns and exceptions, written as one whitespace-separated word each. -/
 def ofStrings (patterns exceptions : String) : Patterns := Id.run do
   let words := fun (s : String) => (s.split Char.isWhitespace).toList.map (·.toString)
     |>.filter (!·.isEmpty)
@@ -89,7 +91,7 @@ def ofStrings (patterns exceptions : String) : Patterns := Id.run do
     t := { t with exceptions := t.exceptions.insert l.toLower pts }
   return t
 
-/-- The places where the patterns allow a hyphen in `w` (lower case), before cutting to the
+/-- The places where the patterns permit a hyphen in `w` (lower case), before the cut to the
 minima: `k` for a hyphen after the `k`th letter. -/
 def patternPoints (ps : Patterns) (w : String) : Array Nat := Id.run do
   let chars := (('.' :: w.toList) ++ ['.']).toArray
@@ -110,8 +112,8 @@ def patternPoints (ps : Patterns) (w : String) : Array Nat := Id.run do
   return out
 
 /-- The hyphenation points of `word`: `k` for a hyphen after its `k`th letter, in increasing
-order, each with at least `left` letters before it and `right` after it. An exception's points
-replace the patterns'. -/
+order. Each point has at least `left` letters before it and `right` letters after it. The
+points of an exception replace the points from the patterns. -/
 def points (ps : Patterns) (word : String) (left := 2) (right := 3) : Array Nat :=
   let w := word.toLower
   let raw := match ps.exceptions[w]? with
@@ -135,7 +137,7 @@ def hyphenate (ps : Patterns) (word : String) (left := 2) (right := 3) : String 
 (`LeAnTeX.Data.HyphenEnglish`). -/
 def english : Patterns := ofStrings Data.hyphenEnglishPatterns Data.hyphenEnglishExceptions
 
-/-- US English with Kuiken's additional patterns, TeX Live's `usenglishmax` (`hyph-en-us`,
+/-- US English with the extra patterns of Kuiken, TeX Live's `usenglishmax` (`hyph-en-us`,
 `LeAnTeX.Data.HyphenEnUs`). -/
 def enUsMax : Patterns := ofStrings Data.hyphenEnUsPatterns Data.hyphenEnUsExceptions
 

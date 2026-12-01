@@ -7,28 +7,29 @@ import LeAnTeX.Text.Typeset
 /-!
 # New Computer Modern's files
 
-Which New Computer Modern OpenType file the text layer uses for a font, as the package's own
-`fontspec` files (`NewCM10-Book.fontspec`, `NewCMSans10-Book.fontspec`,
-`NewCMMono10-Book.fontspec`) choose them for its default, the Book weight:
+The New Computer Modern OpenType file that the text layer uses for a font. The choice is the
+same as that of the own `fontspec` files of the package (`NewCM10-Book.fontspec`,
+`NewCMSans10-Book.fontspec`, `NewCMMono10-Book.fontspec`) for its default, the Book weight:
 
 * **Optical sizes.** The roman and sans upright and italic shapes come in 8-point and 10-point
-  designs; sizes up to 8 points take the 8-point design, larger ones the 10-point one. Bold
-  and typewriter have the 10-point design only.
-* **Shapes.** Roman italic is `BookItalic`; sans italic is its oblique; typewriter italic is
+  designs. Sizes up to 8 points take the 8-point design, and larger sizes take the 10-point
+  design. Bold and typewriter have only the 10-point design.
+* **Shapes.** Roman italic is `BookItalic`. Sans italic is its oblique. Typewriter italic is
   `BookItalic` (bold: `BoldOblique`). **Slanted** is the upright font with a slant of 0.25
-  drawn onto it (`FakeSlant=0.25`); **small capitals** are the upright font's `smcp` feature.
+  drawn onto it (`FakeSlant=0.25`). **Small capitals** are the `smcp` feature of the upright
+  font.
 * **Bold** is `Bold` (the package has one bold weight), with `BoldItalic` (roman) or
   `BoldOblique` (sans, typewriter).
 
-The repository's `fonts/newcomputermodern/` holds these files (the fonts under the GUST Font
-License); `NewCM10-Regular`, the one roman file under another licence, is never used: the
-Regular weight's other files are the package's alternative to the Book weight, which is the
-default.
+The folder `fonts/newcomputermodern/` of the repository holds these files (the fonts under the
+GUST Font License). LeAnTeX never uses `NewCM10-Regular`, the one roman file under a different
+license. The other files of the Regular weight are the alternative of the package to the Book
+weight, which is the default.
 
 ## Main definitions
 
 * `NcmFace`, `newComputerModernFace`: the file, slant and small capitals for a font key.
-* `newComputerModernFiles`: every file a key can name.
+* `newComputerModernFiles`: all files that a key can name.
 * `newComputerModernResolver`: a `FontResolver` over fonts read from those files.
 * `loadNewComputerModern`: those files read from a directory.
 -/
@@ -36,17 +37,17 @@ default.
 namespace LeAnTeX.Text
 
 /-- A font of New Computer Modern for a key: the file (without `.otf`), the slant to draw onto
-it, in thousandths, and whether small capitals are wanted. -/
+it (in thousandths), and if small capitals are wanted. -/
 structure NcmFace where
   /-- The file name without `.otf`. -/
   file : String
   /-- The slant, in thousandths (250 for the slanted shape). -/
   slant : Int := 0
-  /-- Whether the text is set in small capitals. -/
+  /-- `true` if the text is set in small capitals. -/
   smallCaps : Bool := false
   deriving BEq, Repr, Inhabited
 
-/-- Whether a size (sp) takes the 8-point design: up to and including 8 points. -/
+/-- `true` if a size (sp) takes the 8-point design: up to and including 8 points. -/
 def ncmSmall (size : Int) : Bool := size ≤ 8 * 65536
 
 /-- The New Computer Modern font for a key (see the module docstring). -/
@@ -78,7 +79,7 @@ def newComputerModernFace (k : FontKey) : NcmFace :=
   | .mono, true, .slanted => ⟨"NewCMMono10-Bold", 250, false⟩
   | .mono, true, .caps => ⟨"NewCMMono10-Bold", 0, true⟩
 
-/-- Every file `newComputerModernFace` can name, without `.otf`. -/
+/-- All files that `newComputerModernFace` can name, without `.otf`. -/
 def newComputerModernFiles : List String :=
   ["NewCM08-Book", "NewCM08-BookItalic", "NewCM10-Book", "NewCM10-BookItalic", "NewCM10-Bold",
     "NewCM10-BoldItalic", "NewCMSans08-Book", "NewCMSans08-BookOblique", "NewCMSans10-Book",
@@ -86,16 +87,16 @@ def newComputerModernFiles : List String :=
     "NewCMMono10-Book", "NewCMMono10-BookItalic", "NewCMMono10-Bold",
     "NewCMMono10-BoldOblique"]
 
-/-- A resolver over fonts read from New Computer Modern's files, by file name without `.otf`:
-the key's font with its slant and small capitals, `none` if its file is missing. The font's
-name (`FontInfo.name`) is its file name with `.otf`. -/
+/-- A resolver over fonts read from the New Computer Modern files, by file name without `.otf`.
+It gives the font of the key with its slant and small capitals, or `none` if its file is
+missing. The name of the font (`FontInfo.name`) is its file name with `.otf`. -/
 def newComputerModernResolver (fonts : Std.HashMap String FontInfo) : FontResolver := fun k =>
   let face := newComputerModernFace k
   fonts[face.file]?.map fun i => { i with slant := face.slant, smallCaps := face.smallCaps }
 
 /-- The files of `newComputerModernFiles` found in `dir` (`fonts/newcomputermodern` in this
-repository), read; a file that is missing or does not read is left out, with its name and the
-reason in the second component. -/
+repository), read. A file that is missing or that cannot be read is left out. The second
+component gives its name and the reason. -/
 def loadNewComputerModern (dir : System.FilePath) :
     IO (Std.HashMap String FontInfo × Array String) := do
   let mut infos : Std.HashMap String FontInfo := {}

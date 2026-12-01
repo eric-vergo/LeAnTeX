@@ -7,34 +7,36 @@ import LeAnTeX.Backend.Svg
 /-!
 # The HTML back end
 
-A display list of the text layer as HTML: the text as real text, which a reader can select,
-copy and search, in the fonts it was set in, each run of glyphs at the place TeX put it, and
-each formula as an inline SVG picture (`LeAnTeX.Backend.Svg`) with a text alternative.
+A display list of the text layer as HTML. The text is real text, which a reader can select,
+copy and search, in the fonts that it was set in. Each run of glyphs is at the place where TeX
+put it. Each formula is an inline SVG picture (`LeAnTeX.Backend.Svg`) with a text alternative.
 
-* **Runs.** Consecutive glyphs of one font, size and colour that sit where the font's advances
-  and kerning put them form a run, written as one `span` at the run's position; a gap (an
-  interword space, stretched or shrunk) or any other move starts a new run, so justified and
-  hyphenated lines keep TeX's positions while the browser shapes each run with the same font
-  (its ligatures and kerning are those the text layer applied). A run followed by a gap of at
-  least a sixth of its size ends with a space, so copied text has its spaces. A ligature
-  character (`ﬁ`, `ﬂ`, …, U+FB00–U+FB06) is written as its letters, which the browser ligates
-  again.
-* **Units.** Lengths are written in CSS's `pt` (1/72 inch), converted from TeX's points
-  (1/72.27 inch), so the text has TeX's size.
-* **Baselines.** A run is placed by its baseline without knowing the font's ascent: its box is
-  a baseline-aligned flex box whose first item is an empty strut two ems tall, so the box's top
-  is two ems above the baseline (`.ltx-w` in the style sheet).
-* **Fonts.** One `@font-face` per font used, loading the font file from `HtmlOptions.fontUrl`
-  (the files of `fonts/newcomputermodern`); the page refers to no other resource. Slanted
-  fonts are skewed (`transform`), small capitals use the font's `smcp` feature.
-* **Formulas** (`DisplayList.formulas`) are inline SVG pictures with `role="img"`, the source
-  as their `aria-label` and `<title>`, and the source again as visually hidden text, so that
-  copying and searching find it. Rules and outline glyphs outside formulas are drawn by one
-  SVG picture per line.
-* **Policy.** The page has no script and no event handler, one style sheet (`<style>` in the
-  head), and positions in `style` attributes; it works under a content security policy that
-  forbids scripts and allows the page's own styles and fonts (`script-src 'none';
-  style-src 'unsafe-inline'; font-src <fonts>`). Everything from TeX source is escaped.
+* **Runs.** A run is a sequence of glyphs of one font, size and color that are at the positions
+  that the advances and kerning of the font give. The back end writes a run as one `span` at
+  the position of the run. A gap (an interword space, stretched or shrunk) or any other move
+  starts a new run. Thus justified and hyphenated lines keep the TeX positions, and the browser
+  shapes each run with the same font. The ligatures and kerning of the run are those that the
+  text layer applied. A run followed by a gap of at least a sixth of its size ends with a
+  space, thus copied text has its spaces. The back end writes a ligature character (`ﬁ`, `ﬂ`,
+  …, U+FB00–U+FB06) as its letters, and the browser makes the ligature again.
+* **Units.** Lengths are written in CSS `pt` (1/72 inch), converted from TeX points
+  (1/72.27 inch). Thus the text has the TeX size.
+* **Baselines.** The back end places a run by its baseline, without the ascent of the font. The
+  box of the run is a baseline-aligned flex box. Its first item is an empty strut two ems tall,
+  thus the top of the box is two ems above the baseline (`.ltx-w` in the style sheet).
+* **Fonts.** There is one `@font-face` for each font that is used. It loads the font file from
+  `HtmlOptions.fontUrl` (the files of `fonts/newcomputermodern`). The page refers to no other
+  resource. Slanted fonts are skewed (`transform`). Small capitals use the `smcp` feature of
+  the font.
+* **Formulas** (`DisplayList.formulas`) are inline SVG pictures with `role="img"`. The source
+  is their `aria-label` and `<title>`. The source is also there as visually hidden text, thus
+  copy and search find it. One SVG picture for each line draws the rules and outline glyphs
+  outside formulas.
+* **Policy.** The page has no script and no event handler. It has one style sheet (`<style>`
+  in the head) and positions in `style` attributes. The page works under a content security
+  policy that forbids scripts and lets the page use its own styles and fonts
+  (`script-src 'none'; style-src 'unsafe-inline'; font-src <fonts>`). All text from TeX source
+  is escaped.
 
 ## Main definitions
 
@@ -47,31 +49,31 @@ open LeAnTeX.OpenType
 
 /-- How a display list is written as HTML. -/
 structure HtmlOptions where
-  /-- The length of the display list's em, in sp (ten points). -/
+  /-- The length of the em of the display list, in sp (ten points). -/
   em : Int := 10 * 65536
   /-- Where the font files are, as a URL prefix (a directory, without the final `/`). -/
   fontUrl : String := "fonts/newcomputermodern"
-  /-- The page's title (`htmlDocument`). -/
+  /-- The title of the page (`htmlDocument`). -/
   title : String := ""
-  /-- The page's language. -/
+  /-- The language of the page. -/
   lang : String := "en"
-  /-- The prefix of ids and classes the fragment's pictures use, for pages that hold several
-  fragments. -/
+  /-- The prefix of the ids and classes that the pictures of the fragment use, for pages that
+  hold more than one fragment. -/
   idPrefix : String := "ltx"
-  /-- The prefix of the images' ids; the fragments of one page share it. -/
+  /-- The prefix of the ids of the images. All fragments of one page use the same prefix. -/
   imagePrefix : String := "ltx-i-"
-  /-- Put positions and sizes into style-sheet rules (classes `<idPrefix>-s<n>`, returned
-  beside the fragment) instead of `style` attributes. -/
+  /-- Put positions and sizes into style-sheet rules instead of `style` attributes. The rules
+  use the classes `<idPrefix>-s<n>`, and `htmlFragment` returns them with the fragment. -/
   externalStyles : Bool := false
-  /-- Whether the fragment writes the definitions of its images (once, in a hidden `<svg>`);
-  `false` when the page writes them once for all its fragments. -/
+  /-- `true` if the fragment writes the definitions of its images (one time, in a hidden
+  `<svg>`). It is `false` when the page writes them one time for all its fragments. -/
   writeImageDefs : Bool := true
   deriving Inhabited
 
-/-- A run of text: its font's name, size (sp), slant, small capitals, colour, position (sp, in
-the fragment's box) and text. -/
+/-- A run of text: the name of its font, its size (sp), slant, small capitals, color, position
+(sp, in the box of the fragment) and text. -/
 structure HtmlRun where
-  /-- The font's name. -/
+  /-- The name of the font. -/
   font : String
   /-- The size, in sp. -/
   size : Int
@@ -79,9 +81,9 @@ structure HtmlRun where
   slant : Int
   /-- Small capitals. -/
   smallCaps : Bool
-  /-- The colour, if any. -/
+  /-- The color, if there is one. -/
   color : Option String
-  /-- The left end of the run's baseline. -/
+  /-- The left end of the baseline of the run. -/
   x : Int
   /-- The baseline. -/
   y : Int
@@ -89,15 +91,16 @@ structure HtmlRun where
   text : String
   deriving Inhabited
 
-/-- A character as it is written into HTML text: ligature characters as their letters. -/
+/-- A character as the back end writes it into HTML text. Ligature characters become their
+letters. -/
 def htmlChars (c : Char) : String :=
   match c.toNat with
   | 0xFB00 => "ff" | 0xFB01 => "fi" | 0xFB02 => "fl" | 0xFB03 => "ffi" | 0xFB04 => "ffl"
   | 0xFB05 | 0xFB06 => "st"
   | _ => String.singleton c
 
-/-- A string as a CSS string literal: quoted, with `"`, `\`, `<` and every character outside
-printable ASCII as CSS escapes. -/
+/-- A string as a CSS string literal. The literal is quoted, and `"`, `\`, `<` and each
+character outside printable ASCII are CSS escapes. -/
 def cssString (s : String) : String :=
   let esc := fun (c : Char) =>
     if c.toNat < 0x20 || c.toNat > 0x7E || c == '"' || c == '\\' || c == '<' then
@@ -105,12 +108,12 @@ def cssString (s : String) : String :=
     else String.singleton c
   "\"" ++ String.join (s.toList.map esc) ++ "\""
 
-/-- The font family name a page gives a font file. -/
+/-- The font family name that a page gives to a font file. -/
 def familyOf (font : String) : String := "LeAnTeX " ++ (font.dropSuffix ".otf").toString
 
-/-- The runs of text and the items of each line that are drawn as pictures (outside formulas),
-for a display list drawn with the fonts of `fs`. Positions are in the fragment's box: its
-left edge and the first baseline at `top` sp below its top. -/
+/-- The runs of text, and the items of each line that are drawn as pictures (outside
+formulas), for a display list drawn with the fonts of `fs`. Positions are in the box of the
+fragment: from its left edge, with the first baseline at `top` sp below its top. -/
 def htmlRuns (fs : FontSet) (dl : DisplayList) (em top : Int) :
     Array HtmlRun × Array (Array Nat) := Id.run do
   let sp := spOf em
@@ -165,8 +168,8 @@ def htmlRuns (fs : FontSet) (dl : DisplayList) (em top : Int) :
 private def runFonts (runs : Array HtmlRun) : Array String :=
   runs.foldl (fun acc r => if acc.contains r.font then acc else acc.push r.font) #[]
 
-/-- The style sheet of a fragment whose runs use `fonts`: the `@font-face` rules and the
-classes of `htmlFragment`. -/
+/-- The style sheet of a fragment whose runs use `fonts`. It holds the `@font-face` rules and
+the classes of `htmlFragment`. -/
 def htmlStyleSheet (fonts : Array String) (opts : HtmlOptions := {}) : String := Id.run do
   let p := cssIdent opts.idPrefix
   let mut out : Array String := #[]
@@ -191,11 +194,11 @@ def hiddenSvg (defs : String) : String :=
   "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"0\" height=\"0\" aria-hidden=\"true\">" ++
     defs ++ "</svg>"
 
-/-- The display list as an HTML fragment (a `div`) and the fonts it uses (for
-`htmlStyleSheet`): see the module docstring. The third component holds, with
-`opts.externalStyles`, the style-sheet rules that take the place of `style` attributes (each
-element then gets a class of its own instead); it is empty otherwise. Both forms are written
-from the same values. -/
+/-- The display list as an HTML fragment (a `div`) and the fonts that it uses (for
+`htmlStyleSheet`). See the module docstring. With `opts.externalStyles`, the third component
+holds the style-sheet rules that replace the `style` attributes. Then each element gets its own
+class. Without `opts.externalStyles`, the third component is empty. The back end writes both
+forms from the same values. -/
 def htmlFragment (fs : FontSet) (dl : DisplayList) (opts : HtmlOptions := {}) :
     String × Array String × Array String := Id.run do
   let p := cssIdent opts.idPrefix

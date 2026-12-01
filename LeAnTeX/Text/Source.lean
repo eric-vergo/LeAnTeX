@@ -7,20 +7,21 @@ import LeAnTeX.Text.Node
 /-!
 # Reading TeX source
 
-The text layer's tokenizer and TeX's units: source text becomes tokens with LaTeX's category
-codes, and lengths written in the source become scaled points as TeX computes them.
+The tokenizer of the text layer and the TeX units. Source text becomes tokens with the LaTeX
+category codes. Lengths written in the source become scaled points, as TeX calculates them.
 
-* **Tokens.** `\` starts a control sequence: a run of letters (spaces after it skipped) or one
-  other character. `{` and `}` group, `$` shifts to math, `&` aligns, `#` marks a macro
-  parameter, `^` and `_` are math's scripts, `~` is active, `%` comments to the end of the line
-  (and the indentation of the next). Runs of spaces and a single line end are one space; an
-  empty line is `\par`. Other characters stand for themselves.
+* **Tokens.** `\` starts a control sequence: a run of letters (the spaces after it are
+  skipped) or one other character. `{` and `}` make a group, and `$` shifts to math. `&`
+  aligns, and `#` marks a macro parameter. `^` and `_` are the scripts of math, and `~` is
+  active. `%` makes a comment to the end of the line (and the indentation of the next line).
+  Runs of spaces and a single line end are one space. An empty line is `\par`. Other
+  characters stand for themselves.
 * **Units.** `pt`, `pc`, `in`, `bp`, `cm`, `mm`, `dd`, `cc`, `sp`, and `em` and `ex` of the
-  current font, with TeX's decimal rounding (seventeen digits) and its conversion ratios, so
-  that `12.5pt` is 819200 sp and `1in` is 4736286 sp as in TeX.
+  current font. The conversion uses the decimal rounding of TeX (seventeen digits) and its
+  conversion ratios. Thus `12.5pt` is 819200 sp and `1in` is 4736286 sp, as in TeX.
 
-Source is untrusted: the tokenizer is total and linear in its input, and every count is
-bounded by the caller's caps.
+Source is untrusted. The tokenizer is total and linear in its input. The caps of the caller
+put a limit on each count.
 
 ## Main definitions
 
@@ -32,7 +33,7 @@ namespace LeAnTeX.Text
 
 /-- A token: a control sequence (its name, without the backslash), a character with its
 category, or a parameter `#n` inside a macro body. `pos` is the offset of the token in the
-source (in characters), 0 for tokens a macro produced. -/
+source (in characters). It is 0 for tokens that a macro made. -/
 inductive Tok where
   /-- A control sequence. -/
   | cs (name : String) (pos : Nat)
@@ -45,30 +46,31 @@ inductive Tok where
 
 namespace Tok
 
-/-- Whether the token is the character `c` of category `cat`. -/
+/-- `true` if the token is the character `c` of category `cat`. -/
 def isChar (t : Tok) (c : Char) (cat : Nat) : Bool :=
   match t with
   | .char d k _ => d == c && k == cat
   | _ => false
 
-/-- Whether the token is the control sequence `n`. -/
+/-- `true` if the token is the control sequence `n`. -/
 def isCs (t : Tok) (n : String) : Bool := match t with | .cs m _ => m == n | _ => false
 
-/-- Whether the token is a space. -/
+/-- `true` if the token is a space. -/
 def isSpace (t : Tok) : Bool := match t with | .char _ 10 _ => true | _ => false
 
-/-- Whether the token opens a group. -/
+/-- `true` if the token opens a group. -/
 def isBegin (t : Tok) : Bool := match t with | .char _ 1 _ => true | _ => false
 
-/-- Whether the token closes a group. -/
+/-- `true` if the token closes a group. -/
 def isEnd (t : Tok) : Bool := match t with | .char _ 2 _ => true | _ => false
 
-/-- The token's position in the source, 0 if a macro produced it. -/
+/-- The position of the token in the source, or 0 if a macro made it. -/
 def pos : Tok → Nat
   | .cs _ p | .char _ _ p => p
   | .param _ => 0
 
-/-- The token as source text (a control sequence named by letters followed by a space). -/
+/-- The token as source text. A control sequence whose name is letters has a space after
+it. -/
 def text : Tok → String
   | .cs n _ =>
     if n.length == 1 && !(n.toList.headD 'a').isAlpha then "\\" ++ n else "\\" ++ n ++ " "
@@ -84,7 +86,7 @@ def catcode (c : Char) : Nat :=
   | '~' => 13 | ' ' | '\t' => 10
   | c => if c.isAlpha then 11 else 12
 
-/-- The tokens of source text (see the module docstring). Linear in the source. -/
+/-- The tokens of source text (see the module docstring). The time is linear in the source. -/
 def tokenize (src : String) : Array Tok := Id.run do
   let cs := src.toList.toArray
   let n := cs.size
@@ -141,16 +143,16 @@ def tokenize (src : String) : Array Tok := Id.run do
       i := i + 1
   return out
 
-/-- TeX's `round_decimals`: the fraction `0.d₁d₂…` (at most seventeen digits used) in units of
-2⁻¹⁶, rounded. -/
+/-- TeX's `round_decimals`: the fraction `0.d₁d₂…` (it uses at most seventeen digits) in units
+of 2⁻¹⁶, rounded. -/
 def roundDecimals (digits : List Nat) : Int := Id.run do
   let mut a : Nat := 0
   for d in (digits.take 17).reverse do
     a := (a + d * 0x20000) / 10
   return ((a + 1) / 2 : Nat)
 
-/-- A unit's ratio to the point, `(num, den)`, as TeX defines it; `none` for an unknown unit
-or one relative to the font (`em`, `ex`). -/
+/-- The ratio of a unit to the point, `(num, den)`, as TeX defines it. The result is `none` for
+an unknown unit or for a unit relative to the font (`em`, `ex`). -/
 def unitRatio : String → Option (Nat × Nat)
   | "pt" => some (1, 1) | "pc" => some (12, 1) | "in" => some (7227, 100)
   | "bp" => some (7227, 7200) | "cm" => some (7227, 254) | "mm" => some (7227, 2540)
@@ -158,7 +160,8 @@ def unitRatio : String → Option (Nat × Nat)
   | _ => none
 
 /-- `whole + frac / 2¹⁶` points in a unit of ratio `num / den` to the point, in sp, as TeX's
-`scan_dimen` converts it (`xn_over_d` with its remainder carried into the fraction). -/
+`scan_dimen` converts it. The conversion is `xn_over_d`, with its remainder carried into the
+fraction. -/
 def scaleUnit (whole : Nat) (frac : Nat) (num den : Nat) : Int :=
   if num == 1 && den == 1 then (whole * 65536 + frac : Nat)
   else

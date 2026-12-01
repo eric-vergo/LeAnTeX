@@ -8,28 +8,28 @@ import LeAnTeX.Text.Hyphen
 /-!
 # Theorems about the text layer
 
-Statements about the functions the text layer calls:
+Statements about the functions that the text layer calls:
 
-* `breakParagraph_legal`, `breakParagraph_increasing`, `breakParagraph_ends`: every break the
-  line breaker returns is a legal breakpoint of its input (or the end), the breaks increase, and
-  the last is the end of the paragraph. `breakParagraph` checks its result before returning it
-  (`checkBreaks`), so these hold by construction; the tests show that the check never rejects a
-  breaking of the corpora.
-* `lineRanges_first`, `lineRanges_stop`, `lineRanges_next`: the lines `setLines` builds take
-  the input's nodes in order: the first line starts at node 0, each line ends at its break, and
-  the next starts after it, the nodes between them all discardable (glue, penalties, explicit
-  kerns) — so the lines' nodes, put together, are the input without the nodes dropped at
-  breaks.
+* `breakParagraph_legal`, `breakParagraph_increasing`, `breakParagraph_ends`: each break that
+  the line breaker returns is a legal breakpoint of its input (or the end). The breaks
+  increase, and the last break is the end of the paragraph. `breakParagraph` checks its result
+  before it returns it (`checkBreaks`). Thus these statements are true by construction. The
+  tests show that the check never refuses a breaking of the corpora.
+* `lineRanges_first`, `lineRanges_stop`, `lineRanges_next`: the lines that `setLines` builds
+  take the nodes of the input in order. The first line starts at node 0, and each line ends at
+  its break. The next line starts after that break, and all nodes between them are
+  discardable (glue, penalties, explicit kerns). Thus the nodes of the lines, put together,
+  are the input without the nodes dropped at breaks.
 * `points_minima`: hyphenation never leaves fewer than `\lefthyphenmin` letters before a point
-  or fewer than `\righthyphenmin` after it.
+  or fewer than `\righthyphenmin` letters after it.
 * `badness_le`: a badness is at most 10000.
 
-Each statement has an example showing that its hypotheses can be met.
+Each statement has an example that shows that its hypotheses can be true.
 -/
 
 namespace LeAnTeX.Text
 
-/-- The condition `checkBreaks` tests holds of every result of `breakParagraph`. -/
+/-- The condition that `checkBreaks` tests is true of each result of `breakParagraph`. -/
 theorem breakParagraph_checked {items : Array HNode} {p : Params} {r : Breaks}
     (h : breakParagraph items p = .ok r) :
     (r.breaks.all (fun b => b.pos == items.size || legalBreak items b.pos) &&
@@ -46,7 +46,7 @@ theorem breakParagraph_checked {items : Array HNode} {p : Params} {r : Breaks}
     · next hcond => cases h; exact hcond
     · cases h
 
-/-- Every break the line breaker returns is a legal breakpoint of its input or its end. -/
+/-- Each break that the line breaker returns is a legal breakpoint of its input or its end. -/
 theorem breakParagraph_legal {items : Array HNode} {p : Params} {r : Breaks}
     (h : breakParagraph items p = .ok r) :
     ∀ b ∈ r.breaks, b.pos = items.size ∨ legalBreak items b.pos = true := by
@@ -56,7 +56,7 @@ theorem breakParagraph_legal {items : Array HNode} {p : Params} {r : Breaks}
   have := Array.all_eq_true_iff_forall_mem.mp this.1.1 b hb
   simpa using this
 
-/-- The breaks the line breaker returns increase. -/
+/-- The breaks that the line breaker returns increase. -/
 theorem breakParagraph_increasing {items : Array HNode} {p : Params} {r : Breaks}
     (h : breakParagraph items p = .ok r) :
     increasing (r.breaks.toList.map (·.pos)) = true := by
@@ -64,7 +64,7 @@ theorem breakParagraph_increasing {items : Array HNode} {p : Params} {r : Breaks
   simp only [Bool.and_eq_true] at this
   exact this.1.2
 
-/-- The last break the line breaker returns is the end of the paragraph. -/
+/-- The last break that the line breaker returns is the end of the paragraph. -/
 theorem breakParagraph_ends {items : Array HNode} {p : Params} {r : Breaks}
     (h : breakParagraph items p = .ok r) :
     r.breaks.back?.map (·.pos) = some items.size := by
@@ -72,7 +72,8 @@ theorem breakParagraph_ends {items : Array HNode} {p : Params} {r : Breaks}
   simp only [Bool.and_eq_true] at this
   simpa using this.2
 
-/-- No hyphenation point is within `left` letters of a word's start or `right` of its end. -/
+/-- Each hyphenation point has at least `left` letters of the word before it and at least
+`right` letters after it. -/
 theorem points_minima (ps : Patterns) (w : String) (left right k : Nat)
     (h : k ∈ ps.points w left right) : left ≤ k ∧ k + right ≤ w.length := by
   unfold Patterns.points at h
@@ -137,7 +138,7 @@ theorem pruneGo_ge (items : Array HNode) (stop : Nat) :
         · exact Nat.le_refl _
       · exact Nat.le_refl _
 
-/-- Every node pruning passes over is discardable. -/
+/-- Each node that pruning passes over is discardable. -/
 theorem pruneGo_dropped (items : Array HNode) (stop : Nat) :
     ∀ fuel k j, k ≤ j → j < pruneGo items stop fuel k →
       ∃ n, items[j]? = some n ∧ n.discardable = true := by
@@ -170,7 +171,7 @@ theorem nextStart_gt (items : Array HNode) (b next : Nat) : b < nextStart items 
     | exact Nat.lt_of_lt_of_le (Nat.lt_succ_self b) (pruneGo_ge _ _ _ _)
     | exact Nat.lt_succ_self b
 
-/-- The nodes between a break and the next line's start are discardable. -/
+/-- The nodes between a break and the start of the next line are discardable. -/
 theorem nextStart_dropped (items : Array HNode) (b next j : Nat) (h1 : b < j)
     (h2 : j < nextStart items b next) : ∃ n, items[j]? = some n ∧ n.discardable = true := by
   unfold nextStart pruneFrom at h2
@@ -202,8 +203,9 @@ theorem lineRanges_stop {items : Array HNode} {bs : Array Nat} {k a b : Nat}
     rw [Array.getElem?_eq_getElem hk, h.2]
   · cases h
 
-/-- The next line starts after a line's break, and every node between them is discardable:
-the lines' nodes together are the input without the nodes dropped at breaks. -/
+/-- The next line starts after the break of a line, and each node between them is discardable.
+Thus the nodes of the lines, put together, are the input without the nodes dropped at
+breaks. -/
 theorem lineRanges_next {items : Array HNode} {bs : Array Nat} {k a b a' b' : Nat}
     (h : (lineRanges items bs)[k]? = some (a, b))
     (h' : (lineRanges items bs)[k + 1]? = some (a', b')) :

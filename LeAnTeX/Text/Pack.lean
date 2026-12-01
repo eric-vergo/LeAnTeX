@@ -7,31 +7,37 @@ import LeAnTeX.Text.LineBreak
 /-!
 # Lines from breaks
 
-What TeX does after choosing the breaks (its `post_line_break` and `hpack`): each line's nodes,
-with `\leftskip` and `\rightskip`, and the glue setting that makes it as long as its line
-length.
+What TeX does after it chooses the breaks (its `post_line_break` and `hpack`). The result is
+the nodes of each line, with `\leftskip` and `\rightskip`, and the glue setting that makes the
+line as long as its line length.
 
-* A line ends at its break: glue there is replaced by `\rightskip`; a penalty stays; a kern
-  stays with width 0; a discretionary ends the line with its `pre` text. `\rightskip` ends every
-  line and `\leftskip` (when not zero) starts it.
-* The next line starts with the broken discretionary's `post` text; otherwise discardable nodes
-  (glue, penalties, explicit kerns) after the break are dropped, up to the next break.
-* A line's glue is set as TeX's `hpack` sets it: stretched or shrunk in the highest order of
-  glue that has any, by the ratio of the difference to the total; finite shrink never beyond
-  its total (an overfull line keeps glue set 1). The ratio is a `Float`, the quotient of the two
-  integers rounded to single precision, as LuaTeX stores it.
+* A line ends at its break:
+  * glue at the break is replaced by `\rightskip`;
+  * a penalty stays;
+  * a kern stays, with width 0;
+  * a discretionary ends the line with its `pre` text.
+
+  `\rightskip` ends each line, and `\leftskip` (when not zero) starts it.
+* The next line starts with the `post` text of the broken discretionary. If there is no such
+  discretionary, the discardable nodes (glue, penalties, explicit kerns) after the break are
+  dropped, up to the next break.
+* The glue of a line is set as TeX's `hpack` sets it. It is stretched or shrunk in the highest
+  order of glue that has a nonzero total, by the ratio of the difference to the total. Finite
+  shrink never goes past its total (an overfull line keeps glue set 1). The ratio is a
+  `Float`: the quotient of the two integers, rounded to single precision, as LuaTeX stores it.
 
 ## Main definitions
 
 * `Line`, `GlueSet`: a line and its glue setting.
-* `lineRanges`: the nodes of the input each line takes, and what is dropped between lines.
+* `lineRanges`: the nodes of the input that each line takes, and the nodes that are dropped
+  between lines.
 * `setLines`: the lines of a paragraph.
 -/
 
 namespace LeAnTeX.Text
 
-/-- How a box's glue is set: `sign` 0 natural, 1 stretched, 2 shrunk; the order of the glue
-that is set and the ratio. -/
+/-- How the glue of a box is set: `sign` (0 natural, 1 stretched, 2 shrunk), the order of the
+glue that is set, and the ratio. -/
 structure GlueSet where
   /-- 0 natural, 1 stretched, 2 shrunk. -/
   sign : Nat := 0
@@ -45,13 +51,14 @@ structure GlueSet where
 structure Line where
   /-- Its nodes, `\leftskip` and `\rightskip` included. -/
   nodes : Array HNode
-  /-- Its length (`\hsize`, or the hanging indentation's or `\parshape`'s). -/
+  /-- Its length (`\hsize`, or the length from the hanging indentation or from
+  `\parshape`). -/
   width : Int
   /-- Its indentation from the left margin. -/
   indent : Int
   /-- Its natural width. -/
   natural : Int
-  /-- Its height and depth. -/
+  /-- Its height. -/
   height : Int
   /-- Its depth. -/
   depth : Int
@@ -59,12 +66,12 @@ structure Line where
   glue : GlueSet
   deriving Inhabited
 
-/-- `x / s`, computed in double precision and rounded to single precision, as LuaTeX stores a
-glue ratio (a 32-bit float). -/
+/-- `x / s`, calculated in double precision and rounded to single precision, as LuaTeX stores
+a glue ratio (a 32-bit float). -/
 def ratio32 (x s : Int) : Float := (Float.ofInt x / Float.ofInt s).toFloat32.toFloat
 
-/-- The glue setting of a list whose natural totals are `t` (stretch and shrink of each order,
-`shrinks`) in a box `width` long: TeX's `hpack`. -/
+/-- The glue setting of a list in a box `width` long, from the natural width of the list and
+its totals of stretch and shrink of each order (TeX's `hpack`). -/
 def hpackGlue (natural width : Int) (stretch shrink : Array Int) : GlueSet :=
   let x := width - natural
   let order (a : Array Int) : Nat :=
@@ -106,21 +113,23 @@ def pruneGo (items : Array HNode) (stop : Nat) : Nat → Nat → Nat
       | some n => if n.discardable then pruneGo items stop fuel (k + 1) else k
       | none => k
 
-/-- The first index at or after `j` that holds a node a line keeps at its start, stopping at
-`stop` (the next break) and at the list's end: TeX's pruning after a break. -/
+/-- The first index at or after `j` that holds a node that a line keeps at its start (TeX's
+pruning after a break). The search stops at `stop` (the next break) and at the end of the
+list. -/
 def pruneFrom (items : Array HNode) (j stop : Nat) : Nat := pruneGo items stop items.size j
 
-/-- Where the line after a break at node `b` starts, the next break being at `next`: after the
-break, past the nodes pruned there (none after a discretionary with a `post` text). -/
+/-- The start of the line after a break at node `b`, when the next break is at `next`. The line
+starts after the break and after the nodes pruned there (no nodes are pruned after a
+discretionary with a `post` text). -/
 def nextStart (items : Array HNode) (b next : Nat) : Nat :=
   match items[b]? with
   | some (.disc _ _ po _ _) => if po.isEmpty then pruneFrom items (b + 1) next else b + 1
   | some (.glue ..) | some (.penalty _) | some (.kern ..) => pruneFrom items (b + 1) next
   | _ => b + 1
 
-/-- Per line, the range of input nodes it holds (`start`, `stop`, `stop` the index of its
-break), given the breaks in increasing order: the first line starts at 0, each later one where
-`nextStart` puts it. -/
+/-- For each line, the range of input nodes that it holds (`start`, `stop`, where `stop` is the
+index of its break), from the breaks in increasing order. The first line starts at 0. Each
+later line starts where `nextStart` puts it. -/
 def lineRanges (items : Array HNode) (breaks : Array Nat) : Array (Nat × Nat) :=
   Array.ofFn fun (k : Fin breaks.size) =>
     (match k.val with
@@ -128,8 +137,8 @@ def lineRanges (items : Array HNode) (breaks : Array Nat) : Array (Nat × Nat) :
       | j + 1 => nextStart items (breaks[j]?.getD 0) breaks[k],
      breaks[k])
 
-/-- The lines of a paragraph broken at `breaks` (from `breakParagraph`), with their glue set to
-their lengths. -/
+/-- The lines of a paragraph broken at `breaks` (from `breakParagraph`), with their glue set
+for their lengths. -/
 def setLines (items : Array HNode) (p : Params) (breaks : Array Break) : Array Line := Id.run do
   let ranges := lineRanges items (breaks.map (·.pos))
   let mut out := #[]

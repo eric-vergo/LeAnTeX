@@ -15,115 +15,141 @@ import LeAnTeX.TeXMath.Display
 /-!
 # Typesetting text
 
-The text layer's front end: LaTeX source in, paragraphs broken into lines out. It reads the
-source as TeX does (tokens, macros, groups), builds each paragraph's horizontal list (glyphs
-through the caller's fonts, interword glue with TeX's space factors, hyphenation points,
-formulas through the math layout), breaks it with TeX's line breaker and stacks the lines with
-TeX's interline glue.
+The front end of the text layer. LaTeX source goes in, and paragraphs broken into lines come
+out. The front end does these steps:
+
+1. It reads the source as TeX does (tokens, macros, groups).
+2. It builds the horizontal list of each paragraph: glyphs through the fonts of the caller,
+   interword glue with the TeX space factors, hyphenation points, and formulas through the
+   math layout.
+3. It breaks the list with the TeX line breaker.
+4. It stacks the lines with the TeX interline glue.
 
 ## What is understood
 
-* Paragraphs: an empty line or `\par` ends one; `\noindent`, `\indent`; `\\` (and `\newline`)
-  ends a line; `\vspace{…}` between paragraphs, `\vspace` inside one taking effect after it.
+* Paragraphs: an empty line or `\par` ends a paragraph. `\noindent`, `\indent`. `\\` (and
+  `\newline`) ends a line. `\vspace{…}` between paragraphs. `\vspace` inside a paragraph
+  takes effect after the paragraph.
 * Spaces: `~`, `\ `, `\,`, `\quad`, `\qquad`, `\enspace`, `\hspace{…}` (and `\hspace*`),
   `\hfill`, `\hfil`, `\hss`, `\hskip`, `\kern`, `\penalty`, `\nobreak`, `\break`,
   `\allowbreak`, `\-`, `\relax`, `\/` (an italic correction of 0).
 * Fonts: `\textrm`, `\textsf`, `\texttt`, `\textbf`, `\textmd`, `\textit`, `\textsl`, `\textsc`,
   `\textup`, `\textnormal`, `\emph` (italic inside upright and upright inside italic), the
   declarations `\rmfamily`, `\sffamily`, `\ttfamily`, `\bfseries`, `\mdseries`, `\itshape`,
-  `\slshape`, `\scshape`, `\upshape`, `\normalfont`, `\em`; sizes `\tiny` … `\Huge` (LaTeX's
-  ten-point classes) and `\fontsize{…}{…}\selectfont`. Fonts are found by the caller's
-  `FontResolver`.
+  `\slshape`, `\scshape`, `\upshape`, `\normalfont`, `\em`. The sizes `\tiny` … `\Huge`
+  (LaTeX's ten-point classes) and `\fontsize{…}{…}\selectfont`. The `FontResolver` of the
+  caller finds the fonts.
 * Boxes: `\hbox{…}`, `\mbox{…}`: unbreakable material at its natural width.
-* Formulas: `$…$`, `\(…\)` in a line; `\[…\]`, `$$…$$` displayed, centred on a line of their
-  own; laid out by LeAnTeX's math layout at the size of the current font.
+* Formulas: `$…$`, `\(…\)` in a line. `\[…\]`, `$$…$$` displayed, centered on their own line.
+  The math layout of LeAnTeX lays them out at the size of the current font.
 * Macros: `\newcommand`, `\renewcommand`, `\providecommand` (with their `*` forms), with up to
-  nine parameters and a default for the first; `\def` with undelimited parameters `#1`…`#9`.
-  Definitions are local to the group they are made in. Text macros are also defined for the
-  formulas (except those with a default argument).
-* Parameters: `\hsize`, `\textwidth`, `\linewidth`, `\parindent`, `\emergencystretch`,
-  `\hangindent` (dimensions); `\tolerance`, `\pretolerance`, `\looseness`, `\linepenalty`,
-  `\hyphenpenalty`, `\exhyphenpenalty`, `\adjdemerits`, `\doublehyphendemerits`,
-  `\finalhyphendemerits`, `\hangafter`, `\lefthyphenmin`, `\righthyphenmin` (integers);
-  `\leftskip`, `\rightskip`, `\parfillskip`, `\baselineskip`, `\parskip` (glue), and
-  `\parshape`; assigned as TeX assigns them (`\tolerance=500`) or with `\setlength`. Local to
-  groups, as in TeX; the paragraph shape is reset after each paragraph.
+  nine parameters and a default for the first parameter. `\def` with undelimited parameters
+  `#1`…`#9`. Definitions are local to the group that they are made in. Text macros are also
+  defined for the formulas (but not those with a default argument).
+* Parameters:
+  * dimensions: `\hsize`, `\textwidth`, `\linewidth`, `\parindent`, `\emergencystretch`,
+    `\hangindent`;
+  * integers: `\tolerance`, `\pretolerance`, `\looseness`, `\linepenalty`, `\hyphenpenalty`,
+    `\exhyphenpenalty`, `\adjdemerits`, `\doublehyphendemerits`, `\finalhyphendemerits`,
+    `\hangafter`, `\lefthyphenmin`, `\righthyphenmin`;
+  * glue: `\leftskip`, `\rightskip`, `\parfillskip`, `\baselineskip`, `\parskip`;
+  * `\parshape`.
+
+  They are assigned as TeX assigns them (`\tolerance=500`) or with `\setlength`. They are
+  local to groups, as in TeX. The paragraph shape is reset after each paragraph.
 * Escaped characters `\%`, `\&`, `\#`, `\$`, `\_`, `\{`, `\}`, and `\textbackslash`.
 
-Everything else is an error naming the command: environments, lists and sectioning,
-counters, references, floats, tables, accents (`\'e`), `\vadjust`, `\vbox`, and TeX's
-programming primitives. Source is untrusted: the source length, the number of tokens all
-macro expansions produce together (`Settings.maxTokens`), the number of expansions, the
-nesting of groups and boxes, and the steps of the line breaker (per paragraph and over the
-document, `Settings.maxBreakWork`) are capped, and past a cap the result is an error naming the
-cap, never a hang.
+Everything else is an error that names the command: environments, lists and sectioning,
+counters, references, floats, tables, accents (`\'e`), `\vadjust`, `\vbox`, and the
+programming primitives of TeX. Source is untrusted. These values have caps:
+
+* the source length;
+* the number of tokens that all macro expansions make together (`Settings.maxTokens`);
+* the number of expansions;
+* the nesting of groups and boxes;
+* the steps of the line breaker (for each paragraph and over the document,
+  `Settings.maxBreakWork`).
+
+Past a cap, the result is an error that names the cap, never a hang.
 
 ## Main definitions
 
-* `FontKey`, `FontResolver`: what the caller supplies to name fonts.
+* `FontKey`, `FontResolver`: what the caller gives to name fonts.
 * `Settings`: the caps and the hyphenation patterns.
 * `typeset`: source to a `Document`.
-* `Document`: the fonts used, the lines with their positions, warnings.
+* `Document`: the fonts used, the lines with their positions, and the warnings.
 
 ## Implementation notes
 
-TeX's space factor: a character's `\sfcode` (999 for capitals, 3000 after `.`, `?`, `!`, 2000
-after `:`, 1500 after `;`, 1250 after `,`, 0 for `)`, `]`, `'` and closing quotes, which leave
-it unchanged, 1000 otherwise) sets it, with TeX's rule that a code above 1000 right after a
-capital gives 1000. A space is set from the current font at the current space factor.
-Hyphenation is applied as LuaTeX applies it (found against its output): to every run of
-letters (`Char.isAlpha` and the Latin letters of U+00C0–U+024F) that starts the list or follows
-a glue, a box or a character that is not a letter, but not one that follows a penalty, a kern,
-a discretionary or an explicit hyphen, with the current minima; a word whose letters are split
-over a font change is cut there.
+TeX's space factor: the `\sfcode` of a character sets it. The codes are:
+
+* 999 for capitals;
+* 3000 after `.`, `?`, `!`;
+* 2000 after `:`;
+* 1500 after `;`;
+* 1250 after `,`;
+* 0 for `)`, `]`, `'` and closing quotes, which leave the space factor unchanged;
+* 1000 for all other characters.
+
+The TeX rule applies: a code above 1000 right after a capital gives 1000. A space is set from
+the current font at the current space factor.
+
+Hyphenation is applied as LuaTeX applies it (found by comparison with its output), with the
+current minima. It applies to each run of letters (`Char.isAlpha` and the Latin letters of
+U+00C0–U+024F) that starts the list or follows a glue, a box or a character that is not a
+letter. It does not apply to a run that follows a penalty, a kern, a discretionary or an
+explicit hyphen. A word whose letters are split over a font change is cut there.
 -/
 
 namespace LeAnTeX.Text
 
 /-- The caps on the work, and the language. -/
 structure Settings where
-  /-- The most characters of source. -/
+  /-- The maximum number of characters of source. -/
   maxSource : Nat := 4000000
-  /-- The most tokens all macro expansions produce together. -/
+  /-- The maximum number of tokens that all macro expansions make together. -/
   maxTokens : Nat := 1000000
-  /-- The most macro expansions. -/
+  /-- The maximum number of macro expansions. -/
   maxExpansions : Nat := 100000
   /-- The deepest nesting of groups and boxes. -/
   maxDepth : Nat := 200
-  /-- The most steps the line breaker may take over all paragraphs together (each paragraph is
-  also held to `LeAnTeX.Text.Params.maxWork`). -/
+  /-- The maximum number of steps that the line breaker can take over all paragraphs together.
+  Each paragraph also has the limit `LeAnTeX.Text.Params.maxWork`. -/
   maxBreakWork : Nat := 100000000
   /-- The hyphenation patterns (`Patterns.english`, LaTeX's default). -/
   patterns : Patterns := Patterns.english
-  /-- Whether to hyphenate at all. -/
+  /-- `true` if the text layer hyphenates. -/
   hyphenate : Bool := true
-  /-- The images a document may include (`\includegraphics`), by the path it gives: their
-  bytes, or `none`. The caller decides which files are reachable; paths are checked before
-  they are asked for (relative, no `..`, letters, digits, `.`, `_`, `-`, `/` only). -/
+  /-- The images that a document can include (`\includegraphics`), by the path that it gives:
+  their bytes, or `none`. The caller decides which files are reachable. Paths are checked
+  before they are asked for (relative, no `..`, and only letters, digits, `.`, `_`, `-`,
+  `/`). -/
   images : String → Option ByteArray := fun _ => none
-  /-- The most bytes an image may have. -/
+  /-- The maximum number of bytes of an image. -/
   maxImage : Nat := 16777216
-  /-- The most bytes the distinct images of a document may have together (each file counted
-  once, however often it is included). -/
+  /-- The maximum number of bytes of the distinct images of a document together. Each file
+  counts one time, for any number of inclusions. -/
   maxImagesTotal : Nat := 33554432
-  /-- A document is set on one continuous page (no page breaks, floats where they are given):
-  the web view of the HTML back end. -/
+  /-- Set a document on one continuous page (no page breaks, and floats where they are given).
+  This is the web view of the HTML back end. -/
   continuous : Bool := false
-  /-- What `\today` prints (a document's output must not depend on the clock). -/
+  /-- What `\today` prints. The output of a document must not depend on the clock. -/
   today : String := "January 1, 2000"
-  /-- The settings for formulas; the text's macros are added to them. -/
+  /-- The settings for formulas. The macros of the text are added to them. -/
   math : LeAnTeX.Settings := {}
-  /-- The metric files of the Computer Modern math fonts (`LeAnTeX.TeXMath.MathFontSet`): with
-  them formulas are laid out by the TeX-rule layout (`LeAnTeX.TeXMath`), TeX's boxes, and
-  inline formulas may break after relations and binary operations; without them (or for a
-  formula that layout does not build) by the KaTeX-compatible layout, as one box. -/
+  /-- The metric files of the Computer Modern math fonts (`LeAnTeX.TeXMath.MathFontSet`). With
+  these files, the TeX-rule layout (`LeAnTeX.TeXMath`) lays out formulas as TeX's boxes, and
+  inline formulas can break after relations and binary operations. Without these files (or
+  for a formula that the TeX-rule layout does not build), the KaTeX-compatible layout lays out
+  the formula as one box. -/
   mathTfms : Std.HashMap String LeAnTeX.TeXMath.Tfm := {}
-  /-- Whether `\leantexprobe{label}` records the list parameters in force (for the comparison
-  with LuaLaTeX's, `tools/list-params.sh`); when off the command is undefined. -/
+  /-- `true` if `\leantexprobe{label}` records the list parameters in force (for the
+  comparison with those of LuaLaTeX, `tools/list-params.sh`). When `false`, the command is
+  undefined. -/
   probes : Bool := false
 
-/-- A macro: its number of parameters, the default of its first (for an optional first
-argument), and its body. -/
+/-- A macro: its number of parameters, the default of its first parameter (for an optional
+first argument), and its body. -/
 structure Macro where
   /-- The number of parameters. -/
   params : Nat
@@ -133,13 +159,13 @@ structure Macro where
   body : Array Tok
   deriving Inhabited
 
-/-- The values that groups keep local: the font, the macros and TeX's parameters. -/
+/-- The values that groups keep local: the font, the macros and the TeX parameters. -/
 structure Vars where
   /-- The current font. -/
   key : FontKey := {}
   /-- The macros. -/
   macros : Std.HashMap String Macro := {}
-  /-- The line breaker's parameters. -/
+  /-- The parameters of the line breaker. -/
   p : Params := {}
   /-- `\hyphenpenalty`. -/
   hyphenPenalty : Int := 50
@@ -163,7 +189,7 @@ structure Vars where
   lineSkipLimit : Int := 0
   /-- `\interlinepenalty`. -/
   interlinePenalty : Int := 0
-  /-- The space factor code of `.` (`3000`; LaTeX's bibliography sets `1000`). -/
+  /-- The space factor code of `.` (`3000`). The LaTeX bibliography sets `1000`. -/
   periodSf : Nat := 3000
   /-- `\clubpenalty`. -/
   clubPenalty : Int := 150
@@ -186,21 +212,21 @@ structure Vars where
   /-- `\belowdisplayshortskip`. -/
   belowDisplayShortSkip : Glue :=
     { width := 6 * 65536, stretch := 3 * 65536, shrink := 3 * 65536 }
-  /-- The left margin of the lists open (LaTeX's `\@totalleftmargin`). -/
+  /-- The left margin of the open lists (LaTeX's `\@totalleftmargin`). -/
   totalLeftMargin : Int := 0
-  /-- The width of a line in the lists open (LaTeX's `\linewidth`), when it is not
+  /-- The width of a line in the open lists (LaTeX's `\linewidth`), when it is not
   `\hsize`. -/
   lineWidth : Option Int := none
-  /-- The size's own list skips at level 1 (`\topsep`, `\itemsep`, `\parsep` of the
-  `\@listi` that `\small` and `\footnotesize` define); `none` for the class's. -/
+  /-- The own list skips of the size at level 1 (`\topsep`, `\itemsep`, `\parsep` of the
+  `\@listi` that `\small` and `\footnotesize` define). `none` for the skips of the class. -/
   listOne : Option (Glue × Glue × Glue) := none
-  /-- Whether `\\` ends the paragraph (LaTeX's `\centering`, `\raggedright`,
+  /-- `true` if `\\` ends the paragraph (LaTeX's `\centering`, `\raggedright`,
   `\raggedleft`). -/
   crPar : Bool := false
   deriving Inhabited
 
-/-- Why source could not be typeset: a message and the source offset (in characters) of the
-token it is about, if known. -/
+/-- The reason that source cannot be typeset: a message, and the source offset (in characters)
+of the token that the message is about, if it is known. -/
 structure TypesetError where
   /-- The message. -/
   message : String
@@ -208,30 +234,34 @@ structure TypesetError where
   pos : Nat := 0
   deriving Inhabited, Repr
 
-/-- A set document: its fonts (as the glyph nodes index them: the font and the size), its lines
-with their positions (`Line.indent` from the left margin, `y` the baseline below the first
-line's), its width (`\hsize` of the last paragraph) and the warnings. -/
+/-- A set document. It has:
+
+* its fonts, as the glyph nodes index them (the font and the size);
+* its lines with their positions (`Line.indent` from the left margin, and `y` the baseline
+  below the baseline of the first line);
+* its width (`\hsize` of the last paragraph);
+* the warnings. -/
 structure Document where
   /-- The fonts, as glyph nodes index them. -/
   fonts : Array (FontInfo × Int) := #[]
-  /-- The lines, each with its baseline below the first line's. -/
+  /-- The lines, each with its baseline below the baseline of the first line. -/
   lines : Array (Line × Int) := #[]
   /-- The width of the text. -/
   width : Int := 0
-  /-- Each paragraph's horizontal list as the line breaker received it. -/
+  /-- The horizontal list of each paragraph, as the line breaker received it. -/
   paragraphs : Array (Array HNode) := #[]
   /-- Warnings (overfull lines, glue made finite). -/
   warnings : Array String := #[]
-  /-- The formulas the TeX-rule layout refused although its fonts were there
+  /-- The formulas that the TeX-rule layout refused, although its fonts were there
   (`Typeset.St.mathFallbacks`). -/
   mathFallbacks : Array (Nat × String) := #[]
 
-/-- The most fallbacks `fallbackWarning` names one by one. -/
+/-- The maximum number of fallbacks that `fallbackWarning` names one by one. -/
 def maxFallbacksNamed : Nat := 3
 
-/-- The warning for formulas the TeX-rule layout refused and the KaTeX-compatible layout set
-instead: how many, and the offsets and reasons of the first `maxFallbacksNamed`. `none` when
-there are none. -/
+/-- The warning for formulas that the TeX-rule layout refused and the KaTeX-compatible layout
+set instead. It gives how many there are, and the offsets and reasons of the first
+`maxFallbacksNamed`. The result is `none` when there are no such formulas. -/
 def fallbackWarning (fs : Array (Nat × String)) : Option String :=
   if fs.isEmpty then none
   else
@@ -244,8 +274,8 @@ def fallbackWarning (fs : Array (Nat × String)) : Option String :=
 
 namespace Typeset
 
-/-- A box being built: the depth of the group it closes with, and the list and space factor
-outside it. -/
+/-- A box that is being built: the depth of the group that it closes with, and the list and
+space factor outside it. -/
 structure BoxFrame where
   /-- The group depth when the box began. -/
   depth : Nat
@@ -253,18 +283,19 @@ structure BoxFrame where
   outer : Array HNode
   /-- The space factor outside the box. -/
   sf : Nat
-  /-- Whether the box began in vertical mode (it then starts a paragraph). -/
+  /-- `true` if the box began in vertical mode (then it starts a paragraph). -/
   wasVertical : Bool
-  /-- The width it is set to (`\hbox to`), if not its natural width. -/
+  /-- The width that the box is set to (`\hbox to`), if it is not its natural width. -/
   target : Option Int := none
 
-/-- What a nested vertical list saves of the list around it: TeX's semantic nest, one level. -/
+/-- The data of the surrounding list that a nested vertical list saves: one level of TeX's
+semantic nest. -/
 structure Outer where
   /-- The vertical list outside. -/
   vlist : Array LeAnTeX.Doc.VNode
   /-- Its `\prevdepth`. -/
   vPrev : Int
-  /-- Whether a paragraph was being built outside. -/
+  /-- `true` if a paragraph was being built outside. -/
   hmode : Bool
   /-- The horizontal list outside. -/
   hlist : Array HNode
@@ -274,23 +305,23 @@ structure Outer where
   runKey : FontKey
   /-- Its space factor. -/
   sf : Nat
-  /-- Its vertical material waiting for the lines. -/
+  /-- Its vertical material that waits for the lines. -/
   adjust : Array (Nat × LeAnTeX.Doc.VNode)
   /-- Its `\noindent` state. -/
   noIndent : Bool
   /-- The boxes being built outside. -/
   boxes : Array BoxFrame
-  /-- The document layer's paragraph flags outside (after a heading, an item's label, after
-  an environment). -/
+  /-- The paragraph flags of the document layer outside (after a heading, the label of an
+  item, after an environment). -/
   flags : Bool × Bool × Bool × Option HNode × Bool
   /-- The paragraph flags of the paragraph outside. -/
   par : Bool × Bool × Bool
   deriving Inhabited
 
-/-- A nested vertical list being built: what for, the group depth it closes with, and what it
-saved. -/
+/-- A nested vertical list that is being built: its purpose, the group depth that it closes
+with, and the data that it saved. -/
 structure Frame where
-  /-- What it is for. -/
+  /-- Its purpose. -/
   kind : LeAnTeX.Doc.FrameKind
   /-- The group depth when it began. -/
   depth : Nat
@@ -298,21 +329,21 @@ structure Frame where
   outer : Outer
   deriving Inhabited
 
-/-- The front end's state. -/
+/-- The state of the front end. -/
 structure St where
-  /-- The tokens still to read, the next last. -/
+  /-- The tokens that are still to read, with the next token last. -/
   input : Array Tok
-  /-- Tokens the expansions produced. -/
+  /-- The tokens that the expansions made. -/
   produced : Nat := 0
-  /-- Steps the line breaker took over all paragraphs so far. -/
+  /-- The steps that the line breaker took over all paragraphs up to now. -/
   breakWork : Nat := 0
   /-- Expansions done. -/
   expansions : Nat := 0
-  /-- The group stack; the last is current. -/
+  /-- The group stack. The last group is the current group. -/
   groups : Array Vars
-  /-- Boxes being built, innermost last. -/
+  /-- The boxes that are being built, with the innermost last. -/
   boxes : Array BoxFrame := #[]
-  /-- Whether a paragraph is being built. -/
+  /-- `true` if a paragraph is being built. -/
   hmode : Bool := false
   /-- The current horizontal list. -/
   hlist : Array HNode := #[]
@@ -328,50 +359,52 @@ structure St where
   fontIndex : Std.HashMap FontKey Nat := {}
   /-- The lines set. -/
   lines : Array (Line × Int) := #[]
-  /-- The bottom of the last box stacked, and its depth (`none` before the first). -/
+  /-- The bottom of the last box stacked. -/
   cursor : Int := 0
-  /-- The depth of the last box stacked. -/
+  /-- The depth of the last box stacked (`none` before the first box). -/
   prevDepth : Option Int := none
   /-- Vertical space to add after the paragraph being built. -/
   pendingSkip : Int := 0
-  /-- Whether the next paragraph starts without its indentation. -/
+  /-- `true` if the next paragraph starts without its indentation. -/
   noIndent : Bool := false
   /-- Warnings. -/
   warnings : Array String := #[]
   /-- The width of the text. -/
   width : Int := 0
-  /-- The paragraphs' horizontal lists. -/
+  /-- The horizontal lists of the paragraphs. -/
   paragraphs : Array (Array HNode) := #[]
-  /-- The vertical list being built (the main one, or a nested one's). -/
+  /-- The vertical list that is being built (the main list, or that of a nested list). -/
   vlist : Array LeAnTeX.Doc.VNode := #[]
   /-- Its `\prevdepth`. -/
   vPrev : Int := LeAnTeX.Doc.ignoreDepth
   /-- Vertical material made in the paragraph (labels, insertions, `\vadjust`), with the
-  index in the horizontal list where it was made: it goes after the line that holds it. -/
+  index in the horizontal list where it was made. The material goes after the line that holds
+  that index. -/
   adjust : Array (Nat × LeAnTeX.Doc.VNode) := #[]
-  /-- The nested vertical lists being built, innermost last. -/
+  /-- The nested vertical lists that are being built, with the innermost last. -/
   nest : Array Frame := #[]
-  /-- The document layer's state. -/
+  /-- The state of the document layer. -/
   doc : LeAnTeX.Doc.DocState := {}
-  /-- Whether the paragraph being built continues one interrupted by a display (no `\parskip`;
-  the `\clubpenalty` applies to its first line, as TeX numbers the lines after a display from
-  `prev_graf` + 1). -/
+  /-- `true` if the paragraph that is being built continues a paragraph that a display
+  interrupted. There is no `\parskip`. The `\clubpenalty` applies to its first line, because
+  TeX numbers the lines after a display from `prev_graf` + 1. -/
   afterDisplay : Bool := false
-  /-- Whether the paragraph being built takes no `\clubpenalty` (after a display or a
-  heading). -/
+  /-- `true` if the paragraph that is being built takes no `\clubpenalty` (after a display or
+  a heading). -/
   noClub : Bool := false
-  /-- Whether the first line of the paragraph being built takes `\clubpenalty` 10000 (the
-  first paragraph after a heading). -/
+  /-- `true` if the first line of the paragraph that is being built takes `\clubpenalty` 10000
+  (the first paragraph after a heading). -/
   clubMax : Bool := false
   /-- TeX's `\predisplaysize` from the last line set. -/
   preDisplay : Int := -1073741823
-  /-- The math families made for each text size (the TeX-rule layout's fonts). -/
+  /-- The math families made for each text size (the fonts of the TeX-rule layout). -/
   mathFams : Std.HashMap Int LeAnTeX.TeXMath.Families := {}
-  /-- The formulas the TeX-rule layout refused although its fonts were there, each set by the
-  KaTeX-compatible layout instead: the offset of the formula in the source and the reason. -/
+  /-- The formulas that the TeX-rule layout refused, although its fonts were there. The
+  KaTeX-compatible layout set each of them instead. Each entry is the offset of the formula in
+  the source and the reason. -/
   mathFallbacks : Array (Nat × String) := #[]
 
-/-- The front end's monad. -/
+/-- The monad of the front end. -/
 abbrev M := ReaderT (Settings × FontResolver) (StateT St (Except TypesetError))
 
 /-- Fails with a message about token `t`. -/
@@ -380,10 +413,10 @@ def failAt {α : Type} (t : Tok) (msg : String) : M α := throw { message := msg
 /-- Fails with a message. -/
 def fail {α : Type} (msg : String) : M α := throw { message := msg }
 
-/-- The current group's values. -/
+/-- The values of the current group. -/
 def vars : M Vars := do return (← get).groups.back?.getD {}
 
-/-- Changes the current group's values. -/
+/-- Changes the values of the current group. -/
 def modifyVars (f : Vars → Vars) : M Unit :=
   modify fun s => { s with groups := s.groups.modify (s.groups.size - 1) f }
 
@@ -406,7 +439,7 @@ def nextNonSpace? : M (Option Tok) := do
     | none => return none
   return none
 
-/-- Reads a balanced group's tokens after its `{` was read. -/
+/-- Reads the tokens of a balanced group after its `{` was read. -/
 def readGroupBody (open_ : Tok) : M (Array Tok) := do
   let mut out := #[]
   let mut depth := 1
@@ -421,7 +454,7 @@ def readGroupBody (open_ : Tok) : M (Array Tok) := do
       out := out.push t
   failAt open_ "Missing } inserted (runaway argument)"
 
-/-- Reads a macro argument: a balanced group's contents, or one token. -/
+/-- Reads a macro argument: the contents of a balanced group, or one token. -/
 def readArg (at_ : Tok) : M (Array Tok) := do
   match ← nextNonSpace? with
   | none => failAt at_ "Missing argument"
@@ -448,14 +481,14 @@ def readOptional? : M (Option (Array Tok)) := do
   | some t => unread #[t]; return none
   | none => return none
 
-/-- Whether a `*` follows (and reads it). -/
+/-- `true` if a `*` follows (and reads it). -/
 def readStar : M Bool := do
   match ← next? with
   | some (.char '*' 12 _) => return true
   | some t => unread #[t]; return false
   | none => return false
 
-/-- Counts tokens an expansion produced against the caps. -/
+/-- Counts the tokens that an expansion made against the caps. -/
 def countExpansion (at_ : Tok) (n : Nat) : M Unit := do
   let (cfg, _) ← read
   let s ← get
@@ -481,8 +514,8 @@ def expandMacro (t : Tok) (m : Macro) : M Unit := do
 
 /-! ### Numbers, lengths and glue -/
 
-/-- Reads a keyword (case-insensitive letters), spaces before it skipped; puts the tokens back
-and answers `false` if it is not there. -/
+/-- Reads a keyword (case-insensitive letters), and skips the spaces before it. If the keyword
+is not there, puts the tokens back and returns `false`. -/
 def keyword (w : String) : M Bool := do
   let mut got := #[]
   match ← nextNonSpace? with
@@ -515,7 +548,7 @@ def skipOneSpace : M Unit := do
   | some t => if !t.isSpace then unread #[t]
   | none => pure ()
 
-/-- Reads signs: `true` if negative. -/
+/-- Reads signs. Returns `true` if the signs give a negative number. -/
 def readSigns : M Bool := do
   let mut neg := false
   for _ in [0:(← get).input.size + 1] do
@@ -526,7 +559,7 @@ def readSigns : M Bool := do
     | none => break
   return neg
 
-/-- Reads digits; their value and how many. -/
+/-- Reads digits. Returns their value and the digits. -/
 def readDigits : M (Nat × List Nat) := do
   let mut ds : List Nat := []
   for _ in [0:(← get).input.size + 1] do
@@ -563,7 +596,8 @@ def dimenOf (name : String) : M (Option Int) := do
     | "fill" => some 0
     | _ => none
 
-/-- The current font's em (its size) and ex (its x-height, or half an em without one). -/
+/-- The em (the size) and the ex (the x-height, or half an em if there is no x-height) of the
+current font. -/
 def fontUnits : M (Int × Int) := do
   let (_, resolve) ← read
   let key := (← vars).key
@@ -576,16 +610,16 @@ def fontUnits : M (Int × Int) := do
     | none => em / 2
   return (em, ex)
 
-/-- A length `v` times a decimal factor `whole + f / 65536` as TeX computes it for a factor
-before an internal length or an `em` or `ex` unit (`nx_plus_y(whole, v, xn_over_d(v, f,
-65536))`: the fraction's part truncated toward zero). -/
+/-- A length `v` times a decimal factor `whole + f / 65536`, as TeX calculates it for a factor
+before an internal length or an `em` or `ex` unit. The formula is `nx_plus_y(whole, v,
+xn_over_d(v, f, 65536))`: the part from the fraction is truncated toward zero. -/
 def texTimes (v : Int) (whole f : Nat) : Int :=
   let fracPart := if v ≥ 0 then v * f / 65536 else -((-v) * f / 65536)
   v * whole + fracPart
 
 /-- Reads a dimension (TeX's `scan_dimen`): a decimal number and a unit, or an internal
-dimension, with an optional factor before it (`0.5\textwidth`). With `infinite`, `fil`,
-`fill`, `filll` are units too and the order is returned. -/
+dimension with an optional factor before it (`0.5\textwidth`). With `infinite`, `fil`,
+`fill` and `filll` are also units, and the order is returned. -/
 def readDimen (at_ : Tok) (infinite : Bool := false) : M (Int × Nat) := do
   let neg ← readSigns
   let sign := fun (v : Int) => if neg then -v else v
@@ -644,8 +678,8 @@ def readGlue (at_ : Tok) : M Glue := do
     g := { g with shrink := s, shrinkOrder := o }
   return g
 
-/-- Reads glue from a whole argument (`\hspace{…}`, `\setlength{…}{…}`): `\fill` alone is
-`0pt plus 1fill`; `\stretch{n}` is `0pt plus n fill`. -/
+/-- Reads glue from a whole argument (`\hspace{…}`, `\setlength{…}{…}`). `\fill` alone is
+`0pt plus 1fill`. `\stretch{n}` is `0pt plus n fill`. -/
 def readGlueArg (at_ : Tok) : M Glue := do
   let arg ← readArg at_
   match arg.toList.filter (!·.isSpace) with
@@ -662,7 +696,7 @@ def readGlueArg (at_ : Tok) : M Glue := do
 
 /-! ### Fonts and the horizontal list -/
 
-/-- The font for a key, registered in the document's table. -/
+/-- The font for a key, registered in the table of the document. -/
 def fontFor (key : FontKey) : M TextFont := do
   let (_, resolve) ← read
   let some info := resolve key
@@ -676,7 +710,7 @@ def fontFor (key : FontKey) : M TextFont := do
     set { s with fonts := s.fonts.push (info, key.size), fontIndex := s.fontIndex.insert key i }
     return { info, size := key.size, index := i }
 
-/-- Whether a character is a letter for hyphenation. -/
+/-- `true` if a character is a letter for hyphenation. -/
 def isLetter (c : Char) : Bool :=
   c.isAlpha || (c.toNat ≥ 0xC0 && c.toNat ≤ 0x24F && c.toNat != 0xD7 && c.toNat != 0xF7)
 
@@ -739,7 +773,7 @@ def flushRun : M Unit := do
     off := off + part.size + 1
   set { (← get) with hlist := (← get).hlist ++ out, run := #[] }
 
-/-- Appends a node to the horizontal list (after the pending characters). -/
+/-- Adds a node to the end of the horizontal list (after the pending characters). -/
 def push (n : HNode) : M Unit := do
   flushRun
   modify fun s => { s with hlist := s.hlist.push n }
@@ -754,7 +788,7 @@ def sfCode (c : Char) : Nat :=
 
 /-! ### Paragraphs and the vertical list -/
 
-/-- Stacks a box of `height` and `depth` with TeX's interline glue; returns its baseline. -/
+/-- Stacks a box of `height` and `depth` with TeX's interline glue. Returns its baseline. -/
 def stack (height depth : Int) : M Int := do
   let v ← vars
   let s ← get
@@ -773,37 +807,39 @@ def interline : M LeAnTeX.Doc.Interline := do
   return { baselineSkip := v.baselineSkip, lineSkip := v.lineSkip,
            lineSkipLimit := v.lineSkipLimit }
 
-/-- Appends a box to the vertical list with TeX's interline glue (`append_to_vlist`). -/
+/-- Adds a box to the end of the vertical list with TeX's interline glue
+(`append_to_vlist`). -/
 def appendV (n : LeAnTeX.Doc.VNode) : M Unit := do
   let p ← interline
   let s ← get
   let (l, pd) := LeAnTeX.Doc.appendBox s.vlist p s.vPrev n
   set { s with vlist := l, vPrev := pd }
 
-/-- Appends an item other than a box to the vertical list. -/
+/-- Adds an item other than a box to the end of the vertical list. -/
 def pushV (n : LeAnTeX.Doc.VNode) : M Unit :=
   modify fun s => { s with vlist := s.vlist.push n }
 
-/-- The index in the paragraph's horizontal list where material made now sits: the end of the
-list, or, inside a box, where the outermost box will go. -/
+/-- The index in the horizontal list of the paragraph for material made now. It is the end of
+the list, or, inside a box, the place where the outermost box will go. -/
 def hereIndex : M Nat := do
   let s ← get
   return match s.boxes[0]? with
     | some fr => fr.outer.size
     | none => s.hlist.size + (if s.run.isEmpty then 0 else 1)
 
-/-- Adds vertical material: in a paragraph it goes after the line that holds this place (as
-TeX moves insertions and `\vadjust` material out of a line); else to the vertical list. -/
+/-- Adds vertical material. In a paragraph, the material goes after the line that holds this
+place (as TeX moves insertions and `\vadjust` material out of a line). If not in a paragraph,
+it goes to the vertical list. -/
 def adjustV (n : LeAnTeX.Doc.VNode) : M Unit := do
   if (← get).hmode then
     let i ← hereIndex
     modify fun s => { s with adjust := s.adjust.push (i, n) }
   else pushV n
 
-/-- Starts a paragraph (in vertical mode), with its indentation unless `\noindent` said not:
-TeX's `new_graf`, with `\parskip` glue first (in a nested list only when it is not empty).
-After a heading (LaTeX's `\@afterheading`) there is no indentation and no break after the
-first line; after an `\item` the item's label starts the paragraph. -/
+/-- Starts a paragraph (in vertical mode), with its indentation if `\noindent` did not stop it.
+This is TeX's `new_graf`, with `\parskip` glue first (in a nested list, only when the list is
+not empty). After a heading (LaTeX's `\@afterheading`), there is no indentation and no break
+after the first line. After an `\item`, the label of the item starts the paragraph. -/
 def startParagraph : M Unit := do
   let s ← get
   if s.hmode then return
@@ -824,8 +860,8 @@ def startParagraph : M Unit := do
                doc := { s.doc with afterHeading := false, noBreak := false, inLabel := false,
                                    labelBox := none, endPe := false } }
 
-/-- TeX's `pre_display_size` for a display after line `l` (shifted by its indentation): the
-right end of its last visible item plus two em of the current font. -/
+/-- TeX's `pre_display_size` for a display after line `l` (shifted by its indentation). It is
+the right end of the last visible item of the line, plus two em of the current font. -/
 def preDisplaySize (l : Line) (em : Int) : Int := Id.run do
   let mut v := l.indent + 2 * em
   let mut w : Int := -1073741823
@@ -842,13 +878,14 @@ def preDisplaySize (l : Line) (em : Int) : Int := Id.run do
     | n => v := v + n.width
   return w
 
-/-- Ends the paragraph being built: TeX's `\par`: the list's last glue removed,
-`\penalty10000\parfillskip` appended, the lines broken, set and stacked. On the vertical
-list the lines go with TeX's interline penalties between them (`\interlinepenalty`, with
-`\clubpenalty` after the first line, `\widowpenalty` before the last, or
-`\displaywidowpenalty` when a display follows, and `\brokenpenalty` after a hyphen) and the
-vertical material made in each line after it. An empty paragraph (after a display) adds no
-line. Inside a list the lines take the list's margin and width (LaTeX's `\parshape`). -/
+/-- Ends the paragraph that is being built (TeX's `\par`). The last glue of the list is
+removed, and `\penalty10000\parfillskip` is added at the end. Then the lines are broken, set
+and stacked. On the vertical list, TeX's interline penalties go between the lines:
+`\interlinepenalty`, with `\clubpenalty` after the first line, `\widowpenalty` before the last
+line (or `\displaywidowpenalty` when a display follows), and `\brokenpenalty` after a hyphen.
+The vertical material made in each line goes after that line. An empty paragraph (after a
+display) adds no line. Inside a list, the lines take the margin and width of the list (LaTeX's
+`\parshape`). -/
 def endParagraph (display : Bool := false) : M Unit := do
   flushRun
   let s ← get
@@ -916,18 +953,19 @@ def endParagraph (display : Bool := false) : M Unit := do
   modify fun s => { s with cursor := s.cursor + skip, pendingSkip := 0, noClub := false,
                            clubMax := display && s.clubMax }
 where
-  /-- The line that holds material made before node `i`: the first whose break is at or
-  after it, else the last; material made among the glue and penalties that a break removes
-  from the start of a line goes with the line before (as LuaTeX moves a `\vadjust` there). -/
+  /-- The line that holds material made before node `i`. This is the first line whose break is
+  at or after `i`, or the last line if there is no such line. Material made in the glue and
+  penalties that a break removes from the start of a line goes with the line before (as
+  LuaTeX moves a `\vadjust` there). -/
   lineOf (ranges : Array (Nat × Nat)) (n i : Nat) : Nat :=
     match ranges.findIdx? (fun r => i ≤ r.2) with
     | some k =>
       if k > 0 && i < (ranges[k]?.map (·.1)).getD 0 then k - 1 else k
     | none => n - 1
 
-/-- Adds vertical space: between paragraphs at once, inside one after the line it is in (as
-LaTeX's `\vspace` adds `\vskip` glue followed by zero glue, through `\vadjust` in a
-paragraph). -/
+/-- Adds vertical space. Between paragraphs, the space is added immediately. Inside a
+paragraph, it is added after the line that it is in. This is how LaTeX's `\vspace` adds
+`\vskip` glue followed by zero glue, through `\vadjust` in a paragraph. -/
 def vspace (g : Glue) : M Unit := do
   if (← get).hmode then
     modify fun s => { s with pendingSkip := s.pendingSkip + g.width }
@@ -945,8 +983,8 @@ def mathMacros : M (Array (String × String)) := do
     if m.default.isSome then none
     else some ("\\" ++ name, String.join (m.body.toList.map Tok.text))
 
-/-- The families of the TeX-rule layout at the current size, made once per size; `none` when
-the document has no metric files or a font is missing. -/
+/-- The families of the TeX-rule layout at the current size, made one time for each size. The
+result is `none` when the document has no metric files or when a font is missing. -/
 def mathFamilies : M (Option LeAnTeX.TeXMath.Families) := do
   let (cfg, resolve) ← read
   if cfg.mathTfms.isEmpty then return none
@@ -964,11 +1002,12 @@ def mathFamilies : M (Option LeAnTeX.TeXMath.Families) := do
   | .error _ => return none
 
 /-- A formula laid out by the TeX-rule layout at the current size, as TeX's `mlist_to_hlist`
-makes it (in display style for a displayed one; `penalties` for one in a paragraph): its
-list and the families, or `none` when it is not built so (no metric files, or a construct the
-layout refuses). A formula the layout refuses although the metric files are there (a
-construct it does not build, or one past its work budget or nesting cap) is recorded in
-`St.mathFallbacks` with the token `at_`'s offset. -/
+makes it. A displayed formula is in display style. `penalties` is for a formula in a
+paragraph. The result is the list and the families, or `none` when the formula is not built
+in this way (no metric files, or a construct that the layout refuses). Sometimes the layout
+refuses a formula although the metric files are there (a construct that it does not build, or
+a formula past its work budget or nesting cap). Then the formula is recorded in
+`St.mathFallbacks` with the offset of the token `at_`. -/
 def texFormula (at_ : Tok) (src : String) (display penalties : Bool) :
     M (Option (Array LeAnTeX.TeXMath.Node × LeAnTeX.TeXMath.Families)) := do
   let some fs ← mathFamilies | return none
@@ -1000,8 +1039,8 @@ def texFormula (at_ : Tok) (src : String) (display penalties : Bool) :
   | .ok (h, _) => return some (h, fs)
   | .error e => note e; return none
 
-/-- A part of a formula drawn as one unbreakable node: its list's display list in em of the
-size, with the formula's record (`source` empty for a part after the first). -/
+/-- A part of a formula drawn as one unbreakable node: the display list of its list, in em of
+the size, with the record of the formula (`source` is empty for a part after the first). -/
 def mathChunk (fs : LeAnTeX.TeXMath.Families) (l : Array LeAnTeX.TeXMath.Node) (size : Int)
     (src : String) (display : Bool) : HNode :=
   let b := LeAnTeX.TeXMath.hpack l
@@ -1030,23 +1069,32 @@ def katexFormula (at_ : Tok) (src : String) (display : Bool) : M HNode := do
     let sc := fun (e : Em) => Em.roundDiv (e.raw * size) Em.unit
     return .math (sc dl.width) (sc dl.height) (sc dl.depth) dl size
 
-/-- Lays out a formula at the current size as one node (or an error): by the TeX-rule layout
-when it builds the formula, else by the KaTeX-compatible one. -/
+/-- Lays out a formula at the current size as one node (or an error). The TeX-rule layout does
+this when it builds the formula. If not, the KaTeX-compatible layout does it. -/
 def formula (at_ : Tok) (src : String) (display : Bool) : M HNode := do
   let size := (← vars).key.size
   if let some (h, fs) ← texFormula at_ src display false then
     return mathChunk fs h size src display
   katexFormula at_ src display
 
-/-- An inline formula appended to the horizontal list. Laid out by the TeX-rule layout, it is
-TeX's list of the formula between its math nodes: the math nodes become explicit kerns of 0 (a
-line may break after the formula's end before glue, as TeX's math node allows), glue and
-penalties stay themselves, with a `\nobreak` before each glue (TeX does not break at glue
-inside a formula), and the material between them is drawn as unbreakable parts. A line may so
-break at the penalties after relations and binary operations (in a paragraph; not in a box).
-Laid out by the KaTeX-compatible layout (no metric files, or a formula the TeX-rule layout
-refuses, such as one past its work budget: about ten thousand atoms), it is one box, which no
-line break enters, however wide. The space factor becomes 1000. -/
+/-- An inline formula added to the end of the horizontal list.
+
+When the TeX-rule layout lays it out, it is TeX's list of the formula between its math nodes:
+
+* the math nodes become explicit kerns of 0 (a line can break after the end of the formula
+  before glue, as TeX's math node permits);
+* glue and penalties stay the same, with a `\nobreak` before each glue (TeX does not break at
+  glue inside a formula);
+* the material between them is drawn as unbreakable parts.
+
+Thus a line can break at the penalties after relations and binary operations (in a paragraph,
+but not in a box).
+
+When the KaTeX-compatible layout lays it out, it is one box, which no line break enters, at
+any width. This occurs when there are no metric files, or for a formula that the TeX-rule
+layout refuses, for example a formula past its work budget (about ten thousand atoms).
+
+The space factor becomes 1000. -/
 def inlineFormula (at_ : Tok) (src : String) : M Unit := do
   let size := (← vars).key.size
   let penalties := (← get).hmode && (← get).boxes.isEmpty
@@ -1075,7 +1123,7 @@ def inlineFormula (at_ : Tok) (src : String) : M Unit := do
     push (.kern 0 .explicit)
   modify fun s => { s with sf := 1000 }
 
-/-- Reads a formula's source up to its closing delimiter (`$`, `$$`, `\)` or `\]`). -/
+/-- Reads the source of a formula up to its closing delimiter (`$`, `$$`, `\)` or `\]`). -/
 def readFormula (at_ : Tok) (close : Tok → Bool) (double : Bool) : M String := do
   let mut out := ""
   for _ in [0:(← get).input.size + 1] do
@@ -1094,18 +1142,24 @@ def readFormula (at_ : Tok) (close : Tok → Bool) (double : Bool) : M String :=
 /-- TeX's `half`: half of `x`, rounded up when odd. -/
 def half (x : Int) : Int := if x % 2 == 1 || x % 2 == -1 then (x + 1) / 2 else x / 2
 
-/-- Sets a displayed formula: the paragraph so far ends (TeX's display interrupts it), the
-formula is centred on a line of its own and the paragraph goes on without indentation, the
-spaces after the display ignored. The document's width is `\hsize`, as for a paragraph.
+/-- Sets a displayed formula. The paragraph up to this point ends (TeX's display interrupts
+it). The formula is centered on its own line, and the paragraph continues without indentation.
+The spaces after the display are ignored. The width of the document is `\hsize`, as for a
+paragraph.
 
-On the vertical list it is TeX's display (*TeX: The Program* §1199–§1205): `\predisplaypenalty`,
-`\abovedisplayskip` (or `\abovedisplayshortskip` when the formula starts to the right of
-`\predisplaysize`), the formula's box shifted to the centre of the display width (the list's
-line width inside a list) with its interline glue, `\postdisplaypenalty` and the matching skip
-below. An equation number `eqno` goes at the right: with `fullWidth` (amsmath's equations) the
-line is the display width with the formula centred and the number flush right; else TeX's
-`\eqno` placement (the formula moved left when the number would come closer than its own
-width). -/
+On the vertical list it is TeX's display (*TeX: The Program* §1199–§1205):
+
+* `\predisplaypenalty`;
+* `\abovedisplayskip` (or `\abovedisplayshortskip` when the formula starts to the right of
+  `\predisplaysize`);
+* the box of the formula, shifted to the center of the display width (inside a list, the line
+  width of the list), with its interline glue;
+* `\postdisplaypenalty` and the matching skip below.
+
+An equation number `eqno` goes at the right. With `fullWidth` (amsmath's equations), the line
+is the display width, with the formula centered and the number flush right. If not, the
+placement is that of TeX's `\eqno`: the formula moves left when the number will come nearer
+than its own width. -/
 def displayFormula (at_ : Tok) (src : String) (eqno : Option HNode := none)
     (fullWidth : Bool := false) : M Unit := do
   let wasH := (← get).hmode
@@ -1156,9 +1210,9 @@ def displayFormula (at_ : Tok) (src : String) (eqno : Option HNode := none)
 
 /-! ### Groups and boxes -/
 
-/-- A list's glue fixed at the sizes a setting gives it (TeX's `hlist_out` arithmetic): each
-glue becomes glue of its set width, so the list keeps its look as a box's content at its
-natural width. -/
+/-- The glue of a list fixed at the sizes that a setting gives it (TeX's `hlist_out`
+arithmetic). Each glue becomes glue of its set width. Thus the list keeps its look as the
+content of a box at its natural width. -/
 def freezeGlue (nodes : Array HNode) (g : GlueSet) : Array HNode := Id.run do
   if g.sign == 0 then return nodes
   let glues := nodes.filterMap fun n => match n with
@@ -1182,7 +1236,7 @@ def beginGroup (at_ : Tok) : M Unit := do
   if s.groups.size + s.boxes.size > cfg.maxDepth then failAt at_ "Groups nested too deeply"
   set { s with groups := s.groups.push (s.groups.back?.getD {}) }
 
-/-- Closes a group; a box that began with it is finished. -/
+/-- Closes a group. A box that began with the group is finished. -/
 def endGroup (at_ : Tok) : M Unit := do
   let s ← get
   if s.groups.size ≤ 1 then failAt at_ "Too many }'s"
@@ -1221,8 +1275,8 @@ def beginBox (at_ : Tok) (target : Option Int := none) : M Unit := do
 
 /-! ### Nested vertical lists -/
 
-/-- Starts a nested vertical list (TeX's internal vertical mode) for `kind`, closed with the
-current group: what is being built outside is saved and a new list begins. -/
+/-- Starts a nested vertical list (TeX's internal vertical mode) for `kind`. The current group
+closes it. The material that is being built outside is saved, and a new list begins. -/
 def openFrame (kind : LeAnTeX.Doc.FrameKind) : M Unit := do
   flushRun
   let s ← get
@@ -1239,8 +1293,8 @@ def openFrame (kind : LeAnTeX.Doc.FrameKind) : M Unit := do
                doc := { d with afterHeading := false, noBreak := false, inLabel := false,
                                labelBox := none, endPe := false } }
 
-/-- Ends the innermost nested vertical list: its paragraph ended, its items returned with its
-kind, and the state outside restored. -/
+/-- Ends the innermost nested vertical list. Its paragraph ends, its items are returned with
+its kind, and the state outside is restored. -/
 def closeFrame : M (Option (LeAnTeX.Doc.FrameKind × Array LeAnTeX.Doc.VNode)) := do
   let some fr := (← get).nest.back? | return none
   endParagraph
@@ -1258,7 +1312,7 @@ def closeFrame : M (Option (LeAnTeX.Doc.FrameKind × Array LeAnTeX.Doc.VNode)) :
 
 /-! ### Commands -/
 
-/-- The font key after a declaration, if `name` is one. -/
+/-- The font key after a declaration, if `name` is a declaration. -/
 def fontDecl (name : String) (k : FontKey) : Option FontKey :=
   let at10 := fun (pt : Nat) (hundredths : Nat) =>
     ({ k with size := (pt * 65536 + hundredths * 65536 / 100 : Nat) } : FontKey)
@@ -1290,7 +1344,7 @@ def sizeBaseline : String → Option Int
   | "huge" => some (25 * 65536) | "Huge" => some (30 * 65536)
   | _ => none
 
-/-- The font command a `\text…` command stands for. -/
+/-- The font command that a `\text…` command stands for. -/
 def textFontCommand : String → Option String
   | "textrm" => some "rmfamily" | "textsf" => some "sffamily" | "texttt" => some "ttfamily"
   | "textbf" => some "bfseries" | "textmd" => some "mdseries" | "textit" => some "itshape"
@@ -1326,7 +1380,7 @@ def setInt (name : String) (v : Int) : M Bool := do
   | some f => modifyVars f; return true
   | none => return false
 
-/-- Whether `name` is an integer parameter. -/
+/-- `true` if `name` is an integer parameter. -/
 def isIntParam (name : String) : Bool :=
   ["tolerance", "pretolerance", "looseness", "linepenalty", "adjdemerits",
     "doublehyphendemerits", "finalhyphendemerits", "hangafter", "hyphenpenalty",
@@ -1334,7 +1388,7 @@ def isIntParam (name : String) : Bool :=
     "widowpenalty", "displaywidowpenalty", "brokenpenalty", "predisplaypenalty",
     "postdisplaypenalty"].contains name
 
-/-- Assigns a glue or dimension parameter (a dimension takes the glue's width). -/
+/-- Assigns a glue or dimension parameter (a dimension takes the width of the glue). -/
 def setGlue (name : String) (g : Glue) : M Bool := do
   let f : Option (Vars → Vars) := match name with
     | "hsize" | "textwidth" | "linewidth" | "columnwidth" =>
@@ -1358,18 +1412,18 @@ def setGlue (name : String) (g : Glue) : M Bool := do
   | some f => modifyVars f; return true
   | none => return false
 
-/-- Whether `name` is a glue parameter (its value may have `plus` and `minus`). -/
+/-- `true` if `name` is a glue parameter (its value can have `plus` and `minus`). -/
 def isGlueParam (name : String) : Bool :=
   ["leftskip", "rightskip", "parfillskip", "baselineskip", "parskip", "lineskip",
     "abovedisplayskip", "belowdisplayskip", "abovedisplayshortskip",
     "belowdisplayshortskip"].contains name
 
-/-- Whether `name` is a dimension parameter. -/
+/-- `true` if `name` is a dimension parameter. -/
 def isDimenParam (name : String) : Bool :=
   ["hsize", "textwidth", "linewidth", "columnwidth", "parindent", "emergencystretch",
     "hangindent", "lineskiplimit"].contains name
 
-/-- Reads the name of a macro being defined: `\name` or `{\name}`. -/
+/-- Reads the name of a macro that is being defined: `\name` or `{\name}`. -/
 def readMacroName (at_ : Tok) : M String := do
   let arg ← readArg at_
   match arg.toList.filter (!·.isSpace) with
@@ -1413,7 +1467,7 @@ def newCommand (at_ : Tok) (kind : Nat) : M Unit := do
   if kind == 2 && exists_ then return
   modifyVars fun v => { v with macros := v.macros.insert name { params := n, default, body } }
 where
-  /-- Whether the front end itself defines `name`. -/
+  /-- `true` if the front end itself defines `name`. -/
   isBuiltin (name : String) : Bool :=
     (fontDecl name {}).isSome || (textFontCommand name).isSome || isIntParam name ||
       isGlueParam name || isDimenParam name ||
@@ -1423,7 +1477,7 @@ where
         "allowbreak", "relax", "newcommand", "renewcommand", "providecommand", "def",
         "setlength", "fontsize", "selectfont", "textbackslash"].contains name
 
-/-- `\def\name#1#2{body}`: undelimited parameters only. -/
+/-- `\def\name#1#2{body}`: only undelimited parameters. -/
 def defMacro (at_ : Tok) : M Unit := do
   let some (.cs name _) ← nextNonSpace? | failAt at_ "Missing control sequence after \\def"
   let mut n := 0
@@ -1466,8 +1520,8 @@ def addSpace (sf : Option Nat := none) : M Unit := do
   let f := sf.getD (← get).sf
   modify fun s => { s with hlist := s.hlist.push (.glue (tf.space f) 13) }
 
-/-- Carries out a control sequence of the text layer (the document layer's dispatcher,
-`LeAnTeX.Text.Typeset.command`, calls it for the names it does not handle itself). -/
+/-- Does a control sequence of the text layer. The dispatcher of the document layer,
+`LeAnTeX.Text.Typeset.command`, calls it for the names that it does not handle itself. -/
 def textCommand (t : Tok) (name : String) : M Unit := do
   let v ← vars
   if let some m := v.macros[name]? then expandMacro t m; return
@@ -1591,7 +1645,7 @@ def textCommand (t : Tok) (name : String) : M Unit := do
   | "textbackslash" => addChar '\\'
   | _ => failAt t s!"Undefined control sequence \\{name}"
 
-/-- The control sequences `command` carries out itself (besides macros, font declarations and
+/-- The control sequences that `command` does itself (other than macros, font declarations and
 parameters). -/
 def basicNames : Array String :=
   #[" ", "#", "$", "%", "&", "(", ",", "-", "/", "[", "\\", "_", "allowbreak", "break",

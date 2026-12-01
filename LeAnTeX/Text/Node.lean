@@ -7,9 +7,9 @@ import LeAnTeX.Layout.Display
 /-!
 # Horizontal lists
 
-The material of a paragraph as TeX's line breaker receives it: glyphs, kerns, glue, penalties,
-discretionaries, boxes and rules. Every length is an integer number of TeX's scaled points
-(sp, 2⁻¹⁶ pt), so that the line breaker computes exactly what TeX computes.
+The material of a paragraph as the TeX line breaker receives it: glyphs, kerns, glue,
+penalties, discretionaries, boxes and rules. Each length is an integer number of TeX scaled
+points (sp, 2⁻¹⁶ pt). Thus the line breaker calculates exactly what TeX calculates.
 
 ## Main definitions
 
@@ -18,14 +18,15 @@ discretionaries, boxes and rules. Every length is an integer number of TeX's sca
 * `KernKind`, `DiscKind`: the subtypes of kerns and discretionaries that the line breaker tells
   apart (they are LuaTeX's subtypes).
 * `HNode`: a node of a horizontal list.
-* `HNode.width`, `listWidth`: widths, a discretionary counted by its unbroken text.
+* `HNode.width`, `listWidth`: widths, with a discretionary counted by its unbroken text.
 * `HNode.discardable`: the nodes TeX drops at the start of a line.
 
 ## Implementation notes
 
-A discretionary's three texts may hold only glyphs, kerns, boxes and rules, as in TeX; the line
-breaker rejects any other node there. `listWidth` therefore counts a discretionary nested in
-another as empty. A box's content is kept for drawing; its dimensions are stored with it.
+The three texts of a discretionary can hold only glyphs, kerns, boxes and rules, as in TeX.
+The line breaker refuses any other node there. Thus `listWidth` counts a discretionary nested
+in another discretionary as empty. The content of a box is kept for drawing, and its
+dimensions are stored with it.
 -/
 
 namespace LeAnTeX.Text
@@ -45,9 +46,9 @@ structure Glue where
   shrinkOrder : Nat := 0
   deriving BEq, DecidableEq, Inhabited, Repr
 
-/-- The kind of a kern, as LuaTeX's subtypes: a font's kern between two glyphs, an explicit
-`\kern`, an accent's kern, an italic correction. A line may break at an explicit kern or an
-italic correction followed by glue; a font kern is never discarded at a break. -/
+/-- The kind of a kern, as the LuaTeX subtypes: a font kern between two glyphs, an explicit
+`\kern`, an accent kern, or an italic correction. A line can break at an explicit kern or at
+an italic correction that glue follows. A font kern is never discarded at a break. -/
 inductive KernKind where
   /-- A font kern (subtype 0). -/
   | font
@@ -59,10 +60,10 @@ inductive KernKind where
   | italic
   deriving BEq, DecidableEq, Inhabited, Repr
 
-/-- The kind of a discretionary, as LuaTeX's subtypes: `\discretionary`, `\-`, the automatic
-discretionary after an explicit hyphen, and a hyphenation point found by the patterns
+/-- The kind of a discretionary, as the LuaTeX subtypes: `\discretionary`, `\-`, the automatic
+discretionary after an explicit hyphen, and a hyphenation point that the patterns found
 (`syllable`). The first pass of the line breaker does not break at a `syllable`
-discretionary, as TeX's first pass does not hyphenate. -/
+discretionary, because the first pass of TeX does not hyphenate. -/
 inductive DiscKind where
   /-- `\discretionary` (subtype 0). -/
   | discretionary
@@ -77,16 +78,19 @@ inductive DiscKind where
 /-- A node of a horizontal list. Lengths are in sp. -/
 inductive HNode where
   /-- A glyph: its character (after ligatures), its glyph index in its font, its width,
-  height and depth, and its font (an index into the caller's table of fonts). -/
+  height and depth, and its font (an index into the table of fonts of the caller). -/
   | glyph (char : Char) (glyph : Nat) (width height depth : Int) (font : Nat)
   /-- A kern. -/
   | kern (width : Int) (kind : KernKind)
-  /-- Glue, with LuaTeX's subtype (13 an interword space, 15 `\parfillskip`, 0 user glue). -/
+  /-- Glue, with its LuaTeX subtype (13 an interword space, 15 `\parfillskip`, 0 user
+  glue). -/
   | glue (g : Glue) (subtype : Nat)
-  /-- A penalty: 10000 or more forbids a break, -10000 or less forces one. -/
+  /-- A penalty. A value of 10000 or more forbids a break. A value of -10000 or less forces a
+  break. -/
   | penalty (p : Int)
-  /-- A discretionary: the penalty of breaking at it, the text that ends the line (`pre`), the
-  text that starts the next (`post`), and the text when it is not broken at (`replace`). -/
+  /-- A discretionary: the penalty for a break at it, the text that ends the line (`pre`), the
+  text that starts the next line (`post`), and the text when no break occurs at it
+  (`replace`). -/
   | disc (penalty : Int) (pre post replace : Array HNode) (kind : DiscKind)
   /-- A box of material set at its natural width: its dimensions, its shift down from the
   baseline, and its content. -/
@@ -100,9 +104,9 @@ inductive HNode where
 
 namespace HNode
 
-/-- The width of a node outside a discretionary's text: a glue's natural width, a
-discretionary's by its `replace` text (a discretionary inside it counting as empty), 0 for a
-penalty. -/
+/-- The width of a node outside the text of a discretionary. For glue, it is the natural
+width. For a discretionary, it is the width of its `replace` text (a discretionary inside that
+text counts as empty). For a penalty, it is 0. -/
 def width : HNode → Int
   | glyph _ _ w _ _ _ | kern w _ | box w _ _ _ _ | rule w _ _ | math w _ _ _ _ => w
   | glue g _ => g.width
@@ -112,20 +116,20 @@ def width : HNode → Int
     | glue g _ => g.width
     | _ => 0
 
-/-- The nodes TeX drops at the start of a line after a break: glue, penalties and kerns other
-than a font's or an accent's. -/
+/-- The nodes that TeX drops at the start of a line after a break: glue, penalties, and kerns
+other than font kerns and accent kerns. -/
 def discardable : HNode → Bool
   | glue .. | penalty _ => true
   | kern _ k => k == .explicit || k == .italic
   | _ => false
 
-/-- Whether a node may appear in a discretionary's text. -/
+/-- `true` if a node can be in the text of a discretionary. -/
 def allowedInDisc : HNode → Bool
   | glyph .. | kern .. | box .. | rule .. => true
   | _ => false
 
-/-- The height of a node above the baseline, as `\hbox` measures it (a box's less its
-shift). -/
+/-- The height of a node above the baseline, as `\hbox` measures it (for a box, its height
+minus its shift). -/
 def height : HNode → Int
   | glyph _ _ _ h _ _ | rule _ h _ | math _ h _ _ _ => h
   | box _ h _ s _ => h - s

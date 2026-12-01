@@ -10,69 +10,75 @@ import LeAnTeX.Layout.Em
 /-!
 # Text fonts
 
-An OpenType font at a size, and how a run of characters becomes glyphs and kerns in it, as
-LuaLaTeX's font loader (luaotfload, in its `node` mode with LaTeX's default features) sets
-text:
+An OpenType font at a size, and how a run of characters becomes glyphs and kerns in it. The
+text is set as the font loader of LuaLaTeX sets it (luaotfload, in its `node` mode with the
+default features of LaTeX):
 
-* **Glyphs**: each character's glyph through the font's character map; its width is the
-  glyph's advance and its height and depth those of its tight box (above and below the
-  baseline, none below 0), scaled to the size and rounded to the nearest scaled point.
-* **TeX ligatures** (`tlig`), before the font's own: ``--`` an en dash, ``---`` an em dash,
-  `` ` `` and `'` single quotes, ``` `` ``` and `''` double quotes, `!``, `?`` inverted marks.
-* **Ligatures** of the font's `liga` feature (`ff`, `fi`, `fl`, `ffi`, `ffl` in Latin Modern)
-  and **kerns** from its `kern` feature (or `kern` table) between consecutive glyphs.
-* **Hyphenation points** become discretionaries: a point between two glyphs not joined by a
-  ligature is a discretionary with a hyphen before the break and, when not broken, the kern the
-  two glyphs had; a point inside a ligature is a discretionary holding the ligature's
-  characters set before the break (with a hyphen), after it, and unbroken.
-* **Interword space** from the font's space character: its advance; stretch a half and shrink
-  a third of it, and an extra space after a sentence of a third of it, as luaotfload derives
-  TeX's font dimensions; none of these three for a monospaced font (marked so by its `post`
-  table or its PANOSE proportion, as luaotfload reads it).
+* **Glyphs**: the glyph of each character comes from the character map of the font. Its width
+  is the advance of the glyph. Its height and depth are those of its tight box (above and below
+  the baseline, none below 0). They are scaled to the size and rounded to the nearest scaled
+  point.
+* **TeX ligatures** (`tlig`), before the ligatures of the font: ``--`` an en dash, ``---`` an
+  em dash, `` ` `` and `'` single quotes, ``` `` ``` and `''` double quotes, `!``, `?``
+  inverted marks.
+* **Ligatures** of the `liga` feature of the font (`ff`, `fi`, `fl`, `ffi`, `ffl` in Latin
+  Modern), and **kerns** from its `kern` feature (or `kern` table) between consecutive glyphs.
+* **Hyphenation points** become discretionaries:
+  * A point between two glyphs that no ligature joins is a discretionary. It has a hyphen
+    before the break and, when no break occurs, the kern that the two glyphs had.
+  * A point inside a ligature is a discretionary that holds the characters of the ligature,
+    set before the break (with a hyphen), after it, and unbroken.
+* **Interword space** comes from the space character of the font. The space is its advance.
+  The stretch is a half of it, the shrink is a third of it, and the extra space after a
+  sentence is a third of it, as luaotfload derives the TeX font dimensions. A monospaced font
+  has none of these three. The `post` table or the PANOSE proportion of the font marks it as
+  monospaced, as luaotfload reads it.
 
 ## Main definitions
 
-* `FontInfo`, `FontInfo.ofFont`: what the text layer needs of a font, read once.
-* `TextFont`: a font at a size, with its index in a document's table of fonts.
+* `FontInfo`, `FontInfo.ofFont`: the data of a font that the text layer uses, read one time.
+* `TextFont`: a font at a size, with its index in the table of fonts of a document.
 * `TextFont.space`: the interword glue at a space factor.
 * `TextFont.shapeRun`: a run of characters as glyphs, kerns and discretionaries.
 * `texLigatures`: the `tlig` replacements.
 
 ## References
 
-* luaotfload's documentation (the `tlig` feature; how TeX's font dimensions are derived) and
-  the OpenType specification (`GSUB`, `GPOS`): the behaviour, written from their descriptions.
+* luaotfload's documentation (the `tlig` feature, and how TeX's font dimensions are derived)
+  and the OpenType specification (`GSUB`, `GPOS`): the behavior, written from their
+  descriptions.
 -/
 
 namespace LeAnTeX.Text
 
 open LeAnTeX.OpenType
 
-/-- What the text layer needs of a font, read once: the font, its name, the glyphs' boxes in
-font units and the characters that map to each glyph. -/
+/-- The data of a font that the text layer uses, read one time: the font, its name, the boxes
+of the glyphs in font units, and the characters that map to each glyph. -/
 structure FontInfo where
   /-- The font. -/
   font : OpenType.Font
   /-- A name for the font (its file name), written to the output. -/
   name : String
-  /-- Per glyph, the height and depth of its tight box in font units. -/
+  /-- For each glyph, the height and depth of its tight box in font units. -/
   boxes : Array (Int × Int)
-  /-- The character each glyph comes from, for glyphs a character maps to (the least such
-  character). -/
+  /-- The character that each glyph comes from, for glyphs that a character maps to (the
+  least such character). -/
   chars : Std.HashMap Nat Char
-  /-- Whether the font is monospaced: `post`'s `isFixedPitch`, or a PANOSE proportion of 9, as
-  luaotfload decides it. -/
+  /-- `true` if the font is monospaced: the `isFixedPitch` of `post`, or a PANOSE proportion
+  of 9, as luaotfload decides it. -/
   mono : Bool
-  /-- A slant drawn onto the glyphs, in thousandths (horizontal shift per unit of height, as
-  `FakeSlant` gives it to `fontspec`); `0` for none. Metrics are unchanged, as in luaotfload. -/
+  /-- A slant drawn onto the glyphs, in thousandths (the horizontal shift for each unit of
+  height, as `FakeSlant` gives it to `fontspec`). `0` means no slant. The metrics do not
+  change, as in luaotfload. -/
   slant : Int := 0
-  /-- Whether the text is set in the font's small capitals (its `smcp` feature, before the
-  ligatures). -/
+  /-- `true` if the text is set in the small capitals of the font (its `smcp` feature, before
+  the ligatures). -/
   smallCaps : Bool := false
 
-/-- The information of a font read from its bytes. The glyph boxes are read for every glyph
-(an outline that fails to read gives an empty box); the character map is inverted over the
-Basic Multilingual Plane and the ligature block. -/
+/-- The information of a font, read from its bytes. The glyph boxes are read for each glyph (an
+outline that cannot be read gives an empty box). The character map is inverted over the Basic
+Multilingual Plane and the ligature block. -/
 def FontInfo.ofFont (f : OpenType.Font) (name : String) : FontInfo := Id.run do
   let mut boxes := Array.mkEmpty f.numGlyphs
   for g in [0:f.numGlyphs] do
@@ -89,28 +95,28 @@ def FontInfo.ofFont (f : OpenType.Font) (name : String) : FontInfo := Id.run do
     (f.os2.map (·.panoseProportion == 9)).getD false
   return { font := f, name, boxes, chars, mono }
 
-/-- The `GSUB` features the text layer applies to a run in this font: `smcp` for small
+/-- The `GSUB` features that the text layer applies to a run in this font: `smcp` for small
 capitals, then `liga`. -/
 def FontInfo.features (i : FontInfo) : List String :=
   if i.smallCaps then ["smcp", "liga"] else ["liga"]
 
-/-- The glyphs of characters after the font's substitutions (`FontInfo.features`). -/
+/-- The glyphs of characters after the substitutions of the font (`FontInfo.features`). -/
 def FontInfo.substitute (i : FontInfo) (gs : Array Nat) : Array Nat :=
   match i.font.gsub with
   | some g => g.apply i.features gs
   | none => gs
 
-/-- The glyph a single character is set with, after the substitutions. -/
+/-- The glyph that a single character is set with, after the substitutions. -/
 def FontInfo.glyphOf (i : FontInfo) (c : Char) : Nat :=
   (i.substitute #[i.font.glyph c])[0]?.getD (i.font.glyph c)
 
-/-- A font at a size (in sp) with its index in the document's table of fonts. -/
+/-- A font at a size (in sp), with its index in the table of fonts of the document. -/
 structure TextFont where
   /-- The font. -/
   info : FontInfo
   /-- The size: the length of one em, in sp. -/
   size : Int
-  /-- The index in the document's table of fonts, written into glyph nodes. -/
+  /-- The index in the table of fonts of the document, written into glyph nodes. -/
   index : Nat
 
 namespace TextFont
@@ -125,12 +131,12 @@ def glyphNode (g : Nat) (c : Char) : HNode :=
   let (h, d) := t.info.boxes[g]?.getD (0, 0)
   .glyph c g (t.scale (t.info.font.advance g)) (t.scale h) (t.scale d) t.index
 
-/-- The space's advance in font units. -/
+/-- The advance of the space, in font units. -/
 def spaceUnits : Int := t.info.font.advance (t.info.font.glyph ' ')
 
 /-- The interword glue (TeX's font dimensions 2, 3, 4 and 7, as luaotfload derives them) at
-space factor `sf` (1000 normal): from 2000 the extra space is added, and the stretch is scaled
-by `sf / 1000` and the shrink by `1000 / sf`, TeX's rules. -/
+space factor `sf` (1000 is normal). The rules are those of TeX. From 2000, the extra space is
+added. The stretch is scaled by `sf / 1000` and the shrink by `1000 / sf`. -/
 def space (sf : Nat := 1000) : Glue :=
   let u := t.spaceUnits
   let w := t.scale u
@@ -143,8 +149,8 @@ def space (sf : Nat := 1000) : Glue :=
     { width := if sf ≥ 2000 then w + ex else w, stretch := st * sf / 1000,
       shrink := sh * 1000 / sf }
 
-/-- The glyphs of a run of characters after ligatures, each with the characters it stands
-for (its cluster). -/
+/-- The glyphs of a run of characters after ligatures, each with the characters that it
+stands for (its cluster). -/
 def clusters (cs : Array Char) : Array (Nat × Array Char) := Id.run do
   let f := t.info.font
   let gs := t.info.substitute (cs.map f.glyph)
@@ -164,8 +170,8 @@ def clusters (cs : Array Char) : Array (Nat × Array Char) := Id.run do
       out := out.push (g, cs.extract i (i + k)); i := i + k
   return out
 
-/-- The character a glyph node shows: the cluster's own character for a single one, else the
-character the font maps to the glyph. -/
+/-- The character that a glyph node shows. For a cluster of one character, it is that
+character. If not, it is the character that the font maps to the glyph. -/
 def clusterChar (g : Nat) (cl : Array Char) : Char :=
   if cl.size == 1 then cl[0]?.getD ' ' else t.info.chars[g]?.getD (cl[0]?.getD ' ')
 
@@ -181,18 +187,19 @@ def shape (cs : Array Char) : Array HNode := Id.run do
       if k != 0 then out := out.push (.kern (t.scale k) .font)
   return out
 
-/-- The kern between the last glyph of `a` and the first of `b`, in sp, if any. -/
+/-- The kern between the last glyph of `a` and the first glyph of `b`, in sp, if there is
+one. -/
 def kernBetween (a b : Array Char) : Int :=
   match (t.clusters a).back?, (t.clusters b)[0]? with
   | some (l, _), some (r, _) => t.scale (t.info.font.kerning l r)
   | _, _ => 0
 
-/-- A run of characters as glyphs, kerns and discretionaries, with a discretionary at each of
-the given hyphenation points (`k` for a point after the `k`th character), whose penalty is
-`penalty`. A point inside a ligature takes the ligature's characters into its discretionary; a
-point whose ligature overlaps an earlier point's is left out. `points` must increase. Work:
-linear in the length of the run (each kern is found from at most 8 characters on each side
-of its point beyond the current syllable). -/
+/-- A run of characters as glyphs, kerns and discretionaries. There is a discretionary with
+penalty `penalty` at each of the given hyphenation points (`k` for a point after the `k`th
+character). A point inside a ligature takes the characters of the ligature into its
+discretionary. A point whose ligature overlaps the ligature of an earlier point is left out.
+`points` must increase. The work is linear in the length of the run. Each kern is found from
+at most 8 characters on each side of its point, past the current syllable. -/
 def shapeRun (cs : Array Char) (points : Array Nat) (penalty : Int) : Array HNode := Id.run do
   if points.isEmpty then return t.shape cs
   let cl := t.clusters cs
@@ -238,8 +245,8 @@ def shapeRun (cs : Array Char) (points : Array Nat) (penalty : Int) : Array HNod
 
 end TextFont
 
-/-- TeX's ligatures for text (`tlig`): dashes from hyphens, curly quotes from straight ones and
-grave accents, inverted marks. -/
+/-- TeX's ligatures for text (`tlig`): dashes from hyphens, curly quotes from straight quotes
+and grave accents, and inverted marks. -/
 def texLigatures (cs : Array Char) : Array Char := Id.run do
   let mut out := #[]
   let mut i := 0
@@ -281,7 +288,7 @@ inductive Shape where
   | caps
   deriving BEq, Hashable, Inhabited, Repr
 
-/-- The font asked for: family, series, shape and size (sp). -/
+/-- The font that is asked for: family, series, shape and size (sp). -/
 structure FontKey where
   /-- The family. -/
   family : Family := .roman
@@ -293,8 +300,8 @@ structure FontKey where
   size : Int := 10 * 65536
   deriving BEq, Hashable, Inhabited, Repr
 
-/-- How the caller names fonts: the font to use for a key, `none` if there is none (an error
-when text needs it). -/
+/-- How the caller names fonts: the font to use for a key, or `none` if there is no such font.
+`none` is an error when text uses that key. -/
 abbrev FontResolver := FontKey → Option FontInfo
 
 end LeAnTeX.Text
