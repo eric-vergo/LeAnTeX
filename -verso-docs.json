@@ -129,13 +129,13 @@
  "938":
  "<code>String</code><span class=\"sep\"></span><div class=\"docstring\"><p>The type.</p></div>",
  "937":
- "<code>Bool</code><span class=\"sep\"></span><div class=\"docstring\"><p><code>p</code> permitted.</p></div>",
+ "<code>Bool</code><span class=\"sep\"></span><div class=\"docstring\"><p><code>true</code> if the placement <code>p</code> is permitted.</p></div>",
  "936":
- "<code>Bool</code><span class=\"sep\"></span><div class=\"docstring\"><p><code>b</code> permitted.</p></div>",
+ "<code>Bool</code><span class=\"sep\"></span><div class=\"docstring\"><p><code>true</code> if the placement <code>b</code> is permitted.</p></div>",
  "935":
- "<code>Bool</code><span class=\"sep\"></span><div class=\"docstring\"><p><code>t</code> permitted.</p></div>",
+ "<code>Bool</code><span class=\"sep\"></span><div class=\"docstring\"><p><code>true</code> if the placement <code>t</code> is permitted.</p></div>",
  "934":
- "<code>Bool</code><span class=\"sep\"></span><div class=\"docstring\"><p><code>h</code> permitted.</p></div>",
+ "<code>Bool</code><span class=\"sep\"></span><div class=\"docstring\"><p><code>true</code> if the placement <code>h</code> is permitted.</p></div>",
  "933":
  "<code>LeAnTeX.Doc.VNode</code><span class=\"sep\"></span><div class=\"docstring\"><p>The box.</p></div>",
  "932":
@@ -4885,7 +4885,7 @@
  "1808":
  "<code>LeAnTeX.MathStyle.ofName : String → LeAnTeX.MathStyle</code><span class=\"sep\"></span><div class=\"docstring\"><p>The style that a command such as <code>\\displaystyle</code> names (<code>display</code>, <code>text</code>, <code>script</code>,\n<code>scriptscript</code>).</p></div>",
  "1807":
- "<code>LeAnTeX.MathStyle.isTight (s : LeAnTeX.MathStyle) : Bool</code><span class=\"sep\"></span><div class=\"docstring\"><p>Script and scriptscript styles are tight (<code>mtight</code>).</p></div>",
+ "<code>LeAnTeX.MathStyle.isTight (s : LeAnTeX.MathStyle) : Bool</code><span class=\"sep\"></span><div class=\"docstring\"><p><code>true</code> if <code>s</code> is a tight style (<code>mtight</code>). These are the script and scriptscript styles.</p></div>",
  "1806":
  "<code>LeAnTeX.MathStyle.textOf : LeAnTeX.MathStyle → LeAnTeX.MathStyle</code><span class=\"sep\"></span><div class=\"docstring\"><p>The style of text in this style. Display and text styles stay the same. Script and\nscriptscript styles become text style, with the same crampedness.</p></div>",
  "1805":
@@ -5042,7 +5042,7 @@
  "1734":
  "<code>LeAnTeX.walkLeaves : Nat → Array LeAnTeX.Box → Array Nat → Array LeAnTeX.WalkLeaf</code><span class=\"sep\"></span><div class=\"docstring\"><p>The boxes of a list in the order of the walk, which goes down into partial groups. <code>fuel</code>\nis the limit of the nesting.</p></div>",
  "1733":
- "<code>Bool</code><span class=\"sep\"></span><div class=\"docstring\"><p>The box has <code>mtight</code>.</p></div>",
+ "<code>Bool</code><span class=\"sep\"></span><div class=\"docstring\"><p><code>true</code> if the box has <code>mtight</code>.</p></div>",
  "1732":
  "<code>Bool</code><span class=\"sep\"></span><div class=\"docstring\"><p>A <code>\\newline</code>.</p></div>",
  "1731":
@@ -5267,9 +5267,9 @@
  "1626":
  "<code>String → Char → Option LeAnTeX.Em</code><span class=\"sep\"></span><div class=\"docstring\"><p>The advances of characters that a face does not have (<code>DisplayOptions.fallbackAdvance</code>).</p></div>",
  "1625":
- "<code>Bool</code><span class=\"sep\"></span><div class=\"docstring\"><p>Display mode: the formula is flush left, with an indent of 2 em (<code>fleqn</code>).</p></div>",
+ "<code>Bool</code><span class=\"sep\"></span><div class=\"docstring\"><p><code>true</code> if the formula is flush left in display mode, with an indent of 2 em (<code>fleqn</code>).</p></div>",
  "1624":
- "<code>Bool</code><span class=\"sep\"></span><div class=\"docstring\"><p>Display mode: the tag is at the left end (<code>leqno</code>).</p></div>",
+ "<code>Bool</code><span class=\"sep\"></span><div class=\"docstring\"><p><code>true</code> if the tag is at the left end in display mode (<code>leqno</code>).</p></div>",
  "1623":
  "<code>Option LeAnTeX.Em</code><span class=\"sep\"></span><div class=\"docstring\"><p>For a display-mode formula, the width of the line in which the formula is centered.</p></div>",
  "1622":
