@@ -131,8 +131,8 @@ The build fails in these conditions:
 * The allow-list names a declaration that has a docstring or that the pages do not list.
 
 The pages do not list instances, deprecated aliases or the declarations that Lean generates
-(recursors, projections, constructors). Constructors and projections appear in the block of
-their type.
+(recursors, projections, constructors). The block of a type shows its constructors and
+projections.
 
 {apiIndex}
 
