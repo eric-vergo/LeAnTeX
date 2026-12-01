@@ -8,16 +8,17 @@ import LeAnTeX.Doc.Output
 /-!
 # The front end and documents
 
-The front end's dispatcher (every token: macros first, then the document layer's commands,
-then the text layer's) and its two entry points:
+The dispatcher of the front end and its two entry points. For every token, the dispatcher
+tries the macros first, then the commands of the document layer, then the commands of the text
+layer. The entry points are:
 
-* `typeset`: a fragment of LaTeX (no `\documentclass`) to a `Document` of lines, as the text
-  layer always did.
+* `typeset`: a fragment of LaTeX (with no `\documentclass`) to a `Document` of lines, as the
+  text layer always did.
 * `typesetDocument`: a whole LaTeX document (`\documentclass{article}` … `\end{document}`) to
-  pages. The front end runs until the labels and the table of contents stop changing (LaTeX's
-  repeated runs, without files: each pass gets the previous pass's answers), at most
-  `maxPasses` times; each pass builds the pages with TeX's page builder and LaTeX's output
-  routine (`LeAnTeX.Doc.PageBuilder`, `LeAnTeX.Doc.Output`).
+  pages. The front end runs until the labels and the table of contents do not change, at most
+  `maxPasses` times. These passes are LaTeX's repeated runs, without files: each pass gets the
+  answers of the previous pass. Each pass builds the pages with TeX's page builder and LaTeX's
+  output routine (`LeAnTeX.Doc.PageBuilder`, `LeAnTeX.Doc.Output`).
 
 ## Main definitions
 
@@ -30,8 +31,8 @@ namespace Typeset
 
 open LeAnTeX.Doc
 
-/-- Carries out a control sequence: a macro, then the document layer's commands, then the
-text layer's. -/
+/-- Executes a control sequence: a macro, then the commands of the document layer, then the
+commands of the text layer. -/
 def command (t : Tok) (name : String) : M Unit := do
   let v ← vars
   if let some m := v.macros[name]? then expandMacro t m; return
@@ -41,7 +42,7 @@ def command (t : Tok) (name : String) : M Unit := do
   if basic then textCommand t name
   else failAt t s!"Undefined control sequence \\{name}"
 
-/-- Carries out one token. -/
+/-- Executes one token. -/
 def step (t : Tok) : M Unit :=
   match t with
   | .cs name _ => command t name
@@ -73,7 +74,7 @@ def step (t : Tok) : M Unit :=
       else addChar c
   | .param _ => fail "internal: a parameter outside a macro body"
 
-/-- Reads and carries out every token, then ends the last paragraph. -/
+/-- Reads and executes every token, then ends the last paragraph. -/
 def process : M Unit := do
   let (cfg, _) ← read
   let fuel := (← get).input.size + cfg.maxTokens + 2
@@ -94,10 +95,11 @@ def process : M Unit := do
 end Typeset
 
 open Typeset in
-/-- Typesets LaTeX source (see the module docstring of `LeAnTeX.Text.Typeset`): the lines of
-its paragraphs and formulas with their positions, the fonts named by `resolve`. `init` holds
-the starting parameters (LaTeX's ten-point article class by default). An error for source the
-front end does not understand or that exceeds a cap of `cfg`. -/
+/-- Typesets LaTeX source (see the module docstring of `LeAnTeX.Text.Typeset`). The result has
+the lines of its paragraphs and formulas with their positions, and the fonts that `resolve`
+names. `init` holds the starting parameters (by default, LaTeX's ten-point article class). The
+result is an error if the front end does not understand the source, or if the source goes past
+a cap of `cfg`. -/
 def typeset (src : String) (resolve : FontResolver) (cfg : Settings := {})
     (init : Vars := {}) : Except TypesetError Document := do
   if src.length > cfg.maxSource then
@@ -114,9 +116,15 @@ namespace LeAnTeX.Doc
 
 open LeAnTeX.Text LeAnTeX.Text.Typeset
 
-/-- A typeset document: its pages, the fonts the glyphs index, the labels (key, text, page),
-the table of contents (level, number, title as source text, page), the counter steps (counter
-and printed value), the passes it took, and the warnings (undefined references among them). -/
+/-- A typeset document. It has:
+
+* its pages
+* the fonts that the glyphs index
+* the labels (key, text, page)
+* the table of contents (level, number, title as source text, page)
+* the counter steps (counter and printed value)
+* the passes that the front end ran
+* the warnings, which include undefined references. -/
 structure DocResult where
   /-- The pages. -/
   pages : Array Page
@@ -134,14 +142,14 @@ structure DocResult where
   warnings : Array String
   /-- The records of `\leantexprobe` (`LeAnTeX.Text.Settings.probes`), in order. -/
   probes : Array String := #[]
-  /-- The formulas the TeX-rule layout refused although its fonts were there, set by the
-  KaTeX-compatible layout instead: the offset in the source and the reason (the last pass's;
-  the warnings count them too). -/
+  /-- The formulas that the TeX-rule layout refused, although its fonts were present. The
+  KaTeX-compatible layout set these formulas instead. Each entry has the offset in the source
+  and the reason. The entries are from the last pass, and the warnings also count them. -/
   mathFallbacks : Array (Nat × String) := #[]
   deriving Inhabited
 
-/-- The pages of a pass: the main vertical list through the page builder and the output
-routine, with the page numbers, the foot lines and the anchors each page holds. -/
+/-- The pages of a pass. The main vertical list goes through the page builder and the output
+routine. The result has the page numbers, the foot lines and the anchors of each page. -/
 def makePages (vlist : Array VNode) : Typeset.M (Array Page) := do
   let d ← docSt
   let cp := classParams d.options
@@ -190,7 +198,7 @@ def makePages (vlist : Array VNode) : Typeset.M (Array Page) := do
     number := number + 1
   return pages
 where
-  /-- The `plain` style's foot: the page number centred in the normal font. -/
+  /-- The foot of the `plain` style: the page number, centered, in the normal font. -/
   footLine (text : String) (width : Int) : Typeset.M VNode := do
     let cp ← classP
     let size := ((cp.sizes.find? (·.name == "normalsize")).map (·.size)).getD 655360
@@ -201,17 +209,20 @@ where
     let (nat, st, sh, h, dp) := measure nodes
     return .hbox width h dp 0 nodes (hpackGlue nat width st sh)
 
-/-- One pass over a document: the front end with the previous pass's references and contents,
-then the pages. -/
+/-- One pass over a document: the front end with the references and contents of the previous
+pass, then the pages. -/
 def pass (refs : Std.HashMap String (String × String)) (prevToc : Array (TocEntry × String)) :
     Typeset.M (Array Page) := do
   modifyDoc fun d => { d with refs, prevToc }
   process
   makePages (← get).vlist
 
-/-- Typesets a whole document (see the module docstring): its pages, or an error for source
-the front end does not understand, that exceeds a cap of `cfg`, or that is not a document (no
-`\documentclass`). -/
+/-- Typesets a whole document (see the module docstring). The result is its pages, or an
+error in one of these cases:
+
+* the front end does not understand the source
+* the source goes past a cap of `cfg`
+* the source is not a document (no `\documentclass`). -/
 def typesetDocument (src : String) (resolve : FontResolver) (cfg : LeAnTeX.Text.Settings := {})
     (maxPasses : Nat := 4) : Except TypesetError DocResult := do
   if src.length > cfg.maxSource then
@@ -251,10 +262,10 @@ def typesetDocument (src : String) (resolve : FontResolver) (cfg : LeAnTeX.Text.
       (s.doc.undefinedRefs.map fun k => s!"Reference '{k}' undefined") ++
       (fallbackWarning s.mathFallbacks).toArray }
 where
-  /-- Whether two passes gave the same references. -/
+  /-- `true` if two passes gave the same references. -/
   sameRefs (a b : Std.HashMap String (String × String)) : Bool :=
     a.size == b.size && a.toList.all fun (k, v) => b[k]? == some v
-  /-- Whether two passes gave the same contents (numbers, titles and pages). -/
+  /-- `true` if two passes gave the same contents (numbers, titles and pages). -/
   sameToc (a b : Array (TocEntry × String)) : Bool :=
     a.size == b.size && (a.zip b).all fun ((e, p), (f, q)) =>
       e.level == f.level && e.number == f.number && tokText e.title == tokText f.title &&

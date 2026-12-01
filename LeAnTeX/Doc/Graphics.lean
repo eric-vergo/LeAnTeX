@@ -8,32 +8,38 @@ import LeAnTeX.Doc.Commands
 # Graphics
 
 `\includegraphics[keys]{path}` (with the `graphicx` package): a PNG or SVG file as a box in
-the paragraph, its bottom on the baseline.
+the paragraph, with its bottom on the baseline.
 
-* **Paths are untrusted.** A path must be relative, without `..`, `.` or empty segments (so
-  each file has one spelling), of letters, digits, `.`, `_`, `-` and `/` only, at most 255
-  characters; the caller's `Settings.images`
-  decides which files exist (the renderer reads them inside one directory and refuses links
-  that leave it). Files larger than `Settings.maxImage` are refused, and so is a document whose
-  distinct images together have more than `Settings.maxImagesTotal` bytes.
-* **Natural size**: a PNG's pixels as big points (72 per inch, as LuaTeX takes a PNG without
-  a resolution; a `pHYs` resolution is not read), an SVG's `width` and `height` on its root
-  element (in `px` at 96 per inch, `pt`, `bp`, `mm`, `cm`, `in`, or no unit as `px`), else
-  its `viewBox`'s.
-* **Keys**: `width`, `height` (one keeps the aspect ratio; both stretch it), `scale`; other
-  keys are an error.
-* **Output**: an image item (`Item.image`) with the image's id in the document and the file as
-  a `data:` URL (`image/png` or `image/svg+xml`, base64). Each file is read and encoded once per
-  document, and every use shares the id and the string; the SVG and HTML back ends write the
-  data once per output file, as an `<image>` in `<defs>`, and draw each use with `<use>`. The
-  SVG file is drawn as an image, so its scripts never run in the document.
+* **Paths are untrusted.** A path must obey these rules:
+  * It is relative.
+  * It has no `..`, `.` or empty segments, so each file has one spelling.
+  * It contains only letters, digits, `.`, `_`, `-` and `/`.
+  * It has at most 255 characters.
+
+  The caller's `Settings.images` decides which files exist. The renderer reads these files in
+  one directory and refuses links that go out of it. Files larger than `Settings.maxImage` are
+  refused. A document is also refused if its distinct images together have more than
+  `Settings.maxImagesTotal` bytes.
+* **Natural size**:
+  * For a PNG, each pixel is one big point (72 per inch), as LuaTeX takes a PNG without a
+    resolution. A `pHYs` resolution is not read.
+  * For an SVG, the size is the `width` and `height` on its root element. The units are `px`
+    (96 per inch), `pt`, `bp`, `mm`, `cm` or `in`. A value with no unit is in `px`. If the
+    root element does not have these attributes, the size comes from its `viewBox`.
+* **Keys**: `width`, `height` and `scale`. One of `width` and `height` keeps the aspect ratio.
+  Both together stretch the image. Other keys are an error.
+* **Output**: an image item (`Item.image`) with the id of the image in the document and the
+  file as a `data:` URL (`image/png` or `image/svg+xml`, base64). Each file is read and encoded
+  one time in each document. Every use shares the id and the string. The SVG and HTML back ends
+  write the data one time in each output file, as an `<image>` in `<defs>`. They draw each use
+  with `<use>`. The SVG file is drawn as an image, so its scripts never run in the document.
 -/
 
 namespace LeAnTeX.Text.Typeset
 
 open LeAnTeX.Doc
 
-/-- Whether a path may be asked for (see the module docstring). -/
+/-- `true` if a request for the path is permitted (see the module docstring). -/
 def safeImagePath (p : String) : Bool :=
   p.length > 0 && p.length ≤ 255 && !p.startsWith "/" &&
     p.all (fun c => c.isAlphanum || c == '.' || c == '_' || c == '-' || c == '/') &&
@@ -111,19 +117,22 @@ def svgSize (b : ByteArray) : Option (Int × Int) := do
     return (w, h)
 
 /-- The natural size of `n` pixels of a PNG without a resolution, as LuaLaTeX's graphics driver
-gives it: LuaTeX's size (a pixel a big point, rounded to the sp), turned into big points as a
-decimal (`\Gin@defaultbp`: times 0.99626, rounded down) and read back in `bp` as TeX reads a
-dimension. -/
+gives it. The calculation has three steps:
+
+1. LuaTeX's size: one big point for each pixel, rounded to the sp.
+2. This size is changed into big points as a decimal (`\Gin@defaultbp`: times 0.99626, rounded
+   down).
+3. The decimal is read back in `bp`, as TeX reads a dimension. -/
 def pngNatural (n : Nat) : Int :=
   let native := (2 * n * 7227 * 65536 + 7200) / 14400
   let x := native * 65291 / 65536
   scaleUnit (x / 65536) (x % 65536) 7227 7200
 
-/-- The graphics package's `\Gscale@div`: the ratio `num / den` of two positive lengths as a
-length in sp (a factor of `ratio * 65536`), computed as the package computes it: the numerator
-doubled (and a count halved from 65536) until it reaches 8192 pt, then divided by the
-denominator divided by that count, both divisions truncated. 0 for a denominator that comes
-out 0. -/
+/-- The graphics package's `\Gscale@div`: the ratio `num / den` of two positive lengths, as a
+length in sp (a factor of `ratio * 65536`). The calculation is the same as in the package. The
+numerator is doubled (and a count is halved from 65536) until it reaches 8192 pt. Then the
+numerator is divided by the denominator divided by that count. Both divisions are truncated.
+The result is 0 if the denominator divided by the count is 0. -/
 def gscaleDiv (num den : Int) : Int := Id.run do
   if num ≤ 0 || den ≤ 0 then return 0
   let mut d := num
@@ -137,7 +146,8 @@ def gscaleDiv (num den : Int) : Int := Id.run do
   return d / dii
 
 /-- A length `v` scaled by a factor given as a length in sp (`f / 65536`), as TeX scans
-`<factor>\dimen`: the whole part times `v` plus `v` times the fraction, rounded down. -/
+`<factor>\dimen`. The result is the whole part times `v`, plus `v` times the fraction, rounded
+down. -/
 def scaleBy (f v : Int) : Int := (f / 65536) * v + v * (f % 65536) / 65536
 
 /-- `\includegraphics[keys]{path}` (see the module docstring). -/

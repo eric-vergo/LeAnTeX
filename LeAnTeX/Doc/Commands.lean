@@ -9,27 +9,39 @@ import LeAnTeX.Doc.Counters
 /-!
 # The document layer's commands: structure
 
-LaTeX's document structure on top of the text front end: `\documentclass{article}` with its
-options, the preamble and `\begin{document}`, the title block, sectioning, the table of
-contents, counters, labels and references, lengths, page breaks and vertical skips, and page
-styles. The behaviour is LaTeX's as its documentation describes it and as LuaLaTeX shows it
-(`fixtures/doc/`); the commands are carried out directly or as short token sequences of the
-front end's own internal commands (named with `@`, which source text cannot reach).
+LaTeX's document structure on top of the text front end:
 
-* **Headings** (LaTeX's `\@startsection`): `\addpenalty{\@secpenalty}` and `\addvspace` of the
-  skip before (in the current font's ex), unless the heading follows another; the number
-  (stepped, `\the…` followed by a quad) in a box that the heading hangs from; the title in
-  the heading's font with `\interlinepenalty` 10000; then a penalty of 10000 and the skip after,
-  and the next paragraph without indentation and without a break after its first line. Run-in
-  headings (`\paragraph`, `\subparagraph`) start the next paragraph. Levels above 3 are not
-  numbered (`secnumdepth` 3).
+* `\documentclass{article}` with its options, the preamble and `\begin{document}`
+* the title block
+* sectioning and the table of contents
+* counters, labels and references
+* lengths
+* page breaks and vertical skips
+* page styles.
+
+The behavior is LaTeX's behavior, as its documentation describes it and as LuaLaTeX shows it
+(`fixtures/doc/`). The commands are executed directly or as short token sequences of internal
+commands of the front end. The names of these internal commands contain `@`, and source text
+cannot reach these commands.
+
+* **Headings** (LaTeX's `\@startsection`):
+  1. `\addpenalty{\@secpenalty}` and `\addvspace` of the skip before (in the ex of the current
+     font), unless the heading follows another heading.
+  2. The number (stepped, `\the…` followed by a quad), in a box that the heading hangs from.
+  3. The title in the font of the heading, with `\interlinepenalty` 10000.
+  4. A penalty of 10000 and the skip after.
+  5. The next paragraph, without indentation and without a break after its first line.
+
+  Run-in headings (`\paragraph`, `\subparagraph`) start the next paragraph. Levels above 3 are
+  not numbered (`secnumdepth` 3).
 * **Counters**: `\newcounter{x}[y]`, `\setcounter`, `\addtocounter`, `\stepcounter`,
-  `\refstepcounter` (which sets the text a `\label` records), `\value`, `\the<x>` (a macro,
-  redefinable), `\arabic` … `\fnsymbol`.
-* **References**: `\label` records the current label's text and an anchor in the vertical list
-  (its page is the page the anchor falls on); `\ref`, `\pageref` and `\eqref` give the previous
-  pass's answer, or `??` with a warning, as LaTeX does on its first run.
-* **Vertical**: `\addvspace` and `\addpenalty` as LaTeX defines them (comparing with
+  `\refstepcounter` (which sets the text that a `\label` records), `\value`, `\the<x>` (a
+  macro that can be redefined), `\arabic` … `\fnsymbol`.
+* **References**: `\label` records the text of the current label and an anchor in the vertical
+  list. The page of the label is the page that the anchor falls on. `\ref`, `\pageref` and
+  `\eqref` give the answer of the previous pass, or `??` with a warning, as LaTeX does on its
+  first run.
+* **Vertical**: `\addvspace` and `\addpenalty` as LaTeX defines them (with a comparison to
   `\lastskip`), `\smallskip`, `\medskip`, `\bigskip`, `\vfill`, `\vskip`, `\newpage`,
   `\clearpage`, `\pagebreak`, `\nopagebreak`.
 -/
@@ -51,10 +63,10 @@ def csT (name : String) (at_ : Tok) : Tok := .cs name at_.pos
 /-- The source text of tokens. -/
 def tokText (ts : Array Tok) : String := String.join (ts.toList.map Tok.text)
 
-/-- Reads an argument as a word (its text, spaces around it removed). -/
+/-- Reads an argument as a word (its text, with the spaces around it removed). -/
 def readWord (at_ : Tok) : M String := return (tokText (← readArg at_)).trimAscii.toString
 
-/-- Unreads tokens, counting them against the expansion caps. -/
+/-- Unreads tokens and counts them against the expansion caps. -/
 def inject (at_ : Tok) (ts : Array Tok) : M Unit := do
   countExpansion at_ ts.size
   unread ts
@@ -66,11 +78,11 @@ def textToks (at_ : Tok) (s : String) : Array Tok :=
     | .char c k _ => .char c k at_.pos
     | t => t
 
-/-- The class's parameters in force. -/
+/-- The parameters of the class that apply now. -/
 def classP : M ClassParams := return classParams (← docSt).options
 
-/-- The last item of the vertical list if it is glue: TeX's `\lastskip` (zero glue
-otherwise). -/
+/-- TeX's `\lastskip`: the last item of the vertical list if it is glue, and zero glue if
+not. -/
 def lastSkip : M Glue := do
   match (← get).vlist.back? with
   | some (.glue g _) => return g
@@ -80,9 +92,10 @@ def lastSkip : M Glue := do
 def negGlue (g : Glue) : Glue :=
   { g with width := -g.width, stretch := -g.stretch, shrink := -g.shrink }
 
-/-- LaTeX's `\addvspace{s}` in vertical mode: `s` when the list does not end in glue;
-otherwise `s` in place of the last glue when it is larger (a `\vskip -\lastskip` and the
-new skip), and nothing else. Nothing after a heading or at a list's start (`\@nobreak`). -/
+/-- LaTeX's `\addvspace{s}` in vertical mode. If the list does not end in glue, the result is
+`s`. If the list ends in glue, `s` replaces the last glue when `s` is larger (a
+`\vskip -\lastskip` and the new skip). If not, nothing is added. Nothing is added after a
+heading or at the start of a list (`\@nobreak`). -/
 def addVSpace (g : Glue) : M Unit := do
   let ls ← lastSkip
   if ls.width == 0 then pushV (.glue g 0)
@@ -96,10 +109,10 @@ def addVSpace (g : Glue) : M Unit := do
     pushV (.glue sum 0)
 
 /-- LaTeX's `\addpenalty{p}` in vertical mode: a penalty, moved before a final skip so that
-the skip stays after it. As LaTeX does since 2020, the skip taken back before the penalty
-includes the depth of the last box (`\prevdepth`, at most `\maxdepth`, nothing when it is
-ignored) and that depth is given back after the penalty, so that a page that ends at the
-penalty ends at the box's baseline. Nothing after a heading. -/
+the skip stays after it. As in LaTeX from 2020, the skip taken back before the penalty
+includes the depth of the last box. This depth is `\prevdepth`, at most `\maxdepth`, and
+nothing when the depth is ignored. That depth is given back after the penalty. Thus a page that
+ends at the penalty ends at the baseline of the box. Nothing is added after a heading. -/
 def addPenalty (p : Int) : M Unit := do
   if (← docSt).noBreak then return
   let ls ← lastSkip
@@ -121,23 +134,23 @@ def newAnchor : M String := do
   modifyDoc fun d => { d with anchors := d.anchors + 1 }
   return s!"@anchor{d.anchors}"
 
-/-- Defines a counter with `\the<name>` printing it in arabic (or `fmt`). -/
+/-- Defines a counter, with a `\the<name>` that prints it in arabic (or with `fmt`). -/
 def defineCounter (name : String) (within : Option String := none)
     (fmt : Option String := none) : M Unit := do
   modifyDoc fun d => { d with counters := d.counters.newCounter name within }
   let body := tokenize (fmt.getD s!"\\arabic\{{name}}")
   modifyVars fun v => { v with macros := v.macros.insert ("the" ++ name) { params := 0, body } }
 
-/-- Whether a counter is defined. -/
+/-- `true` if a counter is defined. -/
 def hasCounter (name : String) : M Bool := return (← docSt).counters.table.contains name
 
-/-- Fails unless a counter is defined. -/
+/-- Fails if a counter is not defined. -/
 def needCounter (at_ : Tok) (name : String) : M Unit := do
   if !(← hasCounter name) then failAt at_ s!"No counter '{name}' defined"
 
-/-- The tokens' text with macros, `\arabic`-style numbers and `\the`, `\value` expanded, the
-other control sequences kept as their source text (what a `\label` records and a `\ref`
-prints). Bounded by the expansion caps. -/
+/-- The text of the tokens, with macros, `\arabic`-style numbers, `\the` and `\value` expanded.
+The other control sequences are kept as their source text. This text is what a `\label`
+records and what a `\ref` prints. The expansion caps bound the work. -/
 def expandText (at_ : Tok) (ts : Array Tok) : M String := do
   let saved := (← get).input
   modify fun s => { s with input := ts.reverse }
@@ -177,14 +190,15 @@ def expandText (at_ : Tok) (ts : Array Tok) : M String := do
 def theCounter (at_ : Tok) (name : String) : M String :=
   expandText at_ #[.cs ("the" ++ name) at_.pos]
 
-/-- Steps a counter (`\stepcounter`), recording the step. -/
+/-- Steps a counter (`\stepcounter`) and records the step. -/
 def stepCounter (at_ : Tok) (name : String) : M Unit := do
   needCounter at_ name
   modifyDoc fun d => { d with counters := d.counters.step name }
   let txt ← theCounter at_ name
   modifyDoc fun d => { d with steps := d.steps.push (name, txt) }
 
-/-- `\refstepcounter`: steps it and makes its printed value what a `\label` records. -/
+/-- `\refstepcounter`: steps the counter and makes its printed value what a `\label`
+records. -/
 def refStepCounter (at_ : Tok) (name : String) : M Unit := do
   stepCounter at_ name
   -- an enumerate level's reference carries the levels above it (LaTeX's `\p@enumii` …)
@@ -198,7 +212,7 @@ def refStepCounter (at_ : Tok) (name : String) : M Unit := do
 
 /-! ### Labels and references -/
 
-/-- `\label{key}`: the current label's text and an anchor where it is. -/
+/-- `\label{key}`: the text of the current label, and an anchor at the place of the label. -/
 def label (at_ : Tok) : M Unit := do
   let key ← readWord at_
   let d ← docSt
@@ -223,8 +237,8 @@ def label (at_ : Tok) : M Unit := do
       set { s with vlist := s.vlist.pop ++ nb |>.push (.glue g 3) }
     | _ => pure ()
 
-/-- The previous pass's answer for a key: its text (`page` false) or page; `??` and a warning
-when there is none. -/
+/-- The answer of the previous pass for a key: its text (`page` false) or page. If there is no
+answer, the result is `??`, with a warning. -/
 def refText (key : String) (page : Bool) : M String := do
   match lookupRef (← docSt).refs key page with
   | some s => return s
@@ -232,8 +246,8 @@ def refText (key : String) (page : Bool) : M String := do
     modifyDoc fun d => { d with undefinedRefs := d.undefinedRefs.push key }
     return "??"
 
-/-- `\ref`, `\pageref`, `\eqref`: the text set in the current font (bold `??` when undefined,
-as LaTeX sets it). -/
+/-- `\ref`, `\pageref`, `\eqref`: the text set in the current font (a bold `??` when the key is
+undefined, as LaTeX sets it). -/
 def reference (at_ : Tok) (page paren : Bool) : M Unit := do
   let key ← readWord at_
   let txt ← refText key page
@@ -249,7 +263,7 @@ def reference (at_ : Tok) (page paren : Bool) : M Unit := do
 
 /-! ### The class and the preamble -/
 
-/-- The size command's font size and baseline in the class. -/
+/-- The font size and baseline of a size command in the class. -/
 def classSize (name : String) : M (Option SizeSpec) := do
   return (← classP).sizes.find? (·.name == name)
 
@@ -275,7 +289,8 @@ def setSize (name : String) : M Bool := do
         aboveDisplayShortSkip := short, belowDisplayShortSkip := bshort }
   return true
 
-/-- The counters, lengths and parameters LaTeX's article class starts a document with. -/
+/-- The counters, lengths and parameters that LaTeX's article class starts a document
+with. -/
 def startClass : M Unit := do
   let cp ← classP
   for c in ["part", "section", "equation", "figure", "table", "footnote", "mpfootnote",
@@ -328,12 +343,13 @@ def documentClass (at_ : Tok) : M Unit := do
   modifyDoc fun d => { d with documentMode := true, options := o }
   startClass
 
-/-- The packages whose commands the document layer knows (others are reported and ignored). -/
+/-- The packages whose commands the document layer knows. Other packages are reported and
+ignored. -/
 def knownPackages : Array String :=
   #["amsmath", "amssymb", "amsthm", "graphicx", "graphics", "amsfonts", "latexsym", "fontenc",
     "inputenc", "lmodern"]
 
-/-- `\usepackage[options]{a,b}`: recorded; only in the preamble. -/
+/-- `\usepackage[options]{a,b}`: records the packages. It is valid only in the preamble. -/
 def usePackage (at_ : Tok) : M Unit := do
   let _ ← readOptional?
   let names ← readWord at_
@@ -406,8 +422,8 @@ def afterHeading (at_ : Tok) : M Unit := do
   pushV (.glue (← exSkip (after, 200, 0)) 0)
   modifyDoc fun d => { d with noBreak := true, afterHeading := true }
 
-/-- A run-in heading: the next paragraph starts without indentation with the heading in a
-group and a quad of space after it. -/
+/-- A run-in heading: the next paragraph starts without indentation, with the heading in a
+group and a quad of space after the heading. -/
 def runIn (at_ : Tok) : M Unit := do
   let body ← readArg at_
   modifyDoc fun d => { d with noBreak := false }
@@ -419,9 +435,9 @@ def runIn (at_ : Tok) : M Unit := do
 
 /-! ### The table of contents -/
 
-/-- `\tableofcontents`: an unnumbered section "Contents" and the previous pass's entries
-(levels up to 3), each as the article class sets it: sections in bold with their page at the
-right, lower levels indented with dotted leaders. -/
+/-- `\tableofcontents`: an unnumbered section "Contents" and the entries of the previous pass
+(levels up to 3). Each entry is set as the article class sets it: sections in bold with their
+page at the right, and lower levels indented with dotted leaders. -/
 def tableOfContents (at_ : Tok) : M Unit := do
   let p := at_.pos
   let lb := Tok.char '{' 1 p
@@ -434,7 +450,7 @@ def tableOfContents (at_ : Tok) : M Unit := do
   inject at_ out
 
 /-- A line of the table of contents (`\l@section`, `\@dottedtocline`): the indentation and
-number width of its level, the title, the leaders and the page in a box of `\@pnumwidth`. -/
+number width of its level, the title, the leaders, and the page in a box of `\@pnumwidth`. -/
 def tocLine (at_ : Tok) : M Unit := do
   let level := ((← readWord at_).toNat?).getD 1
   let num ← readArg at_

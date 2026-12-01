@@ -10,26 +10,32 @@ import LeAnTeX.Doc.Lists
 LaTeX's `tabular` as its documentation describes it (the `array` machinery of the kernel)
 and as LuaLaTeX shows it:
 
-* **Preamble**: `l`, `c`, `r` (the cell's material flush left, centred or flush right in the
-  column, as `\hfil` on the other side or both sides sets it), `p{w}` (a paragraph `w` wide
-  in a `\vtop`, its first line with a strut, its last with the strut's depth), `|` (a rule
-  `\arrayrulewidth` wide, as tall as the row, centred on the boundary and taking no width),
-  `@{}` (no `\tabcolsep` on that side).
-* **Cells**: each has `\tabcolsep` on both sides and the array strut (0.7 and 0.3 of the
-  `\baselineskip`, times `\arraystretch` 1); spaces at its ends are dropped. A column is as
-  wide as its widest cell; `\multicolumn{n}{spec}{text}` spans `n` columns with its own
-  preamble, widening the last of them when it is wider than they are together.
-* **Rows** end with `\\` (`\\[d]` adds `d` to the row's depth); `\hline` is a rule
-  `\arrayrulewidth` high across the table, `\hline\hline` two with `\doublerulesep` between.
-  The rows touch (`\baselineskip` and `\lineskip` 0); no glue after a rule.
-* **The box**: `[c]` (the default) centred on the math axis (0.25 em, TeX's `\vcenter`),
-  `[t]` with its first row's (or rule's) top on the baseline (`\vtop`), `[b]` with its last
-  row's baseline on the baseline.
+* **Preamble**:
+  * `l`, `c`, `r`: the material of the cell is flush left, centered or flush right in the
+    column. `\hfil` on the other side or on both sides sets this alignment.
+  * `p{w}`: a paragraph `w` wide in a `\vtop`. Its first line has a strut, and its last line
+    has the depth of the strut.
+  * `|`: a rule `\arrayrulewidth` wide and as tall as the row. The rule is centered on the
+    boundary and takes no width.
+  * `@{}`: no `\tabcolsep` on that side.
+* **Cells**: each cell has `\tabcolsep` on both sides and the array strut (0.7 and 0.3 of the
+  `\baselineskip`, times `\arraystretch` 1). Spaces at the ends of a cell are dropped. A
+  column is as wide as its widest cell. `\multicolumn{n}{spec}{text}` spans `n` columns with
+  its own preamble. If it is wider than these columns together, the last of these columns
+  becomes wider.
+* **Rows** end with `\\`. (`\\[d]` adds `d` to the depth of the row.) `\hline` is a rule
+  `\arrayrulewidth` high across the table. `\hline\hline` gives two rules with
+  `\doublerulesep` between them. The rows touch (`\baselineskip` and `\lineskip` are 0).
+  There is no glue after a rule.
+* **The box**:
+  * `[c]` (the default): centered on the math axis (0.25 em, TeX's `\vcenter`).
+  * `[t]`: the top of the first row (or rule) is on the baseline (`\vtop`).
+  * `[b]`: the baseline of the last row is on the baseline.
 
 Not implemented: `\cline`, `>{…}`, `<{…}`, `m{}`, `b{}`, `!{…}`, `@{text}` with text,
 `*{n}{…}`,
-`\arraystretch` other than 1, `tabular*`, `array` (in formulas the math layout's own arrays
-are used).
+`\arraystretch` other than 1, `tabular*`, `array`. (In formulas, the math layout uses its own
+arrays.)
 -/
 
 namespace LeAnTeX.Text.Typeset
@@ -113,16 +119,16 @@ def parsePreamble (at_ : Tok) (ts : Array Tok) : M (Array Column) := do
       { c with rulesAfter := c.rulesAfter + pendingRules }
   return cols
 
-/-- The array strut's height and depth at the current `\baselineskip`. -/
+/-- The height and depth of the array strut at the current `\baselineskip`. -/
 def arrayStrut : M (Int × Int) := do
   let b := (← vars).baselineSkip.width
   return (texTimes b 0 45875, texTimes b 0 19661)
 
-/-- The column the current cell is in (its own preamble for a `\multicolumn`). -/
+/-- The column of the current cell (its own preamble for a `\multicolumn`). -/
 def cellColumn (t : Table) : Column := t.own.getD (t.cols[t.col]?.getD {})
 
-/-- Starts a cell: a group; a horizontal list for `l`, `c`, `r`, a nested vertical list `w`
-wide for `p`. -/
+/-- Starts a cell: a group, and a horizontal list for `l`, `c`, `r`, or a nested vertical list
+`w` wide for `p`. -/
 def startCell (at_ : Tok) : M Unit := do
   beginGroup at_
   let some t ← curTable | failAt at_ "internal: no table"
@@ -152,7 +158,7 @@ def startCell (at_ : Tok) : M Unit := do
     modifyVars fun v => { v with crPar := false }
     inject at_ #[csT "leantex@ignorespaces" at_]
 
-/-- Ends the current cell: its material recorded in the row. -/
+/-- Ends the current cell and records its material in the row. -/
 def endCell (at_ : Tok) : M Unit := do
   let some t ← curTable | failAt at_ "internal: no table"
   if (← get).groups.size != t.depth then
@@ -191,8 +197,8 @@ def endCell (at_ : Tok) : M Unit := do
   modifyTable fun t => { t with cells := t.cells.push cell, col := t.col + t.span, span := 1,
                                 own := none, touched }
 where
-  /-- A vertical list as a box of the horizontal list (each item shifted to its place, a kern
-  back after it): `w` wide, `h` high and `d` deep. -/
+  /-- A vertical list as a box of the horizontal list, `w` wide, `h` high and `d` deep. Each item
+  is shifted to its place, with a kern back after it. -/
   vboxNode (items : Array VNode) (g : GlueSet) (w h d : Int) : HNode :=
     let tops := positions items g
     let parts := (items.zip tops).foldl (init := #[]) fun acc (n, top) =>
@@ -208,7 +214,7 @@ where
       | _ => acc
     .box w h d 0 (parts.push (.kern w .explicit))
 
-/-- `\begin{tabular}[pos]{preamble}`: a table starts in the paragraph (see the module
+/-- `\begin{tabular}[pos]{preamble}`: starts a table in the paragraph (see the module
 docstring). -/
 def beginTabular (at_ : Tok) : M Unit := do
   let pos := match ← readOptional? with
@@ -226,7 +232,7 @@ def nextCell (at_ : Tok) : M Unit := do
   endCell at_
   startCell at_
 
-/-- `\\[d]`: the row ends. -/
+/-- `\\[d]`: ends the row. -/
 def endRow (at_ : Tok) : M Unit := do
   let _ ← readStar
   let extra ← match ← readOptional? with
@@ -261,7 +267,7 @@ def multicolumn (at_ : Tok) : M Unit := do
   startCell at_
   inject at_ text
 where
-  /-- Drops the cell just started (it had no material). -/
+  /-- Drops the cell that was just started (it had no material). -/
   endCellQuiet : M Unit := do
     let some t ← curTable | return
     if t.pcell then
@@ -272,8 +278,8 @@ where
         set { s with boxes := s.boxes.pop, hlist := fr.outer, sf := fr.sf }
     endGroup at_
 
-/-- A cell's box: rules, `\tabcolsep`, the strut, its material aligned in the column's width
-(`w`), `\tabcolsep`, rules; set to the row's height and depth. -/
+/-- The box of a cell: rules, `\tabcolsep`, the strut, its material aligned in the width of
+the column (`w`), `\tabcolsep`, rules. The box is set to the height and depth of the row. -/
 def cellBox (c : Column) (cell : Cell) (colW : Int) (isFirst : Bool) (rowH rowD sh sd : Int)
     (sep rule : Int) : HNode :=
   -- a rule is centred on the column boundary and takes no width (`\hskip -.5\arrayrulewidth
@@ -300,13 +306,14 @@ def cellBox (c : Column) (cell : Cell) (colW : Int) (isFirst : Bool) (rowH rowD 
   let (wd, _, _, _, _) := measure nodes
   .box wd rowH rowD 0 nodes
 
-/-- The full width a column's cells take besides their material: rules and separations. -/
+/-- The full width that the cells of a column take other than their material: rules and
+separations. -/
 def colExtra (c : Column) (first : Bool) (sep rule : Int) : Int :=
   let _ := (first, rule)
   (if c.noSepLeft then 0 else sep) + (if c.noSepRight then 0 else sep)
 
-/-- `\end{tabular}`: the last row ended (an empty last row after `\\` dropped), the columns
-measured and the rows set, the table's box put in the paragraph. -/
+/-- `\end{tabular}`: ends the last row and drops an empty last row after `\\`. Then it measures
+the columns, sets the rows and puts the box of the table in the paragraph. -/
 def endTabular (at_ : Tok) : M Unit := do
   endCell at_
   let some t ← curTable | failAt at_ "internal: no table"

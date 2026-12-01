@@ -8,33 +8,37 @@ import LeAnTeX.Doc.Graphics
 /-!
 # Theorems about the document layer
 
-About the functions the document layer calls:
+These theorems are about the functions that the document layer calls:
 
-* `buildPages_boxes`: the sizes (width, height, depth) of the boxes on the pages the page
-  builder returns are, in order, the sizes of the boxes of the vertical list it was given, so
-  the number of boxes and their sizes in order are kept (boxes of equal size are not told
-  apart, so the theorem does not say which box is which; glue, kerns and penalties may be
-  discarded at breaks, `\topskip` glue added; the boxes of floats set here and the material of
-  insertions are not in the count). The builder makes this comparison before returning
-  (`pagesPartition`), so the theorem holds by construction; where the pages are cut (TeX's algorithm) is tested against
-  LuaLaTeX, not proved.
-* `Counters.add_value`, `Counters.set_value`, `Counters.newCounter_value`: setting and adding
-  to a counter change its value as specified; a new counter starts at zero.
+* `buildPages_boxes`: the page builder gets a vertical list and returns pages. The boxes on
+  these pages have, in order, the sizes (width, height, depth) of the boxes of the list.
+  Thus the number of boxes and their sizes in order are kept. These details apply:
+  * Boxes of equal size are not told apart, so the theorem does not say which box is which.
+  * Glue, kerns and penalties can be discarded at breaks, and `\topskip` glue can be added.
+  * The boxes of floats set here and the material of insertions are not in the count.
+
+  The builder makes this comparison before it returns (`pagesPartition`), so the theorem
+  holds by construction. The positions where the pages are cut (TeX's algorithm) are tested
+  against LuaLaTeX, not proved.
+* `Counters.add_value`, `Counters.set_value`, `Counters.newCounter_value`: the set and add
+  operations change the value of a counter as specified. A new counter starts at zero.
 * `lookupRef_some`, `lookupRef_none`: a reference that resolves gives the text (or the page)
-  the table of labels holds for its key, and one that does not has no entry there (the front
-  end, which passes the labels of the previous pass, then reports the key and prints `??`).
-* `safeImagePath_relative`, `safeImagePath_noParent`: a path that passes `safeImagePath` (the
-  check the document layer makes before it asks for an image) does not start with `/` and has
-  no `..` segment.
-* `romanLower_nonpos`: `\roman` prints nothing for zero or less, as TeX's `\romannumeral`.
+  that the table of labels holds for its key. A reference that does not resolve has no entry
+  in the table. The front end passes the labels of the previous pass. For a reference that
+  does not resolve, the front end then reports the key and prints `??`.
+* `safeImagePath_relative`, `safeImagePath_noParent`: a path that passes `safeImagePath` does
+  not start with `/` and has no `..` segment. `safeImagePath` is the check that the document
+  layer does before it asks for an image.
+* `romanLower_nonpos`: `\roman` prints nothing for zero or less, as TeX's `\romannumeral`
+  does.
 -/
 
 namespace LeAnTeX.Doc
 
 open LeAnTeX.Text
 
-/-- When `buildPages` returns pages, they pass `pagesPartition`: their boxes' sizes, in order,
-are those of the list's boxes (see the module docstring). -/
+/-- When `buildPages` returns pages, the pages pass `pagesPartition`. That is, the sizes of
+their boxes, in order, are the sizes of the boxes of the list (see the module docstring). -/
 theorem buildPages_boxes (items : Array VNode) (p : PageParams) (pages : Array PageOut)
     (h : buildPages items p = .ok pages) : pagesPartition items pages = true := by
   unfold buildPages at h
@@ -46,20 +50,20 @@ theorem buildPages_boxes (items : Array VNode) (p : PageParams) (pages : Array P
     · cases h
   · cases h
 
-/-- The hypothesis of `buildPages_boxes` can be met: two boxes with a penalty between them, on
-pages with room for one, come back as two pages. -/
+/-- There is an input for which the hypothesis of `buildPages_boxes` is true. Two boxes with a
+penalty between them, on pages with room for one box, come back as two pages. -/
 example : (match buildPages #[.hbox 10 20 5 0 #[] {}, .penalty 0, .hbox 10 20 5 0 #[] {}]
       { vsize := 30, maxDepth := 5, topSkip := {}, maxSteps := 100 } with
     | .ok pages => pages.size == 2 | .error _ => false) = true := by
   decide +kernel
 
-/-- Adding to a defined counter adds to its value. -/
+/-- For a defined counter, `Counters.add` adds `v` to its value. -/
 theorem Counters.add_value (cs : Counters) (n : String) (v : Int) (c : Counter)
     (h : cs.table.get? n = some c) : (cs.add n v).value n = c.value + v := by
   simp [Counters.add, Counters.value, Std.HashMap.get?_eq_getElem?] at h ⊢
   simp [h]
 
-/-- Setting a defined counter sets its value. -/
+/-- For a defined counter, `Counters.set` sets its value to `v`. -/
 theorem Counters.set_value (cs : Counters) (n : String) (v : Int) (c : Counter)
     (h : cs.table.get? n = some c) : (cs.set n v).value n = v := by
   simp [Counters.set, Counters.value, Std.HashMap.get?_eq_getElem?] at h ⊢
@@ -111,8 +115,8 @@ theorem romanLower_nonpos (n : Int) (h : n ≤ 0) : romanLower n = "" := by
   unfold romanLower
   simp [h]
 
-/-- The hypotheses of `Counters.add_value` and `Counters.set_value` can be met: a new counter
-is defined. -/
+/-- There is an input for which the hypotheses of `Counters.add_value` and
+`Counters.set_value` are true: a new counter is defined. -/
 example : ∃ c, (Counters.newCounter {} "section" none).table.get? "section" = some c :=
   ⟨{}, by simp [Counters.newCounter, Std.HashMap.get?_eq_getElem?]⟩
 

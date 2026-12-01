@@ -6,14 +6,15 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 /-!
 # JSON values
 
-A small JSON value type with a printer, for the parse tree's JSON form (the library may not
-import `Lean`, whose `Lean.Json` this replaces). The reader of JSON text the tests use for the
-recorded fixtures is in the test support (`LeAnTeXTest.JsonParse`), not in the library.
+A small JSON value type with a printer, for the JSON form of the parse tree. This type replaces
+`Lean.Json` because the library must not import `Lean`. The tests read the recorded fixtures
+with a reader of JSON text. This reader is in the test support (`LeAnTeXTest.JsonParse`), not in
+the library.
 
 ## Main definitions
 
-* `Json`: a JSON value; objects keep their key order.
-* `Json.compress`: the compact text, keys in the order given.
+* `Json`: a JSON value. Objects keep their key order.
+* `Json.compress`: the compact text, with the keys in the given order.
 * `Json.sameAs`: equality with object keys compared as sets.
 -/
 
@@ -52,7 +53,7 @@ def quote (s : String) : String := Id.run do
     else out := out.push c
   return out.push '"'
 
-/-- A number as text: integers without a fraction, others in Lean's notation. -/
+/-- A number as text. Integers have no fraction part. Other numbers use Lean's notation. -/
 def numText (x : Float) : String :=
   if x.isNaN then "null"
   else if x == x.floor && x.abs < 1e15 then
@@ -69,8 +70,8 @@ partial def compress : Json → String
   | obj kvs => "{" ++ ",".intercalate (kvs.toList.map fun (k, v) => quote k ++ ":" ++
       compress v) ++ "}"
 
-/-- Equality of values, with object keys compared regardless of order and numbers within a
-relative tolerance of `1e-12`. -/
+/-- Equality of values. Object keys are compared in any order. Numbers are equal if they agree
+within a relative tolerance of `1e-12`. -/
 partial def sameAs : Json → Json → Bool
   | null, null => true
   | bool a, bool b => a == b

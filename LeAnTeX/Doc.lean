@@ -20,6 +20,12 @@ import LeAnTeX.Doc.Proofs
 /-!
 # The document layer
 
-LaTeX documents (the `article` class) to pages: vertical lists, TeX's page builder, LaTeX's
-output routine, structure, counters, references and environments (`docs/documents.md`).
+This layer changes LaTeX documents (the `article` class) into pages. It contains:
+
+* vertical lists
+* TeX's page builder
+* LaTeX's output routine
+* structure, counters, references and environments.
+
+The design is in `docs/documents.md`.
 -/

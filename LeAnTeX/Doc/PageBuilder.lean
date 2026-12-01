@@ -7,41 +7,55 @@ import LeAnTeX.Doc.VList
 /-!
 # The page builder
 
-TeX's page builder (`tex.web` part 45, followed from the published description of the
-algorithm, *TeX: The Program* §980–§1028): items move from the contributions to the current
-page one at a time; at every legal breakpoint the cost of breaking there is computed from the
-page's badness, the penalty and the insertions' penalties, and the best break so far is kept;
-when the page is full (the cost is infinite) or a penalty forces a break, the page is cut at
-the best break and handed to the output, and what follows goes back to the contributions.
+TeX's page builder (`tex.web` part 45). This code follows the published description of the
+algorithm, *TeX: The Program* §980–§1028. The page builder works in this sequence:
 
-* **Breakpoints**: glue after a non-discardable item, a kern followed by glue, a penalty
-  below 10000. At the top of a page glue, kerns and penalties are discarded; before the
-  first box TeX's `\topskip` glue is inserted (its width less the box's height, at least 0).
-* **Cost**: the badness of stretching (or shrinking) the page to `\vsize`; a penalty of
-  -10000 or less forces the break with that cost; a badness of 10000 or more (but finite)
-  costs 100000 (TeX's `deplorable`); a page that would have to shrink beyond its shrink costs
-  TeX's `awful_bad`, and the page is cut at the best break found.
-* **Depth**: a box's depth beyond `\maxdepth` is moved into the page's height.
-* **Insertions** (`VNode.ins`): the first of a class on a page takes its `\skip` from the
-  goal; each takes its height (scaled by `\count`) when it fits under the goal and under
-  `\dimen`; otherwise it is split (TeX's `vert_break` at the height that is left) and the rest
-  goes to the next page, and later insertions of that class wait for the next page.
+1. Items move from the contributions to the current page, one at a time.
+2. At every legal breakpoint, the cost of a break is computed. The cost comes from the
+   badness of the page, the penalty and the penalties of the insertions. The best break so far
+   is kept.
+3. The page can be full (the cost is infinite), or a penalty can force a break. Then the page
+   is cut at the best break and handed to the output. The material after the break goes back
+   to the contributions.
+
+* **Breakpoints**: glue after an item that is not discardable, a kern followed by glue, and a
+  penalty below 10000. At the top of a page, glue, kerns and penalties are discarded. Before
+  the first box, TeX's `\topskip` glue is inserted (its width minus the height of the box, at
+  least 0).
+* **Cost**: the badness when the page stretches (or shrinks) to `\vsize`. These rules also
+  apply:
+  * A penalty of -10000 or less forces the break with that cost.
+  * A badness of 10000 or more (but finite) costs 100000 (TeX's `deplorable`).
+  * If a page must shrink more than its shrink, the cost is TeX's `awful_bad`, and the page is
+    cut at the best break found.
+* **Depth**: if the depth of a box is more than `\maxdepth`, the excess is moved into the
+  height of the page.
+* **Insertions** (`VNode.ins`): the first insertion of a class on a page takes its `\skip`
+  from the goal. Each insertion takes its height (scaled by `\count`) when it fits under the
+  goal and under `\dimen`. If not, the insertion is split (TeX's `vert_break` at the height
+  that is left), and the rest goes to the next page. Later insertions of that class then wait
+  for the next page.
 * **Labels** (`VNode.label`) and marks are kept on the page where they fall.
 * **Floats** (`VNode.float`) are placed as LaTeX's output routine places them (its
   `\@addtocurcol`, `\@startcolumn`, `\@tryfcolumn` and `\@doclearpage`, see `placeFloat`).
 
-Every length is an integer of sp, so the arithmetic is TeX's exactly. The work is bounded: each
-step either moves an item from the contributions to the page or discards it, or cuts a page
-(which moves at least one item into it, or ends when nothing is left), and the number of steps
-is capped by `maxSteps`.
+Every length is an integer of sp, thus the arithmetic is exactly the same as in TeX. The work
+is bounded. Each step does one of these operations:
+
+* It moves an item from the contributions to the page.
+* It discards an item.
+* It cuts a page. A cut moves at least one item into the page, or the work ends when nothing
+  is left.
+
+`maxSteps` is the maximum number of steps.
 
 ## Main definitions
 
-* `PageParams`, `InsertClass`: `\vsize`, `\maxdepth`, `\topskip` and an insertion class's
-  `\skip`, `\count` and `\dimen`.
+* `PageParams`, `InsertClass`: `\vsize`, `\maxdepth`, `\topskip`, and the `\skip`, `\count`
+  and `\dimen` of an insertion class.
 * `vertBreak`: TeX's `vert_break`.
-* `PageOut`: a page as the builder hands it to the output (TeX's `\box255`, the insertions'
-  boxes and the penalty broken at).
+* `PageOut`: a page as the builder hands it to the output (TeX's `\box255`, the boxes of the
+  insertions and the penalty at the break).
 * `buildPages`: the whole contribution list into pages.
 -/
 
@@ -55,9 +69,11 @@ def awfulBad : Int := 1073741823
 /-- TeX's `deplorable`: the cost of a page whose badness is 10000 or more. -/
 def deplorable : Int := 100000
 
-/-- An insertion class's parameters: `\skip n` (the space above the class's material), `\count
-n` (its magnification, 1000 for its natural height) and `\dimen n` (the most room it takes on
-one page). -/
+/-- The parameters of an insertion class:
+
+* `\skip n`: the space above the material of the class
+* `\count n`: its magnification, 1000 for its natural height
+* `\dimen n`: the maximum space that it takes on one page. -/
 structure InsertClass where
   /-- `\skip n`. -/
   skip : Glue
@@ -66,35 +82,37 @@ structure InsertClass where
   /-- `\dimen n`. -/
   dimen : Int
 
-/-- A float as the page builder sees it: its box (a vertical box), the placements it allows
-(`h`, `t`, `b`, `p`), and its type (`figure`, `table`): floats of one type keep their order. -/
+/-- A float as the page builder sees it: its box (a vertical box), the placements that it
+permits (`h`, `t`, `b`, `p`), and its type (`figure`, `table`). Floats of one type keep their
+order. -/
 structure FloatSpec where
   /-- The box. -/
   box : VNode
-  /-- `h` allowed. -/
+  /-- `h` permitted. -/
   here : Bool := false
-  /-- `t` allowed. -/
+  /-- `t` permitted. -/
   top : Bool := true
-  /-- `b` allowed. -/
+  /-- `b` permitted. -/
   bottom : Bool := true
-  /-- `p` allowed. -/
+  /-- `p` permitted. -/
   page : Bool := true
   /-- The type. -/
   kind : String := "figure"
-  /-- The penalty LaTeX's output routine leaves where the float was given (`\interlinepenalty`,
-  or 10000 right after a heading, LaTeX's `\if@nobreak\nobreak`); a penalty of 10000 follows
-  it. -/
+  /-- The penalty that LaTeX's output routine leaves where the float was given
+  (`\interlinepenalty`, or 10000 directly after a heading, LaTeX's `\if@nobreak\nobreak`). A
+  penalty of 10000 follows it. -/
   penalty : Int := 0
-  /-- `\parskip` taken back after a float set here when the float began between paragraphs
-  (LaTeX's `\vskip-\parskip` in `\@addtocurcol`); `none` when it began in a paragraph. -/
+  /-- `\parskip` taken back after a float set here, when the float began between paragraphs
+  (LaTeX's `\vskip-\parskip` in `\@addtocurcol`). The value is `none` when the float began in
+  a paragraph. -/
   unskip : Option Glue := none
   deriving Inhabited
 
-/-- The height a float takes (its box's height and depth). -/
+/-- The height that a float takes (the height and depth of its box). -/
 def FloatSpec.size (f : FloatSpec) : Int := f.box.height + f.box.depth
 
-/-- LaTeX's float parameters (the article class's values by default; fractions in
-thousandths). -/
+/-- LaTeX's float parameters (by default, the values of the article class). Fractions are in
+thousandths. -/
 structure FloatParams where
   /-- `\floatsep`. -/
   floatSep : Glue := { width := 12 * 65536, stretch := 2 * 65536, shrink := 2 * 65536 }
@@ -120,7 +138,7 @@ structure FloatParams where
   floatPageFraction : Int := 500
   deriving Inhabited
 
-/-- LaTeX's float bookkeeping for the current page (`\@colroom`, `\@toproom`, `\@botroom`,
+/-- LaTeX's records of the floats for the current page (`\@colroom`, `\@toproom`, `\@botroom`,
 `\@topnum`, `\@botnum`, `\@colnum`, `\@textfloatsheight`, `\@toplist`, `\@botlist`,
 `\@deferlist`). -/
 structure FloatSt where
@@ -130,11 +148,11 @@ structure FloatSt where
   topRoom : Int := 0
   /-- The room left for bottom floats. -/
   botRoom : Int := 0
-  /-- Top floats still allowed. -/
+  /-- The number of top floats that are still permitted. -/
   topNum : Nat := 0
-  /-- Bottom floats still allowed. -/
+  /-- The number of bottom floats that are still permitted. -/
   botNum : Nat := 0
-  /-- Floats still allowed on the page. -/
+  /-- The number of floats that are still permitted on the page. -/
   colNum : Nat := 0
   /-- The height of the floats set here. -/
   textFloatsHeight : Int := 0
@@ -146,9 +164,9 @@ structure FloatSt where
   deferred : Array Nat := #[]
   deriving Inhabited
 
-/-- The page builder's parameters. -/
+/-- The parameters of the page builder. -/
 structure PageParams where
-  /-- `\vsize`: the height of the page's text. -/
+  /-- `\vsize`: the height of the text of the page. -/
   vsize : Int
   /-- `\maxdepth`. -/
   maxDepth : Int
@@ -156,19 +174,20 @@ structure PageParams where
   topSkip : Glue
   /-- The insertion classes, by number. -/
   inserts : Nat → Option InsertClass := fun _ => none
-  /-- The most steps the builder takes (each moves, discards or cuts). -/
+  /-- The maximum number of steps that the builder takes (each step moves, discards or
+  cuts). -/
   maxSteps : Nat := 10000000
   /-- The floats, by index. -/
   floats : Array FloatSpec := #[]
   /-- The float parameters. -/
   fp : FloatParams := {}
 
-/-- The badness of stretching or shrinking `t` by total `s` (TeX's `badness`, the line
-breaker's). -/
+/-- The badness of a stretch or shrink of `t` with the total `s` (TeX's `badness`, the same
+function as for the line breaker). -/
 def vBadness (t s : Int) : Int := LeAnTeX.Text.badness t s
 
-/-- Whether the item before glue makes it a breakpoint (TeX's `precedes_break`: a box, a rule,
-an insertion, a mark or a label). -/
+/-- `true` if the item before glue makes the glue a breakpoint (TeX's `precedes_break`: a box,
+a rule, an insertion, a mark or a label). -/
 def precedesBreak : Option VNode → Bool
   | some (.hbox ..) | some (.vbox ..) | some (.rule ..) | some (.ins ..) | some (.mark _)
   | some (.label _) | some (.float _) => true
@@ -176,7 +195,7 @@ def precedesBreak : Option VNode → Bool
 
 /-- The page so far: TeX's `page_total`, `page_depth`, `page_so_far` and `page_goal`. -/
 structure Heights where
-  /-- The height so far (`page_total`), the last box's depth not included. -/
+  /-- The height so far (`page_total`), without the depth of the last box. -/
   total : Int := 0
   /-- The depth of the last box. -/
   depth : Int := 0
@@ -186,8 +205,8 @@ structure Heights where
   shrink : Int := 0
   deriving Inhabited
 
-/-- The cost of a break with penalty `pi` when the material so far has heights `hs` and the
-goal is `goal`, with TeX's `insert_penalties` (TeX §974 and §1007). -/
+/-- The cost of a break with penalty `pi`, with TeX's `insert_penalties` (TeX §974 and §1007).
+The material so far has heights `hs`, and the goal is `goal`. -/
 def breakCost (hs : Heights) (goal pi : Int) (insertPenalties : Int := 0) : Int :=
   let b :=
     if hs.total < goal then
@@ -210,8 +229,8 @@ def Heights.add (hs : Heights) : VNode → Heights
   | _ => hs
 
 /-- TeX's `vert_break`: the best place to break `items` for a height `h` with depths at most
-`d`: the index of the break (`items.size` for the end) and the height plus depth of the
-material before it. -/
+`d`. The result is the index of the break (`items.size` for the end) and the height plus depth
+of the material before the break. -/
 def vertBreak (items : Array VNode) (h d : Int) : Nat × Int := Id.run do
   let mut hs : Heights := {}
   let mut least := awfulBad
@@ -244,8 +263,9 @@ def vertBreak (items : Array VNode) (h d : Int) : Nat × Int := Id.run do
     if hs.depth > d then hs := { hs with total := hs.total + hs.depth - d, depth := d }
   return (best, bestHd)
 
-/-- TeX's `prune_page_top`: discardable items at the top of a split-off list removed, and the
-`\splittopskip` glue put before its first box (its width less the box's height, at least 0). -/
+/-- TeX's `prune_page_top`: removes the discardable items at the top of a split-off list. Then
+it puts the `\splittopskip` glue before the first box. The width of this glue is its width minus
+the height of the box, at least 0. -/
 def pruneTop (items : Array VNode) (splitTop : Glue) : Array VNode := Id.run do
   let mut out := #[]
   let mut seenBox := false
@@ -261,16 +281,19 @@ def pruneTop (items : Array VNode) (splitTop : Glue) : Array VNode := Id.run do
       | n => out := out.push n
   return out
 
-/-- The natural height plus depth of an insertion's material (TeX's `height(ins)`). -/
+/-- The natural height plus depth of the material of an insertion (TeX's `height(ins)`). -/
 def insHeight (content : Array VNode) : Int :=
   let m := vmeasure content
   m.height + m.depth
 
-/-- A page as the builder hands it to the output: the items up to the break (TeX's `\box255`
-before it is packed), the size it is packed to, the insertions' material by class, and the
-penalty at the break (`\outputpenalty`, 10000 when the break was not at a penalty). -/
+/-- A page as the builder hands it to the output. It has:
+
+* the items up to the break (TeX's `\box255` before it is packed)
+* the size it is packed to
+* the material of the insertions, by class
+* the penalty at the break (`\outputpenalty`, 10000 when the break was not at a penalty). -/
 structure PageOut where
-  /-- The page's items. -/
+  /-- The items of the page. -/
   items : Array VNode
   /-- The height the page is packed to (TeX's `best_size`). -/
   size : Int
@@ -282,20 +305,24 @@ structure PageOut where
   top : Array Nat := #[]
   /-- The bottom floats. -/
   bottom : Array Nat := #[]
-  /-- For a page of floats only: its floats. -/
+  /-- For a page that has only floats: its floats. -/
   floatPage : Array Nat := #[]
   deriving Inhabited
 
-/-- An insertion class's record on the current page (TeX's `page_ins` records): the class, the
-height its material takes so far, whether it was split, the index in the page of the last
-insertion that fits, the best one at the best break, and for a split one where its material
-is cut. -/
+/-- The record of an insertion class on the current page (TeX's `page_ins` records). It has:
+
+* the class
+* the height that its material takes so far
+* if it was split
+* the index in the page of the last insertion that fits
+* the best insertion at the best break
+* for a split insertion, the place where its material is cut. -/
 structure InsRecord where
   /-- The class. -/
   cls : Nat
   /-- The height taken so far. -/
   height : Int := 0
-  /-- Whether an insertion of the class was split on this page. -/
+  /-- `true` if an insertion of the class was split on this page. -/
   split : Bool := false
   /-- The page index of the last insertion of the class that goes on this page. -/
   last : Option Nat := none
@@ -307,13 +334,14 @@ structure InsRecord where
 
 /-- The state of the page builder. -/
 structure Builder where
-  /-- The contributions still to come, in reverse order (the next one last). -/
+  /-- The contributions that are still to come, in reverse order (the next one last). -/
   contrib : Array VNode
   /-- The current page. -/
   page : Array VNode := #[]
-  /-- Whether the page has a box (TeX's `page_contents = box_there`). -/
+  /-- `true` if the page has a box (TeX's `page_contents = box_there`). -/
   boxThere : Bool := false
-  /-- Whether the page has started (anything but discarded items: a box or an insertion). -/
+  /-- `true` if the page has started (anything other than discarded items: a box or an
+  insertion). -/
   started : Bool := false
   /-- The heights so far. -/
   hs : Heights := {}
@@ -333,9 +361,10 @@ structure Builder where
   records : Array InsRecord := #[]
   /-- The pages cut so far. -/
   pages : Array PageOut := #[]
-  /-- The page's `\vsize` (the text height less the room the page's floats take). -/
+  /-- The `\vsize` of the page (the text height minus the space that the floats of the page
+  take). -/
   vsize : Int := 0
-  /-- The floats' bookkeeping. -/
+  /-- The records of the floats. -/
   fl : FloatSt := {}
   deriving Inhabited
 
@@ -347,7 +376,7 @@ def peek (b : Builder) : Option VNode := b.contrib.back?
 /-- The contribution after the next one. -/
 def peek2 (b : Builder) : Option VNode := b.contrib[b.contrib.size - 2]?
 
-/-- Starts a page's specifications (TeX's `freeze_page_specs`). -/
+/-- Starts the specifications of a page (TeX's `freeze_page_specs`). -/
 def freeze (b : Builder) (p : PageParams) : Builder :=
   { b with started := true, goal := b.vsize, maxDepth := p.maxDepth, hs := {},
            least := awfulBad, best := none }
@@ -359,8 +388,8 @@ def contribute (b : Builder) (n : VNode) : Builder :=
     else b.hs
   { b with page := b.page.push n, contrib := b.contrib.pop, hs }
 
-/-- Records a legal breakpoint at the next contribution with penalty `pi`; whether the page is
-to be cut there (TeX §1005). -/
+/-- Records a legal breakpoint at the next contribution with penalty `pi`. The `Bool` result
+is `true` if the page must be cut there (TeX §1005). -/
 def breakpoint (b : Builder) (pi : Int) : Builder × Bool := Id.run do
   if pi ≥ 10000 then return (b, false)
   let c := breakCost b.hs b.goal pi b.insertPenalties
@@ -421,10 +450,10 @@ end Builder
 /-- A fraction in thousandths of a length (LaTeX's `\topfraction\textheight`). -/
 def fracOf (k x : Int) : Int := x * k / 1000
 
-/-- Starts a page's float bookkeeping (LaTeX's `\@startcolumn`): a page of floats is made
-from the deferred floats while they fill at least `\floatpagefraction` of it (`\@tryfcolumn`);
-then the deferred floats go to the top or bottom of the new page where they fit, in order, a
-float waiting behind an earlier one of its type. -/
+/-- Starts the float records of a page (LaTeX's `\@startcolumn`). A page of floats is made
+from the deferred floats while they fill at least `\floatpagefraction` of it (`\@tryfcolumn`).
+Then the deferred floats go to the top or bottom of the new page where they fit, in order. A
+float waits behind an earlier float of its type. -/
 def Builder.startPage (b : Builder) (p : PageParams) (deferred : Array Nat) : Builder := Id.run do
   let fp := p.fp
   let mut b := b
@@ -449,8 +478,8 @@ def Builder.startPage (b : Builder) (p : PageParams) (deferred : Array Nat) : Bu
     else fl := { fl with deferred := fl.deferred.push i }
   return { b with fl, vsize := fl.colRoom }
 where
-  /-- A float at the top or the bottom of the page if it may go there and fits (LaTeX's
-  `\@addtotoporbot`): the new bookkeeping. -/
+  /-- A float at the top or the bottom of the page, if it is permitted there and fits (LaTeX's
+  `\@addtotoporbot`). The result is the new float records. -/
   topOrBottom (p : PageParams) (fl : FloatSt) (f : FloatSpec) (i : Nat) (req : Int) :
       Option FloatSt :=
     let fp := p.fp
@@ -465,8 +494,9 @@ where
                      botRoom := fl.botRoom - f.size - fp.floatSep.width,
                      colRoom := fl.colRoom - f.size - bsep }
     else none
-  /-- The floats of a page of floats from the deferred ones (in order; with `force` every
-  float may go, else only those that allow `p`), the ones left, and the height they fill. -/
+  /-- The floats of a page of floats, from the deferred floats, in order. With `force`, every
+  float can go. If not, only the floats that permit `p` can go. The result has these floats,
+  the floats that are left, and the height that these floats fill. -/
   takeFloatPage (p : PageParams) (deferred : Array Nat) (force : Bool) :
       Array Nat × Array Nat × Int := Id.run do
     let mut taken := #[]
@@ -484,11 +514,12 @@ where
       if let some i := rest[0]? then return (#[i], rest.extract 1 rest.size, 0)
     return (taken, rest, total)
 
-/-- A float met on the page (LaTeX's `\@addtocurcol`): set here (with `\intextsep` above and
-below) when `h` allows it and the page has room; else at the top or bottom of the page; else
-deferred. A float of a type that has deferred floats is deferred too. When the page's room
-changes, the page so far goes back to the contributions to be built again with the new goal,
-as LaTeX's output routine gives it back. -/
+/-- A float found on the page (LaTeX's `\@addtocurcol`). The float is set here (with
+`\intextsep` above and below) when `h` permits it and the page has room. If not, the float goes
+at the top or bottom of the page. If neither is possible, the float is deferred. A float of a
+type that has deferred floats is also deferred. When the room of the page changes, the page so
+far goes back to the contributions. There, it is built again with the new goal, as LaTeX's
+output routine gives it back. -/
 def Builder.placeFloat (b : Builder) (p : PageParams) (i : Nat) : Builder := Id.run do
   let fp := p.fp
   let b := { b with contrib := b.contrib.pop }
@@ -519,8 +550,8 @@ def Builder.placeFloat (b : Builder) (p : PageParams) (i : Nat) : Builder := Id.
   return { b with fl := { fl with deferred := fl.deferred.push i },
                   contrib := b.contrib ++ #[.penalty 10000, .penalty f.penalty] }
 
-/-- Puts out every deferred float on pages of floats (LaTeX's `\clearpage`), with the floats
-already given to the top or bottom of the page when no text came to it. -/
+/-- Puts out every deferred float on pages of floats (LaTeX's `\clearpage`). When no text came
+to the page, the floats already given to its top or bottom also go on these pages. -/
 def Builder.flushFloats (b : Builder) (p : PageParams) : Builder := Id.run do
   let mut b := b
   let mut deferred := (b.fl.top ++ b.fl.bot ++ b.fl.deferred).qsort (· < ·)
@@ -532,10 +563,13 @@ def Builder.flushFloats (b : Builder) (p : PageParams) : Builder := Id.run do
     deferred := rest
   return { b with fl := { b.fl with deferred := #[] } }
 
-/-- Cuts the page at the best break (TeX's `fire_up`): the page's items before it, the
-insertions that go on the page (split ones cut, the rest of them and later ones of their
-class kept for the next page), and the contributions after it: the held insertions, then the
-break and everything after it. -/
+/-- Cuts the page at the best break (TeX's `fire_up`). The result has:
+
+* the items of the page before the break
+* the insertions that go on the page. Split insertions are cut. Their rest, and later
+  insertions of their class, are kept for the next page.
+* the contributions after the break: the held insertions, then the break and everything after
+  it. -/
 def Builder.fire (b : Builder) (p : PageParams) : Builder := Id.run do
   let cut := b.best.getD b.page.size
   let before := b.page.extract 0 cut
@@ -582,8 +616,8 @@ def Builder.fire (b : Builder) (p : PageParams) : Builder := Id.run do
   let nb : Builder := { contrib := contrib ++ held.reverse, pages := b.pages.push page }
   return nb.startPage p b.fl.deferred
 
-/-- One step of the page builder on the next contribution (TeX's `build_page` loop body);
-the builder unchanged when there is nothing left. The builder is passed on, never kept beside
+/-- One step of the page builder on the next contribution (TeX's `build_page` loop body). The
+builder does not change when nothing is left. The builder is passed on and never kept next to
 the result, so that its lists are changed in place. -/
 def Builder.step (b : Builder) (p : PageParams) : Builder := Id.run do
   let some n := b.peek | return b
@@ -631,8 +665,9 @@ def Builder.step (b : Builder) (p : PageParams) : Builder := Id.run do
       let hs := b.hs.add n
       return { b.contribute n with hs }
 
-/-- The boxes of a list in order, by their sizes (width, height, depth), without the boxes of
-floats set here (each follows a `@float` mark) and without the material of insertions. -/
+/-- The boxes of a list in order, by their sizes (width, height, depth). The result does not
+include the boxes of floats set here (each follows a `@float` mark) or the material of
+insertions. -/
 def boxSizes (items : Array VNode) : Array (Int × Int × Int) := Id.run do
   let mut out := #[]
   let mut skip := false
@@ -648,14 +683,14 @@ def boxSizes (items : Array VNode) : Array (Int × Int × Int) := Id.run do
 def pagesBoxSizes (pages : Array PageOut) : Array (Int × Int × Int) :=
   pages.foldl (init := #[]) fun acc p => acc ++ boxSizes p.items
 
-/-- Whether the boxes on the pages have, in order, the sizes of the input's boxes (`boxSizes`):
-the page builder cuts the list, adding only `\topskip` glue and discarding only glue, kerns and
-penalties, so the boxes' sizes must come out unchanged and in order (`buildPages_boxes` states
-that every result of `buildPages` passes). -/
+/-- `true` if the boxes on the pages have, in order, the sizes of the boxes of the input
+(`boxSizes`). The page builder cuts the list. It adds only `\topskip` glue and discards only
+glue, kerns and penalties. Thus the sizes of the boxes must come out unchanged and in order.
+`buildPages_boxes` states that every result of `buildPages` passes this check. -/
 def pagesPartition (items : Array VNode) (pages : Array PageOut) : Bool :=
   pagesBoxSizes pages == boxSizes items
 
-/-- The page builder's loop (see `buildPages`). -/
+/-- The loop of the page builder (see `buildPages`). -/
 def buildPagesCore (items : Array VNode) (p : PageParams) :
     Except String (Array PageOut) := Id.run do
   let mut b : Builder := ({ contrib := items.reverse } : Builder).startPage p #[]
@@ -668,11 +703,11 @@ def buildPagesCore (items : Array VNode) (p : PageParams) :
     else b := b.step p
   return .error "page builder: too many steps"
 
-/-- Builds the pages of a contribution list (`items` in order): TeX's page builder run until
-the list is used up, the last page cut at the end as `\end` cuts it (a page with material left
-is cut with a forced break). The pages in order, or an error when the step cap is reached.
-The result is checked before it is returned: the boxes on the pages have the sizes of the
-list's boxes, in order (`pagesPartition`, `buildPages_boxes`). -/
+/-- Builds the pages of a contribution list (`items` in order). TeX's page builder runs until
+the list is used up. At the end, the last page is cut as `\end` cuts it: a page with material
+left is cut with a forced break. The result is the pages in order, or an error when the step
+cap is reached. The result is checked before it is returned: the boxes on the pages have the
+sizes of the boxes of the list, in order (`pagesPartition`, `buildPages_boxes`). -/
 def buildPages (items : Array VNode) (p : PageParams) :
     Except String (Array PageOut) :=
   match buildPagesCore items p with

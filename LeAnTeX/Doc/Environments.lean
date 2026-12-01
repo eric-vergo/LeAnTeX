@@ -7,17 +7,25 @@ import LeAnTeX.Doc.Blocks
 /-!
 # The document layer's commands: environments and the dispatcher
 
-`\begin{…}` and `\end{…}` (a group around the environment; `\end` checks the name), the
-`document` environment, and `docCommand`, which carries out every command of the document
-layer (`LeAnTeX.Doc.Commands` and this module) and answers `false` for the others, which the
-text layer then carries out. A group's end closes the nested vertical list or box that began
-with it (`closeGroup`).
+This module contains:
 
-Vertical commands: `\newpage` and `\clearpage` (the paragraph ended, `\vskip -\prevdepth`,
-`\vfil` and a forced break, as LuaLaTeX shows them), `\pagebreak[n]` and `\nopagebreak[n]`
-(penalties -10000, -4n×… as LaTeX's table: 0, -51, -151, -301, -10000 and their negatives),
-`\vfill`, `\vskip`, `\smallskip`, `\medskip`, `\bigskip`, `\addvspace`, `\pagestyle`,
-`\thispagestyle`.
+* `\begin{…}` and `\end{…}`: a group around the environment. `\end` checks the name.
+* the `document` environment
+* `docCommand`, which executes every command of the document layer (`LeAnTeX.Doc.Commands`
+  and this module). For other commands, `docCommand` returns `false`, and the text layer then
+  executes them.
+
+The end of a group closes the nested vertical list or box that began with the group
+(`closeGroup`).
+
+The vertical commands are:
+
+* `\newpage` and `\clearpage`: the paragraph ends, then `\vskip -\prevdepth`, `\vfil` and a
+  forced break, as LuaLaTeX shows them.
+* `\pagebreak[n]` and `\nopagebreak[n]`: penalties -10000, -4n×… as in LaTeX's table (0, -51,
+  -151, -301, -10000 and their negatives).
+* `\vfill`, `\vskip`, `\smallskip`, `\medskip`, `\bigskip`, `\addvspace`, `\pagestyle` and
+  `\thispagestyle`.
 -/
 
 namespace LeAnTeX.Text.Typeset
@@ -37,8 +45,8 @@ def readPriority (at_ : Tok) : M Nat := do
     | none => failAt at_ "Bad \\pagebreak priority"
   | none => return 4
 
-/-- `\newpage`: the paragraph ended, `\vskip -\pagedepth` (the page's last depth, as LuaLaTeX
-shows it), `\vfil`, a forced break. -/
+/-- `\newpage`: ends the paragraph, then adds `\vskip -\pagedepth` (the last depth of the page,
+as LuaLaTeX shows it), `\vfil` and a forced break. -/
 def newPage : M Unit := do
   endParagraph
   pushV (.mark "@pagedepth")
@@ -46,8 +54,8 @@ def newPage : M Unit := do
   pushV (.penalty (-10000))
   modify fun s => { s with vPrev := ignoreDepth }
 
-/-- `\begin{figure}[placement]` (and `table`): a nested vertical list for the float's body,
-in the normal size and font, the full column width. -/
+/-- `\begin{figure}[placement]` (and `table`): a nested vertical list for the body of the
+float, in the normal size and font, with the full column width. -/
 def beginFloat (at_ : Tok) (kind : String) : M Unit := do
   let opt ← readOptional?
   let placement := match opt with
@@ -81,9 +89,9 @@ def beginFloat (at_ : Tok) (kind : String) : M Unit := do
       parIndent := cp.parIndent }
   modifyDoc fun d => { d with noBreak := true }
 
-/-- `\caption[short]{text}`: the float's counter stepped, `\abovecaptionskip`, then "Figure
-n: text" centred on a line of its own when it fits, else as a paragraph, then
-`\belowcaptionskip`. -/
+/-- `\caption[short]{text}`: steps the counter of the float, then adds `\abovecaptionskip`,
+"Figure n: text" and `\belowcaptionskip`. The caption is centered on a separate line when it
+fits. If not, it is set as a paragraph. -/
 def caption (at_ : Tok) : M Unit := do
   let _ ← readOptional?
   let text ← readArg at_
@@ -100,8 +108,8 @@ def caption (at_ : Tok) : M Unit := do
   inject at_ (#[csT "hbox" at_, Tok.char '{' 1 p] ++ textToks at_ (name ++ "~" ++ num ++ ": ") ++
     text ++ #[Tok.char '}' 2 p, csT "leantex@captionfit" at_])
 
-/-- After a caption's box: centred on a line of the column's width when it fits, else its
-content made a paragraph of its own. -/
+/-- After the box of a caption: centers the box on a line of the column width when it fits.
+If not, the content of the box becomes a separate paragraph. -/
 def captionFit (at_ : Tok) : M Unit := do
   flushRun
   let s ← get
@@ -142,7 +150,8 @@ def beginEnv (at_ : Tok) : M Unit := do
     if !(← beginNamed at_ name) then
       failAt at_ s!"Environment {name} undefined"
 where
-  /-- The environment's own beginning; whether it is known. -/
+  /-- The beginning of the environment itself. The result is `true` if the environment is
+known. -/
   beginNamed (at_ : Tok) (name : String) : M Bool := do
     if ← beginListEnv at_ name then
       setEnd #[csT "leantex@endlist" at_]
@@ -186,7 +195,7 @@ where
       setEnd #[csT "leantex@endfloat" at_]
       return true
     return false
-  /-- Sets the innermost environment's end code. -/
+  /-- Sets the end code of the innermost environment. -/
   setEnd (ts : Array Tok) : M Unit :=
     modifyDoc fun d => { d with envs := d.envs.modify (d.envs.size - 1) fun e =>
                                 { e with end_ := ts } }
@@ -233,10 +242,11 @@ def scriptSize (size : Int) : Int :=
   | some (_, s) => (pt s : Int)
   | none => size * 7 / 10
 
-/-- A superscript mark (LaTeX's `\@textsuperscript`, a formula's superscript of a box): `text`
-in the normal font at the script size of `size`, raised by the superscript shift of the math
-fonts at `size` (rule 18c with the symbol font's `\fontdimen14` when the metric files are
-there, else Computer Modern's value of it scaled). -/
+/-- A superscript mark (LaTeX's `\@textsuperscript`, the superscript of a box in a formula).
+The mark is `text` in the normal font at the script size of `size`. The superscript shift of
+the math fonts at `size` raises the mark. This shift comes from rule 18c with `\fontdimen14`
+of the symbol font when the metric files are there. If not, the shift is the Computer Modern
+value, scaled. -/
 def superscriptBox (text : String) (size : Int) : M HNode := do
   let tf ← fontFor { size := scriptSize size }
   let g := tf.shape text.toList.toArray
@@ -258,11 +268,14 @@ def superscriptBox (text : String) (size : Int) : M HNode := do
 /-- The depth of LaTeX's `\strutbox` at a `\baselineskip`: 0.3 of it. -/
 def strutDepth (baseline : Int) : Int := texTimes baseline 0 19661
 
-/-- `\footnote[n]{text}`: the counter stepped (or set), the mark in the text after a
-`\nobreak` (the space factor kept), and the text as an insertion (LaTeX's `\@footnotetext`
-and the article class's `\@makefntext`): in the footnote size, `\interlinepenalty` 100, the
-full column width, the mark flush right in a box 1.8 em wide, a strut of `\footnotesep` at the
-start and of the strut's depth at the end. -/
+/-- `\footnote[n]{text}`:
+
+* The counter is stepped (or set).
+* The mark goes in the text after a `\nobreak`, and the space factor is kept.
+* The text becomes an insertion (LaTeX's `\@footnotetext` and the article class's
+  `\@makefntext`). The insertion has the footnote size, `\interlinepenalty` 100 and the full
+  column width. The mark is flush right in a box 1.8 em wide. A strut of `\footnotesep` is at
+  the start, and a strut with the depth of the strut is at the end. -/
 def footnote (at_ : Tok) (thanks : Bool := false) : M Unit := do
   let opt ← if thanks then pure none else readOptional?
   let body ← readArg at_
@@ -314,8 +327,8 @@ def footnote (at_ : Tok) (thanks : Bool := false) : M Unit := do
     #[csT "leantex@ignorespaces" at_] ++ body ++
     #[csT "leantex@finalstrut" at_, rb])
 
-/-- Closes a group: a nested vertical list or a box that began with it is finished; a
-footnote's list becomes its insertion. -/
+/-- Closes a group. A nested vertical list or a box that began with the group is finished.
+The list of a footnote becomes its insertion. -/
 def closeGroup (at_ : Tok) : M Unit := do
   let s ← get
   if let some fr := s.nest.back? then
@@ -334,7 +347,7 @@ def closeGroup (at_ : Tok) : M Unit := do
         | _ => pure ()
   endGroup at_
 
-/-- The end of an environment after its own end code: the group closed. -/
+/-- The end of an environment after its own end code: closes the group. -/
 def endEnvGroup (at_ : Tok) : M Unit := do
   let e := (← docSt).envs.back?
   modifyDoc fun d => { d with envs := d.envs.pop }
@@ -350,8 +363,9 @@ def endEnvGroup (at_ : Tok) : M Unit := do
           push (.glue {} 0)
           inject at_ #[csT "leantex@ignorespaces" at_]
 
-/-- `\leantexprobe{label}` (with `Settings.probes`): records the list parameters in force as
-`tools/doc-reference/probe.tex` writes LuaLaTeX's (glue as width, stretch and shrink; sp). -/
+/-- `\leantexprobe{label}` (with `Settings.probes`): records the list parameters that apply
+now. The form is the same as the form in which `tools/doc-reference/probe.tex` writes the
+parameters of LuaLaTeX (glue as width, stretch and shrink, in sp). -/
 def probe (label : String) : M Unit := do
   let d ← docSt
   let v ← vars
@@ -373,8 +387,8 @@ def probe (label : String) : M Unit := do
 /-- An alignment tab `&` (only inside a table). -/
 def alignTab (at_ : Tok) : M Unit := nextCell at_
 
-/-- The document layer's commands (see the module docstrings); `false` for a command it does
-not carry out. -/
+/-- The commands of the document layer (see the module docstrings). The result is `false` for
+a command that the document layer does not execute. -/
 def docCommand (t : Tok) (name : String) : M Bool := do
   let d ← docSt
   if d.documentMode then

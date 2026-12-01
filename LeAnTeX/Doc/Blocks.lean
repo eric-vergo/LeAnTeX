@@ -9,33 +9,38 @@ import LeAnTeX.Doc.Graphics
 # Blocks: theorems, user environments, equations, verbatim, accents, the title
 
 * **`\newenvironment{name}[n][default]{begin}{end}`** (and `\renewenvironment`): the begin
-  code with its arguments, the end code at `\end`, inside the environment's group.
+  code with its arguments, and the end code at `\end`, inside the group of the environment.
 * **`\newtheorem{name}{Name}[within]`**, **`\newtheorem{name}[shared]{Name}`**,
-  `\newtheorem*` (with `amsthm`): the kernel's theorems are a trivial list whose item label is
-  the bold "Name n" (with the optional note in parentheses) followed by italic text; with
-  `amsthm` the head ends with a period and `\thm@headsep` (5 pt plus 1 pt minus 1 pt), the
-  `definition` and `remark` styles set the text upright. **`proof`** (`amsthm`): an italic
-  "Proof." head, the text, and the end mark □ at the right of the last line (`\qed`'s
-  `\penalty9999 \hbox{}\nobreak\hfill\quad □`).
-* **Equations**: `equation` (numbered, `\theequation` in parentheses at the right; amsmath's
-  layout when `amsmath` is loaded), `equation*`, `displaymath`, `align`, `align*`, `gather`,
-  `gather*`, `multline`, `multline*` laid out by the math layout's `aligned` and `gathered`
-  as one displayed formula: their rows step `equation` but the row numbers are not drawn
-  (TeX sets each row as a line of its own; here the display is one box). `\label` inside
-  them records the number; `\nonumber` and `\notag` drop it.
-* **`verbatim`** and **`\verb`**: the raw text (taken out of the source before it is read,
-  `prepareVerbatim`) in the typewriter font, each line a paragraph of its own with its spaces.
+  `\newtheorem*` (with `amsthm`): the theorems of the kernel are a trivial list. The item label
+  is the bold "Name n" (with the optional note in parentheses), and italic text follows it.
+  With `amsthm`, the head ends with a period and `\thm@headsep` (5 pt plus 1 pt minus 1 pt).
+  The `definition` and `remark` styles set the text upright. **`proof`** (`amsthm`): an italic
+  "Proof." head, the text, and the end mark □ at the right of the last line (the
+  `\penalty9999 \hbox{}\nobreak\hfill\quad □` of `\qed`).
+* **Equations**: the math layout lays out these environments with its `aligned` and
+  `gathered`, as one displayed formula:
+  * `equation` (numbered, with `\theequation` in parentheses at the right, and amsmath's
+    layout when `amsmath` is loaded)
+  * `equation*`, `displaymath`, `align`, `align*`, `gather`, `gather*`, `multline`,
+    `multline*`.
+
+  Their rows step `equation`, but the row numbers are not drawn. (TeX sets each row as a
+  separate line. Here the display is one box.) `\label` inside these environments records the
+  number. `\nonumber` and `\notag` drop the number.
+* **`verbatim`** and **`\verb`**: the raw text in the typewriter font. The raw text is taken
+  out of the source before the source is read (`prepareVerbatim`). Each line is a separate
+  paragraph with its spaces.
 * **Accents** `\'` `` \` `` `\^` `\"` `\~` `\=` `\.` `\u` `\v` `\H` `\c` `\r` `\k` and `\i`, `\j`,
   `\aa`, `\AA`, `\ae`, `\AE`, `\oe`, `\OE`, `\o`, `\O`, `\ss`, `\l`, `\L`: the composed
-  character when the font has it (as LuaLaTeX's Unicode fonts give it), else built as TeX's
-  `\accent` builds it (the accent centred over the letter, raised by the letter's height less
-  the x-height).
+  character when the font has it (as LuaLaTeX's Unicode fonts give it). If not, the character
+  is built as TeX's `\accent` builds it: the accent is centered over the letter and raised by
+  the height of the letter minus the x-height.
 * **Rules**: `\hrule` in vertical mode (0.4 pt, the width of the list), `\vrule` in a paragraph
   (0.4 pt wide), both with `width`, `height`, `depth`.
 * **Lengths**: `\newlength`, `\setlength` and `\addtolength` of user lengths and of the
-  layout's.
-* **The title**: `\title`, `\author` (`\and` between authors), `\date` (`\today` by default:
-  `Settings.today`), `\thanks`, `\maketitle` as the article class sets them without a title
+  layout lengths.
+* **The title**: `\title`, `\author` (`\and` between authors), `\date` (by default `\today`,
+  from `Settings.today`), `\thanks`, `\maketitle` as the article class sets them without a title
   page, and `abstract`.
 -/
 
@@ -60,7 +65,7 @@ def newEnvironment (at_ : Tok) (renew : Bool) : M Unit := do
   let ed : EnvDef := { params := n, default, begin_ := b, end_ := e }
   modifyDoc fun d => { d with environments := d.environments.insert name ed }
 
-/-- A user environment's beginning: its arguments read and its begin code put back. -/
+/-- The beginning of a user environment: reads its arguments and puts back its begin code. -/
 def beginUserEnv (at_ : Tok) (e : EnvDef) : M Unit := do
   let mut args : Array (Array Tok) := #[]
   if let some d := e.default then args := args.push ((← readOptional?).getD d)
@@ -89,7 +94,7 @@ def newTheorem (at_ : Tok) : M Unit := do
   let td : TheoremDef := { name := printed, counter, style := d.theoremStyle }
   modifyDoc fun d' => { d' with theorems := d'.theorems.insert name td }
 
-/-- A theorem's beginning (see the module docstring). -/
+/-- The beginning of a theorem (see the module docstring). -/
 def beginTheorem (at_ : Tok) (th : TheoremDef) : M Unit := do
   let note ← readOptional?
   let num ← match th.counter with
@@ -152,8 +157,8 @@ def qed (at_ : Tok) : M Unit := do
 
 /-! ### Equations -/
 
-/-- The source of an environment's body up to its `\end{name}`, as text; `\label{…}`,
-`\nonumber`, `\notag` taken out of it (the labels returned). -/
+/-- The source of the body of an environment up to its `\end{name}`, as text. `\label{…}`,
+`\nonumber` and `\notag` are taken out of it, and the labels are returned. -/
 def readEnvBody (at_ : Tok) (name : String) : M (String × Array String × Bool) := do
   let mut out := ""
   let mut labels := #[]
@@ -173,8 +178,8 @@ def readEnvBody (at_ : Tok) (name : String) : M (String × Array String × Bool)
       | t => out := out ++ t.text
   failAt at_ "Equation too long"
 
-/-- The source of an environment's body up to its `\end{name}`, as text, with nothing taken
-out (for the alignments, which take labels and `\notag` row by row). -/
+/-- The source of the body of an environment up to its `\end{name}`, as text, with nothing
+taken out. The alignments use it, because they take labels and `\notag` row by row. -/
 def readEnvBodyRaw (at_ : Tok) (name : String) : M (String × Array String × Bool) := do
   let mut out := ""
   let (cfg, _) ← read
@@ -190,8 +195,9 @@ def readEnvBodyRaw (at_ : Tok) (name : String) : M (String × Array String × Bo
       | t => out := out ++ t.text
   failAt at_ "Equation too long"
 
-/-- A source with amsmath's `\tag{x}` or `\tag*{x}` taken out, and the tag (its text and
-whether it was starred, which sets it without parentheses). Linear in the source's length. -/
+/-- A source with amsmath's `\tag{x}` or `\tag*{x}` taken out, and the tag. The tag has its
+text and if it was starred. A starred tag is set without parentheses. The function is linear
+in the length of the source. -/
 def extractTag (src : String) : String × Option (String × Bool) := Id.run do
   let parts := src.splitOn "\\tag"
   let some first := parts.head? | return (src, none)
@@ -219,8 +225,8 @@ def extractTag (src : String) : String × Option (String × Bool) := Id.run do
     let rest' := String.join (more.map ("\\tag" ++ ·))
     return (first ++ after ++ rest', some (arg.trimAscii.toString, star))
 
-/-- The box of an amsmath tag: `(x)` (`x` when starred) in the roman font at the current size,
-a part of `x` between `$` signs as a formula. -/
+/-- The box of an amsmath tag: `(x)` (`x` when starred) in the roman font at the current size.
+A part of `x` between `$` signs is set as a formula. -/
 def tagBox (at_ : Tok) (t : String) (starred : Bool) : M HNode := do
   let tf ← fontFor { (← vars).key with family := .roman, bold := false, shape := .upright }
   let text := if starred then t else "(" ++ t ++ ")"
@@ -278,24 +284,24 @@ def equationEnv (at_ : Tok) (name : String) : M Unit := do
 
 /-! ### amsmath's alignments -/
 
-/-- A row of an alignment: its cells' source, the labels in it, whether it is numbered
-(`\notag` and `\nonumber` drop the number) and the space `\\[dim]` adds after it. -/
+/-- A row of an alignment: the source of its cells, the labels in it, if it is numbered, and
+the space that `\\[dim]` adds after it. `\notag` and `\nonumber` drop the number. -/
 structure AlignRow where
-  /-- The cells' source. -/
+  /-- The source of the cells. -/
   cells : Array String
   /-- The labels. -/
   labels : Array String := #[]
-  /-- Whether the row is numbered. -/
+  /-- `true` if the row is numbered. -/
   numbered : Bool := true
-  /-- The source of the `[dim]` after the row's `\\`, if any. -/
+  /-- The source of the `[dim]` after the `\\` of the row, if any. -/
   space : Option String := none
-  /-- The row's `\tag`: its text and whether it is starred. -/
+  /-- The `\tag` of the row: its text and if it is starred. -/
   tag : Option (String × Bool) := none
   deriving Inhabited
 
-/-- An alignment's body split into rows at `\\` and into cells at `&`, outside braces and
-nested environments; `\label{key}`, `\notag` and `\nonumber` taken out of each row. Linear in
-the body's length. -/
+/-- The body of an alignment, split into rows at `\\` and into cells at `&`, outside braces and
+nested environments. `\label{key}`, `\notag` and `\nonumber` are taken out of each row. The
+function is linear in the length of the body. -/
 def splitAlignRows (src : String) : Array AlignRow := Id.run do
   let cs := src.toList.toArray
   let n := cs.size
@@ -381,28 +387,33 @@ def splitAlignRows (src : String) : Array AlignRow := Id.run do
     return { r with cells := out, tag }
 
 /-- amsmath's `align`, `align*`, `gather`, `gather*`, `multline`, `multline*` as amsmath builds
-them: a display whose rows are boxes of their own, one after the other on the vertical list.
+them: a display whose rows are separate boxes, one after the other on the vertical list.
 
-* **Vertical**: `\predisplaypenalty` and `\abovedisplayskip` (never the short skip), then for
-  `align` and `gather` `\vskip-\jot` and for `multline` a penalty of 10000; each row with the
-  interline glue of `\baselineskip` plus `\jot` (`\lineskip` plus `\jot` when the rows come
-  closer than `\lineskiplimit`), at least the strut's height and depth, followed
-  by `\interdisplaylinepenalty` (10000) and the row's `\\[dim]` space; then
-  `\postdisplaypenalty` and `\belowdisplayskip`.
-* **Horizontal**: `align`'s columns in pairs, right then left aligned (the left cell's source
-  after `{}`, so that a relation keeps its space), each column as wide as its widest cell; the
-  space left over divided equally among the margins and the gaps between pairs (as many as
-  the pairs and one more); `gather`'s rows centred; `multline`'s first row flush left and its
-  last flush right, `\multlinegap` (10 pt) from the margins, the others centred. A row's number
-  goes flush right in the display width, in the roman font at the current size.
-* **Numbers**: every row of a numbered environment steps `equation` except the rows with
-  `\notag` or `\nonumber`; `multline` has one number, on its last row; a row's `\label`
+* **Vertical**:
+  1. `\predisplaypenalty` and `\abovedisplayskip` (never the short skip).
+  2. For `align` and `gather`, `\vskip-\jot`. For `multline`, a penalty of 10000.
+  3. Each row, with the interline glue of `\baselineskip` plus `\jot`. When the rows come
+     closer than `\lineskiplimit`, the glue is `\lineskip` plus `\jot`. Each row has at least
+     the height and depth of the strut. After each row come `\interdisplaylinepenalty`
+     (10000) and the `\\[dim]` space of the row.
+  4. `\postdisplaypenalty` and `\belowdisplayskip`.
+* **Horizontal**:
+  * The columns of `align` are in pairs, aligned right then left. The source of the left cell
+    comes after `{}`, so that a relation keeps its space. Each column is as wide as its widest
+    cell. The space that is left is divided equally among the margins and the gaps between
+    pairs. The number of these spaces is the number of pairs plus one.
+  * The rows of `gather` are centered.
+  * The first row of `multline` is flush left and its last row is flush right, `\multlinegap`
+    (10 pt) from the margins. The other rows are centered.
+  * The number of a row goes flush right in the display width, in the roman font at the
+    current size.
+* **Numbers**: every row of a numbered environment steps `equation`, but not the rows with
+  `\notag` or `\nonumber`. `multline` has one number, on its last row. The `\label` of a row
   records its number.
 
-The cells are laid out by the math layout in display style. A row's `\tag{x}` (`\tag*{x}`)
-is its number, set as `(x)` (`x`), the counter not stepped. Not modelled: `\intertext`,
-`split`, `alignat` and `flalign` (set as `aligned`), a number that does not fit beside its
-row. -/
+The math layout lays out the cells in display style. The `\tag{x}` (`\tag*{x}`) of a row is its
+number, set as `(x)` (`x`), and the counter is not stepped. Not modeled: `\intertext`, `split`,
+`alignat` and `flalign` (set as `aligned`), and a number that does not fit next to its row. -/
 def alignEnv (at_ : Tok) (name : String) : M Unit := do
   let (src, _, _) ← readEnvBodyRaw at_ name
   let base := (name.dropEnd (if name.endsWith "*" then 1 else 0)).toString
@@ -539,13 +550,13 @@ def alignEnv (at_ : Tok) (name : String) : M Unit := do
 
 /-! ### Verbatim -/
 
-/-- The hexadecimal digits of a text's UTF-8 bytes. -/
+/-- The hexadecimal digits of the UTF-8 bytes of a text. -/
 def hexOf (s : String) : String :=
   String.join (s.toUTF8.toList.map fun b =>
     let h := fun (n : Nat) => (Nat.toDigits 16 n).headD '0'
     s!"{h (b.toNat / 16)}{h (b.toNat % 16)}")
 
-/-- The text whose UTF-8 bytes the hexadecimal digits give (invalid text: empty). -/
+/-- The text whose UTF-8 bytes the hexadecimal digits give (empty for invalid text). -/
 def unhex (s : String) : String := Id.run do
   let cs := s.toList.toArray
   let v := fun (c : Char) => if c.isDigit then c.toNat - '0'.toNat else c.toNat - 'a'.toNat + 10
@@ -554,12 +565,12 @@ def unhex (s : String) : String := Id.run do
     bytes := bytes.push (v (cs[2 * i]?.getD '0') * 16 + v (cs[2 * i + 1]?.getD '0')).toUInt8
   return (String.fromUTF8? bytes).getD ""
 
-/-- The source with every `verbatim` environment and `\verb` taken out and replaced by the
-front end's own commands holding the raw text in hexadecimal (control sequences named by
-the private-use characters U+E000 and U+E001),
-so that the reader never sees their contents. Comments are kept as they
-are (a `%` starts one, outside verbatim text). An error, with the character offset of the
-`\begin{verbatim}` or `\verb` that is not ended, for an unterminated one. -/
+/-- The source with every `verbatim` environment and `\verb` replaced by commands of the front
+end that hold the raw text in hexadecimal. These commands are control sequences named by the
+private-use characters U+E000 and U+E001. Thus the reader never sees the contents of the
+verbatim text. Comments are kept as they are (outside verbatim text, a `%` starts a comment).
+If a `\begin{verbatim}` or `\verb` is not ended, the result is an error with its character
+offset. -/
 def prepareVerbatim (src : String) : Except (Nat × String) String := Id.run do
   let begin_ := "\\begin{verbatim}"
   let end_ := "\\end{verbatim}"
@@ -610,7 +621,7 @@ def prepareVerbatim (src : String) : Except (Nat × String) String := Id.run do
       i := i + 1
   return .ok out
 where
-  /-- Whether `pat` occurs at `i`. -/
+  /-- `true` if `pat` occurs at `i`. -/
   startsAt (cs : Array Char) (i : Nat) (pat : String) : Bool :=
     let p := pat.toList.toArray
     (List.range p.size).all fun k => cs[i + k]? == p[k]?
@@ -619,10 +630,10 @@ where
     for k in [i:cs.size] do
       if startsAt cs k pat then return some k
     return none
-  /-- Whether a letter is at `i`. -/
+  /-- `true` if a letter is at `i`. -/
   isLetterAt (cs : Array Char) (i : Nat) : Bool := (cs[i]?.map Char.isAlpha).getD false
 
-/-- Typewriter characters with their spaces kept (each space the font's space). -/
+/-- Typewriter characters with their spaces kept (each space is the space of the font). -/
 def verbText (s : String) : M Unit := do
   modifyVars fun v =>
     let k : FontKey := { v.key with family := .mono, bold := false, shape := .upright }
@@ -659,7 +670,7 @@ def composeAccent (acc : String) (c : Char) : Option Char :=
     | none => none
   | none => none
 
-/-- The accent character an accent command draws when it is built as TeX builds it. -/
+/-- The accent character that an accent command draws when it is built as TeX builds it. -/
 def accentChar : String → Char
   | "'" => '´' | "`" => '`' | "^" => 'ˆ' | "\"" => '¨' | "~" => '˜' | "=" => '¯' | "." => '˙'
   | "u" => '˘' | "v" => 'ˇ' | "H" => '˝' | "c" => '¸' | "r" => '˚' | "k" => '˛'
@@ -702,7 +713,7 @@ def specialLetter? : String → Option Char
 
 /-! ### Rules and lengths -/
 
-/-- Reads `width`, `height`, `depth` keywords of a rule. -/
+/-- Reads the `width`, `height` and `depth` keywords of a rule. -/
 def ruleSpec (at_ : Tok) (w h d : Option Int) : M (Option Int × Option Int × Option Int) := do
   let mut (w, h, d) := (w, h, d)
   for _ in [0:8] do

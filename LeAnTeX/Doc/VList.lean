@@ -7,23 +7,25 @@ import LeAnTeX.Text.Pack
 /-!
 # Vertical lists
 
-TeX's vertical lists: boxes stacked from top to bottom with glue, kerns and penalties between
-them, as TeX's main vertical list and the pages built from it hold them. Lengths are in sp.
+TeX's vertical lists: boxes from top to bottom, with glue, kerns and penalties between them.
+TeX's main vertical list and the pages that TeX builds from it have this form. Lengths are in
+sp.
 
 * `VNode`: an item of a vertical list. A horizontal box holds an `HNode` list with its glue
-  setting (a paragraph's line is one); a vertical box holds a vertical list; an insertion
-  holds the material of a footnote; `label` and `float` are what LaTeX keeps in the list for a
-  `\label` and for a floating figure or table, to be resolved when the page is built.
-* `vpack`: TeX's `vpack`: a vertical list in a box of a given height (or its natural height),
-  the depth limited to a maximum, the glue set as TeX sets it.
-* `appendBox`: TeX's `append_to_vlist`: a box added below the list with the interline glue
-  (`\baselineskip`, `\lineskip`, `\lineskiplimit`) from the previous box's depth.
-* `positions`: where every item of a set vertical list goes, as TeX's `vlist_out` places it
-  (the glue's stretch or shrink accumulated and the running total rounded).
+  setting. (Each line of a paragraph is a horizontal box.) A vertical box holds a vertical
+  list. An insertion holds the material of a footnote. `label` and `float` are what LaTeX keeps
+  in the list for a `\label` and for a floating figure or table. These two items are resolved
+  when the page is built.
+* `vpack`: TeX's `vpack`. It puts a vertical list in a box of a given height (or its natural
+  height). It limits the depth to a maximum and sets the glue as TeX sets it.
+* `appendBox`: TeX's `append_to_vlist`. It adds a box below the list, with the interline glue
+  (`\baselineskip`, `\lineskip`, `\lineskiplimit`) from the depth of the previous box.
+* `positions`: the position of every item of a set vertical list, as TeX's `vlist_out` places
+  it. The stretch or shrink of the glue is accumulated, and the running total is rounded.
 
 ## Implementation notes
 
-TeX's glue orders are 0 finite, 1 `fil`, 2 `fill`, 3 `filll` (as `Glue` has them). A glue
+TeX's glue orders are 0 (finite), 1 (`fil`), 2 (`fill`) and 3 (`filll`), as in `Glue`. A glue
 ratio is the quotient rounded to single precision, as LuaTeX stores it (`ratio32`).
 -/
 
@@ -46,8 +48,8 @@ inductive VNode where
   | penalty (p : Int)
   /-- A rule: its width (`none` for the width of the box it is in), height and depth. -/
   | rule (width : Option Int) (height depth : Int)
-  /-- An insertion of class `n` (LaTeX's footnotes are class 254 here): its material, the
-  `\splittopskip` and `\splitmaxdepth` in force, and its `\floatingpenalty`. -/
+  /-- An insertion of class `n`. LaTeX's footnotes are class 254 here. The insertion holds its
+  material, the `\splittopskip` and `\splitmaxdepth` that apply, and its `\floatingpenalty`. -/
   | ins (n : Nat) (content : Array VNode) (splitTop : Glue) (splitMaxDepth : Int)
       (floatCost : Int)
   /-- Where a `\label` (or another reference to the page) was set: its key. -/
@@ -60,40 +62,46 @@ inductive VNode where
 
 namespace VNode
 
-/-- The height of an item as a vertical list stacks it: a box's or rule's height, 0 for the
-rest. -/
+/-- The height of an item when a vertical list stacks it. This is the height of a box or a
+rule, and 0 for other items. -/
 def height : VNode → Int
   | hbox _ h _ _ _ _ | vbox _ h _ _ _ _ | rule _ h _ => h
   | _ => 0
 
-/-- The depth of an item: a box's or rule's depth, 0 for the rest. -/
+/-- The depth of an item: the depth of a box or a rule, and 0 for other items. -/
 def depth : VNode → Int
   | hbox _ _ d _ _ _ | vbox _ _ d _ _ _ | rule _ _ d => d
   | _ => 0
 
-/-- The width of an item with its shift: what it takes from the box's width. -/
+/-- The width of an item with its shift, that is, the part of the box width that the item
+uses. -/
 def extent : VNode → Int
   | hbox w _ _ s _ _ | vbox w _ _ s _ _ => w + s
   | rule (some w) _ _ => w
   | _ => 0
 
-/-- Whether the item is a box or a rule (TeX's `hlist`, `vlist` and `rule` nodes). -/
+/-- `true` if the item is a box or a rule (TeX's `hlist`, `vlist` and `rule` nodes). -/
 def isBox : VNode → Bool
   | hbox .. | vbox .. | rule .. => true
   | _ => false
 
-/-- Whether TeX discards the item after a page break: glue, kerns and penalties. -/
+/-- `true` if TeX discards the item after a page break, that is, for glue, kerns and
+penalties. -/
 def discardable : VNode → Bool
   | glue .. | kern _ | penalty _ => true
   | _ => false
 
 end VNode
 
-/-- The natural measures of a vertical list, as TeX's `vpack` takes them: the natural height
-(boxes' heights and depths, glue and kerns, the last box's depth not included), the stretch
-and shrink in each order, the depth of the last item and the widest item. -/
+/-- The natural measures of a vertical list, as TeX's `vpack` takes them:
+
+* the natural height (the heights and depths of the boxes, glue and kerns, but not the depth
+  of the last box)
+* the stretch and shrink in each order
+* the depth of the last item
+* the widest item. -/
 structure VMeasure where
-  /-- The natural height, the last item's depth not included. -/
+  /-- The natural height, without the depth of the last item. -/
   height : Int := 0
   /-- The depth of the last item (0 after glue or a kern). -/
   depth : Int := 0
@@ -121,8 +129,8 @@ def vmeasure (items : Array VNode) : VMeasure := Id.run do
     | _ => pure ()
   return m
 
-/-- A set vertical box: its width, height, depth, content and glue setting, with the badness
-of the setting and whether it is overfull or underfull (TeX's `vpack`). -/
+/-- A set vertical box (TeX's `vpack`). It has its width, height, depth, content and glue
+setting. It also has the badness of the setting, and if the box is overfull or underfull. -/
 structure VBox where
   /-- The width. -/
   width : Int
@@ -134,9 +142,9 @@ structure VBox where
   content : Array VNode
   /-- The glue setting. -/
   glue : GlueSet
-  /-- The badness of the setting (TeX's `badness`), 0 when natural or set in infinite glue;
-  for shrinking beyond the total shrink TeX's 1000000 is not used here: the badness is that of
-  the total. -/
+  /-- The badness of the setting (TeX's `badness`). It is 0 for a natural setting or a setting
+  in infinite glue. If the necessary shrink is more than the total shrink, this code does not
+  use TeX's 1000000. The badness is then the badness of the total. -/
   badness : Int := 0
   deriving Inhabited
 
@@ -145,9 +153,10 @@ def highestOrder (totals : Array Int) : Nat :=
   if totals.getD 3 0 != 0 then 3 else if totals.getD 2 0 != 0 then 2
   else if totals.getD 1 0 != 0 then 1 else 0
 
-/-- TeX's `vpack`: `items` in a box of height `target` (`none` for the natural height), the
-depth limited to `maxDepth` (the excess moved into the height, as TeX moves it). The glue is
-set in the highest order that has stretch (or shrink); finite shrink never beyond its total. -/
+/-- TeX's `vpack`: `items` in a box of height `target` (`none` for the natural height). The
+depth is limited to `maxDepth`, and the excess moves into the height, as in TeX. The glue is set
+in the highest order that has stretch (or shrink). Finite shrink is never more than its
+total. -/
 def vpack (items : Array VNode) (target : Option Int := none)
     (maxDepth : Int := 1073741823) : VBox :=
   let m := vmeasure items
@@ -189,12 +198,13 @@ structure Interline where
   lineSkipLimit : Int := 0
   deriving Inhabited
 
-/-- `\prevdepth`'s value that suppresses interline glue (TeX's `ignore_depth`, -1000 pt). -/
+/-- The value of `\prevdepth` that stops interline glue (TeX's `ignore_depth`, -1000 pt). -/
 def ignoreDepth : Int := -65536000
 
-/-- TeX's `append_to_vlist`: the interline glue for a box of `height` below a list whose last
-box has depth `prevDepth`, unless `prevDepth` is `ignoreDepth` or less: `\baselineskip` less
-the depth and the height, or `\lineskip` if that is less than `\lineskiplimit`. -/
+/-- The interline glue of TeX's `append_to_vlist`, for a box of `height` below a list whose
+last box has depth `prevDepth`. The glue is `\baselineskip` minus the depth and the height. If
+that is less than `\lineskiplimit`, the glue is `\lineskip`. The result is `none` if
+`prevDepth` is `ignoreDepth` or less. -/
 def interlineGlue (p : Interline) (prevDepth height : Int) : Option VNode :=
   if prevDepth ≤ ignoreDepth then none
   else
@@ -202,8 +212,9 @@ def interlineGlue (p : Interline) (prevDepth height : Int) : Option VNode :=
     if d < p.lineSkipLimit then some (.glue p.lineSkip 1)
     else some (.glue { p.baselineSkip with width := d } 2)
 
-/-- Appends a box (TeX's `append_to_vlist`): the interline glue first (`interlineGlue`), then
-the box; returns the list and the new `\prevdepth` (the box's depth). -/
+/-- Appends a box (TeX's `append_to_vlist`). The function adds the interline glue first
+(`interlineGlue`), then the box. It returns the list and the new `\prevdepth`, which is the
+depth of the box. -/
 def appendBox (list : Array VNode) (p : Interline) (prevDepth : Int) (b : VNode) :
     Array VNode × Int :=
   let list := match interlineGlue p prevDepth b.height with
@@ -211,16 +222,17 @@ def appendBox (list : Array VNode) (p : Interline) (prevDepth : Int) (b : VNode)
     | none => list
   (list.push b, b.depth)
 
-/-- A float rounded to the nearest integer, within ±2³⁰ (TeX's `vet_glue` bound). -/
+/-- A float rounded to the nearest integer, in the range ±2³⁰ (the bound of TeX's
+`vet_glue`). -/
 def roundGlue (v : Float) : Int :=
   let v := if v > 1073741823 then 1073741823 else if v < -1073741823 then -1073741823 else v
   let r := (v.abs + 0.5).floor
   let n : Int := r.toUInt64.toNat
   if v < 0 then -n else n
 
-/-- The size each glue of a box set with `g` takes, in order (TeX's `vlist_out` and
-`hlist_out`: the stretch or shrink of the set order accumulated and the running total
-rounded): from the glue items' specifications, their sizes. -/
+/-- The sizes of the glue items of a box set with `g`, in order, from the specifications of
+the glue items. This follows TeX's `vlist_out` and `hlist_out`: the stretch or shrink of the
+set order is accumulated, and the running total is rounded. -/
 def glueSizes (g : GlueSet) (glues : Array Glue) : Array Int := Id.run do
   let mut out := #[]
   let mut total : Float := 0
@@ -240,8 +252,9 @@ def glueSizes (g : GlueSet) (glues : Array Glue) : Array Int := Id.run do
     out := out.push w
   return out
 
-/-- Where the items of a vertical box set with `g` go: for each item, its top below the box's
-top (TeX's `vlist_out`). A box's baseline is its top plus its height. -/
+/-- The positions of the items of a vertical box set with `g` (TeX's `vlist_out`). For each
+item, the result is the distance of its top below the top of the box. The baseline of a box is
+its top plus its height. -/
 def positions (items : Array VNode) (g : GlueSet) : Array Int := Id.run do
   let glues := items.filterMap fun n => match n with | .glue gl _ => some gl | _ => none
   let sizes := glueSizes g glues

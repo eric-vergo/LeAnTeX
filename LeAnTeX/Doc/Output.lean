@@ -8,24 +8,32 @@ import LeAnTeX.Doc.Class
 /-!
 # Pages
 
-What LaTeX's output routine makes of a page the page builder cut (its `\@makecol` and
-`\@outputpage`, one column, one-sided), and where everything on a page goes:
+What LaTeX's output routine makes of a page that the page builder cut, and the position of
+everything on a page. The output routine is LaTeX's `\@makecol` and `\@outputpage`, for one
+column, one-sided.
 
-* **The column**: the page's items (TeX's `\box255`, unpacked); when there are footnotes,
-  `\skip\footins`, the footnote rule (`\kern-3pt`, a rule 0.4 pt high and 0.4 `\columnwidth`
-  wide, `\kern2.6pt`) and the footnotes; top floats before it, each followed by `\floatsep`
-  and the last by `\textfloatsep`, bottom floats after it, preceded by `\textfloatsep` and
-  separated by `\floatsep`; all packed to `\textheight` with the column's depth taken back
-  (`\vskip -\dp`) and `\vskip 0pt plus 0.0001fil` at the bottom (`\raggedbottom`, the article
-  class's default for one-sided documents).
-* **The page**: the paper's size; the text body's top-left corner one inch plus
-  `\oddsidemargin` from the left and one inch plus `\topmargin`, `\headheight` and `\headsep`
-  from the top; the foot's baseline `\footskip` below the body's bottom; the head (empty in the
-  `plain` and `empty` styles).
-* **Positions**: `Page.lines` lists every line on a page (a horizontal box that holds
-  characters directly, not inside another such box) with the position of its left edge and
-  baseline from the paper's top-left corner, as TeX's shipping out places them
-  (`vlist_out`, `hlist_out`); this is what the tests compare with LuaLaTeX.
+* **The column**: the items of the page (TeX's `\box255`, unpacked). If there are footnotes,
+  `\skip\footins`, the footnote rule and the footnotes come after the items. The footnote rule
+  is `\kern-3pt`, a rule 0.4 pt high and 0.4 `\columnwidth` wide, and `\kern2.6pt`. Then:
+  * Top floats come before this material. `\floatsep` follows each top float, and
+    `\textfloatsep` follows the last one.
+  * Bottom floats come after this material, after `\textfloatsep` and with `\floatsep` between
+    them.
+
+  All of this is packed to `\textheight`. The depth of the column is taken back
+  (`\vskip -\dp`), and `\vskip 0pt plus 0.0001fil` is at the bottom (`\raggedbottom`, the
+  article class's default for one-sided documents).
+* **The page**:
+  * the size of the paper
+  * the top-left corner of the text body, at one inch plus `\oddsidemargin` from the left, and
+    at one inch plus `\topmargin`, `\headheight` and `\headsep` from the top
+  * the baseline of the foot, `\footskip` below the bottom of the body
+  * the head (empty in the `plain` and `empty` styles).
+* **Positions**: `Page.lines` lists every line on a page. A line is a horizontal box that holds
+  characters directly and is not inside another such box. For each line, `Page.lines` gives
+  the position of its left edge and baseline from the top-left corner of the paper. TeX's
+  ship-out places the lines at these positions (`vlist_out`, `hlist_out`). The tests compare
+  these positions with LuaLaTeX.
 
 ## Main definitions
 
@@ -39,9 +47,14 @@ open LeAnTeX.Text
 /-- One inch in sp (TeX's origin is one inch from the paper's top and left edges). -/
 def inch : Int := 4736286
 
-/-- A page: its number (`\c@page`) and its printed number, the paper's size, the text body
-(a vertical box `\textheight` tall) with its top-left corner, the foot line (a horizontal box)
-with its left edge and baseline, the floats on it and the anchors (labels) it holds. -/
+/-- A page. It has:
+
+* its number (`\c@page`) and its printed number
+* the size of the paper
+* the text body (a vertical box `\textheight` tall) with its top-left corner
+* the foot line (a horizontal box) with its left edge and baseline
+* the floats on the page
+* the anchors (labels) that the page holds. -/
 structure Page where
   /-- The page counter's value. -/
   number : Int
@@ -72,8 +85,9 @@ def footnoteRule (colWidth : Int) : Array VNode :=
   #[.kern (-3 * 65536), .rule (some (colWidth * 2 / 5)) 26214 0, .kern 170394]
 
 /-- The column of a page (see the module docstring): its items, footnotes and floats, packed
-to `textHeight`; the boxes of the floats by index. A page of floats only is its floats between
-`\@fptop` and `\@fpbot`, `\@fpsep` between them. -/
+to `textHeight`. The argument `floats` has the boxes of the floats, by index. A page that has
+only floats has its floats between `\@fptop` and `\@fpbot`, with `\@fpsep` between the
+floats. -/
 def makeColumn (cp : ClassParams) (p : PageOut) (colWidth : Int) (floats : Array VNode) :
     VBox := Id.run do
   let box := fun (i : Nat) => floats[i]?.getD (.kern 0)
@@ -115,7 +129,8 @@ where
   /-- The insertion class of footnotes. -/
   footnoteClass : Nat := 254
 
-/-- The anchors (labels) in a vertical list and in the lists nested in it, `fuel` levels. -/
+/-- The anchors (labels) in a vertical list and in the lists nested in it, to a depth of `fuel`
+levels. -/
 def anchorsOf (items : Array VNode) : Nat → Array String
   | 0 => #[]
   | fuel + 1 => items.foldl (init := #[]) fun acc n => match n with
@@ -124,9 +139,9 @@ def anchorsOf (items : Array VNode) : Nat → Array String
     | .ins _ c _ _ _ => acc ++ anchorsOf c fuel
     | _ => acc
 
-/-- A line placed on a page: its left edge and baseline, its box, its text (characters, a
-space for each visible glue; formulas as `$…$` with their source) and whether it holds a
-formula. -/
+/-- A line placed on a page. It has its left edge and baseline, its box, its text, and if it
+holds a formula. The text has the characters, a space for each visible glue, and formulas as
+`$…$` with their source. -/
 structure PlacedLine where
   /-- The left edge. -/
   x : Int
@@ -140,11 +155,11 @@ structure PlacedLine where
   d : Int
   /-- The text. -/
   text : String
-  /-- Whether it holds a formula. -/
+  /-- `true` if the line holds a formula. -/
   math : Bool := false
   deriving Inhabited, Repr
 
-/-- The text of a horizontal list (see `PlacedLine`), `fuel` levels deep. -/
+/-- The text of a horizontal list (see `PlacedLine`), to a depth of `fuel` levels. -/
 def hText (nodes : Array HNode) : Nat → String × Bool
   | 0 => ("", false)
   | fuel + 1 => nodes.foldl (init := ("", false)) fun (s, m) n => match n with
@@ -156,13 +171,13 @@ def hText (nodes : Array HNode) : Nat → String × Bool
       (s ++ "$" ++ ((dl.formulas[0]?.map (·.source)).getD "") ++ "$", true)
     | _ => (s, m)
 where
-  /-- A ligature's characters (as TeX records its components). -/
+  /-- The characters of a ligature (as TeX records its components). -/
   ligatureText (c : Char) : String :=
     match c with
     | 'ﬀ' => "ff" | 'ﬁ' => "fi" | 'ﬂ' => "fl" | 'ﬃ' => "ffi" | 'ﬄ' => "ffl"
     | c => c.toString
 
-/-- Whether a horizontal list holds a character (or a formula) directly. -/
+/-- `true` if a horizontal list holds a character (or a formula) directly. -/
 def holdsText (nodes : Array HNode) : Bool :=
   nodes.any fun n => match n with
     | .glyph .. | .disc .. => true
@@ -171,7 +186,7 @@ def holdsText (nodes : Array HNode) : Bool :=
     | _ => false
 
 /-- The lines in a horizontal list set with `g` at `(x, y)` (its baseline), not inside a line,
-`fuel` levels deep. -/
+to a depth of `fuel` levels. -/
 def hLines (nodes : Array HNode) (g : GlueSet) (x y : Int) : Nat → Array PlacedLine
   | 0 => #[]
   | fuel + 1 => Id.run do
@@ -194,8 +209,8 @@ def hLines (nodes : Array HNode) (g : GlueSet) (x y : Int) : Nat → Array Place
       | n => cx := cx + n.width
     return out
 
-/-- The lines in a vertical list set with `g` whose top is at `(x, y)`, `fuel` levels deep
-(TeX's `vlist_out`). -/
+/-- The lines in a vertical list set with `g` whose top is at `(x, y)`, to a depth of `fuel`
+levels (TeX's `vlist_out`). -/
 def vLines (items : Array VNode) (g : GlueSet) (x y : Int) : Nat → Array PlacedLine
   | 0 => #[]
   | fuel + 1 => Id.run do
@@ -213,7 +228,8 @@ def vLines (items : Array VNode) (g : GlueSet) (x y : Int) : Nat → Array Place
       | _ => pure ()
     return out
 
-/-- Every line on a page, in the order TeX ships them: the body's, then the foot's. -/
+/-- Every line on a page, in the order that TeX ships them: the lines of the body, then the
+lines of the foot. -/
 def Page.lines (p : Page) : Array PlacedLine :=
   let body := vLines p.body.content p.body.glue p.bodyX p.bodyY 64
   match p.foot with

@@ -8,10 +8,17 @@ import LeAnTeX.Doc.State
 # The article class
 
 The parameters of LaTeX's `article` class for its size options (`10pt`, `11pt`, `12pt`) and
-paper sizes (`letterpaper`, `a4paper`), one-sided, one column: the page layout, the size
-commands, the list levels, the display skips, footnotes, floats and headings. The values are
-those LuaLaTeX gives on this setup (`fixtures/doc/class/params-*.txt`, recorded by
-`tools/doc-reference/params.tex`; `lake test` compares them), in sp.
+paper sizes (`letterpaper`, `a4paper`), one-sided, with one column. The parameters are:
+
+* the page layout
+* the size commands
+* the list levels
+* the display skips
+* footnotes, floats and headings.
+
+The values are in sp. They are the values that LuaLaTeX gives for this configuration.
+`tools/doc-reference/params.tex` records them in `fixtures/doc/class/params-*.txt`, and
+`lake test` compares them.
 
 ## Main definitions
 
@@ -23,8 +30,8 @@ namespace LeAnTeX.Doc
 
 open LeAnTeX.Text
 
-/-- Points to sp, from a value in thousandths of a point (rounded as TeX's `scan_dimen` rounds
-the decimal: to the nearest sp of the fraction). -/
+/-- Points to sp, from a value in thousandths of a point. The function rounds as TeX's
+`scan_dimen` rounds the decimal, that is, to the nearest sp of the fraction. -/
 def ptm (thousandths : Int) : Int :=
   let whole := thousandths / 1000
   let frac := thousandths % 1000
@@ -33,7 +40,7 @@ def ptm (thousandths : Int) : Int :=
 /-- Glue from widths in thousandths of a point. -/
 def glueM (w s sh : Int) : Glue := { width := ptm w, stretch := ptm s, shrink := ptm sh }
 
-/-- A size command's font size and `\baselineskip` (sp). -/
+/-- The font size and `\baselineskip` (sp) of a size command. -/
 structure SizeSpec where
   /-- The command (`tiny` … `Huge`). -/
   name : String
@@ -43,7 +50,7 @@ structure SizeSpec where
   baseline : Int
   deriving Inhabited, Repr
 
-/-- The class's parameters for one option set. -/
+/-- The parameters of the class for one option set. -/
 structure ClassParams where
   /-- `\paperwidth`. -/
   paperWidth : Int
@@ -96,7 +103,7 @@ structure ClassParams where
   labelSep : Int
   /-- `\marginparwidth`. -/
   marginparWidth : Int
-  /-- What `\small` and `\footnotesize` set besides the font: their `\@listi` (`\topsep`,
+  /-- What `\small` and `\footnotesize` set other than the font: their `\@listi` (`\topsep`,
   `\itemsep`, `\parsep`) and their display skips (`\abovedisplayskip` and
   `\belowdisplayskip`, `\abovedisplayshortskip`, `\belowdisplayshortskip`). -/
   sizeSkips : Array (String × (Glue × Glue × Glue) × (Glue × Glue × Glue)) := #[]
@@ -130,7 +137,7 @@ def sizes12 : Array SizeSpec :=
 def gsp (w st sh : Int) : Glue := { width := w, stretch := st, shrink := sh }
 
 /-- The entry of `ClassParams.sizeSkips` for a size command: `\topsep`, `\itemsep` (also
-`\parsep`) and the three display skips, in sp (width, stretch, shrink each). -/
+`\parsep`) and the three display skips, in sp (each as width, stretch, shrink). -/
 def sizeSkip (name : String) (top item disp short bshort : Int × Int × Int) :
     String × (Glue × Glue × Glue) × (Glue × Glue × Glue) :=
   let g := fun (x : Int × Int × Int) => gsp x.1 x.2.1 x.2.2
@@ -143,7 +150,8 @@ def listLevel (top partop item par : Int × Int × Int) (left : Int) : ListLevel
     itemSep := glueM item.1 item.2.1 item.2.2, parSep := glueM par.1 par.2.1 par.2.2,
     leftMargin := left }
 
-/-- The class's parameters for a base size (10, 11 or 12; others as 10) and paper. -/
+/-- The parameters of the class for a base size and a paper size. The base size is 10, 11 or
+12. Other values are used as 10. -/
 def classParams (o : ClassOptions) : ClassParams :=
   let (pw, ph) := if o.a4 then (39158276, 55380990) else (40258437, 52099153)
   match o.size with
@@ -217,11 +225,18 @@ def classParams (o : ClassOptions) : ClassParams :=
         sizeSkip "footnotesize" (196608, 65536, 65536) (131072, 65536, 65536)
           (393216, 131072, 262144) (0, 65536, 0) (196608, 65536, 131072)] }
 
-/-- A heading command's parameters (LaTeX's `\@startsection`): its level, its indentation,
-the skip before it (negative: the first paragraph after it is not indented), the skip after
-it (negative: a run-in heading, set at the start of the next paragraph), and its size command
-(the font is bold). Skips are in thousandths of an ex of the current font (`ex`) or of a
-point (`pt`) and of an em (`em`). -/
+/-- The parameters of a heading command (LaTeX's `\@startsection`):
+
+* its level
+* its indentation
+* the skip before it. A negative skip means that the first paragraph after the heading is
+  not indented.
+* the skip after it. A negative skip makes a run-in heading, set at the start of the next
+  paragraph.
+* its size command (the font is bold).
+
+Skips are in thousandths of an ex of the current font (`ex`), or of a point (`pt`) and of an
+em (`em`). -/
 structure SectionSpec where
   /-- The level: 1 `section` … 5 `subparagraph`. -/
   level : Nat
@@ -235,7 +250,7 @@ structure SectionSpec where
   size : String
   deriving Inhabited, Repr
 
-/-- The article class's headings. -/
+/-- The headings of the article class. -/
 def sectionSpec? : String → Option SectionSpec
   | "section" => some ⟨1, false, (3500, 1000, 200), (2300, 200, 0), "Large"⟩
   | "subsection" => some ⟨2, false, (3250, 1000, 200), (1500, 200, 0), "large"⟩

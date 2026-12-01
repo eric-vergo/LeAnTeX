@@ -6,8 +6,9 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 /-!
 # Table entry types
 
-The shapes of the entries in KaTeX's tables, as the generated modules under `LeAnTeX.Data` list
-them: functions, environments and symbols, and the small enumerations they use.
+The shapes of the entries in the KaTeX tables, as the generated modules under `LeAnTeX.Data`
+list them. The entries are functions, environments and symbols. This module also has the small
+enumerations that the entries use.
 
 ## Main definitions
 
@@ -19,12 +20,12 @@ them: functions, environments and symbols, and the small enumerations they use.
 ## References
 
 * KaTeX's `src/defineFunction.ts`, `src/defineEnvironment.ts`, `src/symbols.ts` and
-  `src/types/index.ts` (MIT licence, see `LICENSE-KaTeX`).
+  `src/types/index.ts` (MIT license, see `LICENSE-KaTeX`).
 -/
 
 namespace LeAnTeX
 
-/-- The parser's mode: math (the default) or text (inside `\text` and friends). -/
+/-- The parser's mode: math (the default) or text (inside `\text` and similar commands). -/
 inductive Mode where
   /-- Math mode. -/
   | math
@@ -39,7 +40,7 @@ def Mode.name : Mode → String
 
 /-- How a function's argument is parsed (KaTeX's `ArgType`). -/
 inductive ArgType where
-  /-- A colour name or HTML colour. -/
+  /-- A color name or HTML color. -/
   | color
   /-- A dimension such as `1em`. -/
   | size
@@ -49,7 +50,7 @@ inductive ArgType where
   | raw
   /-- The mode the function itself is in. -/
   | original
-  /-- Text, wrapped as `\hbox` (text style, math font reset). -/
+  /-- Text, wrapped as `\hbox` (text style, with the math font reset). -/
   | hbox
   /-- A single group, as a TeX primitive takes it. -/
   | primitive
@@ -99,7 +100,7 @@ def Group.name : Group → String
   | .spacing => "spacing"
   | .textord => "textord"
 
-/-- Whether the group is an atom class (its parse node has type `atom`). -/
+/-- `true` if the group is an atom class (its parse node has type `atom`). -/
 def Group.isAtom : Group → Bool
   | .bin | .close | .inner | .open | .punct | .rel => true
   | _ => false
@@ -112,7 +113,8 @@ inductive Font where
   | ams
   deriving BEq, Repr, Inhabited
 
-/-- A symbol table entry: font, group and the character drawn (when it differs from the name). -/
+/-- An entry of the symbol table: the font, the group and the character that is drawn (when it
+is different from the name). -/
 structure SymbolInfo where
   /-- The font. -/
   font : Font
@@ -124,25 +126,26 @@ structure SymbolInfo where
 
 /-- The parsing properties of a KaTeX function (`FunctionSpec` in `defineFunction.ts`). -/
 structure FunctionSpec where
-  /-- The parse node type the handler produces. -/
+  /-- The parse node type that the handler produces. -/
   type : String
   /-- The number of mandatory arguments. -/
   numArgs : Nat
   /-- The number of optional (bracketed) arguments, which come first. -/
   numOptionalArgs : Nat := 0
-  /-- The argument types, optional arguments first; empty when KaTeX gives none. -/
+  /-- The argument types, optional arguments first. The array is empty when KaTeX gives no
+  types. -/
   argTypes : Array ArgType := #[]
-  /-- Whether the function may stand alone as an argument of a primitive. -/
+  /-- `true` if the function can stand alone as an argument of a primitive. -/
   allowedInArgument : Bool := false
-  /-- Whether the function is allowed in text mode. -/
+  /-- `true` if the function is permitted in text mode. -/
   allowedInText : Bool := false
-  /-- Whether the function is allowed in math mode. -/
+  /-- `true` if the function is permitted in math mode. -/
   allowedInMath : Bool := true
-  /-- Whether the function is an infix operator (`\over`). -/
+  /-- `true` if the function is an infix operator (`\over`). -/
   isInfix : Bool := false
-  /-- Whether the function is a TeX primitive (its arguments are parsed as primitives). -/
+  /-- `true` if the function is a TeX primitive (its arguments are parsed as primitives). -/
   isPrimitive : Bool := false
-  /-- Whether KaTeX gives it a handler. -/
+  /-- `true` if KaTeX gives the function a handler. -/
   hasHandler : Bool := true
   /-- The key of the handler: the first name of the definition that defines the function. -/
   handler : String
@@ -150,15 +153,15 @@ structure FunctionSpec where
 
 /-- The parsing properties of a KaTeX environment (`EnvSpec` in `defineEnvironment.ts`). -/
 structure EnvSpec where
-  /-- The parse node type the handler produces. -/
+  /-- The parse node type that the handler produces. -/
   type : String
   /-- The number of mandatory arguments after `\begin{name}`. -/
   numArgs : Nat
   /-- The number of optional arguments. -/
   numOptionalArgs : Nat := 0
-  /-- The argument types; empty when KaTeX gives none. -/
+  /-- The argument types. The array is empty when KaTeX gives no types. -/
   argTypes : Array ArgType := #[]
-  /-- Whether the environment is allowed in text mode. -/
+  /-- `true` if the environment is permitted in text mode. -/
   allowedInText : Bool := false
   /-- The key of the handler: the first name of the definition. -/
   handler : String

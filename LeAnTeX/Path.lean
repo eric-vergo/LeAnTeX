@@ -7,15 +7,15 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 # Paths
 
 Outlines as sequences of moves, lines, quadratic and cubic Béziers and closes, over any
-coordinate type. Glyph outlines from fonts (`LeAnTeX.Font`) are paths of exact fixed-point
-coordinates (`Int`, in 1/65536 of a font unit); `Path.svgData` writes a path as SVG path data,
-the form the display list's `Item.path` carries.
+coordinate type. Glyph outlines from fonts (`LeAnTeX.Font`) are paths with exact fixed-point
+coordinates (`Int`, in 1/65536 of a font unit). `Path.svgData` writes a path as SVG path data.
+The `Item.path` items of the display list carry this form.
 
 ## Main definitions
 
-* `Point`, `PathCmd`, `Path`: the path type; `Path.map` changes the coordinates.
+* `Point`, `PathCmd`, `Path`: the path type. `Path.map` changes the coordinates.
 * `Path.controlBounds`: the box of all points of the path, control points included.
-* `Path.bounds`: the tight box of an `Int` path, curves' extrema included.
+* `Path.bounds`: the tight box of an `Int` path, with the extrema of the curves.
 * `Path.svgData`: SVG path data with absolute commands (`M`, `L`, `Q`, `C`, `Z`).
 -/
 
@@ -118,8 +118,8 @@ def map (f : α → β) (p : Path α) : Path β := ⟨p.cmds.map (·.map f)⟩
 /-- The number of commands. -/
 def size (p : Path α) : Nat := p.cmds.size
 
-/-- The box of every point of the path, control points included; `none` for a path without
-points. -/
+/-- The box of every point of the path, control points included. The result is `none` for a
+path without points. -/
 def controlBounds [Min α] [Max α] (p : Path α) : Option (Bounds α) :=
   p.cmds.foldl (init := none) fun acc c =>
     c.points.foldl (init := acc) fun b q =>
@@ -158,10 +158,10 @@ private def bezierAt (cs : List Float) (t : Float) : Float :=
     s * s * s * a + 3 * s * s * t * b + 3 * s * t * t * c + t * t * t * e
   | _ => 0
 
-/-- The tight box of a path with `Int` coordinates: the end points of every segment and the
-extrema of its curves, the extrema rounded outwards to whole units. `none` for a path without
-points. A subpath's start counts even when nothing is drawn from it, as in fontTools' and
-FreeType's bounds of glyph outlines. -/
+/-- The tight box of a path with `Int` coordinates. The box contains the end points of every
+segment and the extrema of the curves. The extrema are rounded outward to whole units. The
+result is `none` for a path without points. The start of a subpath counts also when nothing is
+drawn from it, as in the bounds of glyph outlines in fontTools and FreeType. -/
 def bounds (p : Path Int) : Option (Bounds Int) := Id.run do
   let mut b : Option (Bounds Int) := none
   let mut cur : Point Int := ⟨0, 0⟩
@@ -206,8 +206,9 @@ where
     if v.isNaN || v.isInf then 0
     else if v ≥ 0 then v.ceil.toUInt64.toNat else -((-v).floor.toUInt64.toNat : Int)
 
-/-- SVG path data for the path, with absolute commands and each coordinate written by `fmt`:
-`M x y`, `L x y`, `Q cx cy x y`, `C c1x c1y c2x c2y x y`, `Z`, separated by spaces. -/
+/-- SVG path data for the path, with absolute commands. The function `fmt` writes each
+coordinate. The commands are `M x y`, `L x y`, `Q cx cy x y`, `C c1x c1y c2x c2y x y` and `Z`,
+separated by spaces. -/
 def svgData (fmt : α → String) (p : Path α) : String :=
   let pt (q : Point α) : String := fmt q.x ++ " " ++ fmt q.y
   let parts := p.cmds.toList.map fun

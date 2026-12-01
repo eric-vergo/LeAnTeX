@@ -18,6 +18,9 @@ import LeAnTeX.TeXMath
 /-!
 # LeAnTeX
 
-A TeX math renderer in pure Lean, ported from KaTeX, an OpenType font reader
-(`LeAnTeX.OpenType`), and a text mode that sets paragraphs as TeX does (`LeAnTeX.Text`).
+LeAnTeX is written only in Lean. It contains:
+
+* a TeX math renderer, ported from KaTeX
+* an OpenType font reader (`LeAnTeX.OpenType`)
+* a text mode that sets paragraphs as TeX does (`LeAnTeX.Text`).
 -/
