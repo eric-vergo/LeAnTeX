@@ -12,16 +12,15 @@ The families that LaTeX prepares for a formula at a size. The setup is the one t
 record the document fixtures. It is LuaLaTeX, the `article` class, `fontspec` with New Computer
 Modern for text, the default math fonts of TeX, and optionally `amssymb`. The families are these:
 
-| Family | Font | Bold math version |
-|---|---|---|
-| 0 | the text font, upright (`\mathrm`, `\operatorname`) | its bold |
-| 1 | `cmmi` (letters) | `cmmib` |
-| 2 | `cmsy` (symbols, `\mathcal`) | `cmbsy` |
-| 3 | `cmex` (large symbols) | `cmex` |
-| 4, 5 | `msam`, `msbm` (`amssymb`; `\mathbb` is family 5) | the same |
-| 6 | `cmr` (digits, `+`, `=`, delimiters, Greek capitals) | `cmbx` |
-| 7–10 | the text font bold, italic, sans serif, typewriter (`\mathbf` … `\mathtt`) | |
-| 11 | `eufm` (`\mathfrak`) | `eufb` |
+* Family 0: the text font, upright (`\mathrm`, `\operatorname`). Bold math version: its bold.
+* Family 1: `cmmi` (letters). Bold math version: `cmmib`.
+* Family 2: `cmsy` (symbols, `\mathcal`). Bold math version: `cmbsy`.
+* Family 3: `cmex` (large symbols). Bold math version: `cmex`.
+* Families 4 and 5: `msam`, `msbm` (`amssymb`; `\mathbb` is family 5). Bold math version: the
+  same.
+* Family 6: `cmr` (digits, `+`, `=`, delimiters, Greek capitals). Bold math version: `cmbx`.
+* Families 7–10: the text font bold, italic, sans serif, typewriter (`\mathbf` … `\mathtt`).
+* Family 11: `eufm` (`\mathfrak`). Bold math version: `eufb`.
 
 The sizes come from LaTeX's `\DeclareMathSizes`. This command gives the text, script and
 scriptscript size for each text size. For an undeclared text size, the script sizes are 0.7 and
