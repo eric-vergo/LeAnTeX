@@ -1310,7 +1310,7 @@
  "370": "<code>Array Node</code>",
  "37": "<code>Char</code>",
  "369":
- "<code>LeAnTeX.TeXMath.interAtomGlue_script (p : Params) (l r : Fin 8) (s : Style) (mu : Int) (h : s.isLarge = false) :\n  interAtomGlue p l r s mu = none ∨ spacingTable l r = 2</code><span class=\"sep\"></span><div class=\"docstring\"><p>In script and scriptscript style, the only space between atoms is the unconditional thin\nspace. It is <code>2</code> in the table, between an operator and an ordinary atom or another operator, and\nbefore an operator.</p></div>",
+ "<code>LeAnTeX.TeXMath.interAtomGlue_script (p : Params) (l r : Fin 8) (s : Style) (mu : Int) (h : s.isLarge = false) :\n  interAtomGlue p l r s mu = none ∨ spacingTable l r = 2</code><span class=\"sep\"></span><div class=\"docstring\"><p>In script and scriptscript style, the only space between atoms is the unconditional thin\nspace. It is <code>2</code> in the table, between an operator and an ordinary atom or another operator, and\nbefore an operator after a closing or an inner atom.</p></div>",
  "368":
  "<code>LeAnTeX.TeXMath.interAtomGlue (p : Params) (l r : Fin 8) (s : Style) (mu : Int) : Option Node</code><span class=\"sep\"></span><div class=\"docstring\"><p>The glue between atoms of spacing indices <code>l</code> and <code>r</code> in style <code>s</code> at math unit <code>mu</code>, or\n<code>none</code>. The glue has the subtype of LuaTeX (17 thin, 18 medium, 19 thick).</p></div>",
  "367":
@@ -1334,7 +1334,7 @@
  "<code>Fin (n : Nat) : Type</code><span class=\"sep\"></span><div class=\"docstring\"><p>Natural numbers less than some upper bound.</p><p>In particular, a <code>Fin n</code> is a natural number <code>i</code> with the constraint that <code>i &lt; n</code>. It is the\ncanonical type with <code>n</code> elements.</p></div>",
  "357": "<code>Fin 8</code>",
  "356":
- "<code>LeAnTeX.TeXMath.Style.sub_of_script (s : Style) (h : 4 ≤ ↑s.code) : s.sub.size = 2</code><span class=\"sep\"></span><div class=\"docstring\"><p>The scripts of a script or scriptscript style are scriptscript.</p></div>",
+ "<code>LeAnTeX.TeXMath.Style.sub_of_script (s : Style) (h : 4 ≤ ↑s.code) : s.sub.size = 2</code><span class=\"sep\"></span><div class=\"docstring\"><p>The subscript of a script or scriptscript style is set at scriptscript size (<code>2</code>).</p></div>",
  "355": "<code>Fin 3</code>",
  "354":
  "<code>Fin.val {n : Nat} (self : Fin n) : Nat</code><span class=\"sep\"></span><div class=\"docstring\"><p>The number that is strictly less than <code>n</code>.</p><p><code>Fin.val</code> is a coercion, so any <code>Fin n</code> can be used in a position where a <code>Nat</code> is expected.</p></div>",
@@ -1362,7 +1362,7 @@
  "3480":
  "<code>LeAnTeX.Text.Typeset.newCommand.isBuiltin (name : String) : Bool</code><span class=\"sep\"></span><div class=\"docstring\"><p><code>true</code> if the front end itself defines <code>name</code>.</p></div>",
  "348":
- "<code>LeAnTeX.TeXMath.Style.size_le_sub (s : Style) : s.size ≤ s.sub.size</code><span class=\"sep\"></span><div class=\"docstring\"><p>A script is never set at a larger size than its nucleus.</p></div>",
+ "<code>LeAnTeX.TeXMath.Style.size_le_sub (s : Style) : s.size ≤ s.sub.size</code><span class=\"sep\"></span><div class=\"docstring\"><p>A subscript is never set at a larger size than its nucleus.</p></div>",
  "3479":
  "<code>LeAnTeX.Text.Typeset.newCommand (at_ : LeAnTeX.Text.Tok) (kind : Nat) : LeAnTeX.Text.Typeset.M Unit</code><span class=\"sep\"></span><div class=\"docstring\"><p><code>\\newcommand</code>, <code>\\renewcommand</code>, <code>\\providecommand</code>: <code>kind</code> 0, 1, 2.</p></div>",
  "3478":
@@ -1803,7 +1803,7 @@
  "3275":
  "<code>(LeAnTeX.Text.lineRanges items bs)[k + 1]? = some (a', b')</code>",
  "3274":
- "<code>LeAnTeX.Text.lineRanges_next {items : Array LeAnTeX.Text.HNode} {bs : Array Nat} {k a b a' b' : Nat}\n  (h : (LeAnTeX.Text.lineRanges items bs)[k]? = some (a, b))\n  (h' : (LeAnTeX.Text.lineRanges items bs)[k + 1]? = some (a', b')) :\n  b &lt; a' ∧ ∀ (j : Nat), b &lt; j → j &lt; a' → ∃ n, items[j]? = some n ∧ n.discardable = true</code><span class=\"sep\"></span><div class=\"docstring\"><p>The next line starts after the break of a line, and each node between them is discardable.\nThus the nodes of the lines, put together, are the input without the nodes dropped at\nbreaks.</p></div>",
+ "<code>LeAnTeX.Text.lineRanges_next {items : Array LeAnTeX.Text.HNode} {bs : Array Nat} {k a b a' b' : Nat}\n  (h : (LeAnTeX.Text.lineRanges items bs)[k]? = some (a, b))\n  (h' : (LeAnTeX.Text.lineRanges items bs)[k + 1]? = some (a', b')) :\n  b &lt; a' ∧ ∀ (j : Nat), b &lt; j → j &lt; a' → ∃ n, items[j]? = some n ∧ n.discardable = true</code><span class=\"sep\"></span><div class=\"docstring\"><p>If ranges <code>k</code> and <code>k + 1</code> exist, range <code>k + 1</code> starts after the end <code>b</code> of range <code>k</code>, and\neach node strictly between <code>b</code> and the start of range <code>k + 1</code> is discardable.</p></div>",
  "3273": "<code>(LeAnTeX.Text.lineRanges items bs)[k]? = some (a, b)</code>",
  "3272":
  "<code>LeAnTeX.Text.lineRanges_stop {items : Array LeAnTeX.Text.HNode} {bs : Array Nat} {k a b : Nat}\n  (h : (LeAnTeX.Text.lineRanges items bs)[k]? = some (a, b)) : bs[k]? = some b</code><span class=\"sep\"></span><div class=\"docstring\"><p>Each line ends at its break.</p></div>",
@@ -2591,7 +2591,7 @@
  "290": "<code>Array VNode</code>",
  "29": "<code>LeAnTeX.Box</code>",
  "2899":
- "<code>LeAnTeX.TeXMath.interAtomGlue_script (p : LeAnTeX.TeXMath.Params) (l r : Fin 8) (s : LeAnTeX.TeXMath.Style) (mu : Int)\n  (h : s.isLarge = false) : LeAnTeX.TeXMath.interAtomGlue p l r s mu = none ∨ LeAnTeX.TeXMath.spacingTable l r = 2</code><span class=\"sep\"></span><div class=\"docstring\"><p>In script and scriptscript style, the only space between atoms is the unconditional thin\nspace. It is <code>2</code> in the table, between an operator and an ordinary atom or another operator, and\nbefore an operator.</p></div>",
+ "<code>LeAnTeX.TeXMath.interAtomGlue_script (p : LeAnTeX.TeXMath.Params) (l r : Fin 8) (s : LeAnTeX.TeXMath.Style) (mu : Int)\n  (h : s.isLarge = false) : LeAnTeX.TeXMath.interAtomGlue p l r s mu = none ∨ LeAnTeX.TeXMath.spacingTable l r = 2</code><span class=\"sep\"></span><div class=\"docstring\"><p>In script and scriptscript style, the only space between atoms is the unconditional thin\nspace. It is <code>2</code> in the table, between an operator and an ordinary atom or another operator, and\nbefore an operator after a closing or an inner atom.</p></div>",
  "2898":
  "<code>LeAnTeX.TeXMath.spacingTable_before_close (l : Fin 8) (h : l ≠ 6) : LeAnTeX.TeXMath.spacingTable l 5 = 0</code><span class=\"sep\"></span><div class=\"docstring\"><p>No space comes before a closing atom (5) except after punctuation (6).</p></div>",
  "2897":
@@ -2607,13 +2607,13 @@
  "2892":
  "<code>LeAnTeX.TeXMath.Style.code (self : LeAnTeX.TeXMath.Style) : Fin 8</code><span class=\"sep\"></span><div class=\"docstring\"><p>TeX's style code, 0 to 7.</p></div>",
  "2891":
- "<code>LeAnTeX.TeXMath.Style.sub_of_script (s : LeAnTeX.TeXMath.Style) (h : 4 ≤ ↑s.code) : s.sub.size = 2</code><span class=\"sep\"></span><div class=\"docstring\"><p>The scripts of a script or scriptscript style are scriptscript.</p></div>",
+ "<code>LeAnTeX.TeXMath.Style.sub_of_script (s : LeAnTeX.TeXMath.Style) (h : 4 ≤ ↑s.code) : s.sub.size = 2</code><span class=\"sep\"></span><div class=\"docstring\"><p>The subscript of a script or scriptscript style is set at scriptscript size (<code>2</code>).</p></div>",
  "2890":
  "<code>LeAnTeX.TeXMath.Style.sub_size_eq_sup_size (s : LeAnTeX.TeXMath.Style) : s.sub.size = s.sup.size</code><span class=\"sep\"></span><div class=\"docstring\"><p>The subscript and the superscript of a style are set at the same size.</p></div>",
  "289":
  "<code>LeAnTeX.Text.badness_le (t s : Int) : badness t s ≤ infBad</code><span class=\"sep\"></span><div class=\"docstring\"><p>A badness is at most <code>infBad</code> (10000).</p></div>",
  "2889":
- "<code>LeAnTeX.TeXMath.Style.size_le_sub (s : LeAnTeX.TeXMath.Style) : s.size ≤ s.sub.size</code><span class=\"sep\"></span><div class=\"docstring\"><p>A script is never set at a larger size than its nucleus.</p></div>",
+ "<code>LeAnTeX.TeXMath.Style.size_le_sub (s : LeAnTeX.TeXMath.Style) : s.size ≤ s.sub.size</code><span class=\"sep\"></span><div class=\"docstring\"><p>A subscript is never set at a larger size than its nucleus.</p></div>",
  "2888":
  "<code>LeAnTeX.TeXMath.Style.cramped_cramped (s : LeAnTeX.TeXMath.Style) : s.cramped.cramped = s.cramped</code><span class=\"sep\"></span><div class=\"docstring\"><p><code>cramped</code> is idempotent.</p></div>",
  "2887":
@@ -2826,7 +2826,7 @@
  "<code>LeAnTeX.TeXMath.makeFraction (rec : LeAnTeX.TeXMath.Rec) (num den : LeAnTeX.TeXMath.Field) (thick : Option Int)\n  (left right : LeAnTeX.TeXMath.Delim) (style : LeAnTeX.TeXMath.Style) : LeAnTeX.TeXMath.M (Array LeAnTeX.TeXMath.Node)</code><span class=\"sep\"></span><div class=\"docstring\"><p>A generalized fraction (rule 15, TeX's <code>make_fraction</code>), with its delimiters.</p></div>",
  "2790": "<code>LeAnTeX.TeXMath.Limits</code>",
  "279":
- "<code>LeAnTeX.Text.lineRanges_next {items : Array HNode} {bs : Array Nat} {k a b a' b' : Nat}\n  (h : (lineRanges items bs)[k]? = some (a, b)) (h' : (lineRanges items bs)[k + 1]? = some (a', b')) :\n  b &lt; a' ∧ ∀ (j : Nat), b &lt; j → j &lt; a' → ∃ n, items[j]? = some n ∧ n.discardable = true</code><span class=\"sep\"></span><div class=\"docstring\"><p>The next line starts after the break of a line, and each node between them is discardable.\nThus the nodes of the lines, put together, are the input without the nodes dropped at\nbreaks.</p></div>",
+ "<code>LeAnTeX.Text.lineRanges_next {items : Array HNode} {bs : Array Nat} {k a b a' b' : Nat}\n  (h : (lineRanges items bs)[k]? = some (a, b)) (h' : (lineRanges items bs)[k + 1]? = some (a', b')) :\n  b &lt; a' ∧ ∀ (j : Nat), b &lt; j → j &lt; a' → ∃ n, items[j]? = some n ∧ n.discardable = true</code><span class=\"sep\"></span><div class=\"docstring\"><p>If ranges <code>k</code> and <code>k + 1</code> exist, range <code>k + 1</code> starts after the end <code>b</code> of range <code>k</code>, and\neach node strictly between <code>b</code> and the start of range <code>k + 1</code> is discardable.</p></div>",
  "2789":
  "<code>LeAnTeX.TeXMath.makeOp (rec : LeAnTeX.TeXMath.Rec) (nuc sup sub : LeAnTeX.TeXMath.Field) (lim : LeAnTeX.TeXMath.Limits)\n  (style : LeAnTeX.TeXMath.Style) : LeAnTeX.TeXMath.M (Array LeAnTeX.TeXMath.Node ⊕ LeAnTeX.TeXMath.Field × Int)</code><span class=\"sep\"></span><div class=\"docstring\"><p>A large operator (rule 13, TeX's <code>make_op</code>). In display style it is the larger variant.\nThe operator is centered on the axis. With limits, the scripts are above and below it in a\nvertical box. When the operator has limits, the result is the list of the operator, and the\nscripts are set. If not, the result is the new nucleus and the italic correction <code>delta</code> for\nits scripts.</p></div>",
  "2788":
