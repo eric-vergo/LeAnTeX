@@ -90,7 +90,9 @@ search box and the files of Verso. The table gives the source and the license of
 The license texts of the scripts follow. Verso records these texts with the files. The file
 {file}`LICENSE-KaTeX-fonts` (in the next section) contains the SIL Open Font License of the
 KaTeX fonts. The file {file}`LICENSE` (in the next section) contains the Apache License 2.0. This
-license is also the license of Verso.
+license is also the license of Verso. The file {file}`LICENSE-vscode-lean4` (in the next section)
+is the license file of vscode-lean4. It holds the same terms of the Apache License 2.0, without the
+appendix.
 
 {licenseInfo}
 
@@ -104,6 +106,8 @@ tag := "licences-texts"
 {fileText "LICENSE-KaTeX"}
 
 {fileText "LICENSE-KaTeX-fonts"}
+
+{fileText "LICENSE-vscode-lean4"}
 
 {fileText "fonts/GUST-FONT-LICENSE.txt"}
 

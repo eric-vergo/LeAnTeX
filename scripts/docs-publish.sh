@@ -19,13 +19,15 @@
 #   2. Deletes manual/_out/html-multi, then runs `lake build` and `lake exe leantex-manual` in
 #      manual/. The manual's build runs the test driver for its agreement chapter and fails if a
 #      figure does not match, so a site is published only from a build that passed.
-#   3. Adds a temporary worktree of origin's gh-pages branch (or a new orphan branch if there is
+#   3. Refuses a site with an address from the server's root: an attribute (`href`, `src`,
+#      `srcset`, `poster`, `data`, `action`) or a CSS `url(…)` whose value starts with `/`. This
+#      covers `/…` and `//host/…`, in double quotes, in single quotes or in none. GitHub Pages
+#      serves the site below /LeAnTeX/, where such an address does not resolve.
+#   4. Adds a temporary worktree of origin's gh-pages branch (or a new orphan branch if there is
 #      none), replaces its files with the built site, adds `.nojekyll` (so that GitHub Pages
 #      serves the folders whose names start with `-` or `_`), and commits.
-#   4. Pushes that commit to origin's gh-pages as a fast-forward (never a force-push), then
+#   5. Pushes that commit to origin's gh-pages as a fast-forward (never a force-push), then
 #      removes the worktree and the temporary branch.
-#
-# The site uses relative links only, so it works under the /LeAnTeX/ subpath.
 
 set -euo pipefail
 
@@ -60,7 +62,19 @@ rm -rf "$site"
 (cd manual && lake build && lake exe leantex-manual)
 test -f "$site/index.html"
 
-# 3. A temporary worktree of gh-pages.
+# 3. No address from the server's root.
+q="[\"']?"
+attr="(^|[[:space:]])(href|src|srcset|poster|data|action)=$q"
+css="url\\([[:space:]]*$q"
+bad="$( { grep -rIlE "${attr}/" --include='*.html' "$site"
+  grep -rIlE "${css}/" --include='*.css' --include='*.html' "$site"; } | sort -u || true)"
+if [ -n "$bad" ]; then
+  echo "docs-publish: these files use an address from the server's root:" >&2
+  echo "$bad" | head -20 >&2
+  exit 1
+fi
+
+# 4. A temporary worktree of gh-pages.
 branch="docs-publish-$$"
 wt=$(mktemp -d "${TMPDIR:-/tmp}/leantex-gh-pages.XXXXXX")
 cleanup() {
@@ -94,6 +108,6 @@ if [ "$push" = 0 ]; then
   exit 0
 fi
 
-# 4. Fast-forward origin's gh-pages.
+# 5. Fast-forward origin's gh-pages.
 git -C "$wt" push --quiet origin "HEAD:refs/heads/gh-pages"
 echo "docs-publish: published the manual built from $rev"

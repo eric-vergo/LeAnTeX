@@ -38,6 +38,7 @@ with). -/
 def manualInputFiles (root : System.FilePath) : IO (Array System.FilePath) := do
   let mut out : Array System.FilePath := #[]
   for f in ["README.md", "THIRD-PARTY.md", "LICENSE", "LICENSE-KaTeX", "LICENSE-KaTeX-fonts",
+      "LICENSE-vscode-lean4",
       "lean-toolchain", "fonts/README.md", "fonts/MANIFEST.tsv", "fonts/GUST-FONT-LICENSE.txt",
       "fonts/LPPL-1.3c.txt", "fonts/newcomputermodern/License.txt", "manual/api-allow.txt"] do
     out := out.push (root / f)
