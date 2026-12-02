@@ -10,8 +10,9 @@ import LeAnTeX.Backend.Svg
 Theorems about the functions that the back ends call:
 
 * `escape_no_lt`, `escape_no_gt`, `escape_no_quot`, `escape_no_apos`: escaped text contains no
-  `<`, `>`, `"` or `'`. Escaped text is all text and attribute values from TeX source in the SVG
-  and HTML output. Thus it cannot open markup and it cannot close an attribute value.
+  `<`, `>`, `"` or `'`. Thus escaped text cannot open markup and it cannot close an attribute
+  value. That the back ends escape all text and attribute values from TeX source in the SVG and
+  HTML output follows from a reading of the code. It is not a theorem.
 * `unescape_escape`: if you decode the five entities, you get the input back without the
   characters that XML cannot carry. The theorem does not state that each `&` that the escaping
   writes starts one of its entities. This fact follows from a reading of `escapeChar`, which
@@ -22,9 +23,11 @@ Theorems about the functions that the back ends call:
   What this filter removes is not hidden from the reader. Before the filter, a
   character that no font has, and a glyph whose outline cannot be read, get the missing-glyph
   box (`notdefPath`) with its definition. Thus the filter drops only uses of glyphs with an
-  empty outline (spaces), which draw nothing.
+  empty outline (spaces), which draw nothing. This follows from a reading of `pictureParts`.
+  It is not a theorem.
 
-Each theorem is stated for every input (no hypotheses). Axioms: `propext`, `Classical.choice`,
+Each theorem is stated for every input. The only hypothesis is the membership of the use in
+`exists_def_of_mem_picture_body`. Axioms: `propext`, `Classical.choice`,
 `Quot.sound` only.
 -/
 

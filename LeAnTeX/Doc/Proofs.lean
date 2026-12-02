@@ -21,7 +21,8 @@ These theorems are about the functions that the document layer calls:
   holds by construction. The positions where the pages are cut (TeX's algorithm) are tested
   against LuaLaTeX, not proved.
 * `Counters.add_value`, `Counters.set_value`, `Counters.newCounter_value`: the set and add
-  operations change the value of a counter as specified. A new counter starts at zero.
+  operations change the value of a defined counter as specified. A new counter that is not
+  within another counter starts at zero.
 * `lookupRef_some`, `lookupRef_none`: a reference that resolves gives the text (or the page)
   that the table of labels holds for its key. A reference that does not resolve has no entry
   in the table. The front end passes the labels of the previous pass. For a reference that

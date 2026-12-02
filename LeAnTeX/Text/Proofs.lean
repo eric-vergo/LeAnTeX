@@ -15,11 +15,10 @@ Statements about the functions that the text layer calls:
   increase, and the last break is the end of the paragraph. `breakParagraph` checks its result
   before it returns it (`checkBreaks`). Thus these statements are true by construction. The
   tests show that the check never refuses a breaking of the corpora.
-* `lineRanges_first`, `lineRanges_stop`, `lineRanges_next`: the lines that `setLines` builds
-  take the nodes of the input in order. The first line starts at node 0, and each line ends at
-  its break. The next line starts after that break, and all nodes between them are
-  discardable (glue, penalties, explicit kerns). Thus the nodes of the lines, put together,
-  are the input without the nodes dropped at breaks.
+* `lineRanges_first`, `lineRanges_stop`, `lineRanges_next`: properties of the ranges of nodes
+  that `setLines` makes into lines. The first range starts at node 0, and each range ends at
+  its break. The next range starts after that break, and each node between the break and the
+  next range is discardable (glue, penalties, explicit kerns).
 * `points_minima`: hyphenation never leaves fewer than `\lefthyphenmin` letters before a point
   or fewer than `\righthyphenmin` letters after it.
 * `badness_le`: a badness is at most 10000.
@@ -203,9 +202,8 @@ theorem lineRanges_stop {items : Array HNode} {bs : Array Nat} {k a b : Nat}
     rw [Array.getElem?_eq_getElem hk, h.2]
   · cases h
 
-/-- The next line starts after the break of a line, and each node between them is discardable.
-Thus the nodes of the lines, put together, are the input without the nodes dropped at
-breaks. -/
+/-- If ranges `k` and `k + 1` exist, range `k + 1` starts after the end `b` of range `k`, and
+each node strictly between `b` and the start of range `k + 1` is discardable. -/
 theorem lineRanges_next {items : Array HNode} {bs : Array Nat} {k a b a' b' : Nat}
     (h : (lineRanges items bs)[k]? = some (a, b))
     (h' : (lineRanges items bs)[k + 1]? = some (a', b')) :

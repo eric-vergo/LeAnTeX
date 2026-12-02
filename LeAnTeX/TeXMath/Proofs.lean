@@ -9,21 +9,21 @@ import LeAnTeX.TeXMath.MList
 
 Theorems about the functions that the layout runs.
 
-* The style transitions form the lattice that *The TeXbook* (Chapter 17) gives:
+* These properties of the style transitions agree with the rules of *The TeXbook* (Chapter 17):
   * The style of a subscript and of a denominator is cramped.
   * The superscript of a cramped style is cramped.
   * `cramped` is idempotent.
-  * Scripts are never larger than their nucleus.
+  * A subscript or a numerator is never set at a larger size than its nucleus or fraction.
   * The subscript and superscript of a style are set at the same size.
-  * The scripts of a script style are scriptscript.
+  * The subscript of a script or scriptscript style is set at scriptscript size.
 * In script styles, the spacing between atoms gives no space other than the unconditional thin
   space. This space is exactly where the table of *The TeXbook* (Chapter 18) has it without
   brackets. It is between an operator and an ordinary atom or another operator, and before an
   operator after a closing or an inner atom.
 * There is never a space after an opening atom. There is a space before a closing atom only
   after punctuation (a conditional thin space, as in the table of TeX).
-* `hpack` contains its children. Its width is the sum of their widths, and its height and depth
-  are at least the height and depth of each child.
+* At natural size, the width of `hpack` is the sum of the widths of its children, and its
+  height and depth are at least the height and depth of each child.
 -/
 
 namespace LeAnTeX.TeXMath
@@ -46,7 +46,7 @@ theorem sup_isCramped_of (s : Style) (h : s.isCramped = true) : s.sup.isCramped 
 theorem cramped_cramped (s : Style) : s.cramped.cramped = s.cramped := by
   rcases s with ⟨c⟩; revert c; decide
 
-/-- A script is never set at a larger size than its nucleus. -/
+/-- A subscript is never set at a larger size than its nucleus. -/
 theorem size_le_sub (s : Style) : s.size ≤ s.sub.size := by
   rcases s with ⟨c⟩; revert c; decide
 
@@ -54,7 +54,7 @@ theorem size_le_sub (s : Style) : s.size ≤ s.sub.size := by
 theorem sub_size_eq_sup_size (s : Style) : s.sub.size = s.sup.size := by
   rcases s with ⟨c⟩; revert c; decide
 
-/-- The scripts of a script or scriptscript style are scriptscript. -/
+/-- The subscript of a script or scriptscript style is set at scriptscript size (`2`). -/
 theorem sub_of_script (s : Style) (h : 4 ≤ s.code.val) : s.sub.size = 2 := by
   rcases s with ⟨c⟩; revert c h; decide
 
@@ -87,7 +87,7 @@ example : spacingTable 6 5 = 1 := by decide
 
 /-- In script and scriptscript style, the only space between atoms is the unconditional thin
 space. It is `2` in the table, between an operator and an ordinary atom or another operator, and
-before an operator. -/
+before an operator after a closing or an inner atom. -/
 theorem interAtomGlue_script (p : Params) (l r : Fin 8) (s : Style) (mu : Int)
     (h : s.isLarge = false) :
     interAtomGlue p l r s mu = none ∨ spacingTable l r = 2 := by
