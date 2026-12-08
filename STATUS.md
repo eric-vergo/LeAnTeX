@@ -96,11 +96,12 @@ What LeAnTeX does today, and what comes next.
   reading the source 7 agree, 367 of 398 lines; **a second held-out set of ten, written blind
   after the first was run and never tuned to, first recorded at `648d738` with today's scores
   and unchanged since: 5 agree, 374 of 400 lines (157 of them lines with a formula, compared by
-  position only), 375 within 1 pt, page breaks 10 of 10 at the same source position
-  (5 before a formula)**; the first held-out set of twenty, written the same way before the TeX-rule layout
+  position only), 375 within 1 pt, page breaks matched by line text in input order: 5 of
+  10 confirmed by text, 3 matched by count, 2 undetermined (the fixtures record no source
+  positions)**; the first held-out set of twenty, written the same way before the TeX-rule layout
   was developed: 8 agreed at its first recorded score with the TeX-rule layout (`e04b63b`), four
   of its fixtures having been re-recorded for a fix to the recorder before it, and 9 agree now
-  (398 of 469 lines, 163 by position only, 405 within 1 pt, page breaks 3 of 3) after a defect
+  (398 of 469 lines, 163 by position only, 405 within 1 pt, page breaks 3 of 3 confirmed by text) after a defect
   it showed was fixed (without the metric files, formulas set by the KaTeX-compatible layout:
   none, 194 lines and 367). Lines with a formula are compared by position only, and private-use
   characters through the fonts' ligature and small-capital tables (`parity/DOC.md`).

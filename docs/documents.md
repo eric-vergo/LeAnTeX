@@ -121,24 +121,30 @@ position only; the bibliography's keys, which the recorder does not read; the st
 counters other than the sectioning, equation, float, footnote and list counters. A private-use
 character in either text (a ligature such as `ft`, LuaLaTeX's small capitals) is replaced by
 what the fonts' own `liga` and `smcp` tables say it stands for; one they do not know would
-match one character and be counted (none is). A page break is at LuaLaTeX's place when it falls at
-the same source position: the first line of the next page typesets the same part of the input
-in both outputs. The lines of the two outputs are matched in the order of the input: first the
-lines with the same text (the longest common subsequence), then, between two such lines, our
-lines with a formula with LuaLaTeX's other lines in order, when there are as many of each (its
-text of a formula is the math fonts' glyphs, so it cannot be compared with ours). The place of
-the line on the page is not compared. The breaks before a line with a formula are counted
-apart.
+match one character and be counted (none is). Page breaks are reported, not required, and the
+measure is limited: page breaks are matched by line text in input order. LuaLaTeX's fixtures
+record no source positions, so the part of the input that a line typesets is known only through
+its text. The lines of the two outputs are matched in order: first the lines with the same text
+(the longest common subsequence), then, between two such lines, our lines with a formula with
+LuaLaTeX's other lines, in order, when there are as many of each. Each break is counted in one
+of three columns. *Confirmed by text*: the first lines of the next pages are matched by a text
+that occurs only once on the two pages beside the break in each output. *Matched by count*: the
+first lines are paired only by their number between two such lines (LuaLaTeX's text of a
+formula is the glyphs of the math fonts, and the fixture cannot tell which of its lines hold a
+formula), so the pairing is likely but not shown. *Undetermined*: the match rests on a text
+that occurs more than once on those pages (a repeated line), so it is not known. The place of
+the line on the page is not compared. The matching itself is tested on lists of lines made for
+the test and on two real documents whose breaks are known (`LeAnTeXTest/DocChecks.lean`).
 
 Four sets, which must be read together (`lake test` prints each row; `lake exe leantex-test
 --doc-table`, `--doc-table heldout` and `--doc-table heldout-2` print a line per document):
 
-| Set | Documents agreeing | Lines at the same place (to the sp) | Of them with a formula (position only) | Within 1 pt | Page breaks at the same source position (before a formula) |
+| Set | Documents agreeing | Lines at the same place (to the sp) | Of them with a formula (position only) | Within 1 pt | Page breaks matched by line text: confirmed / matched by count / undetermined, of all |
 |---|---|---|---|---|---|
-| reference and regression documents: 87 written to cover the features, the math ones included, or to hold a difference that was corrected (tuned on) | 87 / 87 | 1810 / 1810 | 88 | 1810 | 20 / 20 (0) |
-| fresh documents: 10 written without reading this library (corrected against afterwards) | 7 / 10 | 367 / 398 | 56 | 367 | 10 / 10 (2) |
-| first held-out set: 20 written without reading this library (8 / 20 at its first recorded score with the TeX-rule layout) | 9 / 20 | 398 / 469 | 163 | 405 | 3 / 3 (0) |
-| **second held-out set: 10 written blind after the first set was run, never tuned to** | **5 / 10** | **374 / 400** | **157** | **375** | **10 / 10 (5)** |
+| reference and regression documents: 87 written to cover the features, the math ones included, or to hold a difference that was corrected (tuned on) | 87 / 87 | 1810 / 1810 | 88 | 1810 | 12 / 0 / 8, of 20 |
+| fresh documents: 10 written without reading this library (corrected against afterwards) | 7 / 10 | 367 / 398 | 56 | 367 | 8 / 1 / 1, of 10 |
+| first held-out set: 20 written without reading this library (8 / 20 at its first recorded score with the TeX-rule layout) | 9 / 20 | 398 / 469 | 163 | 405 | 3 / 0 / 0, of 3 |
+| **second held-out set: 10 written blind after the first set was run, never tuned to** | **5 / 10** | **374 / 400** | **157** | **375** | **5 / 3 / 2, of 10** |
 
 The first held-out set is no untouched test. It was added at `3901e6f`, before the TeX-rule
 layout was developed. Four of its fixtures (`held-01`, `held-04`, `held-10`, `held-15`) were

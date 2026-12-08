@@ -143,17 +143,21 @@ def figures : Array Figure := #[
       four of its fixtures were re-recorded before its first recorded score (8 of 20) and a \
       defect it showed was fixed after it (README)." },
   { readme := "Second held-out set: 5 of 10 documents, 374 of 400 lines (157 by position \
-      only), page breaks 10 of 10 at the same source position (5 before a formula)",
+      only), page breaks matched by line text in input order: 5 of 10 confirmed by text, 3 \
+      matched by count, 2 undetermined",
     line := "second held-out set",
     fields := #[⟨"heldout2.agree", "5", .metricFiles, true⟩,
       ⟨"heldout2.docs", "10", .metricFiles, true⟩, ⟨"heldout2.same", "374", .metricFiles, true⟩,
       ⟨"heldout2.lines", "400", .metricFiles, true⟩,
       ⟨"heldout2.positionOnly", "157", .metricFiles, true⟩,
-      ⟨"heldout2.sameBreaks", "10", .metricFiles, true⟩,
+      ⟨"heldout2.sameBreaks", "5", .metricFiles, true⟩,
       ⟨"heldout2.breaks", "10", .metricFiles, true⟩,
-      ⟨"heldout2.breaksAtFormula", "5", .metricFiles, true⟩],
-    note := "Written blind after the first set was run and first recorded at 648d738 with these \
-      scores; its sources and fixtures have not changed since. Ten short articles." }]
+      ⟨"heldout2.breaksByCount", "3", .metricFiles, true⟩,
+      ⟨"heldout2.breaksUndetermined", "2", .metricFiles, true⟩],
+    note := "Written blind after the first set was run and first recorded at 648d738 with the \
+      same document and line scores; its sources and fixtures have not changed since. Ten short \
+      articles. The fixtures record no source positions: page breaks are matched by the text of \
+      the lines in input order, and only the confirmed ones are shown to agree." }]
 
 /-- The test driver's output, run once per site generation. -/
 initialize driverOutput : IO.Ref (Option (UInt32 × String)) ← IO.mkRef none
