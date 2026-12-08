@@ -111,11 +111,21 @@ not) that the layout gives it in the picture. MathML Core sets most of these sty
 structure: scripts, fractions and roots change the style as TeX does. Where TeX's style is
 different (`\displaystyle` and the other style commands, `\dfrac` and `\tfrac`, a lower limit,
 the index of a root, the base of a brace, a table cell), the writer adds an `mstyle` with
-`displaystyle`, `scriptlevel` or `math-shift`. `\mathchoice` takes the branch of the style, and
-the scripts of a large operator are limits (`munderover`) only where the layout puts them above
-and below. A test reads the MathML as a MathML Core renderer does and checks, for formulas with
-every change of style, inline and in display mode, that each letter and digit has the style of
-the layout.
+`displaystyle`, `scriptlevel` or `math-shift`. The layout stops at scriptscript, while MathML
+Core makes each script level past 2 smaller still, so the writer sets `scriptlevel="2"` where the
+markup would go deeper. `\mathchoice` takes the branch of the style, and the scripts of a large
+operator are limits (`munderover`) only where the layout puts them above and below; the note of
+`\overbrace` or `\underbrace` goes above or below the brace. A formula inside `\text` is
+written as MathML between the runs of text, and stretchy arrows and braces are their characters
+(KaTeX's `stretchy.ts`). A test reads the MathML as a MathML Core renderer does and checks, for
+formulas with every change of style, inline and in display mode, that each letter, digit, Greek
+letter, letter of a math alphabet and mathematical operator has the style of the layout, and
+that no `mstyle` holds only another.
+
+Known limits: `\html@mathml` writes its MathML branch where the picture shows its HTML branch,
+as KaTeX does; `\underbrace{…}_{…}^{…}` keeps both notes, where the layout sets only one; a
+`\middle` delimiter is an `mo` whose style the test does not compare (the layout draws it as a
+delimiter).
 
 ## Documents
 
@@ -183,11 +193,11 @@ Proved (`LeAnTeX.Backend.Proofs`; axioms `propext`, `Classical.choice`, `Quot.so
 
 Tested (`lake test`, `LeAnTeXTest/BackendChecks.lean`): the examples' SVG and HTML byte for byte
 (`lake exe leantex-test --update-examples` rewrites them) and rendered twice; in each, every
-`<use>` has its definition and there is no script, event handler or foreign object; 44 named
-checks, 42 without the metric files (faces, size variants, colours, hostile source, runs, slant
-and small capitals, units, MathML, documents); for 46 formulas inline and in display mode, the
-math style of each letter and digit in the MathML against the layout's
-(`LeAnTeXTest/MathMLStyleChecks.lean`, 92 checks); and `leantex-render`'s output folder, run as a
+`<use>` has its definition and there is no script, event handler or foreign object; 50 named
+checks, 48 without the metric files (faces, size variants, colours, hostile source, runs, slant
+and small capitals, units, MathML and its content, documents); for 67 formulas inline and in
+display mode, the math style of each traced character in the MathML against the layout's, and
+no `mstyle` that holds only another (`LeAnTeXTest/MathMLStyleChecks.lean`, 268 checks); and `leantex-render`'s output folder, run as a
 user runs it (`LeAnTeXTest/ExportChecks.lean`, 18 checks): stale pages after a shorter export,
 more pages, files that are not the exporter's; a source that does not typeset, a failure at
 each step of the replacement, a folder that cannot be written, a lock file left behind, two

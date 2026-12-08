@@ -74,9 +74,10 @@ structure Computed where
   compact : Bool
 
 /-- The TeX style that a computed style shows: display or text at script level 0, script at
-level 1, scriptscript beyond. -/
+level 1, scriptscript at level 2. MathML Core makes each further level smaller still, which no
+TeX style is: those levels are sizes 4, 5, … (shown as `SS-`). -/
 def Computed.texStyle (c : Computed) : MathStyle :=
-  let size := if c.depth == 0 then (if c.display then 0 else 1) else min (c.depth + 1) 3
+  let size := if c.depth == 0 then (if c.display then 0 else 1) else c.depth + 1
   ⟨2 * size + if c.compact then 1 else 0⟩
 
 /-- The value of an attribute. -/
@@ -126,7 +127,27 @@ def childStyle (tag : String) (attrs : List (String × String)) (c : Computed) (
   | "mtable" => { c with display := false }
   | _ => c
 
-/-- The trace of the MathML: each letter and digit of a token element, with its style. -/
+/-- The faces of `LeAnTeX.Backend.mathAlphanumeric`. -/
+def faces : List String := ["Main-Bold", "AMS-Regular", "Caligraphic-Regular", "Script-Regular",
+  "Fraktur-Regular", "SansSerif-Regular", "Typewriter-Regular", "Math-Italic",
+  "Math-BoldItalic", "SansSerif-Bold", "SansSerif-Italic", "Main-BoldItalic"]
+
+/-- A mathematical alphanumeric character back as the letter or digit it styles; any other
+character as it is. -/
+def plain (c : Char) : Char := Id.run do
+  if c.toNat < 0x2100 then return c
+  for f in faces do
+    for b in (List.range 128).map Char.ofNat ++ (List.range 0x60).map (Char.ofNat <| 0x391 + ·) do
+      if mathAlphanumeric f b == some c then return b
+  return c
+
+/-- `true` for the characters that the traces compare: letters and digits, Greek letters, and
+the mathematical operators (large operators among them, whose size follows the style). -/
+def traced (c : Char) : Bool :=
+  c.isAlphanum || (0x370 ≤ c.toNat && c.toNat ≤ 0x3FF) ||
+    (0x2200 ≤ c.toNat && c.toNat ≤ 0x22FF) || (0x2A00 ≤ c.toNat && c.toNat ≤ 0x2AFF)
+
+/-- The trace of the MathML: each traced character of a token element, with its style. -/
 partial def mathMLTrace (c : Computed) : XNode → Array (Char × MathStyle)
   | .text _ => #[]
   | .elem tag attrs children =>
@@ -135,21 +156,21 @@ partial def mathMLTrace (c : Computed) : XNode → Array (Char × MathStyle)
     if tag == "annotation" then #[]
     else if ["mi", "mn", "mo", "mtext"].contains tag then
       children.foldl (init := #[]) fun acc ch => match ch with
-        | .text s => acc ++ (s.toList.filter Char.isAlphanum).toArray.map (·, c.texStyle)
+        | .text s => acc ++ ((s.toList.map plain).filter traced).toArray.map (·, c.texStyle)
         | _ => acc
     else
       (children.zipIdx.map fun (ch, i) => mathMLTrace (childStyle tag attrs c i) ch).flatten
 
-/-- The trace of the layout: each letter and digit of a symbol, with its style. -/
+/-- The trace of the layout: each traced character of a symbol, with its style. -/
 partial def layoutTrace (b : Box) : Array (Char × MathStyle) :=
   let own := match b.kind, b.mathStyle with
-    | .symbol t _, some st => (t.toList.filter Char.isAlphanum).toArray.map (·, st)
+    | .symbol t _, some st => (t.toList.filter traced).toArray.map (·, st)
     | _, _ => #[]
   own ++ (b.children.map layoutTrace).flatten
 
 /-- A style as `D`, `T'`, … -/
 def styleName (s : MathStyle) : String :=
-  (#["D", "T", "S", "SS"].getD s.size "?") ++ if s.cramped then "'" else ""
+  (#["D", "T", "S", "SS"].getD s.size "SS-") ++ if s.cramped then "'" else ""
 
 /-- A trace, sorted, as text. -/
 def showTrace (t : Array (Char × MathStyle)) : String :=
@@ -180,7 +201,24 @@ def formulas : Array String := #[
   "\\begin{matrix} a & b \\\\ c & d \\end{matrix}", "x^{\\begin{matrix} a \\end{matrix}}",
   "\\begin{aligned} a &= b \\end{aligned}", "\\left( a^{b} \\right)", "{\\large a^{b}}",
   "x^{\\large a}", "\\text{a} x^{\\text{b}}", "\\phantom{a} b", "\\boxed{a^{b}}",
-  "\\color{red} a^{b}", "\\mathbf{a}^{b}", "a_{b_{c_{d}}}"]
+  "\\color{red} a^{b}", "\\mathbf{a}^{b}", "a_{b_{c_{d}}}", "a^{b^{c^{d^{e}}}}",
+  "x_{\\sqrt[a]{b}}", "x^{y^{\\frac{a}{b}}}", "\\sum_{a}^{b}", "\\int_{a}^{b} c", "\\prod_{a} b",
+  "x^{\\sum_{a} b}", "\\alpha^{\\beta_{\\gamma}}", "\\mathbb{R}^{n}", "\\mathcal{A}_{b}",
+  "\\mathfrak{g}^{a}", "a \\le b^{c \\in d}", "\\text{a $\\frac{b}{c}$}", "x^{\\text{a $b^{c}$}}",
+  "\\varinjlim_{a}", "\\overgroup{a}^{b}", "\\overbrace{a^{b}}^{c}", "\\underbrace{a}_{\\frac{b}{c}}",
+  "\\xrightleftharpoons[a]{b}", "\\begin{array}{c} \\displaystyle a \\end{array}",
+  "\\begin{matrix} \\frac{a}{b} \\end{matrix}"]
+
+/-- `true` if an `mstyle` holds, as its only content (through `mrow`s with one child), another
+`mstyle`: the outer one is redundant or cancelled. -/
+partial def nestedMstyle : XNode → Bool
+  | .text _ => false
+  | .elem tag _ children =>
+    let rec only : XNode → Bool
+      | .elem "mstyle" .. => true
+      | .elem "mrow" _ #[c] => only c
+      | _ => false
+    (tag == "mstyle" && children.size == 1 && only children[0]!) || children.any nestedMstyle
 
 /-- The checks: the two traces of each formula agree, inline and in display mode. -/
 def checks : Array (String × Bool) := Id.run do
@@ -192,6 +230,10 @@ def checks : Array (String × Bool) := Id.run do
       | some (l, m) =>
         out := out.push (s!"mathml style ({mode}) {src}: layout [{l}] mathml [{m}]", l == m)
       | none => out := out.push (s!"mathml style ({mode}) {src}: not laid out or written", false)
+      let mml := ((mathML src { displayMode := display }).toOption.getD "")
+      let (nodes, _) := parseNodes mml.toList #[]
+      out := out.push (s!"mathml style ({mode}) {src}: no mstyle holds only another",
+        !nodes.any nestedMstyle)
   return out
 
 end MathMLStyleChecks

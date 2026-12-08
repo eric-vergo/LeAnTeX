@@ -298,7 +298,21 @@ def mathMLChecks : Array (String × Bool) :=
     ("mathml: nesting past the cap is left out, well-formed",
       let s := m deep
       (s.splitOn "<mrow>").length == (s.splitOn "</mrow>").length && s.length < 20000),
-    ("mathml: a parse error is an error", (mathML "\\frac{1}{").toOption.isNone)]
+    ("mathml: a parse error is an error", (mathML "\\frac{1}{").toOption.isNone),
+    ("mathml: a stretchy arrow as its character", has (m "\\xrightleftharpoons[a]{b}") "⇌" &&
+      !has (m "\\xrightleftharpoons[a]{b}") "<mo stretchy=\"true\">\\"),
+    ("mathml: a group brace and a segment", has (m "\\overgroup{a}") "⏠" &&
+      has (m "\\overlinesegment{a}") "‾"),
+    ("mathml: the arrows of a commutative diagram",
+      let s := (mathML "\\begin{CD} A @>a>> B @= C \\end{CD}" { displayMode := true }).toOption.getD ""
+      has s "<mo stretchy=\"true\">→</mo>" && has s "<mo stretchy=\"true\">=</mo>" &&
+        !has s "<mo stretchy=\"true\">\\"),
+    ("mathml: a brace's note above or below it",
+      has (m "\\overbrace{a}^{b}") "<mover><mrow><mover>" &&
+      has (m "\\underbrace{a}_{b}") "<munder><mrow><munder>"),
+    ("mathml: a formula inside text", has (m "\\text{a $\\frac{b}{c}$}") "<mfrac>"),
+    ("mathml: an operator name with an accent under it",
+      has (m "\\varinjlim_{a}") "<mi>l</mi><mi>i</mi><mi>m</mi>")]
 
 /-- Runs the back ends' checks (with `update`, rewrites the goldens); prints the summaries,
 returns the failures. -/
