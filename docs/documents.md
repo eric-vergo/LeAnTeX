@@ -24,7 +24,8 @@ lake exe leantex-render --document [--external-css] article.tex OUTDIR
 
 writes `page-N.svg` per page, `document.svg` (every page in one picture), `document.html` (the
 pages as sheets) and `web.html` (one continuous page, no page breaks, floats where they are
-given). `examples/article/article.tex` and `examples/article/` show the result.
+given), with the fonts the pages use in `OUTDIR/fonts/` (`docs/back-ends.md`, *Documents*).
+`examples/article/article.tex` and `examples/article/` show the result.
 
 ## What a document can use
 

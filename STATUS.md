@@ -73,8 +73,10 @@ What LeAnTeX does today, and what comes next.
   monospace, as luaotfload does, and the `MATH` table's size variants.
 - Back ends (`LeAnTeX/Backend*`, `docs/back-ends.md`): SVG with glyphs as outlines defined once,
   HTML with text runs at TeX's positions in the web fonts and formulas as inline SVG;
-  `leantex-render`; `examples/` (three samples as source, SVG and HTML) checked byte for byte; 43
-  named checks (41 without the metric files); the escaping function (no `<`, `>`, `"` or `'`; decoding gives the input back) and the glyph
+  `leantex-render`; `examples/` (three samples as source, SVG and HTML) checked byte for byte; 44
+  named checks (42 without the metric files); the MathML's math style against the layout's for
+  46 formulas inline and in display mode (92 checks); `leantex-render`'s output folder (7
+  checks: stale pages, failed exports, font URLs after a move and under a subpath); the escaping function (no `<`, `>`, `"` or `'`; decoding gives the input back) and the glyph
   references proved, and the writers' use of it tested. Against LuaLaTeX's rendering (`tools/tex-render-compare.sh`, not part of `lake test`):
   text within 9.4 levels on average, 89.7 % of pixels within 32 levels; formulas within one to
   three pixels at 4 pixels to the point.

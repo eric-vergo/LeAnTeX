@@ -7,7 +7,7 @@ the repository carries (`fonts/README.md`).
 
 ```
 lake exe leantex-render FILE.tex OUT.svg                 # SVG
-lake exe leantex-render --html FILE.tex OUT.html         # HTML (fonts from fonts/newcomputermodern)
+lake exe leantex-render --html FILE.tex OUT.html         # HTML (fonts at the path to --fonts)
 lake exe leantex-render --math FORMULA.tex OUT.svg       # one formula in display mode
 lake exe leantex-render --html --font-url URL FILE.tex OUT.html
 ```
@@ -79,7 +79,9 @@ smallest at least as tall as KaTeX's glyph. What does not line up:
 
 * The text is text: runs of glyphs (a word, or the part of a word in one font) in `span`s at
   TeX's positions, set by the browser in the same fonts (`@font-face` rules that load the files
-  of `fonts/newcomputermodern` from `--font-url`). Interword spaces are kept in the text, so
+  of `fonts/newcomputermodern` from `--font-url`; without it, `leantex-render` writes the
+  relative path from the page's folder to the font folder, and `--document` copies the fonts it
+  uses into the output folder). Interword spaces are kept in the text, so
   copying and searching work; justified and hyphenated lines keep TeX's breaks and spacing.
 * A run is placed by its baseline without knowing the font's ascent: a baseline-aligned flex box
   whose first item is an empty strut two ems tall.
@@ -124,6 +126,16 @@ page breaks, floats where they are given: the document typeset with `Settings.co
 Images are `<image>` elements with the file as a `data:` URL; the table of contents' dotted
 leaders are drawn as LaTeX aligns them.
 
+The output folder is self-contained. Without `--font-url`, the font files that the HTML pages
+use are copied into `OUTDIR/fonts/` with the fonts' licence (`License.txt`), and the pages load
+them from the relative URL `fonts/`: the folder works when it is moved, opened from another
+folder or served below a path such as `/LeAnTeX/`. No output file holds an absolute local path.
+The files are written into a temporary folder inside `OUTDIR` first and then moved into place,
+so an export that fails leaves the earlier output as it was. After an export succeeds, the
+`page-N.svg` files that an earlier export with more pages left are removed: only regular files
+named exactly `page-`, a number without leading zeros greater than the new page count, and
+`.svg`. Other files in the folder are not touched.
+
 ## Untrusted input
 
 Everything from TeX source (text, formula sources in titles and alternative text, colour names)
@@ -148,9 +160,14 @@ Proved (`LeAnTeX.Backend.Proofs`; axioms `propext`, `Classical.choice`, `Quot.so
 
 Tested (`lake test`, `LeAnTeXTest/BackendChecks.lean`): the examples' SVG and HTML byte for byte
 (`lake exe leantex-test --update-examples` rewrites them) and rendered twice; in each, every
-`<use>` has its definition and there is no script, event handler or foreign object; 43 named
-checks, 41 without the metric files (faces, size variants, colours, hostile source, runs, slant
-and small capitals, units, MathML, documents).
+`<use>` has its definition and there is no script, event handler or foreign object; 44 named
+checks, 42 without the metric files (faces, size variants, colours, hostile source, runs, slant
+and small capitals, units, MathML, documents); for 46 formulas inline and in display mode, the
+math style of each letter and digit in the MathML against the layout's
+(`LeAnTeXTest/MathMLStyleChecks.lean`, 92 checks); and `leantex-render`'s output folder, run as a
+user runs it (`LeAnTeXTest/ExportChecks.lean`, 7 checks): stale pages after a shorter export,
+more pages, a failed export, files that are not the exporter's, font URLs after the folder is
+moved and under a subpath, no absolute local path.
 
 **Against LuaLaTeX's own rendering.** `bash tools/tex-render-compare.sh FRAGMENT.tex` sets a
 fragment with `leantex-render` and with LuaLaTeX (text in New Computer Modern, math in LaTeX's

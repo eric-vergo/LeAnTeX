@@ -5,6 +5,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 import LeAnTeX
 import LeAnTeXTest.MathBoxChecks
 import LeAnTeXTest.MathMLStyleChecks
+import LeAnTeXTest.ExportChecks
 
 /-!
 # The back ends' checks
@@ -19,6 +20,8 @@ import LeAnTeXTest.MathMLStyleChecks
 * **Checks.** Named checks: the mapping of KaTeX's faces to Unicode's mathematical characters,
   the choice of size variants, colours, escaping of hostile source in titles, text and colours,
   slanted and small-capital runs.
+* **Output folder.** `leantex-render`'s exports: stale pages, failed exports and font URLs
+  (`LeAnTeXTest.ExportChecks`).
 * **MathML style.** The style of each letter and digit in the MathML is the style the layout
   gives it (`LeAnTeXTest.MathMLStyleChecks`).
 -/
@@ -310,6 +313,6 @@ def run (update : Bool := false) : IO (Array String) := do
       cs := cs.push (s!"not: the TeX-rule layout's slash of {src} is centred on the relation", ok)
   let bad := cs.filter (!·.2)
   IO.println s!"  back-end checks: {cs.size - bad.size} of {cs.size} hold"
-  return g ++ bad.map (s!"check: " ++ ·.1)
+  return g ++ bad.map (s!"check: " ++ ·.1) ++ (← ExportChecks.run)
 
 end BackendChecks
