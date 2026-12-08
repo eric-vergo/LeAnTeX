@@ -18,10 +18,11 @@ lake exe leantex-render --document [--external-css] [--fonts DIR] [--font-url UR
 
 `--html` writes an HTML page (else an SVG picture); `--math` takes the file as one formula in
 display mode instead of text. The fonts are read from `DIR` (default `fonts/newcomputermodern`);
-`--font-url` is where the HTML page finds them. Without `--font-url`, the page finds them at the
-path from the page's folder to `DIR`, a relative URL. Exit status 1 when the source does not
-typeset (the error is printed with its position) or is a file too large to be typeset (it is
-not read), 2 for bad usage or missing fonts.
+`--font-url` is where the HTML page finds them. Without `--font-url`, the font files that the
+page uses are copied into a folder `fonts/` beside the page, with their license files (see
+below), and the page finds them at the relative URL `fonts/`. Exit status 1 when the source does
+not typeset (the error is printed with its position), is a file too large to be typeset (it is
+not read) or cannot be written, 2 for bad usage or missing fonts.
 
 `--document` typesets a whole LaTeX document (`\documentclass{article}`) and writes into
 `OUTDIR`: `page-N.svg` for every page, `document.svg` (all pages), `document.html` (the pages
@@ -35,13 +36,36 @@ are there; else with the KaTeX-compatible layout. Without `--document`, `--tfm` 
 with a warning: a fragment's formulas are laid out by the KaTeX-compatible layout.
 
 The output folder of `--document` is self-contained. Without `--font-url`, the font files that
-the HTML pages use are copied into `OUTDIR/fonts/` with the fonts' licence (`License.txt`), and
-the pages find them at the relative URL `fonts/`: the folder can be moved or served from any
-path. The files are written first into a temporary folder inside `OUTDIR` and then moved into
-place, so an export that fails leaves the earlier output as it was. After an export succeeds,
-the files `page-N.svg` that an earlier export wrote and this one did not (N greater than the
-new page count) are removed. Only regular files with exactly that name (`page-`, a number
-without leading zeros, `.svg`) are removed; no other file of the folder is touched.
+the HTML pages and style sheets use are copied into `OUTDIR/fonts/`, and the pages find them at
+the relative URL `fonts/`: the folder can be moved or served from any path. With the fonts go
+the GUST Font License (`GUST-FONT-LICENSE.txt`), the LaTeX Project Public License it refers to
+(`LPPL-1.3c.txt`), the package's statement (`License.txt`) and a `README.txt` that says what the
+files are and where the complete package is.
+
+How an export replaces the files of an earlier one, in this order:
+
+1. It takes the lock file `.leantex-export.lock` in the folder. If the lock file is there, the
+   export stops with an error: two exports into one folder at the same time are not supported.
+2. It writes all new files into a new folder with an unpredictable name inside the folder.
+   A failure here leaves the earlier files as they were.
+3. It moves the earlier files that the new export replaces, and the `page-N.svg` files beyond
+   the new page count, into that folder; then it moves the new files into place. A failure in
+   this step moves the earlier files back.
+4. It removes its folder (with the earlier files) and the lock file.
+
+If the program stops during step 3 (it is killed, or the computer stops), the output can be a
+mix of earlier and new files; the lock file stays, names the folder of step 2, and the next
+export stops with an error until the lock file is removed. Only regular files named exactly
+`page-`, a number without leading zeros, `.svg` are removed as stale pages; no other file of the
+folder is touched. The exporter never writes or removes through a link: a link where a file goes
+is replaced as a link, and a `fonts` that is a link, or a folder where a file goes, stops the
+export with an error.
+
+A fragment's page is written the same way into its folder (without stale pages).
+
+For the tests, `LEANTEX_EXPORT_FAIL` (`write`, `backup` or `place`) makes the export fail
+after the first file of that step, and `LEANTEX_EXPORT_HOLD_MS` makes it wait that long after
+it takes the lock.
 -/
 
 open LeAnTeX LeAnTeX.Backend
@@ -108,21 +132,10 @@ is bounded by the typesetter's caps and each image is written once per file, so 
 guard, refused before anything is written. -/
 def maxOutputBytes : Nat := 512 * 1024 * 1024
 
-/-- The path from the folder `fromDir` to `to`, both absolute and without `.` or `..`, as a
-relative URL (`..` steps, then the rest of `to`). -/
-def relativeUrl (fromDir to : System.FilePath) : String :=
-  let parts := fun (p : System.FilePath) => (p.toString.splitOn "/").filter (!·.isEmpty)
-  let a := parts fromDir
-  let b := parts to
-  let common := ((a.zip b).takeWhile fun (x, y) => x == y).length
-  let up := List.replicate (a.length - common) ".."
-  let rest := up ++ b.drop common
-  if rest.isEmpty then "." else "/".intercalate rest
-
-/-- The font files that an HTML page loads from the folder `dir` (its `url("dir/…")` values): plain
-file names only. -/
-def fontFilesOf (html dir : String) : Array String :=
-  (((html.splitOn s!"url(\"{dir}/").drop 1).toArray.map fun part =>
+/-- The font files that the written files load from the folder `dir` (their
+`url("dir/…")` values): plain file names only. -/
+def fontFilesOf (text dir : String) : Array String :=
+  (((text.splitOn s!"url(\"{dir}/").drop 1).toArray.map fun part =>
     (part.splitOn "\"").headD "").filter fun n =>
       !n.isEmpty && !(n.contains '/') && !(n.contains '\\') && n != "." && n != ".."
 
@@ -134,29 +147,156 @@ def isStalePage (name : String) (n : Nat) : Bool :=
     !num.isEmpty && num.all Char.isDigit && !num.startsWith "0" && num.toNat! > n
   else false
 
-/-- Writes the files of an export into `out`: first into a temporary folder inside `out`, then
-moved into place, then the page files of an earlier, longer export removed (see the module
-docstring). `files` are paths relative to `out` (at most one folder deep) and their contents;
-`pages` is the page count. If writing fails, the earlier output stays and the temporary folder
-is removed. -/
-def writeExport (out : System.FilePath) (files : Array (String × ByteArray)) (pages : Nat) :
-    IO Unit := do
+/-- The text of the `README.txt` copied with the fonts: what the files are, their license and
+where the complete package is. -/
+def fontReadme : String :=
+  "These font files are unmodified files of New Computer Modern, version 8.1.1, by Antonis
+Tsolomitis. leantex-render (LeAnTeX) copied them here for the pages in the folder above.
+This is a selection of the package: only the files that the pages use. The files themselves
+are not changed and keep their names.
+
+The fonts are distributed under the GUST Font License (GUST-FONT-LICENSE.txt), which is the
+LaTeX Project Public License, version 1.3c or later (LPPL-1.3c.txt). License.txt is the
+package's own statement of its licenses. Under the LPPL, a distribution of part of the work
+is a modified version: the change is this selection of files, and nothing else.
+
+The complete, unmodified package is available at https://ctan.org/pkg/newcomputermodern.
+The authors of the fonts give no support for this copy.
+"
+
+/-- The license files that go with copied fonts, found in the font folder or the folder above
+it, and the package's statement. -/
+def fontLicenseFiles : List String := ["GUST-FONT-LICENSE.txt", "LPPL-1.3c.txt", "License.txt"]
+
+/-- The files to copy into `fonts/` for written files that load fonts from `fonts/`: the font
+files they use, the license files (from `fontDir` or its parent folder) and `README.txt`. A
+license file that is not found is a warning. -/
+def fontCopies (fontDir : System.FilePath) (written : Array String) :
+    IO (Array (String × ByteArray)) := do
+  let used := (written.flatMap (fontFilesOf · "fonts")).foldl
+    (fun acc n => if acc.contains n then acc else acc.push n) #[]
+  if used.isEmpty then return #[]
+  let mut out := #[]
+  for n in used do
+    out := out.push ("fonts/" ++ n, ← IO.FS.readBinFile (fontDir / n))
+  for n in fontLicenseFiles do
+    let here := fontDir / n
+    let up := (fontDir.parent.getD ".") / n
+    if ← here.pathExists then out := out.push ("fonts/" ++ n, ← IO.FS.readBinFile here)
+    else if ← up.pathExists then out := out.push ("fonts/" ++ n, ← IO.FS.readBinFile up)
+    else IO.eprintln s!"leantex-render: warning: {n} not found beside the fonts; it is not copied"
+  return out.push ("fonts/README.txt", fontReadme.toUTF8)
+
+/-- The name of the lock file that an export holds in its folder while it runs. -/
+def lockName : String := ".leantex-export.lock"
+
+/-- `true` if something (a file, a folder or a link, even a broken one) is at `p`. Links are
+not followed. -/
+def occupied (p : System.FilePath) : IO Bool := do
+  try let _ ← p.symlinkMetadata; return true catch _ => return false
+
+/-- Removes `p` and, for a folder, everything in it. A link is removed itself: the removal never
+goes through a link. -/
+partial def removeTree (p : System.FilePath) : IO Unit := do
+  if (← p.symlinkMetadata).type == .dir then
+    for e in ← p.readDir do removeTree e.path
+    IO.FS.removeDir p
+  else IO.FS.removeFile p
+
+/-- A failure that the tests cause on purpose, after the first file of a step
+(`LEANTEX_EXPORT_FAIL` names the step: `write`, `backup` or `place`). -/
+def testFailure (step : String) : IO Unit := do
+  if (← IO.getEnv "LEANTEX_EXPORT_FAIL") == some step then
+    throw (IO.userError s!"failure caused by the test at the step {step}")
+
+/-- The folders (inside `out`) that the files are written in, for example `fonts`. -/
+def subfolders (files : Array (String × ByteArray)) : Array String :=
+  (files.filterMap fun (n, _) => match n.splitOn "/" with
+    | [d, _] => some d
+    | _ => none).foldl (fun acc d => if acc.contains d then acc else acc.push d) #[]
+
+/-- Writes the files of an export into `out` (see the module docstring). `files` are paths
+relative to `out`, at most one folder deep. With `pages`, the page files of an earlier, longer
+export are removed. -/
+def writeExport (out : System.FilePath) (files : Array (String × ByteArray))
+    (pages : Option Nat) : IO Unit := do
   IO.FS.createDirAll out
-  let stage := out / s!".leantex-export-{← IO.Process.getPID}"
-  if ← stage.pathExists then IO.FS.removeDirAll stage
-  IO.FS.createDirAll stage
+  for d in subfolders files do
+    if ← occupied (out / d) then
+      if (← (out / d).symlinkMetadata).type != .dir then
+        throw (IO.userError s!"{out / d} is a link or a file, not a folder; the exporter \
+          does not write through it")
+  for (name, _) in files do
+    if ← occupied (out / name) then
+      if (← (out / name).symlinkMetadata).type == .dir then
+        throw (IO.userError s!"{out / name} is a folder; the exporter does not replace it")
+  let lock := out / lockName
+  let stageName := ".leantex-export-" ++ String.join ((← IO.getRandomBytes 12).toList.map
+    fun b => (Nat.toDigits 16 (b.toNat + 256)).drop 1 |> String.ofList)
+  let h ← try IO.FS.Handle.mk lock .writeNew catch e => do
+    unless ← occupied lock do throw e
+    throw (IO.userError s!"{lock} exists: another export into this folder is running, or one \
+      stopped before it ended. If no export is running, look in the folder that the lock file \
+      names (the earlier files are in its `old`, the new ones in its `new`), then remove the \
+      lock file")
+  h.putStrLn stageName
+  h.flush
+  if let some ms := (← IO.getEnv "LEANTEX_EXPORT_HOLD_MS").bind String.toNat? then
+    IO.sleep ms.toUInt32
+  let stage := out / stageName
+  -- `createDir` fails if anything is at the name: the folder is this run's own
+  IO.FS.createDir stage
+  IO.FS.createDir (stage / "new")
+  IO.FS.createDir (stage / "old")
+  for d in subfolders files do
+    IO.FS.createDir (stage / "new" / d)
+    IO.FS.createDir (stage / "old" / d)
+  let release : IO Unit := do
+    if (← stage.symlinkMetadata).type == .dir then removeTree stage
+    IO.FS.removeFile lock
   try
     for (name, bytes) in files do
-      if let some d := (stage / name).parent then IO.FS.createDirAll d
-      IO.FS.writeBinFile (stage / name) bytes
+      IO.FS.writeBinFile (stage / "new" / name) bytes
+      testFailure "write"
+  catch e =>
+    release
+    throw e
+  let stale ← match pages with
+    | some n => do
+      let mut xs := #[]
+      for e in ← out.readDir do
+        if isStalePage e.fileName n && (← e.path.symlinkMetadata).type == .file then
+          xs := xs.push e.fileName
+      pure xs
+    | none => pure #[]
+  -- references, so that the step that puts the earlier files back sees how far this one got
+  let backed ← IO.mkRef (#[] : Array String)
+  let placed ← IO.mkRef (#[] : Array String)
+  try
+    for name in files.map (·.1) ++ stale do
+      if ← occupied (out / name) then
+        IO.FS.rename (out / name) (stage / "old" / name)
+        backed.modify (·.push name)
+        testFailure "backup"
+    for d in subfolders files do
+      unless ← occupied (out / d) do IO.FS.createDir (out / d)
     for (name, _) in files do
-      if let some d := (out / name).parent then IO.FS.createDirAll d
-      IO.FS.rename (stage / name) (out / name)
-  finally
-    IO.FS.removeDirAll stage
-  for e in ← out.readDir do
-    if isStalePage e.fileName pages then
-      if (← e.path.symlinkMetadata).type == .file then IO.FS.removeFile e.path
+      IO.FS.rename (stage / "new" / name) (out / name)
+      placed.modify (·.push name)
+      testFailure "place"
+  catch e =>
+    -- put the earlier files back
+    let mut ok := true
+    for name in ← placed.get do
+      try IO.FS.rename (out / name) (stage / "new" / name) catch _ => ok := false
+    for name in ← backed.get do
+      try IO.FS.rename (stage / "old" / name) (out / name) catch _ => ok := false
+    if ok then
+      release
+      throw e
+    throw (IO.userError s!"{e}; the earlier files could not all be put back: they are in \
+      {stage / "old"}, and {lock} stays")
+  release
 
 /-- Typesets a document into a directory (see the module docstring). -/
 def renderDocument (fonts : Fonts) (a : Args) (src out : String) : IO UInt32 := do
@@ -193,12 +333,11 @@ def renderDocument (fonts : Fonts) (a : Args) (src out : String) : IO UInt32 := 
     if a.externalCss then
       files := files ++ #[("document.css", css.toUTF8), ("web.css", wc.toUTF8)]
     if a.fontUrl.isNone then
-      let used := (fontFilesOf html "fonts" ++ fontFilesOf wh "fonts").foldl
-        (fun acc n => if acc.contains n then acc else acc.push n) #[]
-      for n in used ++ #["License.txt"] do
-        let f := System.FilePath.mk a.fonts / n
-        if ← f.pathExists then files := files.push ("fonts/" ++ n, ← IO.FS.readBinFile f)
-    writeExport out files pages.size
+      files := files ++ (← fontCopies a.fonts #[html, wh, css, wc])
+    try writeExport out files (some pages.size)
+    catch e =>
+      IO.eprintln s!"{terminalText out}: error: {terminalText (toString e)}"
+      return 1
     for w in r.warnings do IO.eprintln s!"{terminalText src}: warning: {terminalText w}"
     IO.println s!"{terminalText src}: {r.pages.size} pages, {r.passes} passes"
     return 0
@@ -223,15 +362,18 @@ def main (argv : List String) : IO UInt32 := do
       laid out by the KaTeX-compatible layout"
   let .ok source ← readSource src
     | IO.eprintln s!"{terminalText src}: error: source too long"; return 1
-  let fontUrl ← match a.fontUrl with
-    | some u => pure u
-    | none => do
-      let dir := (System.FilePath.mk out).parent.getD "."
-      let dir : System.FilePath := if dir.toString.isEmpty then "." else dir
-      try pure (relativeUrl (← IO.FS.realPath dir) (← IO.FS.realPath a.fonts))
-      catch _ => pure a.fonts
-  let opts : RenderOptions := { html := a.html, math := a.math, fontUrl }
+  let opts : RenderOptions := { html := a.html, math := a.math, fontUrl := a.fontUrl.getD "fonts" }
   match render fonts source opts with
-  | .ok s => IO.FS.writeFile out s; return 0
+  | .ok s =>
+    let path := System.FilePath.mk out
+    let dir := path.parent.getD "."
+    let dir : System.FilePath := if dir.toString.isEmpty then "." else dir
+    let name := path.fileName.getD out
+    let fontFiles ← if a.html && a.fontUrl.isNone then fontCopies a.fonts #[s] else pure #[]
+    try writeExport dir (#[(name, s.toUTF8)] ++ fontFiles) none
+    catch e =>
+      IO.eprintln s!"{terminalText out}: error: {terminalText (toString e)}"
+      return 1
+    return 0
   | .error (pos, msg) =>
     IO.eprintln s!"{terminalText src}: error at character {pos}: {terminalText msg}"; return 1

@@ -42,10 +42,13 @@ warnings. The back ends draw the result in one of these forms:
 * an HTML page of sheets ({name}`LeAnTeX.Backend.htmlPages`).
 
 The command `leantex-render --document FILE OUTDIR` writes all these forms. It also copies the
-fonts that the HTML pages use into `OUTDIR/fonts/`. Thus you can move the folder or put it on a
-server at any path. When you export a document again into the same folder, the command removes
-the page files of the earlier export that the new export does not have. It removes only the
-files with the names `page-N.svg`. If the export fails, the earlier files stay.
+fonts that the HTML pages use into `OUTDIR/fonts/`, with their license files. Thus you can move
+the folder or put it on a server at any path. When you export a document again into the same
+folder, the command removes the page files of the earlier export that the new export does not
+have. It removes only the files with the names `page-N.svg`. If the export fails before it
+moves files, the earlier files stay. If it fails while it moves files, it moves the earlier
+files back. Do not run two exports into one folder at the same time: the second export stops
+with an error. The section *Documents* of `docs/back-ends.md` gives all the steps.
 
 The caller supplies the images. `LeAnTeX.Text.Settings.images` gives the bytes for a path that
 the document names. The path must first pass the check of {ref "untrusted"}[Untrusted Input]. A

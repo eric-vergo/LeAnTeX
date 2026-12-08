@@ -7,7 +7,7 @@ the repository carries (`fonts/README.md`).
 
 ```
 lake exe leantex-render FILE.tex OUT.svg                 # SVG
-lake exe leantex-render --html FILE.tex OUT.html         # HTML (fonts at the path to --fonts)
+lake exe leantex-render --html FILE.tex OUT.html         # HTML (fonts copied beside it)
 lake exe leantex-render --math FORMULA.tex OUT.svg       # one formula in display mode
 lake exe leantex-render --html --font-url URL FILE.tex OUT.html
 ```
@@ -79,9 +79,9 @@ smallest at least as tall as KaTeX's glyph. What does not line up:
 
 * The text is text: runs of glyphs (a word, or the part of a word in one font) in `span`s at
   TeX's positions, set by the browser in the same fonts (`@font-face` rules that load the files
-  of `fonts/newcomputermodern` from `--font-url`; without it, `leantex-render` writes the
-  relative path from the page's folder to the font folder, and `--document` copies the fonts it
-  uses into the output folder). Interword spaces are kept in the text, so
+  of `fonts/newcomputermodern` from `--font-url`; without it, `leantex-render` copies the font
+  files that the page uses into a folder `fonts/` beside the page, with their license files).
+  Interword spaces are kept in the text, so
   copying and searching work; justified and hyphenated lines keep TeX's breaks and spacing.
 * A run is placed by its baseline without knowing the font's ascent: a baseline-aligned flex box
   whose first item is an empty strut two ems tall.
@@ -127,14 +127,37 @@ Images are `<image>` elements with the file as a `data:` URL; the table of conte
 leaders are drawn as LaTeX aligns them.
 
 The output folder is self-contained. Without `--font-url`, the font files that the HTML pages
-use are copied into `OUTDIR/fonts/` with the fonts' licence (`License.txt`), and the pages load
-them from the relative URL `fonts/`: the folder works when it is moved, opened from another
-folder or served below a path such as `/LeAnTeX/`. No output file holds an absolute local path.
-The files are written into a temporary folder inside `OUTDIR` first and then moved into place,
-so an export that fails leaves the earlier output as it was. After an export succeeds, the
-`page-N.svg` files that an earlier export with more pages left are removed: only regular files
+and style sheets use are copied into `OUTDIR/fonts/`, and the pages load them from the relative
+URL `fonts/`: the folder works when it is moved, opened from another folder or served below a
+path such as `/LeAnTeX/`. No output file holds a local path, and no URL leaves the folder. With
+the fonts go the license files that their license asks for: the GUST Font License
+(`GUST-FONT-LICENSE.txt`), the LaTeX Project Public License 1.3c that it refers to
+(`LPPL-1.3c.txt`), the package's statement of its licenses (`License.txt`) and a `README.txt`
+that says that the folder holds unmodified files selected from New Computer Modern 8.1.1 and
+where the complete package is (`fonts/README.md` says why). A fragment's `--html` page gets its
+fonts the same way, in a folder `fonts/` beside the page.
+
+An export replaces the files of an earlier one in these steps:
+
+1. It creates the lock file `.leantex-export.lock` in the folder. If the lock file is already
+   there, the export stops with an error: two exports into one folder at the same time are not
+   supported.
+2. It writes all the new files into a new folder with an unpredictable name inside the output
+   folder. A failure here leaves the earlier files as they were.
+3. It moves the earlier files that the new export replaces, and the `page-N.svg` files beyond
+   the new page count, into that folder, then moves the new files into place. A failure in this
+   step moves the earlier files back.
+4. It removes its folder (with the earlier files) and the lock file.
+
+If the program is stopped during step 3 (killed, or the computer stops), the folder can hold a
+mix of earlier and new files. The lock file then stays and names the folder of step 2, which
+holds the earlier files (`old`) and the new ones not yet moved (`new`); the next export stops
+with an error until the lock file is removed. The stale pages removed are only regular files
 named exactly `page-`, a number without leading zeros greater than the new page count, and
-`.svg`. Other files in the folder are not touched.
+`.svg`; other files in the folder are not touched. The exporter never writes or removes through
+a link: a link where an output file goes is replaced as a link, and an `OUTDIR/fonts` that is a
+link, or a folder where an output file goes, stops the export with an error. A folder that
+cannot be written is an error message and exit status 1.
 
 ## Untrusted input
 
@@ -165,9 +188,13 @@ checks, 42 without the metric files (faces, size variants, colours, hostile sour
 and small capitals, units, MathML, documents); for 46 formulas inline and in display mode, the
 math style of each letter and digit in the MathML against the layout's
 (`LeAnTeXTest/MathMLStyleChecks.lean`, 92 checks); and `leantex-render`'s output folder, run as a
-user runs it (`LeAnTeXTest/ExportChecks.lean`, 7 checks): stale pages after a shorter export,
-more pages, a failed export, files that are not the exporter's, font URLs after the folder is
-moved and under a subpath, no absolute local path.
+user runs it (`LeAnTeXTest/ExportChecks.lean`, 18 checks): stale pages after a shorter export,
+more pages, files that are not the exporter's; a source that does not typeset, a failure at
+each step of the replacement, a folder that cannot be written, a lock file left behind, two
+exports at once; links at the lock file's name, at `fonts`, at a page file and at a temporary
+folder's name, with stand-in targets that must not change; font URLs of pages and style sheets
+after the folder is moved and under a subpath, the license files, a fragment's fonts; no local
+path, home folder or user name in any output.
 
 **Against LuaLaTeX's own rendering.** `bash tools/tex-render-compare.sh FRAGMENT.tex` sets a
 fragment with `leantex-render` and with LuaLaTeX (text in New Computer Modern, math in LaTeX's
