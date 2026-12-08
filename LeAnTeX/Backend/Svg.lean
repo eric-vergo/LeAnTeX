@@ -25,7 +25,8 @@ Thus the picture refers to no font file and looks the same everywhere.
   defined one time, like a glyph. Thus a missing character is visible and never dropped.
 * **Rules** are `<rect>`s. **Paths** are nested `<svg>` elements with the `viewBox` and
   `preserveAspectRatio` of the item. These elements clip to their rectangle, as the paths of
-  the display list are drawn. The own clip of an item is one more nested `<svg>`.
+  the display list are drawn. When an item has its own clip rectangle, that clip is one more
+  nested `<svg>`.
 * **Lines.** Each line is placed at its `Line.x` and `Line.y` (the lines of the text layer).
   The lines of a formula broken with `\\` have no position. They are stacked with their height
   and depth and a gap of a fifth of an em.

@@ -258,7 +258,7 @@ structure Table where
   col : Nat := 0
   /-- The span of the current cell. -/
   span : Nat := 1
-  /-- The own preamble of the current cell. -/
+  /-- The current cell's own preamble (`\multicolumn`), if it has one. -/
   own : Option Column := none
   /-- The group depth of the current cell. -/
   depth : Nat := 0

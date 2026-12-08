@@ -34,8 +34,8 @@ outlines must have a font and a glyph index for each glyph. `FontSet.resolve` gi
 * KaTeX's private-use characters (`privateUse`) name glyphs of KaTeX's own fonts. The math font
   draws the glyph of the same symbol for each of them:
   * the slash of `\not` as the combining long solidus, moved right onto the relation after it
-  * the negated and variant AMS relations as their Unicode characters, or as the own glyphs of
-    the math font for them. The variants come through the `cv01` feature of the font.
+  * the negated and variant AMS relations as their Unicode characters, or as the math font's
+    own glyphs for them. The variants come through the `cv01` feature of the font.
   * the dotless `ı` and `ȷ` of math italic as the mathematical italic dotless letters.
 
   The private-use characters of the math font are other glyphs. Thus LeAnTeX never looks up
@@ -147,8 +147,8 @@ def mathAlphanumeric (face : String) (c : Char) : Option Char :=
 /-- KaTeX's private-use character `c` of face `face` as New Computer Modern Math draws it. The
 result has three parts (see the module docstring):
 
-* the code point (for the negated AMS relations that Unicode does not encode, one of the own
-  private-use characters of the font)
+* the code point (for the negated AMS relations that Unicode does not encode, one of the
+  font's own private-use characters)
 * the `GSUB` features applied to its glyph
 * the shift right, in thousandths of an em, that centers the glyph where the KaTeX glyph is.
 
