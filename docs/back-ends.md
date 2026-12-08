@@ -79,8 +79,9 @@ smallest at least as tall as KaTeX's glyph. What does not line up:
 
 * The text is text: runs of glyphs (a word, or the part of a word in one font) in `span`s at
   TeX's positions, set by the browser in the same fonts (`@font-face` rules that load the files
-  of `fonts/newcomputermodern` from `--font-url`; without it, `leantex-render` copies the font
-  files that the page uses into a folder `fonts/` beside the page, with their license files).
+  of `fonts/newcomputermodern` from `--font-url`. Without `--font-url`, `leantex-render` copies
+  the font files that the page uses, and their license files, into a folder `fonts/` beside the
+  page).
   Interword spaces are kept in the text, so
   copying and searching work; justified and hyphenated lines keep TeX's breaks and spacing.
 * A run is placed by its baseline without knowing the font's ascent: a baseline-aligned flex box
@@ -106,26 +107,29 @@ alphanumeric characters, the source as an `application/x-tex` annotation. Spacin
 sizes and boxes keep only their content. Text is escaped and nesting past 200 levels is left
 out. It is not drawn: the picture stays the formula's appearance.
 
-Each part of the formula has the math style (display, text, script or scriptscript, cramped or
-not) that the layout gives it in the picture. MathML Core sets most of these styles from the
-structure: scripts, fractions and roots change the style as TeX does. Where TeX's style is
-different (`\displaystyle` and the other style commands, `\dfrac` and `\tfrac`, a lower limit,
-the index of a root, the base of a brace, a table cell), the writer adds an `mstyle` with
-`displaystyle`, `scriptlevel` or `math-shift`. The layout stops at scriptscript, while MathML
-Core makes each script level past 2 smaller still, so the writer sets `scriptlevel="2"` where the
-markup would go deeper. `\mathchoice` takes the branch of the style, and the scripts of a large
-operator are limits (`munderover`) only where the layout puts them above and below; the note of
-`\overbrace` or `\underbrace` goes above or below the brace. A formula inside `\text` is
-written as MathML between the runs of text, and stretchy arrows and braces are their characters
-(KaTeX's `stretchy.ts`). A test reads the MathML as a MathML Core renderer does and checks, for
-formulas with every change of style, inline and in display mode, that each letter, digit, Greek
-letter, letter of a math alphabet and mathematical operator has the style of the layout, and
-that no `mstyle` holds only another.
+The writer gives each part of the formula the math style that the layout gives it in the
+picture. The styles are display, text, script and scriptscript, each cramped or not. MathML
+Core sets most of these styles from the structure: scripts, fractions and roots change the style
+as TeX does. In some positions, the style of TeX is different: after a style command such as
+`\displaystyle`, in `\dfrac` and `\tfrac`, in a lower limit, the index of a root, the base of a
+brace and a table cell. In these positions, the writer adds an `mstyle` with `displaystyle`,
+`scriptlevel` or `math-shift`. The layout stops at scriptscript, but MathML Core makes each
+script level after level 2 smaller. Thus the writer sets `scriptlevel="2"` where the markup goes
+deeper. `\mathchoice` uses the branch of the style. The scripts of a large operator are limits
+(`munderover`) only where the layout puts them above and below the operator. The note of
+`\overbrace` goes above the brace, and the note of `\underbrace` goes below it. The writer
+writes a formula in `\text` as MathML between the runs of text. Stretchy arrows and braces are
+their characters (from `stretchy.ts` of KaTeX).
 
-Known limits: `\html@mathml` writes its MathML branch where the picture shows its HTML branch,
-as KaTeX does; `\underbrace{…}_{…}^{…}` keeps both notes, where the layout sets only one; a
-`\middle` delimiter is an `mo` whose style the test does not compare (the layout draws it as a
-delimiter).
+A test reads the MathML as a MathML Core renderer reads it. For formulas with all changes of
+style, inline and in display mode, it compares the style of each letter, digit, Greek letter,
+letter of a math alphabet and mathematical operator with the style in the layout. It also makes
+sure that no `mstyle` contains only one other `mstyle`.
+
+Known limits: `\html@mathml` writes its MathML branch, but the picture shows its HTML branch, as
+in KaTeX. `\underbrace{…}_{…}^{…}` keeps the two notes, but the layout shows only one. A
+`\middle` delimiter is an `mo`. The test does not compare its style, because the layout draws it
+as a delimiter.
 
 ## Documents
 

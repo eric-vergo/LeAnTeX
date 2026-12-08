@@ -121,20 +121,26 @@ position only; the bibliography's keys, which the recorder does not read; the st
 counters other than the sectioning, equation, float, footnote and list counters. A private-use
 character in either text (a ligature such as `ft`, LuaLaTeX's small capitals) is replaced by
 what the fonts' own `liga` and `smcp` tables say it stands for; one they do not know would
-match one character and be counted (none is). Page breaks are reported, not required, and the
-measure is limited: page breaks are matched by line text in input order. LuaLaTeX's fixtures
-record no source positions, so the part of the input that a line typesets is known only through
-its text. The lines of the two outputs are matched in order: first the lines with the same text
-(the longest common subsequence), then, between two such lines, our lines with a formula with
-LuaLaTeX's other lines, in order, when there are as many of each. Each break is counted in one
-of three columns. *Confirmed by text*: the first lines of the next pages are matched by a text
-that occurs only once on the two pages beside the break in each output. *Matched by count*: the
-first lines are paired only by their number between two such lines (LuaLaTeX's text of a
-formula is the glyphs of the math fonts, and the fixture cannot tell which of its lines hold a
-formula), so the pairing is likely but not shown. *Undetermined*: the match rests on a text
-that occurs more than once on those pages (a repeated line), so it is not known. The place of
-the line on the page is not compared. The matching itself is tested on lists of lines made for
-the test and on two real documents whose breaks are known (`LeAnTeXTest/DocChecks.lean`).
+match one character and be counted (none is). The test also reports page breaks. Page breaks are not part
+of the agreement of a document. This measure has a limit: the fixtures of LuaLaTeX do not record
+source positions. Thus the test knows the part of the input that a line typesets only from the
+text of the line. The test matches the lines of the two outputs in the order of the input.
+First, it matches the lines that have the same text (the longest common subsequence). Then,
+between two such lines, it matches our lines with a formula to the other lines of LuaLaTeX, in
+order. It does this only when the two numbers of lines are equal. The test puts each break in
+one of three columns:
+
+* *Confirmed by text*: a text that occurs only one time on the two pages near the break, in
+  each output, matches the first lines of the next pages.
+* *Matched by count*: only the number of lines between two matched lines pairs the first lines.
+  The text of LuaLaTeX for a formula is the glyphs of the math fonts, and the fixture does not
+  show which lines have a formula. Thus this pairing is probable, but the test does not show it.
+* *Undetermined*: the match uses a text that occurs more than one time on those pages. Thus the
+  result is not known.
+
+The test does not compare the position of the line on the page. The checks of the matching use
+lists of lines that the test makes and two real documents with known breaks
+(`LeAnTeXTest/DocChecks.lean`).
 
 Four sets, which must be read together (`lake test` prints each row; `lake exe leantex-test
 --doc-table`, `--doc-table heldout` and `--doc-table heldout-2` print a line per document):
