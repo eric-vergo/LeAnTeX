@@ -4,6 +4,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import LeAnTeX
 import LeAnTeXTest.MathBoxChecks
+import LeAnTeXTest.MathMLStyleChecks
 
 /-!
 # The back ends' checks
@@ -18,6 +19,8 @@ import LeAnTeXTest.MathBoxChecks
 * **Checks.** Named checks: the mapping of KaTeX's faces to Unicode's mathematical characters,
   the choice of size variants, colours, escaping of hostile source in titles, text and colours,
   slanted and small-capital runs.
+* **MathML style.** The style of each letter and digit in the MathML is the style the layout
+  gives it (`LeAnTeXTest.MathMLStyleChecks`).
 -/
 
 namespace BackendChecks
@@ -301,7 +304,7 @@ def run (update : Bool := false) : IO (Array String) := do
   if !missing.isEmpty then return missing.map (s!"fonts: " ++ ·)
   let g ← goldens fonts update
   let mut cs := checks fonts ++ privateUseChecks fonts.set ++ placementChecks fonts.set ++
-    mathMLChecks
+    mathMLChecks ++ MathMLStyleChecks.checks
   for src in ["a\\ne b", "a\\not< b"] do
     if let some ok ← texOverlays fonts.set src (Char.ofNat 0x0338) then
       cs := cs.push (s!"not: the TeX-rule layout's slash of {src} is centred on the relation", ok)

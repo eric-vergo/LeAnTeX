@@ -166,6 +166,9 @@ structure Box where
   width : Option Em := none
   /-- The source range of the parse node for which the box was built. -/
   loc : OLoc := .absent
+  /-- For a symbol, the math style in which it was laid out. The MathML writer gives each
+  token the same style (`LeAnTeX.Backend.mathML`), and the tests compare the two. -/
+  mathStyle : Option MathStyle := none
   /-- For a `\middle` delimiter, the delimiter and the options in which it was built. The
   enclosing `\left … \right` builds the delimiter again at the height of its contents (KaTeX's
   `isMiddle`). -/

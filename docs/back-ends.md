@@ -104,6 +104,17 @@ alphanumeric characters, the source as an `application/x-tex` annotation. Spacin
 sizes and boxes keep only their content. Text is escaped and nesting past 200 levels is left
 out. It is not drawn: the picture stays the formula's appearance.
 
+Each part of the formula has the math style (display, text, script or scriptscript, cramped or
+not) that the layout gives it in the picture. MathML Core sets most of these styles from the
+structure: scripts, fractions and roots change the style as TeX does. Where TeX's style is
+different (`\displaystyle` and the other style commands, `\dfrac` and `\tfrac`, a lower limit,
+the index of a root, the base of a brace, a table cell), the writer adds an `mstyle` with
+`displaystyle`, `scriptlevel` or `math-shift`. `\mathchoice` takes the branch of the style, and
+the scripts of a large operator are limits (`munderover`) only where the layout puts them above
+and below. A test reads the MathML as a MathML Core renderer does and checks, for formulas with
+every change of style, inline and in display mode, that each letter and digit has the style of
+the layout.
+
 ## Documents
 
 `leantex-render --document FILE OUTDIR` typesets a whole document (`docs/documents.md`) and
