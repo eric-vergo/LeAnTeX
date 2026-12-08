@@ -18,6 +18,9 @@ New Computer Modern and compared with LuaLaTeX's answers (`fixtures/doc/*.json`,
 * **lines**: on every page the same lines in the same order, each at the same position (its
   left edge and baseline, to the sp) with the same text (spaces normalised; a line with a
   formula is compared by position only);
+* **page breaks** (reported, not part of the agreement): each break at LuaLaTeX's source
+  position, the first line of the next page typesetting the same part of the input
+  (`pageBreaks`);
 * **numbers**: the labels' texts and pages (`\newlabel` of LaTeX's auxiliary file), the table
   of contents (level, number, page) and the counter steps (counter and printed value, for the
   counters both record).
@@ -177,6 +180,115 @@ def textChecks : IO (Array String) := do
     ("a ligature: not one for one", ft.all fun c => !sameText (String.ofList ['a', c]) "af" table)]
   return (cases.filter (!·.2)).toArray.map fun (n, _) => s!"text comparison: {n}"
 
+/-- A line of a page, for the comparison of page breaks: its text, whether it holds a formula
+(known for our lines only: LuaLaTeX's text of a formula is the glyphs of the math fonts), and its
+position. -/
+structure BreakLine where
+  /-- The text, spaces normalised. -/
+  text : String
+  /-- `true` if the line holds a formula. -/
+  math : Bool := false
+  /-- The left edge, if known. -/
+  x : Option Int := none
+  /-- The baseline, if known. -/
+  y : Option Int := none
+  deriving Inhabited
+
+/-- The lines of LuaLaTeX's output matched with ours in the order of the input: for each of
+LuaLaTeX's lines (pages joined), the index of our line that typesets the same part of the input,
+if one is known. Lines with the same text are matched first (the longest common subsequence of
+the two sequences; our lines with a formula take no part, as their texts differ). Between two
+matched lines, our lines with a formula are matched in order with LuaLaTeX's unmatched lines
+when there are as many of each and all of ours hold a formula. No other line is matched. -/
+def matchLines (ours theirs : Array BreakLine) (same : String → String → Bool) :
+    Array (Option Nat) := Id.run do
+  let n := ours.size
+  let m := theirs.size
+  -- longest common subsequence of the text lines: `len[i][j]` for the suffixes from `i`, `j`
+  let w := m + 1
+  let mut len : Array Nat := Array.replicate ((n + 1) * w) 0
+  for ii in [0:n] do
+    let i := n - 1 - ii
+    for jj in [0:m] do
+      let j := m - 1 - jj
+      let v := if !ours[i]!.math && same ours[i]!.text theirs[j]!.text then
+          len[(i + 1) * w + j + 1]! + 1
+        else max len[(i + 1) * w + j]! len[i * w + j + 1]!
+      len := len.set! (i * w + j) v
+  let mut out : Array (Option Nat) := Array.replicate m none
+  let mut anchors : Array (Nat × Nat) := #[]
+  let mut i := 0
+  let mut j := 0
+  while i < n && j < m do
+    if !ours[i]!.math && same ours[i]!.text theirs[j]!.text &&
+        len[i * w + j]! == len[(i + 1) * w + j + 1]! + 1 then
+      anchors := anchors.push (i, j)
+      i := i + 1
+      j := j + 1
+    else if len[(i + 1) * w + j]! ≥ len[i * w + j + 1]! then i := i + 1
+    else j := j + 1
+  for (oi, tj) in anchors do out := out.set! tj (some oi)
+  -- the gaps between matched lines (and before the first and after the last)
+  let bounds : Array (Int × Int) :=
+    #[(-1, -1)] ++ anchors.map (fun (a, b) => ((a : Int), (b : Int))) ++ #[((n : Int), (m : Int))]
+  for k in [0:bounds.size - 1] do
+    let (i0, j0) := bounds[k]!
+    let (i1, j1) := bounds[k + 1]!
+    let os := (List.range (i1 - i0 - 1).toNat).map fun d => (i0 + 1).toNat + d
+    let ts := (List.range (j1 - j0 - 1).toNat).map fun d => (j0 + 1).toNat + d
+    if os.length == ts.length && os.all (ours[·]!.math) then
+      for (oi, tj) in os.zip ts do out := out.set! tj (some oi)
+  return out
+
+/-- For each of LuaLaTeX's page breaks (after its page `i`, for `i` from 1), whether ours is at
+the same source position, and whether our next page begins with a line with a formula. The
+source position of a break is the part of the input that the first line of the next page
+typesets; the two breaks agree when LuaLaTeX's first line is matched with our first line
+(`matchLines`). The place of the line on the page is not compared. -/
+def pageBreaks (ours theirs : Array (Array BreakLine)) (same : String → String → Bool) :
+    Array (Bool × Bool) := Id.run do
+  let starts := fun (ps : Array (Array BreakLine)) =>
+    (ps.foldl (fun (acc, k) p => (acc.push k, k + p.size)) ((#[] : Array Nat), 0)).1
+  let os := starts ours
+  let ts := starts theirs
+  let matched := matchLines ours.flatten theirs.flatten same
+  let mut out := #[]
+  for i in [1:theirs.size] do
+    match ours[i]?.bind (·[0]?) with
+    | some a =>
+      if theirs[i]!.isEmpty then out := out.push (false, false)
+      else out := out.push (matched[ts[i]!]! == some os[i]!, a.math)
+    | none => out := out.push (false, false)
+  return out
+
+/-- The checks of the page-break comparison (`pageBreaks`): the failures. -/
+def breakChecks : Array String :=
+  let t := fun (s : String) => ({ text := s } : BreakLine)
+  let f := fun (s : String) (y : Int) => ({ text := s, math := true, x := some 0, y := some y } :
+    BreakLine)
+  let g := fun (s : String) (y : Int) => ({ text := s, x := some 0, y := some y } : BreakLine)
+  let eq := fun (a b : String) => a == b
+  let agrees := fun (o th : Array (Array BreakLine)) => (pageBreaks o th eq).map (·.1)
+  let cases : List (String × Bool) := [
+    ("a page that begins with the same text line", agrees #[#[t "a", t "b"], #[t "c", t "d"]]
+      #[#[t "a", t "b"], #[t "c", t "d"]] == #[true]),
+    ("a page that begins with another text line", agrees #[#[t "a", t "b", t "c"], #[t "d"]]
+      #[#[t "a", t "b"], #[t "c", t "d"]] == #[false]),
+    -- our next page begins with the second formula, LuaLaTeX's with the first, at one place
+    ("another formula at the same place is another break",
+      agrees #[#[t "a", t "b", f "$x$" 90], #[f "$y$" 10, t "c"]]
+        #[#[t "a", t "b"], #[g "x" 10, g "y" 30, t "c"]] == #[false]),
+    -- both next pages begin with the first formula of the input, at different places
+    ("the same formula at another place is the same break",
+      agrees #[#[t "a", t "b"], #[f "$x$" 12, t "c"]]
+        #[#[t "a", t "b"], #[g "x" 10, t "c"]] == #[true]),
+    ("a formula where LuaLaTeX has a text line is another break",
+      agrees #[#[t "a"], #[f "$x$" 10, t "b", t "c"]]
+        #[#[t "a", f "$x$" 10], #[t "b", t "c"]] == #[false]),
+    ("a missing page is another break", agrees #[#[t "a", t "b"]] #[#[t "a"], #[t "b"]] ==
+      #[false])]
+  (cases.filter (!·.2)).toArray.map fun (n, _) => s!"page-break comparison: {n}"
+
 /-- The outcome for one document: the differences (empty when it agrees), the numbers of pages
 and lines compared, and how many lines agree. -/
 structure Outcome where
@@ -197,12 +309,12 @@ structure Outcome where
   nearLines : Nat := 0
   /-- LuaLaTeX's page breaks (its pages less one). -/
   breaks : Nat := 0
-  /-- Page breaks at LuaLaTeX's place: the page after the break begins with LuaLaTeX's first
-  line (its text, or for a line with a formula its position). -/
+  /-- Page breaks at LuaLaTeX's source position: the first line of the page after the break
+  typesets the same part of the input (`pageBreaks`). -/
   sameBreaks : Nat := 0
-  /-- Of `sameBreaks`, the breaks whose next page begins with a line with a formula, compared by
-  that line's position only. -/
-  breaksByPosition : Nat := 0
+  /-- Of `sameBreaks`, the breaks whose next page begins with a line with a formula, matched
+  with LuaLaTeX's in the order of the input. -/
+  breaksAtFormula : Nat := 0
   /-- The formulas the TeX-rule layout refused (set by the KaTeX-compatible layout although the
   metric files were there): the offset in the source and the reason. -/
   fallbacks : Array (Nat × String) := #[]
@@ -311,22 +423,15 @@ def compare (name : String) (resolve : FontResolver) : IO Outcome := do
   | .ok r =>
     let mut o : Outcome :=
       { name, lines := total, breaks := theirs.size - 1, fallbacks := r.mathFallbacks }
-    for i in [1:theirs.size] do
-      let first := ((theirs[i]!.get? "lines").bind Json.getArr?).bind (·[0]?)
-      let tt := norm (((first.bind (·.get? "text")).bind Json.getStr?).getD "")
-      let at_ := fun (a : PlacedLine) => match first with
-        | some b => some a.x == int? ((b.get? "x").getD .null) &&
-            some a.y == int? ((b.get? "y").getD .null)
-        | none => false
-      match (r.pages[i]?.bind (·.lines[0]?)) with
-      | some a =>
-        if a.math then
-          if at_ a then
-            o := { o with sameBreaks := o.sameBreaks + 1,
-                          breaksByPosition := o.breaksByPosition + 1 }
-        else if sameText (norm a.text) tt table then
-          o := { o with sameBreaks := o.sameBreaks + 1 }
-      | none => pure ()
+    let oursB := r.pages.map fun p => p.lines.map fun (a : PlacedLine) =>
+      ({ text := norm a.text, math := a.math, x := some a.x, y := some a.y } : BreakLine)
+    let theirsB := theirs.map fun p => (((p.get? "lines").bind Json.getArr?).getD #[]).map fun b =>
+      ({ text := norm (((b.get? "text").bind Json.getStr?).getD ""),
+         x := int? ((b.get? "x").getD .null), y := int? ((b.get? "y").getD .null) } : BreakLine)
+    for (same, formula) in pageBreaks oursB theirsB (sameText · · table) do
+      if same then
+        o := { o with sameBreaks := o.sameBreaks + 1,
+                      breaksAtFormula := o.breaksAtFormula + if formula then 1 else 0 }
     if r.pages.size != theirs.size then
       o := o.add s!"pages: {r.pages.size}, LuaLaTeX {theirs.size}"
     for i in [0:min r.pages.size theirs.size] do
@@ -561,10 +666,10 @@ structure Totals where
   lines : Nat
   /-- Lines within 1 pt. -/
   near : Nat
-  /-- Page breaks at the same place. -/
+  /-- Page breaks at the same source position. -/
   sameBreaks : Nat
-  /-- Of `sameBreaks`, those decided by the position of a line with a formula. -/
-  breaksByPosition : Nat
+  /-- Of `sameBreaks`, those before a line with a formula. -/
+  breaksAtFormula : Nat
   /-- Page breaks. -/
   breaks : Nat
 
@@ -574,27 +679,28 @@ def totals (outs : Array Outcome) : Totals :=
   { agree := (outs.filter (·.diffs.isEmpty)).size, docs := outs.size, same := sum (·.sameLines),
     positionOnly := sum (·.positionOnly), unmapped := sum (·.unmapped), lines := sum (·.lines),
     near := sum (·.nearLines), sameBreaks := sum (·.sameBreaks),
-    breaksByPosition := sum (·.breaksByPosition), breaks := sum (·.breaks) }
+    breaksAtFormula := sum (·.breaksAtFormula), breaks := sum (·.breaks) }
 
 /-- A table row of totals: documents, lines to the sp (and how many of them are lines with a
-formula, compared by position only), lines within 1 pt, page breaks (and how many of them were
-decided by a formula line's position). -/
+formula, compared by position only), lines within 1 pt, page breaks at the same source position
+(and how many of them are before a line with a formula). -/
 def totalsRow (label : String) (outs : Array Outcome) : String :=
   let t := totals outs
   s!"| {label} | {t.agree} / {t.docs} | {t.same} / {t.lines} | {t.positionOnly} | {t.near} | \
-    {t.sameBreaks} / {t.breaks} | {t.breaksByPosition} |\n"
+    {t.sameBreaks} / {t.breaks} | {t.breaksAtFormula} |\n"
 
 /-- The header of a table of `totalsRow` rows, its first column named `first`. -/
 def totalsHeader (first : String) : String :=
   s!"| {first} | Documents agreeing | Lines at the same place | Of them with a formula \
-    (position only) | Within 1 pt | Page breaks | Of them by position only |\n\
+    (position only) | Within 1 pt | Page breaks at the same source position | Of them before a \
+    formula |\n\
     |---|---|---|---|---|---|---|\n"
 
 /-- The driver's sentence for some outcomes' lines and page breaks, as `lake test` prints it. -/
 def linesSentence (t : Totals) : String :=
   s!"lines at the same place {t.same} of {t.lines} ({t.positionOnly} of them with a formula, \
-    by position only), within 1 pt {t.near}; page breaks {t.sameBreaks} of {t.breaks} \
-    ({t.breaksByPosition} by position only); private-use characters matched without the \
+    by position only), within 1 pt {t.near}; page breaks at the same source position \
+    {t.sameBreaks} of {t.breaks} ({t.breaksAtFormula} before a formula); private-use characters matched without the \
     fonts' tables {t.unmapped}"
 
 /-- The machine-readable lines of some outcomes' totals for the manual's figure table:
@@ -602,7 +708,7 @@ def linesSentence (t : Totals) : String :=
 def figureLines (set : String) (t : Totals) : String :=
   String.join ([("agree", t.agree), ("docs", t.docs), ("same", t.same),
     ("positionOnly", t.positionOnly), ("lines", t.lines), ("near", t.near),
-    ("sameBreaks", t.sameBreaks), ("breaksByPosition", t.breaksByPosition),
+    ("sameBreaks", t.sameBreaks), ("breaksAtFormula", t.breaksAtFormula),
     ("breaks", t.breaks), ("unmapped", t.unmapped)].map fun (k, v) =>
       s!"figure {set}.{k} {v}\n")
 
@@ -788,8 +894,13 @@ def run (update : Bool := false) (show? : Option String := none) : IO (Array Str
       not compared (the recorder reads `\\newlabel` only); the counter steps are compared for \
       the sectioning, equation, float, footnote and list counters; the contents (levels 1 to \
       3: number, title, page) only in documents that print them. A page break is at \
-      LuaLaTeX's place when the page after it begins with LuaLaTeX's line: with its text, or \
-      for a line with a formula at its position. The reference documents were written to \
+      LuaLaTeX's place when it is at the same source position: the first line of the page \
+      after it typesets the same part of the input in both. The lines of the two outputs are \
+      matched in the order of the input: lines with the same text (the longest common \
+      subsequence), and between two such lines our lines with a formula with LuaLaTeX's \
+      other lines, in order, when there are as many of each. The place of the line on the \
+      page is not compared; the breaks before a line with a formula are counted apart. The \
+      reference documents were written to \
       cover the features and the layer was tuned on them; the fresh and the held-out \
       documents were written by someone who had not read this library. The first held-out \
       set's first recorded score with the TeX-rule layout was 8 of 20 documents (commit \
@@ -818,7 +929,7 @@ def run (update : Bool := false) (show? : Option String := none) : IO (Array Str
       md := md ++ s!"| {o.name} | {if o.diffs.isEmpty then "yes" else "no"} | \
         {o.sameLines} / {o.lines} | {first} |\n"
     IO.FS.writeFile "parity/DOC.md" md
-  fails := fails ++ (← textChecks)
+  fails := fails ++ (← textChecks) ++ breakChecks
   -- the report holds no control characters (they are escaped where it is written)
   if reportCell "a\u0000b\u0015|c" != "a\\u{0}b\\u{15}\\|c" then
     fails := fails.push "report: a control character is not escaped in a table cell"

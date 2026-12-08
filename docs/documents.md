@@ -25,7 +25,8 @@ lake exe leantex-render --document [--external-css] article.tex OUTDIR
 writes `page-N.svg` per page, `document.svg` (every page in one picture), `document.html` (the
 pages as sheets) and `web.html` (one continuous page, no page breaks, floats where they are
 given), with the fonts the pages use in `OUTDIR/fonts/` (`docs/back-ends.md`, *Documents*).
-`examples/article/article.tex` and `examples/article/` show the result.
+`examples/article/article.tex` and `examples/article/` show the result (the test writes that
+example with the library, and its HTML loads the fonts from the repository's `fonts/` folder).
 
 ## What a document can use
 
@@ -120,14 +121,19 @@ position only; the bibliography's keys, which the recorder does not read; the st
 counters other than the sectioning, equation, float, footnote and list counters. A private-use
 character in either text (a ligature such as `ft`, LuaLaTeX's small capitals) is replaced by
 what the fonts' own `liga` and `smcp` tables say it stands for; one they do not know would
-match one character and be counted (none is). A page break is at LuaLaTeX's place when the page
-after it begins with LuaLaTeX's line: with its text, or for a line with a formula at its
-position (counted apart).
+match one character and be counted (none is). A page break is at LuaLaTeX's place when it falls at
+the same source position: the first line of the next page typesets the same part of the input
+in both outputs. The lines of the two outputs are matched in the order of the input: first the
+lines with the same text (the longest common subsequence), then, between two such lines, our
+lines with a formula with LuaLaTeX's other lines in order, when there are as many of each (its
+text of a formula is the math fonts' glyphs, so it cannot be compared with ours). The place of
+the line on the page is not compared. The breaks before a line with a formula are counted
+apart.
 
 Four sets, which must be read together (`lake test` prints each row; `lake exe leantex-test
 --doc-table`, `--doc-table heldout` and `--doc-table heldout-2` print a line per document):
 
-| Set | Documents agreeing | Lines at the same place (to the sp) | Of them with a formula (position only) | Within 1 pt | Page breaks (by position only) |
+| Set | Documents agreeing | Lines at the same place (to the sp) | Of them with a formula (position only) | Within 1 pt | Page breaks at the same source position (before a formula) |
 |---|---|---|---|---|---|
 | reference and regression documents: 87 written to cover the features, the math ones included, or to hold a difference that was corrected (tuned on) | 87 / 87 | 1810 / 1810 | 88 | 1810 | 20 / 20 (0) |
 | fresh documents: 10 written without reading this library (corrected against afterwards) | 7 / 10 | 367 / 398 | 56 | 367 | 10 / 10 (2) |
