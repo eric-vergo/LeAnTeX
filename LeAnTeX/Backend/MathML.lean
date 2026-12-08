@@ -4,6 +4,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import LeAnTeX.Backend.Escape
 import LeAnTeX.Backend.Fonts
+import LeAnTeX.Layout.Options
 import LeAnTeX.Parse.Parser
 import LeAnTeX.Parse.Tables
 
@@ -24,11 +25,23 @@ It contains:
 Spacing, colors, sizes, boxes and other presentational commands keep only their content. A
 phantom stays a phantom. The source is kept as an `application/x-tex` annotation.
 
+Each part of the formula is in the math style (display, text, script or scriptscript, cramped
+or not) that the layout (`LeAnTeX.layout`) gives it. MathML Core gives most of these styles from
+the structure alone: scripts, fractions and roots change the style as TeX does. Where TeX's
+style is another one (the style commands, `\\dfrac`, a lower limit, the index of a root, the
+base of a brace, a table cell), an `mstyle` sets `displaystyle`, `scriptlevel` or `math-shift`.
+The layout stops at scriptscript, and MathML Core makes each script level past 2 smaller, so
+the writer sets `scriptlevel="2"` where the markup would go deeper. The branch of
+`\\mathchoice`, and the place of the scripts of an operator (limits or scripts), follow the
+style as in the layout.
+
 All text is escaped (`escape`), and nesting deeper than `maxDepth` is left out. Thus hostile
 source gives well-formed markup of bounded size.
 
 ## Main definitions
 
+* `ShownStyle`: the style that a MathML Core renderer computes at a point of the markup.
+* `rowOf`: nodes as MathML, each in the style of the layout.
 * `mathMLOfTree`: a parse tree as a `<math>` element.
 * `mathML`: the source of a formula, parsed and written, or the parse error.
 -/
@@ -49,13 +62,14 @@ def symbolChar (name : String) : String :=
 private def el (tag : String) (attrs : String) (body : String) : String :=
   s!"<{tag}{attrs}>{body}</{tag}>"
 
-/-- The character of an accent command, for `mover`. -/
+/-- The character of an accent command, or of a stretchy arrow or brace, for `mover` and
+`munder` (the code points of KaTeX's `stretchy.ts`, MIT license, see `LICENSE-KaTeX`). -/
 def accentChar : String → String
   | "\\hat" | "\\widehat" | "\\widecheck" => "^"
   | "\\check" => "ˇ"
   | "\\tilde" | "\\widetilde" | "\\utilde" => "~"
   | "\\bar" | "\\overline" => "¯"
-  | "\\vec" | "\\overrightarrow" | "\\xrightarrow" => "→"
+  | "\\vec" | "\\overrightarrow" | "\\underrightarrow" | "\\xrightarrow" => "→"
   | "\\overleftarrow" | "\\underleftarrow" | "\\xleftarrow" => "←"
   | "\\overleftrightarrow" | "\\underleftrightarrow" => "↔"
   | "\\dot" => "˙"
@@ -67,6 +81,29 @@ def accentChar : String → String
   | "\\mathring" => "˚"
   | "\\overbrace" => "⏞"
   | "\\underbrace" => "⏟"
+  | "\\overgroup" => "⏠"
+  | "\\undergroup" => "⏡"
+  | "\\overlinesegment" => "‾"
+  | "\\underlinesegment" => "_"
+  | "\\Overrightarrow" | "\\xRightarrow" => "⇒"
+  | "\\xLeftarrow" => "⇐"
+  | "\\xLeftrightarrow" => "⇔"
+  | "\\xleftrightarrow" => "↔"
+  | "\\overleftharpoon" | "\\xleftharpoonup" => "↼"
+  | "\\overrightharpoon" | "\\xrightharpoonup" => "⇀"
+  | "\\xleftharpoondown" => "↽"
+  | "\\xrightharpoondown" => "⇁"
+  | "\\xhookleftarrow" => "↩"
+  | "\\xhookrightarrow" => "↪"
+  | "\\xmapsto" => "↦"
+  | "\\xrightleftharpoons" | "\\xrightequilibrium" => "⇌"
+  | "\\xleftrightharpoons" | "\\xleftequilibrium" => "⇋"
+  | "\\xtwoheadleftarrow" => "↞"
+  | "\\xtwoheadrightarrow" => "↠"
+  | "\\xlongequal" | "\\cdlongequal" | "\\\\cdlongequal" => "="
+  | "\\xtofrom" | "\\xrightleftarrows" => "⇄"
+  | "\\cdrightarrow" | "\\\\cdrightarrow" => "→"
+  | "\\cdleftarrow" | "\\\\cdleftarrow" => "←"
   | "\\overbracket" => "⎴"
   | "\\underbracket" => "⎵"
   | "\\underline" | "\\underbar" => "_"
@@ -129,54 +166,176 @@ def plainText : Nat → Array Node → String
     | .font _ _ _ b => plainText fuel #[b]
     | _ => ""
 
-/-- The MathML of nodes in a row, with the font that a font command set (`none`: the
-default). -/
-def rowOf (face : Option String) : Nat → Array Node → String
+/-- The style that a MathML Core renderer computes for an element: `math-style` (from
+`displaystyle`), `math-depth` (from `scriptlevel`) and `math-shift` (compact for a cramped
+style). -/
+structure ShownStyle where
+  /-- `displaystyle` is true. -/
+  display : Bool
+  /-- The script level. -/
+  depth : Nat
+  /-- `math-shift` is compact. -/
+  compact : Bool
+  deriving BEq, Inhabited, Repr
+
+namespace ShownStyle
+
+/-- The style of a child that MathML Core puts in a script (`msub`, `msup`, `msubsup` and the
+under- and overscripts): one script level more, not display style. A subscript is cramped. -/
+def script (s : ShownStyle) (compact : Bool := s.compact) : ShownStyle :=
+  { display := false, depth := s.depth + 1, compact }
+
+/-- The style of a numerator or denominator (`mfrac`): one script level more unless the
+fraction is in display style, not display style. A denominator is cramped. -/
+def frac (s : ShownStyle) (denominator : Bool) : ShownStyle :=
+  { display := false, depth := s.depth + (if s.display then 0 else 1),
+    compact := s.compact || denominator }
+
+/-- The TeX style that a renderer shows for this style: display or text at script level 0,
+script at level 1, scriptscript at level 2. A deeper level has no TeX style (its size is 4 or
+more). -/
+def texStyle (s : ShownStyle) : MathStyle :=
+  let size := if s.depth == 0 then (if s.display then 0 else 1) else s.depth + 1
+  ⟨2 * size + if s.compact then 1 else 0⟩
+
+/-- The attributes of an `mstyle` that change `s` to show the TeX style `want`, and the style
+after them. The attributes are empty when `s` already shows `want`. -/
+def toward (s : ShownStyle) (want : MathStyle) : String × ShownStyle :=
+  let display := want.size == 0
+  -- the layout stops at scriptscript; MathML Core makes each level past 2 smaller still
+  let depth := match want.size with
+    | 0 | 1 => 0
+    | 2 => 1
+    | _ => 2
+  let compact := want.cramped
+  let attrs :=
+    (if display != s.display then s!" displaystyle=\"{display}\"" else "") ++
+    (if depth != s.depth then s!" scriptlevel=\"{depth}\"" else "") ++
+    (if compact != s.compact then
+      s!" style=\"math-shift: {if compact then "compact" else "normal"}\"" else "")
+  (attrs, { display, depth, compact })
+
+end ShownStyle
+
+/-- Where a node is written: the font that a font command set (`none`: the default), the math
+style in which the layout sets the node (`LeAnTeX.layout`), and the style that a MathML Core
+renderer computes at this point of the markup. -/
+structure MathMLCtx where
+  /-- The face of a font command, or `none`. -/
+  face : Option String := none
+  /-- The style of the layout. -/
+  style : MathStyle := .text
+  /-- The style of the markup. -/
+  shown : ShownStyle := { display := false, depth := 0, compact := false }
+  deriving Inhabited
+
+/-- `true` if the layout puts the scripts of `base` above and below it in `style` (TeXbook
+rule 13a; KaTeX's `supsub` builder): a large operator with limits in display style or with
+`\limits`, and `\operatorname*` likewise. -/
+def limitsIn (style : MathStyle) : Option Node → Bool
+  | some (.op _ _ limits always ..) => limits && (style.size == 0 || always == some true)
+  | some (.operatorname _ _ _ always limits _) => always && (style.size == 0 || limits)
+  | _ => false
+
+/-- A style command or a size that is all of `b` (through groups): the style it sets (from
+`want`) and its content. Otherwise `want` and `b`. -/
+def unwrap (want : MathStyle) : Array Node → Nat → MathStyle × Array Node
+  | b, 0 => (want, b)
+  | #[.styling _ _ s _ b], fuel + 1 => unwrap (MathStyle.ofName s) b fuel
+  | #[.sizing _ _ _ b], fuel + 1 => unwrap want.textOf b fuel
+  | #[.ordgroup _ _ b _], fuel + 1 => unwrap want b fuel
+  | b, _ + 1 => (want, b)
+
+/-- The MathML of nodes in a row. Each node is written in the style that the layout gives it:
+where the markup alone would give another style, an `mstyle` sets `displaystyle`,
+`scriptlevel` or `math-shift`. -/
+def rowOf (c : MathMLCtx) : Nat → Array Node → String
   | 0, _ => ""
-  | fuel + 1, ns => String.join (ns.toList.map (nodeOf face fuel))
+  | fuel + 1, ns => String.join (ns.toList.map (nodeOf c fuel))
 where
   /-- One node. -/
-  nodeOf (face : Option String) : Nat → Node → String
+  nodeOf (c : MathMLCtx) : Nat → Node → String
     | 0, _ => ""
     | fuel + 1, n =>
-      let row := rowOf face fuel
-      let one := fun (x : Node) => match x with
-        | .ordgroup _ _ b _ => el "mrow" "" (row b)
-        | x => el "mrow" "" (row #[x])
+      let row := fun (c : MathMLCtx) (b : Array Node) => rowOf c fuel b
+      -- the nodes `b`, in the layout's style `want`, where the markup gives `shown`; a style
+      -- command or a size that is all of `b` sets `want` itself, so that one `mstyle` does
+      let slotRow := fun (shown : ShownStyle) (want : MathStyle) (b : Array Node) =>
+        let (want, b) := unwrap want b fuel
+        let (attrs, shown) := shown.toward want
+        let body := row { c with style := want, shown } b
+        if attrs.isEmpty then el "mrow" "" body else el "mstyle" attrs body
+      let slot := fun (shown : ShownStyle) (want : MathStyle) (x : Node) => match x with
+        | .ordgroup _ _ b _ => slotRow shown want b
+        | x => slotRow shown want #[x]
+      let one := slot c.shown c.style
+      let st := c.style
       match n with
-      | .sym _ _ g t => if g == .spacing then "" else symbolToken face g t
-      | .ordgroup _ _ b _ | .styling _ _ _ _ b | .sizing _ _ _ b | .color _ _ _ b
-      | .mclass _ _ _ b _ | .html _ _ _ b | .hbox _ _ b | .pmb _ _ _ b =>
-        el "mrow" "" (row b)
-      | .href _ _ _ b => el "mrow" "" (row b)
-      | .htmlmathml _ _ _ m => el "mrow" "" (row m)
-      | .tag _ _ b t => el "mrow" "" (row b ++ el "mtext" "" (escape ("(" ++ plainText 50 t ++
+      | .sym _ _ g t => if g == .spacing then "" else symbolToken c.face g t
+      | .ordgroup _ _ b _ | .color _ _ _ b | .mclass _ _ _ b _ | .html _ _ _ b | .hbox _ _ b
+      | .pmb _ _ _ b | .href _ _ _ b =>
+        el "mrow" "" (row c b)
+      | .styling _ _ s _ b => slotRow c.shown (MathStyle.ofName s) b
+      | .sizing _ _ _ b => slotRow c.shown st.textOf b
+      | .htmlmathml _ _ _ m => el "mrow" "" (row c m)
+      | .tag _ _ b t => el "mrow" "" (row c b ++ el "mtext" "" (escape ("(" ++ plainText 50 t ++
           ")")))
-      | .text _ _ b _ => el "mtext" "" (escape (plainText 50 b))
+      | .text _ _ b _ =>
+        -- runs of text as `mtext`; a formula inside the text (`$…$`) as MathML
+        if b.all (fun x => match x with | .sym .. => true | _ => false) then
+          el "mtext" "" (escape (plainText 50 b))
+        else
+          let parts := b.toList.splitBy fun x y => match x, y with
+            | .sym .., .sym .. => true
+            | _, _ => false
+          el "mrow" "" <| String.join <| parts.map fun p => match p with
+            | .sym .. :: _ => el "mtext" "" (escape (plainText 50 p.toArray))
+            | _ => row c p.toArray
       | .verb _ _ b _ => el "mtext" "" (escape b)
-      | .operatorname _ _ b _ _ _ => el "mi" "" (escape (plainText 50 b))
-      | .font _ _ f b => el "mrow" "" (rowOf (some (fontFace f)) fuel #[b])
+      | .operatorname _ _ b _ _ _ =>
+        if b.all (fun x => match x with | .sym .. => true | _ => false) then
+          el "mi" "" (escape (plainText 50 b))
+        else el "mrow" "" (row c b)
+      | .font _ _ f b => el "mrow" "" (rowOf { c with face := some (fontFace f) } fuel #[b])
       | .supsub _ _ base sup sub =>
-        let limits := match base with
-          | some (.op _ _ l ..) => l
-          | some (.operatorname _ _ _ _ l _) => l
-          | _ => false
-        let b := match base with | some x => one x | none => el "mrow" "" ""
+        let limits := limitsIn st base
+        let b := match base with
+          | some x =>
+            let b := one x
+            -- the scripts of a limit stay above and below in every style
+            if limits then b.replace "<mo largeop=\"true\">"
+              "<mo largeop=\"true\" movablelimits=\"false\">" else b
+          | none => el "mrow" "" ""
+        -- under a limit, MathML Core does not cramp; in a subscript it does
+        let p := fun x => slot c.shown.script st.sup x
+        let q := fun x => slot (c.shown.script (compact := !limits || c.shown.compact)) st.sub x
+        let brace := match base with
+          | some (.horizBrace _ _ _ over _) => some over
+          | _ => none
         match sup, sub with
-        | some p, some q =>
-          if limits then el "munderover" "" (b ++ one q ++ one p)
-          else el "msubsup" "" (b ++ one q ++ one p)
-        | some p, none => if limits then el "mover" "" (b ++ one p) else el "msup" "" (b ++ one p)
-        | none, some q => if limits then el "munder" "" (b ++ one q) else el "msub" "" (b ++ one q)
+        | some x, none =>
+          if brace == some true then el "mover" "" (b ++ p x)
+          else if limits then el "mover" "" (b ++ p x) else el "msup" "" (b ++ p x)
+        | none, some y =>
+          if brace == some false then
+            el "munder" "" (b ++ slot (c.shown.script (compact := c.shown.compact)) st.sub y)
+          else if limits then el "munder" "" (b ++ q y) else el "msub" "" (b ++ q y)
+        | some x, some y =>
+          if limits then el "munderover" "" (b ++ q y ++ p x)
+          else el "msubsup" "" (b ++ q y ++ p x)
         | none, none => b
       | .genfrac _ _ _ num den bar l r _ =>
-        let frac := el "mfrac" (if bar then "" else " linethickness=\"0\"") (one num ++ one den)
+        let frac := el "mfrac" (if bar then "" else " linethickness=\"0\"")
+          (slot (c.shown.frac false) st.fracNum num ++ slot (c.shown.frac true) st.fracDen den)
         match l, r with
         | none, none => frac
         | _, _ => el "mrow" "" (fence (l.getD ".") ++ frac ++ fence (r.getD "."))
-      | .sqrt _ _ b none => el "msqrt" "" (row #[b])
-      | .sqrt _ _ b (some i) => el "mroot" "" (one b ++ one i)
-      | .leftright _ _ b l r _ => el "mrow" "" (fence l ++ row b ++ fence r)
+      | .sqrt _ _ b none =>
+        el "msqrt" "" (row { c with style := st.cramp, shown.compact := true } #[b])
+      | .sqrt _ _ b (some i) =>
+        el "mroot" "" (slot { c.shown with compact := true } st.cramp b ++
+          slot { display := false, depth := c.shown.depth + 2, compact := true } .scriptscript i)
+      | .leftright _ _ b l r _ => el "mrow" "" (fence l ++ row c b ++ fence r)
       | .middle _ _ d => fence d
       | .delimsizing _ _ _ _ d => fence d " stretchy=\"false\""
       | .op _ _ _ _ _ _ sym name body =>
@@ -184,27 +343,36 @@ where
         | some nm, _ =>
           if sym then el "mo" " largeop=\"true\"" (escape (symbolChar nm))
           else el "mi" "" (escape (if nm.startsWith "\\" then (nm.drop 1).toString else nm))
-        | none, some b => el "mrow" "" (row b)
+        | none, some b => el "mrow" "" (row c b)
         | none, none => ""
       | .accent _ _ l _ _ b =>
-        el "mover" " accent=\"true\"" (one b ++ el "mo" "" (escape (accentChar l)))
+        el "mover" " accent=\"true\"" (slot { c.shown with compact := true } st.cramp b ++
+          el "mo" "" (escape (accentChar l)))
       | .accentUnder _ _ l b =>
         el "munder" " accentunder=\"true\"" (one b ++ el "mo" "" (escape (accentChar l)))
       | .horizBrace _ _ l over b =>
-        el (if over then "mover" else "munder") "" (one b ++ el "mo" "" (escape (accentChar l)))
-      | .overline _ _ b => el "mover" " accent=\"true\"" (one b ++ el "mo" "" "¯")
+        el (if over then "mover" else "munder") ""
+          (slot c.shown .display b ++ el "mo" "" (escape (accentChar l)))
+      | .overline _ _ b =>
+        el "mover" " accent=\"true\"" (slot { c.shown with compact := true } st.cramp b ++
+          el "mo" "" "¯")
       | .underline _ _ b => el "munder" " accentunder=\"true\"" (one b ++ el "mo" "" "_")
       | .xArrow _ _ l b below =>
         let arrow := el "mo" " stretchy=\"true\"" (escape (accentChar l))
-        let over := match b with | some x => one x | none => el "mrow" "" ""
+        let over := match b with
+          | some x => slot c.shown.script st.sup x
+          | none => el "mrow" "" ""
         match below.join with
-        | some u => el "munderover" "" (arrow ++ one u ++ over)
+        | some u =>
+          el "munderover" "" (arrow ++ slot (c.shown.script (compact := c.shown.compact)) st.sub u
+            ++ over)
         | none => el "mover" "" (arrow ++ over)
       | .array _ _ _ _ _ _ _ body _ _ _ _ =>
+        let cell := { c.shown with display := false }
         el "mtable" "" <| String.join <| body.toList.map fun r =>
-          el "mtr" "" (String.join (r.toList.map fun c => el "mtd" "" (one c)))
-      | .phantom _ _ b => el "mphantom" "" (row b)
-      | .vphantom _ _ b => el "mphantom" "" (row #[b])
+          el "mtr" "" (String.join (r.toList.map fun x => el "mtd" "" (slot cell st x)))
+      | .phantom _ _ b => el "mphantom" "" (row c b)
+      | .vphantom _ _ b => el "mphantom" "" (row c #[b])
       | .enclose _ _ l _ _ b =>
         let kind := match l with
           | "\\cancel" => "updiagonalstrike"
@@ -212,16 +380,19 @@ where
           | "\\xcancel" => "updiagonalstrike downdiagonalstrike"
           | "\\sout" => "horizontalstrike"
           | _ => "box"
-        el "menclose" s!" notation=\"{kind}\"" (row #[b])
+        el "menclose" s!" notation=\"{kind}\"" (row c #[b])
+      | .cdlabel _ _ _ b => slot c.shown st.sup b
       | .smash _ _ b _ _ | .vcenter _ _ b | .raisebox _ _ _ b | .lap _ _ _ b
-      | .reflectbox _ _ b | .cdlabel _ _ _ b | .cdlabelparent _ _ b => one b
-      | .mathchoice _ _ d _ _ _ => el "mrow" "" (row d)
+      | .reflectbox _ _ b | .cdlabelparent _ _ b => one b
+      | .mathchoice _ _ d t s ss =>
+        el "mrow" "" (row c (match st.size with | 0 => d | 1 => t | 2 => s | _ => ss))
       | _ => ""
 
-/-- A parse tree as a `<math>` element (in display mode, `display="block"`). The source is kept
-as its TeX annotation. -/
+/-- A parse tree as a `<math>` element (in display mode, `display="block"`), in display or
+text style. The source is kept as its TeX annotation. -/
 def mathMLOfTree (tree : Array Node) (display : Bool) (source : String) : String :=
-  let body := rowOf none maxDepth tree
+  let style : MathStyle := if display then .display else .text
+  let body := rowOf { style, shown := { display, depth := 0, compact := false } } maxDepth tree
   s!"<math xmlns=\"http://www.w3.org/1998/Math/MathML\"\
     {if display then " display=\"block\"" else ""}><semantics><mrow>{body}</mrow>\
     <annotation encoding=\"application/x-tex\">{escape source}</annotation></semantics></math>"

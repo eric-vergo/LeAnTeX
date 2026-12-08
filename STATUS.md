@@ -73,8 +73,12 @@ What LeAnTeX does today, and what comes next.
   monospace, as luaotfload does, and the `MATH` table's size variants.
 - Back ends (`LeAnTeX/Backend*`, `docs/back-ends.md`): SVG with glyphs as outlines defined once,
   HTML with text runs at TeX's positions in the web fonts and formulas as inline SVG;
-  `leantex-render`; `examples/` (three samples as source, SVG and HTML) checked byte for byte; 43
-  named checks (41 without the metric files); the escaping function (no `<`, `>`, `"` or `'`; decoding gives the input back) and the glyph
+  `leantex-render`; `examples/` (three samples as source, SVG and HTML) checked byte for byte; 50
+  named checks (48 without the metric files); the MathML's math style against the layout's for
+  67 formulas inline and in display mode, and no nested `mstyle` (268 checks; known MathML
+  limits: `\html@mathml` writes its MathML branch, `\underbrace{…}_{…}^{…}` keeps both notes); `leantex-render`'s output folder (18
+  checks: stale pages, failures at each step, locks, links, font URLs after a move and under a
+  subpath, license files, no local path); the escaping function (no `<`, `>`, `"` or `'`; decoding gives the input back) and the glyph
   references proved, and the writers' use of it tested. Against LuaLaTeX's rendering (`tools/tex-render-compare.sh`, not part of `lake test`):
   text within 9.4 levels on average, 89.7 % of pixels within 32 levels; formulas within one to
   three pixels at 4 pixels to the point.
@@ -93,11 +97,12 @@ What LeAnTeX does today, and what comes next.
   reading the source 7 agree, 367 of 398 lines; **a second held-out set of ten, written blind
   after the first was run and never tuned to, first recorded at `648d738` with today's scores
   and unchanged since: 5 agree, 374 of 400 lines (157 of them lines with a formula, compared by
-  position only), 375 within 1 pt, page breaks 10 of 10 (5 decided by a formula line's
-  position)**; the first held-out set of twenty, written the same way before the TeX-rule layout
+  position only), 375 within 1 pt, page breaks matched by line text in input order: 5 of
+  10 confirmed by text, 3 matched by count, 2 undetermined (the fixtures record no source
+  positions)**; the first held-out set of twenty, written the same way before the TeX-rule layout
   was developed: 8 agreed at its first recorded score with the TeX-rule layout (`e04b63b`), four
   of its fixtures having been re-recorded for a fix to the recorder before it, and 9 agree now
-  (398 of 469 lines, 163 by position only, 405 within 1 pt, page breaks 3 of 3) after a defect
+  (398 of 469 lines, 163 by position only, 405 within 1 pt, page breaks 3 of 3 confirmed by text) after a defect
   it showed was fixed (without the metric files, formulas set by the KaTeX-compatible layout:
   none, 194 lines and 367). Lines with a formula are compared by position only, and private-use
   characters through the fonts' ligature and small-capital tables (`parity/DOC.md`).

@@ -7,7 +7,7 @@ the repository carries (`fonts/README.md`).
 
 ```
 lake exe leantex-render FILE.tex OUT.svg                 # SVG
-lake exe leantex-render --html FILE.tex OUT.html         # HTML (fonts from fonts/newcomputermodern)
+lake exe leantex-render --html FILE.tex OUT.html         # HTML (fonts copied beside it)
 lake exe leantex-render --math FORMULA.tex OUT.svg       # one formula in display mode
 lake exe leantex-render --html --font-url URL FILE.tex OUT.html
 ```
@@ -79,7 +79,10 @@ smallest at least as tall as KaTeX's glyph. What does not line up:
 
 * The text is text: runs of glyphs (a word, or the part of a word in one font) in `span`s at
   TeX's positions, set by the browser in the same fonts (`@font-face` rules that load the files
-  of `fonts/newcomputermodern` from `--font-url`). Interword spaces are kept in the text, so
+  of `fonts/newcomputermodern` from `--font-url`. Without `--font-url`, `leantex-render` copies
+  the font files that the page uses, and their license files, into a folder `fonts/` beside the
+  page).
+  Interword spaces are kept in the text, so
   copying and searching work; justified and hyphenated lines keep TeX's breaks and spacing.
 * A run is placed by its baseline without knowing the font's ascent: a baseline-aligned flex box
   whose first item is an empty strut two ems tall.
@@ -104,6 +107,30 @@ alphanumeric characters, the source as an `application/x-tex` annotation. Spacin
 sizes and boxes keep only their content. Text is escaped and nesting past 200 levels is left
 out. It is not drawn: the picture stays the formula's appearance.
 
+The writer gives each part of the formula the math style that the layout gives it in the
+picture. The styles are display, text, script and scriptscript, each cramped or not. MathML
+Core sets most of these styles from the structure: scripts, fractions and roots change the style
+as TeX does. In some positions, the style of TeX is different: after a style command such as
+`\displaystyle`, in `\dfrac` and `\tfrac`, in a lower limit, the index of a root, the base of a
+brace and a table cell. In these positions, the writer adds an `mstyle` with `displaystyle`,
+`scriptlevel` or `math-shift`. The layout stops at scriptscript, but MathML Core makes each
+script level after level 2 smaller. Thus the writer sets `scriptlevel="2"` where the markup goes
+deeper. `\mathchoice` uses the branch of the style. The scripts of a large operator are limits
+(`munderover`) only where the layout puts them above and below the operator. The note of
+`\overbrace` goes above the brace, and the note of `\underbrace` goes below it. The writer
+writes a formula in `\text` as MathML between the runs of text. Stretchy arrows and braces are
+their characters (from `stretchy.ts` of KaTeX).
+
+A test reads the MathML as a MathML Core renderer reads it. For formulas with all changes of
+style, inline and in display mode, it compares the style of each letter, digit, Greek letter,
+letter of a math alphabet and mathematical operator with the style in the layout. It also makes
+sure that no `mstyle` contains only one other `mstyle`.
+
+Known limits: `\html@mathml` writes its MathML branch, but the picture shows its HTML branch, as
+in KaTeX. `\underbrace{…}_{…}^{…}` keeps the two notes, but the layout shows only one. A
+`\middle` delimiter is an `mo`. The test does not compare its style, because the layout draws it
+as a delimiter.
+
 ## Documents
 
 `leantex-render --document FILE OUTDIR` typesets a whole document (`docs/documents.md`) and
@@ -112,6 +139,39 @@ below the other), `document.html` (the pages as sheets) and `web.html` (one cont
 page breaks, floats where they are given: the document typeset with `Settings.continuous`).
 Images are `<image>` elements with the file as a `data:` URL; the table of contents' dotted
 leaders are drawn as LaTeX aligns them.
+
+The output folder is self-contained. Without `--font-url`, the font files that the HTML pages
+and style sheets use are copied into `OUTDIR/fonts/`, and the pages load them from the relative
+URL `fonts/`: the folder works when it is moved, opened from another folder or served below a
+path such as `/LeAnTeX/`. No output file holds a local path, and no URL leaves the folder. With
+the fonts go the license files that their license asks for: the GUST Font License
+(`GUST-FONT-LICENSE.txt`), the LaTeX Project Public License 1.3c that it refers to
+(`LPPL-1.3c.txt`), the package's statement of its licenses (`License.txt`) and a `README.txt`
+that says that the folder holds unmodified files selected from New Computer Modern 8.1.1 and
+where the complete package is (`fonts/README.md` says why). A fragment's `--html` page gets its
+fonts the same way, in a folder `fonts/` beside the page.
+
+An export replaces the files of an earlier one in these steps:
+
+1. It creates the lock file `.leantex-export.lock` in the folder. If the lock file is already
+   there, the export stops with an error: two exports into one folder at the same time are not
+   supported.
+2. It writes all the new files into a new folder with an unpredictable name inside the output
+   folder. A failure here leaves the earlier files as they were.
+3. It moves the earlier files that the new export replaces, and the `page-N.svg` files beyond
+   the new page count, into that folder, then moves the new files into place. A failure in this
+   step moves the earlier files back.
+4. It removes its folder (with the earlier files) and the lock file.
+
+If the program is stopped during step 3 (killed, or the computer stops), the folder can hold a
+mix of earlier and new files. The lock file then stays and names the folder of step 2, which
+holds the earlier files (`old`) and the new ones not yet moved (`new`); the next export stops
+with an error until the lock file is removed. The stale pages removed are only regular files
+named exactly `page-`, a number without leading zeros greater than the new page count, and
+`.svg`; other files in the folder are not touched. The exporter never writes or removes through
+a link: a link where an output file goes is replaced as a link, and an `OUTDIR/fonts` that is a
+link, or a folder where an output file goes, stops the export with an error. A folder that
+cannot be written is an error message and exit status 1.
 
 ## Untrusted input
 
@@ -137,9 +197,18 @@ Proved (`LeAnTeX.Backend.Proofs`; axioms `propext`, `Classical.choice`, `Quot.so
 
 Tested (`lake test`, `LeAnTeXTest/BackendChecks.lean`): the examples' SVG and HTML byte for byte
 (`lake exe leantex-test --update-examples` rewrites them) and rendered twice; in each, every
-`<use>` has its definition and there is no script, event handler or foreign object; 43 named
-checks, 41 without the metric files (faces, size variants, colours, hostile source, runs, slant
-and small capitals, units, MathML, documents).
+`<use>` has its definition and there is no script, event handler or foreign object; 50 named
+checks, 48 without the metric files (faces, size variants, colours, hostile source, runs, slant
+and small capitals, units, MathML and its content, documents); for 67 formulas inline and in
+display mode, the math style of each traced character in the MathML against the layout's, and
+no `mstyle` that holds only another (`LeAnTeXTest/MathMLStyleChecks.lean`, 268 checks); and `leantex-render`'s output folder, run as a
+user runs it (`LeAnTeXTest/ExportChecks.lean`, 18 checks): stale pages after a shorter export,
+more pages, files that are not the exporter's; a source that does not typeset, a failure at
+each step of the replacement, a folder that cannot be written, a lock file left behind, two
+exports at once; links at the lock file's name, at `fonts`, at a page file and at a temporary
+folder's name, with stand-in targets that must not change; font URLs of pages and style sheets
+after the folder is moved and under a subpath, the license files, a fragment's fonts; no local
+path, home folder or user name in any output.
 
 **Against LuaLaTeX's own rendering.** `bash tools/tex-render-compare.sh FRAGMENT.tex` sets a
 fragment with `leantex-render` and with LuaLaTeX (text in New Computer Modern, math in LaTeX's

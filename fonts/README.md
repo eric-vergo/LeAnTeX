@@ -46,3 +46,9 @@ weight is the default, as in the package's `newcomputermodern.sty`). The SVG bac
 glyphs from these files as outlines, so an SVG picture refers to no font file; an HTML page
 sets its text in the fonts themselves and loads the files by `@font-face` rules from the
 address it is given (`docs/back-ends.md`).
+
+`leantex-render` copies the font files that an exported page uses into the export's `fonts/`
+folder. Such a copy is a selection of the package's files, so under the LPPL it is distributed
+as a modified version (clause 6): with it go `GUST-FONT-LICENSE.txt`, `LPPL-1.3c.txt`, the
+package's `License.txt` and a `README.txt` that says the files are an unmodified selection,
+that the authors give no support for the copy, and where the complete package is.

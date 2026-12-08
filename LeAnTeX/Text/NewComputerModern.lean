@@ -8,7 +8,7 @@ import LeAnTeX.Text.Typeset
 # New Computer Modern's files
 
 The New Computer Modern OpenType file that the text layer uses for a font. The choice is the
-same as that of the own `fontspec` files of the package (`NewCM10-Book.fontspec`,
+same as that of the package's own `fontspec` files (`NewCM10-Book.fontspec`,
 `NewCMSans10-Book.fontspec`, `NewCMMono10-Book.fontspec`) for its default, the Book weight:
 
 * **Optical sizes.** The roman and sans upright and italic shapes come in 8-point and 10-point

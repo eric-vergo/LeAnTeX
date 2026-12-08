@@ -1,0 +1,346 @@
+/-
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+-/
+import LeAnTeX
+
+/-!
+# The output folder of `leantex-render`
+
+`leantex-render` is run as a user runs it, in child processes, on documents and fragments in a
+private temporary folder that the checks remove at the end. Each check that needs one uses a
+stand-in victim inside that folder: a file or folder that the program must not change.
+
+* **Pages.** A document exported again into the same folder leaves the page files of the new
+  export only: with fewer pages, the extra `page-N.svg` files of the earlier export are gone;
+  with more pages, every new page is there. Files of the folder that are not the exporter's own
+  (`page-02.svg`, `page-2.svg.bak`, `page-x.svg`, `page-9.svgz`, `notes.txt`, a folder
+  `page-7.svg`) stay.
+* **Failures.** A source that does not typeset, a failure caused at each step of the
+  replacement (`LEANTEX_EXPORT_FAIL`), a folder that cannot be written and a lock file left by
+  another run each give exit status 1 and a plain error, and leave the earlier output as it
+  was, with no lock file or temporary folder left behind. Of two exports into one folder at
+  the same time, the second stops with an error and the first finishes.
+* **Links.** The exporter never writes or removes through a link: a link at the lock file's
+  name, a `fonts` that is a link to another folder, a page file that is a link to another
+  file, and a link to another folder with the name of a temporary folder leave their targets
+  as they were.
+* **Fonts.** Every font URL of the HTML pages and, with `--external-css`, of the style sheets
+  is relative and names a file inside the output folder, also after the folder is moved;
+  resolved as a server resolves it under a subpath (`/LeAnTeX/out/`), it stays under that
+  subpath. The license files and `README.txt` are copied with the fonts. A fragment's page gets
+  its fonts in a `fonts/` folder beside it the same way.
+* **No local path.** No output file of any kind holds the temporary folder's path, the
+  repository's path, the home folder or the user name as a path part, and no URL leaves the
+  output's own folder tree.
+-/
+
+namespace ExportChecks
+
+/-- The path of `leantex-render`, beside the test driver. -/
+def renderExe : IO System.FilePath :=
+  return ((← IO.appPath).parent.getD ".") / "leantex-render"
+
+/-- Runs `leantex-render` with `args` and the environment `env`; its exit status and its
+standard error. -/
+def renderOut (args : Array String) (env : Array (String × Option String) := #[]) :
+    IO (UInt32 × String) := do
+  let out ← IO.Process.output { cmd := (← renderExe).toString, args, env }
+  return (out.exitCode, out.stderr)
+
+/-- Runs `leantex-render` with `args`; its exit status. -/
+def render (args : Array String) : IO UInt32 := return (← renderOut args).1
+
+/-- Removes `p` and everything in it, never through a link (a link is removed itself). -/
+partial def removeTree (p : System.FilePath) : IO Unit := do
+  if (← p.symlinkMetadata).type == .dir then
+    for e in ← p.readDir do removeTree e.path
+    IO.FS.removeDir p
+  else IO.FS.removeFile p
+
+/-- Every file under `dir` (links not followed; a link is listed with its target's path as its
+content), with its path relative to `dir` and its bytes, sorted by path. -/
+partial def snapshot (dir : System.FilePath) (pre : String := "") :
+    IO (Array (String × ByteArray)) := do
+  let mut out := #[]
+  for e in ← dir.readDir do
+    let md ← e.path.symlinkMetadata
+    let name := pre ++ e.fileName
+    if md.type == .dir then out := out ++ (← snapshot e.path (name ++ "/"))
+    else if md.type == .symlink then
+      out := out.push (name, ("link " ++ (← IO.Process.output
+        { cmd := "/usr/bin/readlink", args := #[e.path.toString] }).stdout).toUTF8)
+    else out := out.push (name, ← IO.FS.readBinFile e.path)
+  return out.qsort (·.1 < ·.1)
+
+/-- Whether two snapshots are the same. -/
+def sameSnapshot (a b : Array (String × ByteArray)) : Bool :=
+  a.size == b.size && (a.zip b).all fun ((n, x), (m, y)) => n == m && x.data == y.data
+
+/-- A document of `n` pages, one word on each. -/
+def pagesDoc (n : Nat) : String :=
+  "\\documentclass{article}\n\\begin{document}\n" ++
+    "\n\\newpage\n".intercalate ((List.range n).map fun k => s!"Page {k + 1}.") ++
+    "\n\\end{document}\n"
+
+/-- The names of the files and folders in `dir`, sorted. -/
+def names (dir : System.FilePath) : IO (Array String) := do
+  let es ← dir.readDir
+  return (es.map (·.fileName)).qsort (· < ·)
+
+/-- The page files of a folder: the names `page-N.svg`, sorted. -/
+def pageFiles (dir : System.FilePath) : IO (Array String) := do
+  return (← names dir).filter fun n => n.startsWith "page-" && n.endsWith ".svg"
+
+/-- The text of every `url(…)` in `s`, without quotes. -/
+def urls (s : String) : Array String :=
+  ((s.splitOn "url(").drop 1).toArray.map fun part =>
+    let u := (part.splitOn ")").headD ""
+    ((u.trimAscii.toString.replace "\"" "").replace "'" "")
+
+/-- `rel` resolved against the folder `base` (a list of path components), as a URL is: `.`
+and `..` steps are taken; `none` if a `..` leaves the root. -/
+def resolve (base : List String) (rel : String) : Option (List String) :=
+  (rel.splitOn "/").foldlM (init := base) fun acc c =>
+    if c == "." || c.isEmpty then some acc
+    else if c == ".." then (if acc.isEmpty then none else some acc.dropLast)
+    else some (acc ++ [c])
+
+/-- The font checks of an exported folder `dir`: every URL of `files` is relative and names a
+file inside `dir`, also as served under `/LeAnTeX/out/`; there is at least one. -/
+def fontUrlsResolve (dir : System.FilePath)
+    (files : List String := ["document.html", "web.html"]) : IO Bool := do
+  let mut ok := true
+  let mut count := 0
+  for f in files do
+    let s ← IO.FS.readFile (dir / f)
+    for u in urls s do
+      count := count + 1
+      if u.startsWith "/" || (u.splitOn "://").length > 1 then ok := false
+      match resolve [] u with
+      | some parts =>
+        let file := parts.foldl (· / ·) dir
+        if !(← file.pathExists) then ok := false
+      | none => ok := false
+      match resolve ["LeAnTeX", "out"] u with
+      | some ("LeAnTeX" :: "out" :: _) => pure ()
+      | _ => ok := false
+  return ok && count > 0
+
+/-- No file in `dir` (recursively) holds `path` (an absolute local path). -/
+partial def holdsNoPath (dir : System.FilePath) (path : String) : IO Bool := do
+  for e in ← dir.readDir do
+    let t := (← e.path.symlinkMetadata).type
+    if t == .dir then
+      if !(← holdsNoPath e.path path) then return false
+    else if t == .file then
+      let bytes ← IO.FS.readBinFile e.path
+      if let some s := String.fromUTF8? bytes then
+        if (s.splitOn path).length > 1 then return false
+  return true
+
+/-- The checks of failed exports: each step, a read-only folder, a lock file left behind, two
+runs at the same time. -/
+def failureChecks (scratch : System.FilePath) (fontArgs : Array String) :
+    IO (Array (String × Bool)) := do
+  let mut r := #[]
+  let src := scratch / "fail.tex"
+  let out := scratch / "fail"
+  IO.FS.writeFile src (pagesDoc 2)
+  let _ ← render (#["--document"] ++ fontArgs ++ #[src.toString, out.toString])
+  IO.FS.writeFile src (pagesDoc 3)
+  let left := fun (o : System.FilePath) => do
+    let ns ← names o
+    return ns.any (fun n => n.startsWith ".leantex-export")
+  for step in ["write", "backup", "place"] do
+    let before ← snapshot out
+    let (st, err) ← renderOut (#["--document"] ++ fontArgs ++ #[src.toString, out.toString])
+      #[("LEANTEX_EXPORT_FAIL", some step)]
+    let after ← snapshot out
+    r := r.push (s!"export: a failure at the step {step} leaves the earlier output, no lock \
+      and no temporary folder", st == 1 && sameSnapshot before after && !(← left out) &&
+        (err.splitOn "error").length > 1)
+  -- a folder that cannot be written: a plain error
+  let ro := scratch / "readonly"
+  IO.FS.createDirAll ro
+  IO.setAccessRights ro { user := { read := true, «execution» := true } }
+  let (st, err) ← renderOut (#["--document"] ++ fontArgs ++ #[src.toString, (ro / "x").toString])
+  IO.setAccessRights ro { user := { read := true, write := true, «execution» := true } }
+  r := r.push (s!"export: a folder that cannot be written is a plain error: {err.take 120}",
+    st == 1 && (err.splitOn "error").length > 1 && (err.splitOn "uncaught").length == 1)
+  -- a lock file left behind: the export stops and changes nothing
+  let before ← snapshot out
+  IO.FS.writeFile (out / ".leantex-export.lock") ".leantex-export-old\n"
+  let (st2, err2) ← renderOut (#["--document"] ++ fontArgs ++ #[src.toString, out.toString])
+  IO.FS.removeFile (out / ".leantex-export.lock")
+  r := r.push ("export: with a lock file left behind, the export stops and changes nothing",
+    st2 == 1 && (err2.splitOn ".leantex-export.lock").length > 1 &&
+      sameSnapshot before (← snapshot out))
+  -- two exports at the same time: the second stops, the first finishes
+  let exe ← renderExe
+  let spawnArgs : IO.Process.SpawnArgs :=
+    { cmd := exe.toString, args := #["--document"] ++ fontArgs ++ #[src.toString, out.toString]
+      env := #[("LEANTEX_EXPORT_HOLD_MS", some "3000")], stdout := .null, stderr := .null }
+  let child ← IO.Process.spawn spawnArgs
+  let mut waited := 0
+  while !(← (out / ".leantex-export.lock").pathExists) && waited < 200 do
+    IO.sleep 50
+    waited := waited + 1
+  let (st3, _) ← renderOut (#["--document"] ++ fontArgs ++ #[src.toString, out.toString])
+  let st4 ← child.wait
+  r := r.push ("export: of two exports into one folder at once, the second stops and the \
+    first finishes", st3 == 1 && st4 == 0 && (← pageFiles out).size == 3 && !(← left out))
+  return r
+
+/-- The checks of links in the output folder: the exporter never writes or removes through
+one. Each link points to a stand-in victim in `scratch`. -/
+def linkChecks (scratch : System.FilePath) (fontArgs : Array String) :
+    IO (Array (String × Bool)) := do
+  let mut r := #[]
+  let src := scratch / "link.tex"
+  IO.FS.writeFile src (pagesDoc 1)
+  let victim := scratch / "victim"
+  IO.FS.createDirAll victim
+  IO.FS.writeFile (victim / "keep.txt") "victim"
+  IO.FS.writeFile (victim / "NewCM10-Book.otf") "victim"
+  let ln := fun (target link : System.FilePath) => do
+    let _ ← IO.Process.output { cmd := "/bin/ln", args := #["-s", target.toString, link.toString] }
+  let base ← snapshot victim
+  -- a link at the lock file's name
+  let o1 := scratch / "link1"
+  IO.FS.createDirAll o1
+  ln (victim / "keep.txt") (o1 / ".leantex-export.lock")
+  let (s1, _) ← renderOut (#["--document"] ++ fontArgs ++ #[src.toString, o1.toString])
+  r := r.push ("export: a link at the lock file's name stops the export; its target stays",
+    s1 == 1 && sameSnapshot base (← snapshot victim))
+  -- `fonts` a link to another folder
+  let o2 := scratch / "link2"
+  IO.FS.createDirAll o2
+  ln victim (o2 / "fonts")
+  let (s2, _) ← renderOut (#["--document"] ++ fontArgs ++ #[src.toString, o2.toString])
+  r := r.push ("export: a fonts folder that is a link stops the export; its target stays",
+    s2 == 1 && sameSnapshot base (← snapshot victim))
+  -- a page file that is a link to another file, and a link with a temporary folder's name
+  let o3 := scratch / "link3"
+  IO.FS.createDirAll o3
+  ln (victim / "keep.txt") (o3 / "page-1.svg")
+  ln victim (o3 / ".leantex-export-0")
+  let (s3, _) ← renderOut (#["--document"] ++ fontArgs ++ #[src.toString, o3.toString])
+  let pageIsFile := (← (o3 / "page-1.svg").symlinkMetadata).type == .file
+  r := r.push ("export: a page file that is a link is replaced as a link, and a link with a \
+    temporary folder's name is left alone; their targets stay", s3 == 0 && pageIsFile &&
+      sameSnapshot base (← snapshot victim) && (← (o3 / ".leantex-export-0").pathExists))
+  return r
+
+/-- The checks, run in `scratch`. -/
+def checksIn (scratch : System.FilePath) : IO (Array (String × Bool)) := do
+  let mut r := #[]
+  let cwd ← IO.currentDir
+  let fonts := (cwd / "fonts" / "newcomputermodern").toString
+  let src := scratch / "doc.tex"
+  let out := scratch / "out"
+  let fontArgs := #["--fonts", fonts]
+  -- fewer pages: three, then one
+  IO.FS.writeFile src (pagesDoc 3)
+  let s1 ← render (#["--document"] ++ fontArgs ++ #[src.toString, out.toString])
+  let three ← pageFiles out
+  for (n, body) in [("page-02.svg", "x"), ("page-2.svg.bak", "x"), ("page-x.svg", "x"),
+      ("notes.txt", "x"), ("page-0.svg", "x"), ("page-9.svgz", "x")] do
+    IO.FS.writeFile (out / n) body
+  IO.FS.createDirAll (out / "page-7.svg")
+  IO.FS.writeFile src (pagesDoc 1)
+  let s2 ← render (#["--document"] ++ fontArgs ++ #[src.toString, out.toString])
+  let one ← pageFiles out
+  r := r.push (s!"export: three pages, then one: {three} then {one}",
+    s1 == 0 && s2 == 0 && three == #["page-1.svg", "page-2.svg", "page-3.svg"] &&
+      one == #["page-0.svg", "page-02.svg", "page-1.svg", "page-7.svg", "page-x.svg"])
+  let kept ← names out
+  r := r.push (s!"export: the files that are not the exporter's stay: {kept}",
+    ["page-2.svg.bak", "notes.txt", "page-9.svgz", "page-02.svg", "page-x.svg", "page-0.svg",
+      "page-7.svg"].all kept.contains)
+  -- more pages: one, then four
+  IO.FS.writeFile src (pagesDoc 4)
+  let s3 ← render (#["--document"] ++ fontArgs ++ #[src.toString, out.toString])
+  let four ← pageFiles out
+  r := r.push (s!"export: one page, then four: {four}", s3 == 0 &&
+    #["page-1.svg", "page-2.svg", "page-3.svg", "page-4.svg"].all four.contains &&
+    !four.contains "page-5.svg")
+  -- a failed export leaves the earlier output
+  let before ← (← names out).mapM fun (n : String) => do
+    if ← (out / n).isDir then pure (n, ByteArray.empty) else pure (n, ← IO.FS.readBinFile (out / n))
+  IO.FS.writeFile src "\\documentclass{article}\n\\begin{document}\n$\\frac{1}{$\n\\end{document}\n"
+  let s4 ← render (#["--document"] ++ fontArgs ++ #[src.toString, out.toString])
+  let after ← (← names out).mapM fun (n : String) => do
+    if ← (out / n).isDir then pure (n, ByteArray.empty) else pure (n, ← IO.FS.readBinFile (out / n))
+  r := r.push ("export: a failed export leaves the earlier output as it was",
+    s4 == 1 && before.size == after.size &&
+      (before.zip after).all fun ((a, x), (b, y)) => a == b && x.data == y.data)
+  -- fonts: the folder moved elsewhere still finds them, and no output holds a local path
+  IO.FS.writeFile src (pagesDoc 2)
+  let site := scratch / "site"
+  let s5 ← render (#["--document"] ++ fontArgs ++ #[src.toString, (site / "out").toString])
+  let moved := scratch / "elsewhere"
+  IO.FS.rename site moved
+  let resolves ← fontUrlsResolve (moved / "out")
+  r := r.push ("export: every font URL names a file inside the moved output folder, also \
+    under a subpath", s5 == 0 && resolves)
+  -- with `--external-css`, the fonts are referenced from the style sheets
+  let css := scratch / "css"
+  let s7 ← render (#["--document", "--external-css"] ++ fontArgs ++
+    #[src.toString, (css / "out").toString])
+  IO.FS.rename css (scratch / "css-moved")
+  r := r.push ("export: with --external-css, every font URL of the pages and style sheets \
+    names a file inside the moved folder, also under a subpath", s7 == 0 &&
+    (← fontUrlsResolve (scratch / "css-moved" / "out")
+      ["document.html", "web.html", "document.css", "web.css"]) &&
+    (urls (← IO.FS.readFile (scratch / "css-moved" / "out" / "document.css"))).size > 0)
+  -- the license files go with the fonts
+  let licenses ← ["GUST-FONT-LICENSE.txt", "LPPL-1.3c.txt"].allM fun (n : String) => do
+    let f := moved / "out" / "fonts" / n
+    if !(← f.pathExists) then return false
+    return (← IO.FS.readBinFile f).data == (← IO.FS.readBinFile (cwd / "fonts" / n)).data
+  let statement ← do
+    let f := moved / "out" / "fonts" / "License.txt"
+    if !(← f.pathExists) then pure false
+    else pure ((← IO.FS.readBinFile f).data ==
+      (← IO.FS.readBinFile (cwd / "fonts" / "newcomputermodern" / "License.txt")).data)
+  r := r.push ("export: the GUST Font License, the LPPL, the package's statement and a README \
+    go with the fonts", licenses && statement &&
+    (← (moved / "out" / "fonts" / "README.txt").pathExists))
+  -- a fragment's HTML page: its fonts are copied beside it
+  let frag := scratch / "frag.tex"
+  IO.FS.writeFile frag "Hello."
+  IO.FS.createDirAll (scratch / "a" / "b")
+  let page := scratch / "a" / "b" / "frag.html"
+  let s6 ← render (fontArgs ++ #["--html", frag.toString, page.toString])
+  IO.FS.rename (scratch / "a") (scratch / "a-moved")
+  r := r.push ("export: a fragment page's font URLs name files beside it, also after a move",
+    s6 == 0 && (← fontUrlsResolve (scratch / "a-moved" / "b") ["frag.html"]))
+  -- no output of any kind holds a local path or a URL that leaves its folder
+  let home := (← IO.getEnv "HOME").getD "/nonexistent-home"
+  let user := (← IO.getEnv "USER").getD "nonexistent-user"
+  let mut clean := true
+  for d in [moved / "out", scratch / "css-moved" / "out", scratch / "a-moved", out] do
+    for needle in [scratch.toString, cwd.toString, home, "/" ++ user ++ "/"] do
+      clean := clean && (← holdsNoPath d needle)
+    for (n, bytes) in ← snapshot d do
+      if n.endsWith ".html" || n.endsWith ".css" then
+        let txt := String.fromUTF8? bytes |>.getD ""
+        clean := clean && (urls txt).all fun u =>
+          !u.startsWith "/" && (resolve [] u).isSome && !(u.splitOn "://").length > 1
+  r := r.push ("export: no output holds a local path, the home folder or the user name, and \
+    no URL leaves the output's folder", clean)
+  r := r ++ (← failureChecks scratch fontArgs)
+  r := r ++ (← linkChecks scratch fontArgs)
+  return r
+
+/-- Runs the checks in a private temporary folder, which is removed afterwards; prints the
+summary, returns the failures. -/
+def run : IO (Array String) := do
+  let scratch ← IO.FS.realPath (← IO.FS.createTempDir)
+  let r ← try checksIn scratch finally removeTree scratch
+  let bad := r.filter (!·.2)
+  IO.println s!"  export checks: {r.size - bad.size} of {r.size} hold"
+  return bad.map (s!"check: " ++ ·.1)
+
+end ExportChecks

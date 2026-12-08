@@ -116,7 +116,7 @@ def makeSymbol (value font : String) (mode : Mode) (o : Options)
       strictReportM o.strict "symbolNotInFont"
         s!"No character metrics for '{value}' in style '{font}' and mode '{mode.name}'"
       pure (newSymbol value font 0 0 0 0 0 classes)
-  let node := { node with maxFontSize := o.sizeMultiplier }
+  let node := { node with maxFontSize := o.sizeMultiplier, mathStyle := some o.style }
   return node.withOptions o
 
 /-- The font that an entry of the symbol table names (`main` or `ams`). -/

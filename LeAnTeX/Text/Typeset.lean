@@ -218,8 +218,9 @@ structure Vars where
   /-- The width of a line in the open lists (LaTeX's `\linewidth`), when it is not
   `\hsize`. -/
   lineWidth : Option Int := none
-  /-- The own list skips of the size at level 1 (`\topsep`, `\itemsep`, `\parsep` of the
-  `\@listi` that `\small` and `\footnotesize` define). `none` for the skips of the class. -/
+  /-- The list skips at level 1 that the current size sets itself (`\topsep`, `\itemsep`,
+  `\parsep` of the `\@listi` that `\small` and `\footnotesize` define). `none` for the skips
+  of the class. -/
   listOne : Option (Glue × Glue × Glue) := none
   /-- `true` if `\\` ends the paragraph (LaTeX's `\centering`, `\raggedright`,
   `\raggedleft`). -/

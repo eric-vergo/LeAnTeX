@@ -24,7 +24,9 @@ lake exe leantex-render --document [--external-css] article.tex OUTDIR
 
 writes `page-N.svg` per page, `document.svg` (every page in one picture), `document.html` (the
 pages as sheets) and `web.html` (one continuous page, no page breaks, floats where they are
-given). `examples/article/article.tex` and `examples/article/` show the result.
+given), with the fonts the pages use in `OUTDIR/fonts/` (`docs/back-ends.md`, *Documents*).
+`examples/article/article.tex` and `examples/article/` show the result (the test writes that
+example with the library, and its HTML loads the fonts from the repository's `fonts/` folder).
 
 ## What a document can use
 
@@ -119,19 +121,36 @@ position only; the bibliography's keys, which the recorder does not read; the st
 counters other than the sectioning, equation, float, footnote and list counters. A private-use
 character in either text (a ligature such as `ft`, LuaLaTeX's small capitals) is replaced by
 what the fonts' own `liga` and `smcp` tables say it stands for; one they do not know would
-match one character and be counted (none is). A page break is at LuaLaTeX's place when the page
-after it begins with LuaLaTeX's line: with its text, or for a line with a formula at its
-position (counted apart).
+match one character and be counted (none is). The test also reports page breaks. Page breaks are not part
+of the agreement of a document. This measure has a limit: the fixtures of LuaLaTeX do not record
+source positions. Thus the test knows the part of the input that a line typesets only from the
+text of the line. The test matches the lines of the two outputs in the order of the input.
+First, it matches the lines that have the same text (the longest common subsequence). Then,
+between two such lines, it matches our lines with a formula to the other lines of LuaLaTeX, in
+order. It does this only when the two numbers of lines are equal. The test puts each break in
+one of three columns:
+
+* *Confirmed by text*: a text that occurs only one time on the two pages near the break, in
+  each output, matches the first lines of the next pages.
+* *Matched by count*: only the number of lines between two matched lines pairs the first lines.
+  The text of LuaLaTeX for a formula is the glyphs of the math fonts, and the fixture does not
+  show which lines have a formula. Thus this pairing is probable, but the test does not show it.
+* *Undetermined*: the match uses a text that occurs more than one time on those pages. Thus the
+  result is not known.
+
+The test does not compare the position of the line on the page. The checks of the matching use
+lists of lines that the test makes and two real documents with known breaks
+(`LeAnTeXTest/DocChecks.lean`).
 
 Four sets, which must be read together (`lake test` prints each row; `lake exe leantex-test
 --doc-table`, `--doc-table heldout` and `--doc-table heldout-2` print a line per document):
 
-| Set | Documents agreeing | Lines at the same place (to the sp) | Of them with a formula (position only) | Within 1 pt | Page breaks (by position only) |
+| Set | Documents agreeing | Lines at the same place (to the sp) | Of them with a formula (position only) | Within 1 pt | Page breaks matched by line text: confirmed / matched by count / undetermined, of all |
 |---|---|---|---|---|---|
-| reference and regression documents: 87 written to cover the features, the math ones included, or to hold a difference that was corrected (tuned on) | 87 / 87 | 1810 / 1810 | 88 | 1810 | 20 / 20 (0) |
-| fresh documents: 10 written without reading this library (corrected against afterwards) | 7 / 10 | 367 / 398 | 56 | 367 | 10 / 10 (2) |
-| first held-out set: 20 written without reading this library (8 / 20 at its first recorded score with the TeX-rule layout) | 9 / 20 | 398 / 469 | 163 | 405 | 3 / 3 (0) |
-| **second held-out set: 10 written blind after the first set was run, never tuned to** | **5 / 10** | **374 / 400** | **157** | **375** | **10 / 10 (5)** |
+| reference and regression documents: 87 written to cover the features, the math ones included, or to hold a difference that was corrected (tuned on) | 87 / 87 | 1810 / 1810 | 88 | 1810 | 12 / 0 / 8, of 20 |
+| fresh documents: 10 written without reading this library (corrected against afterwards) | 7 / 10 | 367 / 398 | 56 | 367 | 8 / 1 / 1, of 10 |
+| first held-out set: 20 written without reading this library (8 / 20 at its first recorded score with the TeX-rule layout) | 9 / 20 | 398 / 469 | 163 | 405 | 3 / 0 / 0, of 3 |
+| **second held-out set: 10 written blind after the first set was run, never tuned to** | **5 / 10** | **374 / 400** | **157** | **375** | **5 / 3 / 2, of 10** |
 
 The first held-out set is no untouched test. It was added at `3901e6f`, before the TeX-rule
 layout was developed. Four of its fixtures (`held-01`, `held-04`, `held-10`, `held-15`) were
