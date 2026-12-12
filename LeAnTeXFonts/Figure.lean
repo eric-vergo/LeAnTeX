@@ -9,8 +9,8 @@ import LeAnTeXFonts.Sans
 # The fonts for figures, built in
 
 The set for the labels of figures: the default set, the eight-point designs and the sans-serif
-fonts (15 files, 11.3 MB; 15.1 MB in a program). With it, a label can be roman or sans serif at each size. Only the
-typewriter family has no font.
+fonts (15 files, 11.3 MB; 15.1 MB in a program). With it, a label can be roman or sans serif
+at each size. Only the typewriter family has no font.
 
 ## Main definitions
 

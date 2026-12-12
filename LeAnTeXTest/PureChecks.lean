@@ -88,7 +88,9 @@ def base64Checks : Array (String × Bool) := Id.run do
     ("base64: a character outside the alphabet in the last group is refused, at each place",
       (Base64.decode? "!g==").isNone && (Base64.decode? "Z!==").isNone &&
         (Base64.decode? "Zm!=").isNone && (Base64.decode? "Zm9!").isNone &&
-        (Base64.decode? "Zm9vZ!==").isNone && (Base64.decode? "Zg=v").isNone),
+        (Base64.decode? "Zm9vZ!==").isNone && (Base64.decode? "Zg=v").isNone &&
+        (Base64.decode? "Z!9v").isNone && (Base64.decode? "Zm9vZ!9v").isNone &&
+        (Base64.decode? "!m9v").isNone),
     ("sha256: the vectors of FIPS 180-4",
       sha256 "abc".toUTF8 == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" &&
         sha256 ByteArray.empty ==
@@ -316,13 +318,15 @@ def labelChecks : Array (String × Bool) :=
     ("label: with a width, the lines are broken to it and the box has that width",
       (labelOf "a b c d e f g h i j k l m n o p q r s t" { width := some 3000000 }).map (fun l =>
         l.box.width == 3000000 && l.warnings.isEmpty && l.list.lines.size == 4 && within l &&
-          l.box.depth > 2 * 12 * 65536 && l.pieces.size == 20 && Label.Piece.wellFormed l.pieces l.list.items.size)
+          l.box.depth > 2 * 12 * 65536 && l.pieces.size == 20 &&
+          Label.Piece.wellFormed l.pieces l.list.items.size)
         == some true),
     ("label: a character that no font has gives a warning, and other labels give none",
       (labelOf "漢").map (·.warnings.size) == some 1 && (labelOf "$x$ a").map (·.warnings.size)
         == some 0),
     ("label: only text of 8 pt or less, sans serif and typewriter need more than the default set",
-      ok fonts "$x^{y^{z}} \\mathsf{A} \\mathtt{B} \\mathbb{R} \\mathcal{C}$ \\textbf{b} \\textit{i} \
+      ok fonts "$x^{y^{z}} \\mathsf{A} \\mathtt{B} \\mathbb{R} \\mathcal{C}$ \\textbf{b} \
+        \\textit{i} \
         {\\small s} {\\large L} \\textsl{l} \\textsc{c}" &&
         !ok fonts "\\textsf{a}" && !ok fonts "\\texttt{a}" && !ok fonts "{\\tiny a}" &&
         !ok fonts "{\\scriptsize a}" && !ok fonts "{\\footnotesize a}" &&
@@ -420,7 +424,8 @@ def pieceChecks : Array (String × Bool) := Id.run do
         ((piecesOf "$x+\\htmlId{k}{x}+x$").map (·.occurrence)).toList == [1, 1, 1, 2, 2, 3]),
     ("pieces: the text form of an id is read back, for each kind and for the reserved signs",
       [Label.PieceId.tag "a", .tag "x#2", .tag "@0", .tag "", .text "x" 1, .text "x" 2,
-        .text "x#2" 1, .text "x#2" 3, .text "#a" 1, .text "@0" 2, .text "=" 1, .text "~" 1, .text "~x#1" 1,
+        .text "x#2" 1, .text "x#2" 3, .text "#a" 1, .text "@0" 2, .text "=" 1, .text "~" 1,
+        .text "~x#1" 1,
         .text "\\#" 1, .text "a#" 1, .position "0.frac.num.1", .position "t3"].all
           (fun i => id i.toString == i) &&
         (Label.PieceId.text "x" 1).toString == "x" && (Label.PieceId.text "x" 2).toString == "x#2"
@@ -448,7 +453,8 @@ def pieceChecks : Array (String × Bool) := Id.run do
       has "$\\sum_{k=1}^{n} k \\lim_{x\\to 0}$" ["\\sum_{k=1}^{n}", "\\sum", "{k=1}", "k", "k#2",
         "\\lim_{x\\to 0}", "\\lim"]),
     ("pieces: text and two formulas", wf "time $t$ and $t^2$" &&
-      namesOf "time $t$ and $t^2$" == ["t", "i", "m", "e", "t#2", "a", "n", "d", "t^2", "t#3", "2"]),
+      namesOf "time $t$ and $t^2$" ==
+        ["t", "i", "m", "e", "t#2", "a", "n", "d", "t^2", "t#3", "2"]),
     ("pieces: a glyph of the text has its character as its text, a ligature the ligature",
       (piecesOf "fi a").map (fun p => (p.text, p.source)) ==
         #[(some "ﬁ", none), (some "a", none)]),
@@ -584,7 +590,8 @@ def generatedChecks : Array (String × Bool) := Id.run do
     let ps := l.pieces
     if !Label.Piece.wellFormed ps l.list.items.size then malformed := malformed + 1
     -- each symbol of the source is one leaf, whose source is that one character
-    let leaves := ps.filter fun p => !p.isGroup && (p.source.map fun (a, b) => b == a + 1) == some true
+    let leaves := ps.filter fun p =>
+      !p.isGroup && (p.source.map fun (a, b) => b == a + 1) == some true
     let asWritten := leaves.all fun p => p.text == p.source.map fun (a, _) =>
       String.ofList ((tex.toList.drop a).take 1)
     if leaves.size != count || !asWritten then miscounted := miscounted + 1

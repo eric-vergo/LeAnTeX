@@ -29,7 +29,8 @@ private def roundK : Array UInt32 := #[
   0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2]
 
 /-- Word `i` of `a`, or 0 past its end. -/
-@[inline] private def wordAt (a : Array UInt32) (i : Nat) : UInt32 := if h : i < a.size then a[i] else 0
+@[inline] private def wordAt (a : Array UInt32) (i : Nat) : UInt32 :=
+  if h : i < a.size then a[i] else 0
 
 /-- Rotation right. -/
 private def rotr (x : UInt32) (n : UInt32) : UInt32 := (x >>> n) ||| (x <<< (32 - n))
