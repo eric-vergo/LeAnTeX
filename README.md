@@ -105,8 +105,8 @@ builds a complete program that writes a formula, a paragraph and a short documen
 
 ## Command-line programs
 
-The repository builds four executables (they live in `LeAnTeXTest/` and are not part of the
-library):
+The repository builds five executables (four live in `LeAnTeXTest/`, `leantex-embed` is
+`LeAnTeXEmbed.lean`; none is part of the library):
 
 | Program | What it does |
 |---|---|
@@ -114,6 +114,7 @@ library):
 | `lake exe leantex-render --document [--external-css] [--fonts DIR] [--font-url URL] [--tfm DIR]… FILE OUTDIR` | Typesets a whole `article` document and writes `page-N.svg` for each page, `document.svg`, `document.html` and `web.html`; without `--font-url` the fonts the pages use are copied with their license files into `OUTDIR/fonts/`, so the folder can be moved or served from any path. Page files left from an earlier, longer export are removed; what a failed or stopped export leaves is in `docs/back-ends.md` (*Documents*). Formulas use the TeX-rule layout when the Computer Modern metric files are found under the `--tfm` directories (default: `/usr/local/texlive/*`). |
 | `lake exe leantex-typeset [--test-fonts] FILE` | Typesets a LaTeX file with the text layer and prints its display list as text. |
 | `lake exe leantex-display [--line-width W] CORPUS…` | Lays out every formula of the corpora and prints the display lists as JSON lines, for the browser comparison in `tools/check-display.mjs`. |
+| `lake exe leantex-embed MANIFEST FONT-DIR OUT-DIR` | Compares each font file with the manifest and writes it as Base64 text for the library `LeAnTeXFonts`; the build runs it. It writes nothing and fails if a file is different from its manifest row. |
 | `lake exe leantex-test` (`lake test`) | The test driver; see below. |
 
 The fonts default to `fonts/newcomputermodern`, so run the programs from the repository root or
@@ -173,6 +174,12 @@ is missing, or a file of those folders that is not listed, fails `lake test`.
 `lake exe leantex-typeset FILE` typesets a LaTeX file and prints its display list;
 `lake exe leantex-render FILE OUT` writes it as SVG or HTML (`docs/back-ends.md`), and the back
 ends' checks compare `examples/` byte for byte (`--update-examples` rewrites them).
+
+It checks the built-in fonts (`LeAnTeXFonts`) against the font files and the manifest, runs
+`leantex-embed` on changed font files, and typesets 2,674 labels (the formulas of four corpora
+and some texts) with the fonts from files and with the built-in fonts: the boxes, the display
+lists, the SVG pictures and the parts are the same, and the invariants of the parts hold for
+each label (`LeAnTeXTest/PureChecks.lean`).
 
 The corpora: KaTeX's own parser and error tests (`katex-spec`), its screenshot cases, the examples
 of its support table, a few formulas per KaTeX name (`katex-names`), the formulas of Mathlib's doc
