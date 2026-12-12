@@ -607,7 +607,7 @@ def fontUnits : M (Int × Int) := do
   -- the x-height as the height of the font's `x`
   let ex := match resolve key with
     | some info =>
-      let h := (info.boxes[info.font.glyph 'x']?.map (·.1)).getD 0
+      let h := (info.box (info.font.glyph 'x')).1
       if h > 0 then Em.roundDiv (h * key.size) info.font.unitsPerEm else em / 2
     | none => em / 2
   return (em, ex)

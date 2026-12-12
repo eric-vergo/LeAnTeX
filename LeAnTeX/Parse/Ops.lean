@@ -46,7 +46,23 @@ def fetch : M Token := do
     return t
 
 /-- Consumes the lookahead token. -/
-def consume : M Unit := modify fun s => { s with nextToken := none }
+def consume : M Unit := modify fun s =>
+  { s with nextToken := none
+           lastLoc := match s.nextToken with
+             | some t => if t.text == " " then s.lastLoc else t.loc
+             | none => s.lastLoc }
+
+/-- The node `n` with the source range from `first` to the last token that the parser consumed,
+if the setting `nodeRanges` asks for it and the node has no location (`Settings.nodeRanges`).
+The node does not change if the two locations are not a range of one text in order. -/
+def withRange (first : OLoc) (n : Node) : M Node := do
+  if !(← get).settings.nodeRanges then return n
+  match n.loc, first, (← get).lastLoc with
+  | .absent, .at a, .at b =>
+    if a.src.id == b.src.id && a.start < b.stop then
+      return n.setLoc (.at ⟨a.src, a.start, b.stop⟩)
+    else return n
+  | _, _, _ => return n
 
 /-- Makes sure that the lookahead token is `text`, and gives an error if it is not. Then it
 consumes the token, unless `doConsume` is false. -/

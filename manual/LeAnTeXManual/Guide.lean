@@ -8,6 +8,7 @@ import LeAnTeXManual.Guide.Math
 import LeAnTeXManual.Guide.Text
 import LeAnTeXManual.Guide.Documents
 import LeAnTeXManual.Guide.Fonts
+import LeAnTeXManual.Guide.Labels
 import LeAnTeXManual.Guide.BackEnds
 import LeAnTeXManual.Guide.Macros
 import LeAnTeXManual.Guide.Untrusted
@@ -32,6 +33,8 @@ features.
 {include 1 LeAnTeXManual.Guide.Documents}
 
 {include 1 LeAnTeXManual.Guide.Fonts}
+
+{include 1 LeAnTeXManual.Guide.Labels}
 
 {include 1 LeAnTeXManual.Guide.BackEnds}
 

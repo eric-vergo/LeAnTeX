@@ -81,13 +81,33 @@ def main : IO Unit := do
 ```
 
 Lake does not copy the fonts into a dependent project; a program reads them from the
-dependency's folder, as above, or from its own copy. The manual's *Getting Started* chapter
-builds a complete program that writes a formula, a paragraph and a short document.
+dependency's folder, as above, or from its own copy. Or it has them built in:
+
+```lean
+import LeAnTeX
+import LeAnTeXFonts
+
+open LeAnTeX in
+#eval do
+  let .ok fonts := Fonts.builtin.get | return
+  let .ok label := typesetLabel fonts "$a^2+b^2=c^2$" | return
+  IO.println s!"{repr label.box} {label.pieces.map (·.name)}"
+```
+
+`import LeAnTeXFonts` puts the six default font files of New Computer Modern into the program
+(7 MB), so `typesetLabel` reads no file: it is a function of the text, the style and the fonts.
+The bytes are checked against the SHA-256 of `fonts/MANIFEST.tsv` when the fonts are built and
+again when the program first reads them. `typesetLabel` gives the box of the label in scaled
+points and its display list; `Label.pieces` gives each glyph and group with a stable name
+(`a^2`, `2#2`, `#lhs` for a name from `\htmlId`), its box and its outline. A program that is
+given to other people with the fonts in it must show `LeAnTeX.Fonts.notice`
+([the license on one page](docs/font-licence-summary.md)). The design, the measurements and
+the limits are in [docs/design/pure-fonts-and-parts.md](docs/design/pure-fonts-and-parts.md).
 
 ## Command-line programs
 
-The repository builds four executables (they live in `LeAnTeXTest/` and are not part of the
-library):
+The repository builds five executables (four live in `LeAnTeXTest/`, `leantex-embed` is
+`LeAnTeXEmbed.lean`; none is part of the library):
 
 | Program | What it does |
 |---|---|
@@ -95,6 +115,7 @@ library):
 | `lake exe leantex-render --document [--external-css] [--fonts DIR] [--font-url URL] [--tfm DIR]… FILE OUTDIR` | Typesets a whole `article` document and writes `page-N.svg` for each page, `document.svg`, `document.html` and `web.html`; without `--font-url` the fonts the pages use are copied with their license files into `OUTDIR/fonts/`, so the folder can be moved or served from any path. Page files left from an earlier, longer export are removed; what a failed or stopped export leaves is in `docs/back-ends.md` (*Documents*). Formulas use the TeX-rule layout when the Computer Modern metric files are found under the `--tfm` directories (default: `/usr/local/texlive/*`). |
 | `lake exe leantex-typeset [--test-fonts] FILE` | Typesets a LaTeX file with the text layer and prints its display list as text. |
 | `lake exe leantex-display [--line-width W] CORPUS…` | Lays out every formula of the corpora and prints the display lists as JSON lines, for the browser comparison in `tools/check-display.mjs`. |
+| `lake exe leantex-embed MANIFEST FONT-DIR OUT-DIR` | Compares each font file with the manifest and writes it as Base64 text for the library `LeAnTeXFonts`; the build runs it. It writes nothing and fails if a file is different from its manifest row or is not listed. |
 | `lake exe leantex-test` (`lake test`) | The test driver; see below. |
 
 The fonts default to `fonts/newcomputermodern`, so run the programs from the repository root or
@@ -118,7 +139,8 @@ detail and what comes next.
 | TeX-rule math layout | 12,162 of the 12,174 formula boxes it builds are TeX's to the sp; the 576 boxes of formulas it refuses fall back to the KaTeX-compatible layout ([formula boxes](docs/math-boxes.md), [report](parity/MATHBOX.md)) |
 | Documents | developed against: 87 of 87 reference documents and 7 of 10 fresh ones agree line by line; first held-out set 9 of 20 (not an untouched test); second held-out set, written blind and never tuned to, 5 of 10 documents and 374 of 400 lines ([documents](docs/documents.md), [report](parity/DOC.md)) |
 | Back ends | SVG, HTML and MathML ([back ends](docs/back-ends.md)); the escaping function is proved to leave no `<`, `>`, `"` or `'` and to decode back to its input, less the characters XML cannot carry; that every writer passes all text through it is tested, not proved |
-| Fonts | the GUST-licensed files of New Computer Modern 8.1.1, unmodified, with a manifest `lake test` checks ([fonts](fonts/README.md)) |
+| Fonts | the GUST-licensed files of New Computer Modern 8.1.1, unmodified, with a manifest `lake test` checks ([fonts](fonts/README.md)); also as values of a program (`LeAnTeXFonts`), checked against the manifest when they are built |
+| Labels and pieces | `typesetLabel`: a label's box in sp and its display list, without effects; `Label.pieces`: glyphs and groups with stable ids, boxes and outlines ([design](docs/design/pure-fonts-and-parts.md)); tested, not proved |
 
 ## Tests
 
@@ -153,6 +175,14 @@ is missing, or a file of those folders that is not listed, fails `lake test`.
 `lake exe leantex-typeset FILE` typesets a LaTeX file and prints its display list;
 `lake exe leantex-render FILE OUT` writes it as SVG or HTML (`docs/back-ends.md`), and the back
 ends' checks compare `examples/` byte for byte (`--update-examples` rewrites them).
+
+It checks the built-in fonts (`LeAnTeXFonts`) against the font files and the manifest, runs
+`leantex-embed` on wrong font folders, and typesets 2,674 labels (the formulas of four corpora
+and some texts) with the fonts from files and with the built-in fonts: the boxes, the display
+lists, the SVG pictures and the pieces are the same, and the invariants of the pieces hold for
+each label and for 400 generated formulas (`LeAnTeXTest/PureChecks.lean`).
+`tools/font-tamper-check.sh SCRATCH` (not part of `lake test`) changes font files and the
+manifest on a copy of a built tree and checks that each build fails.
 
 The corpora: KaTeX's own parser and error tests (`katex-spec`), its screenshot cases, the examples
 of its support table, a few formulas per KaTeX name (`katex-names`), the formulas of Mathlib's doc

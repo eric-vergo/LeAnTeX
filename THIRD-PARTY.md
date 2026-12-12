@@ -96,6 +96,16 @@ the files themselves. The pictures and pages of `examples/` are such output: the
 outlines of the glyphs they show (and the paths of *Data from KaTeX's fonts* where a formula
 uses them), and the pages name the font files by their own names.
 
+The library `LeAnTeXFonts` holds the bytes of these files as values of a program, one module for
+each file, without change (the build compares each file with `fonts/MANIFEST.tsv`, and the
+program checks the bytes against the manifest's SHA-256 when it first reads them). A program
+that imports it and is given to other people gives them a selection of the package's files:
+`LeAnTeX.Fonts.notice` is the statement that goes with them (the package and its version, that
+the files are an unmodified selection, the license, where the complete package is, and that the
+authors of the fonts give no support), and `LeAnTeX.Fonts.licenseTexts` holds the two license
+texts. `docs/font-licence-summary.md` gives the reading of the license that this follows, and
+what is not certain in it.
+
 ## Other corpora
 
 | File | Source | Licence |

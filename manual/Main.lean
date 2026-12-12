@@ -48,7 +48,22 @@ def outputDir : List String → System.FilePath
   | _ :: more => outputDir more
   | [] => "_out"
 
-/-- Copies the HTML samples' fonts into the written site. -/
+/-- The text of the `README.txt` that goes with the fonts of the site: what the files are, their
+license and where the complete package is. -/
+def fontReadme : String :=
+  s!"These font files are unmodified files of New Computer Modern, version \
+    {LeAnTeX.Fonts.packageVersion}, by Antonis Tsolomitis. They are here for the HTML samples of \
+    the manual of LeAnTeX. This is a selection of the package: only the files that the samples \
+    use. The files themselves are not changed and keep their names.\n\n\
+    The fonts are distributed under the GUST Font License (GUST-FONT-LICENSE.txt), which is \
+    the LaTeX Project Public License, version 1.3c or later (LPPL-1.3c.txt). License.txt is the \
+    statement of the package about its licenses. Under the LPPL, a distribution of a part of \
+    the work is a modified version: the change is this selection of files, and nothing else.\n\n\
+    The complete, unmodified package is available at {LeAnTeX.Fonts.packageUrl}.\n\
+    The authors of the fonts give no support for this copy.\n"
+
+/-- Copies the HTML samples' fonts into the written site, with the license files and a
+`README.txt` beside them, as `leantex-render` does for an exported page. -/
 def copyFonts (out : System.FilePath) : IO Unit := do
   let root ← LeAnTeXManual.repoRoot
   let dest := out / "html-multi" / "fonts"
@@ -56,6 +71,11 @@ def copyFonts (out : System.FilePath) : IO Unit := do
   for f in LeAnTeXManual.siteFonts do
     let bytes ← IO.FS.readBinFile (root / "fonts" / "newcomputermodern" / f)
     IO.FS.writeBinFile (dest / f) bytes
+  for (name, text) in LeAnTeX.Fonts.licenseTexts do
+    IO.FS.writeFile (dest / name) text
+  IO.FS.writeBinFile (dest / "License.txt")
+    (← IO.FS.readBinFile (root / "fonts" / "newcomputermodern" / "License.txt"))
+  IO.FS.writeFile (dest / "README.txt") fontReadme
 
 /-- Writes the site, then the fonts its HTML samples load. -/
 def main (args : List String) : IO UInt32 := do

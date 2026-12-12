@@ -31,6 +31,7 @@ weight, which is the default.
 * `NcmFace`, `newComputerModernFace`: the file, slant and small capitals for a font key.
 * `newComputerModernFiles`: all files that a key can name.
 * `newComputerModernResolver`: a `FontResolver` over fonts read from those files.
+* `newComputerModernInfos`: the fonts of those files, from their bytes.
 * `loadNewComputerModern`: those files read from a directory.
 -/
 
@@ -94,19 +95,39 @@ def newComputerModernResolver (fonts : Std.HashMap String FontInfo) : FontResolv
   let face := newComputerModernFace k
   fonts[face.file]?.map fun i => { i with slant := face.slant, smallCaps := face.smallCaps }
 
-/-- The files of `newComputerModernFiles` found in `dir` (`fonts/newcomputermodern` in this
-repository), read. A file that is missing or that cannot be read is left out. The second
-component gives its name and the reason. -/
-def loadNewComputerModern (dir : System.FilePath) :
-    IO (Std.HashMap String FontInfo × Array String) := do
+/-- The fonts of the files `names` (without `.otf`), read from their bytes. `bytes` gives the
+bytes of a file by its name with `.otf`, or `none` if the file is not there. A file that is
+missing or that cannot be read is left out. The second component gives its name and the
+reason. -/
+def newComputerModernInfos (bytes : String → Option ByteArray)
+    (names : List String := newComputerModernFiles) :
+    Std.HashMap String FontInfo × Array String := Id.run do
   let mut infos : Std.HashMap String FontInfo := {}
   let mut missing := #[]
-  for name in newComputerModernFiles do
-    let path := dir / (name ++ ".otf")
-    if !(← path.pathExists) then missing := missing.push s!"{name}: not found"; continue
-    match OpenType.Font.read (← IO.FS.readBinFile path) with
-    | .ok f => infos := infos.insert name (FontInfo.ofFont f (name ++ ".otf"))
-    | .error e => missing := missing.push s!"{name}: {e.table}: {e.message}"
+  for name in names do
+    match bytes (name ++ ".otf") with
+    | none => missing := missing.push s!"{name}: not found"
+    | some b =>
+      match OpenType.Font.read b with
+      | .ok f => infos := infos.insert name (FontInfo.ofFont f (name ++ ".otf"))
+      | .error e => missing := missing.push s!"{name}: {e.table}: {e.message}"
   return (infos, missing)
+
+/-- The files `names` that are in `dir`, by name, with their bytes. -/
+def readFontFiles (dir : System.FilePath) (names : List String) :
+    IO (Std.HashMap String ByteArray) := do
+  let mut files : Std.HashMap String ByteArray := {}
+  for name in names do
+    let path := dir / name
+    if ← path.pathExists then files := files.insert name (← IO.FS.readBinFile path)
+  return files
+
+/-- The files of `newComputerModernFiles` found in `dir` (`fonts/newcomputermodern` in this
+repository), read (`newComputerModernInfos`). A file that is missing or that cannot be read is
+left out. The second component gives its name and the reason. -/
+def loadNewComputerModern (dir : System.FilePath) :
+    IO (Std.HashMap String FontInfo × Array String) := do
+  let files ← readFontFiles dir (newComputerModernFiles.map (· ++ ".otf"))
+  return newComputerModernInfos (files[·]?)
 
 end LeAnTeX.Text

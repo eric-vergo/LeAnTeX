@@ -71,6 +71,25 @@ What LeAnTeX does today, and what comes next.
   and with them gives LuaLaTeX's lists, lines and boxes for all 174 paragraphs
   (`fixtures/text/paragraphs-ncm.jsonl`). The reader takes a font's PANOSE proportion for
   monospace, as luaotfload does, and the `MATH` table's size variants.
+- Built-in fonts (`LeAnTeXFonts/`, `LeAnTeX/Fonts/`, `docs/design/pure-fonts-and-parts.md`): one
+  module for each of the 29 font files, with the bytes as a Base64 string that the build writes
+  (`leantex-embed`) after it compares the file with the manifest, on each change of a font file
+  or of the manifest; the SHA-256 of the manifest is in the source of each module, and the
+  bytes are checked against it when they are first read (a changed text gives an error, never
+  fonts). `Fonts.builtin` (six files) and the sets `builtinSmall`, `builtinFigure`,
+  `builtinSans`, `builtinMono`, `builtinFull`; the loaders that read files call the same pure
+  function (`Fonts.ofBytes`). The library is precompiled, and glyph boxes are found when they
+  are used: the default set is ready in 195 ms compiled. `LeAnTeX.Fonts.notice` and the
+  license texts for a program that is given to others (`docs/font-licence-summary.md`).
+- Labels and pieces (`LeAnTeX/Backend/Label.lean`, `Pieces.lean`, `SvgPath.lean`):
+  `typesetLabel` gives the box of a label in sp and its display list, at its natural width or
+  in a paragraph of a given width; `typesetMath` sets a formula without `$`; `Label.pieces`
+  gives glyphs and groups that follow the source (each symbol a leaf, a number a group) with
+  ids of three kinds (tag from `\htmlId`, source text with its number, tree position), boxes
+  and outlines in sp, lookups and the matching of two labels. Checked by `lake test`
+  (`LeAnTeXTest/PureChecks.lean`): files and built-in fonts give the same result on 2,674
+  labels, and the invariants of the pieces hold on each and on 400 generated formulas. Not
+  proved.
 - Back ends (`LeAnTeX/Backend*`, `docs/back-ends.md`): SVG with glyphs as outlines defined once,
   HTML with text runs at TeX's positions in the web fonts and formulas as inline SVG;
   `leantex-render`; `examples/` (three samples as source, SVG and HTML) checked byte for byte; 50

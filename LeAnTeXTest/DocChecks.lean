@@ -72,7 +72,7 @@ def puaTableOf (infos : List FontInfo) : PuaTable := Id.run do
   let mut out : PuaTable := {}
   for i in infos do
     let some g := i.font.gsub | continue
-    let charOf := fun (x : Nat) => i.chars[x]?
+    let charOf := fun (x : Nat) => i.charOf? x
     let add := fun (t : PuaTable) (glyph : Nat) (text : String) =>
       match charOf glyph with
       | some c =>

@@ -73,7 +73,7 @@ def char? : MathFont → Nat → Option CharMetrics
       let g := f.info.font.glyph (Char.ofNat c)
       if g == 0 then none
       else
-        let (h, d) := f.info.boxes[g]?.getD (0, 0)
+        let (h, d) := f.info.box g
         some { width := f.scale (f.info.font.advance g), height := f.scale h,
                depth := f.scale d, italic := italicOf f g, tag := .none }
 
