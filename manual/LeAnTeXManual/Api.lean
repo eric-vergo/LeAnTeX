@@ -13,7 +13,7 @@ import LeAnTeXManual.Api.LeAnTeX.Backend.Fonts
 import LeAnTeXManual.Api.LeAnTeX.Backend.Html
 import LeAnTeXManual.Api.LeAnTeX.Backend.Label
 import LeAnTeXManual.Api.LeAnTeX.Backend.MathML
-import LeAnTeXManual.Api.LeAnTeX.Backend.Parts
+import LeAnTeXManual.Api.LeAnTeX.Backend.Pieces
 import LeAnTeXManual.Api.LeAnTeX.Backend.Proofs
 import LeAnTeXManual.Api.LeAnTeX.Backend.Render
 import LeAnTeXManual.Api.LeAnTeX.Backend.Setup
@@ -154,7 +154,7 @@ projections.
 * {api}`LeAnTeX.Backend.Html`
 * {api}`LeAnTeX.Backend.Label`
 * {api}`LeAnTeX.Backend.MathML`
-* {api}`LeAnTeX.Backend.Parts`
+* {api}`LeAnTeX.Backend.Pieces`
 * {api}`LeAnTeX.Backend.Proofs`
 * {api}`LeAnTeX.Backend.Render`
 * {api}`LeAnTeX.Backend.Setup`
@@ -275,7 +275,7 @@ projections.
 
 {include 1 LeAnTeXManual.Api.LeAnTeX.Backend.MathML}
 
-{include 1 LeAnTeXManual.Api.LeAnTeX.Backend.Parts}
+{include 1 LeAnTeXManual.Api.LeAnTeX.Backend.Pieces}
 
 {include 1 LeAnTeXManual.Api.LeAnTeX.Backend.Proofs}
 

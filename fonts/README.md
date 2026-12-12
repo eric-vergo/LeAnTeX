@@ -58,6 +58,6 @@ that the authors give no support for the copy, and where the complete package is
 The library `LeAnTeXFonts` has one module for each font file here, with the bytes of the file
 as a value of the program (`docs/design/pure-fonts-and-parts.md`). The build runs
 `leantex-embed` first, which compares each file with `MANIFEST.tsv` and refuses a file that is
-different. A program with these modules in it distributes a selection of the package's files, as
-an exported page does: `LeAnTeX.Fonts.notice` is the statement for it, and
-`docs/font-licence-summary.md` says what the licence asks in each case.
+different or that the manifest does not list. A program with these modules in it distributes a
+selection of the package's files, as an exported page does: `LeAnTeX.Fonts.notice` is the
+statement for it, and `docs/font-licence-summary.md` says what the license asks in each case.

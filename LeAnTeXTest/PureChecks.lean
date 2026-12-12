@@ -185,6 +185,11 @@ def embedOn (dir : System.FilePath) (tag : String)
     let rows := (← IO.FS.lines "fonts/MANIFEST.tsv").toList
     let kept := rows.take 1 ++ rows.filter fun r => names.any fun n => r.startsWith (n ++ "\t")
     let kept := if tag == "twice" then kept ++ kept.drop 1 else kept
+    -- a size that is one more than the size of the file, with the right hash
+    let kept := if tag == "size" then kept.map fun r => match r.splitOn "\t" with
+        | [n, size, h, l] => "\t".intercalate [n, toString (size.toNat?.getD 0 + 1), h, l]
+        | _ => r
+      else kept
     IO.FS.writeFile (tmp / "MANIFEST.tsv") ("\n".intercalate kept ++ "\n")
     change fonts
     -- a text that an earlier run left, of a font that is not listed
@@ -224,6 +229,7 @@ def embedChecks (dir : System.FilePath) : IO (Array (String × Bool)) := do
     copy fonts ("sub" / "Other.otf")
   let twice ← embedOn dir "twice" fun _ => pure ()
   let stale ← embedOn dir "stale" fun _ => pure ()
+  let size ← embedOn dir "size" fun _ => pure ()
   return #[
     ("embed: files as the manifest lists them are written", good == (0, true)),
     ("embed: a font file with one changed byte is refused and nothing is written",
@@ -234,6 +240,7 @@ def embedChecks (dir : System.FilePath) : IO (Array (String × Bool)) := do
       upper == (1, false) && ttf == (1, false)),
     ("embed: a font file in a folder below that is not listed is refused", below == (1, false)),
     ("embed: a manifest with a name two times is refused", twice == (1, false)),
+    ("embed: a file whose size is not that of the manifest is refused", size == (1, false)),
     ("embed: the text of a font that is not listed is removed", stale == (0, true))]
 
 /-- What a label gives with a set of fonts, as text: the box, the display list, the SVG picture

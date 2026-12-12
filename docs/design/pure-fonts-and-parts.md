@@ -1,4 +1,4 @@
-# Built-in fonts, measured labels and the parts of a label
+# Built-in fonts, measured labels and the pieces of a label
 
 LeAnTeX as a label engine for a program that draws figures: the fonts are values of the
 program, a label is measured and typeset by a function without effects, and each glyph and
@@ -11,21 +11,26 @@ its limits. The measurements are from one machine (Apple M2 Ultra, macOS, Lean 4
 
 Each font file of `fonts/newcomputermodern/` has a module in the library `LeAnTeXFonts`
 (`LeAnTeXFonts.NewCM10Book` for `NewCM10-Book.otf`). The module holds the bytes of the file as
-a Base64 string literal, and gives a `LeAnTeX.Fonts.Embedded`: the file name, its SHA-256 and
-its bytes as a `Thunk ByteArray`. The bytes are those of the file. No font is subset, renamed
+a Base64 string literal and, in its source, the SHA-256 that the manifest gives for the file.
+It gives a `LeAnTeX.Fonts.Embedded`: the file name, that SHA-256, and the checked bytes as a
+`Thunk (Except String ByteArray)`. The bytes are those of the file. No font is subset, renamed
 or changed.
 
 The sets are modules too. A program has the bytes of a font only if it imports the module of
 the font or of a set with it.
 
-| Module | Value | Files |
-|---|---|---|
-| `LeAnTeXFonts` (`LeAnTeXFonts.Default`) | `LeAnTeX.Fonts.builtin` | `NewCM10-Book`, `-BookItalic`, `-Bold`, `-BoldItalic`, `NewCMMath-Book`, `NewCMMath-Bold` (5.3 MB) |
-| `LeAnTeXFonts.Small` | `builtinSmall` | the default set and the 8-point designs `NewCM08-Book`, `-BookItalic` |
-| `LeAnTeXFonts.Sans` | `builtinSans` | the default set, the six files of New Computer Modern Sans and `NewCMSansMath-Regular` |
-| `LeAnTeXFonts.Mono` | `builtinMono` | the default set and the four files of New Computer Modern Mono |
-| `LeAnTeXFonts.Full` | `builtinFull` | all of the above: the 18 files that `Fonts.load` reads, and the sans math font |
-| `LeAnTeXFonts.All` | `allFiles` | all 29 files (the tests use it) |
+| Module | Value | Files | In a program |
+|---|---|---|---|
+| `LeAnTeXFonts` (`LeAnTeXFonts.Default`) | `LeAnTeX.Fonts.builtin` | `NewCM10-Book`, `-BookItalic`, `-Bold`, `-BoldItalic`, `NewCMMath-Book`, `NewCMMath-Bold` (6 files, 5.3 MB) | 7.1 MB |
+| `LeAnTeXFonts.Small` | `builtinSmall` | the default set and the 8-point designs `NewCM08-Book`, `-BookItalic` (8 files) | 8.9 MB |
+| `LeAnTeXFonts.Figure` | `builtinFigure` | the set above, the six files of New Computer Modern Sans and `NewCMSansMath-Regular` (15 files) | 15.1 MB |
+| `LeAnTeXFonts.Sans` | `builtinSans` | the default set and the seven sans-serif files; formulas drawn with the sans-serif math font (13 files) | 13.2 MB |
+| `LeAnTeXFonts.Mono` | `builtinMono` | the default set and the four files of New Computer Modern Mono (10 files) | 10.3 MB |
+| `LeAnTeXFonts.Full` | `builtinFull` | all of the above: the 18 files that `Fonts.load` reads, and the sans math font | 18.4 MB |
+| `LeAnTeXFonts.All` | `allFiles` | all 29 files (the tests use it) | |
+
+Each `builtin…` value is a `Thunk (Except String Backend.Fonts)`: the fonts, or the reason that
+there are none.
 
 The loaders that read files stay. `Fonts.load dir` reads the files and calls the same function
 without effects, `Fonts.ofBytes`, that the built-in sets call. `lake test` compares the two on
@@ -36,7 +41,19 @@ The default set is not the set that `Fonts.load` reads. `Fonts.load` reads 18 fi
 two design sizes, sans serif, typewriter, and two math fonts). The default set has the six
 files that a label in the roman family at more than 8 points uses. A font key that has no file
 in a set has no font, and text that uses it is an error, as when the file is missing from a
-directory. LeAnTeX does not put another font in its place.
+directory. LeAnTeX does not put another font in its place. These are the only inputs that the
+default set cannot set (`lake test` checks the list):
+
+| Input | Set |
+|---|---|
+| roman text of 8 pt or less (`\tiny`, `\scriptsize`, `\footnotesize`, a style of such a size) | `builtinSmall`, `builtinFigure`, `builtinFull` |
+| sans-serif text (`\textsf`, the sans-serif family) | `builtinFigure`, `builtinSans`, `builtinFull` |
+| typewriter text (`\texttt`, the typewriter family) | `builtinMono`, `builtinFull` |
+
+All formulas (with exponents of each level, and `\mathsf`, `\mathtt`, `\mathbb`, `\mathcal`,
+which are faces of the math fonts) and roman text above 8 pt are set with the default set. A
+program that draws figures from labels that it does not know (PILean) uses `builtinSmall`, or
+`builtinFigure` if a theme can ask for sans-serif text.
 
 ### How the bytes get in, and the manifest check
 
@@ -49,23 +66,38 @@ The candidates, measured:
 | A `Nat` literal turned into bytes | Refused. The C code holds a large number as decimal text (2.4 times the size), reads it when the program starts, also when no font is used, and there is no fast way from a number to a byte array. |
 | A Base64 string literal, written by the build and read with `include_str` | Chosen. `include_str` is built into Lean, so a font module imports no elaborator. The `.olean`, the C file and the object file are each 1.34 times the font (the size of the Base64 text). |
 
-The build does this:
+There are two checks: one when the texts are written, and one when the bytes are read.
 
-1. The program `leantex-embed` (`LeAnTeXEmbed.lean`, compiled, it imports only the SHA-256 and
-   Base64 modules of LeAnTeX) reads `fonts/MANIFEST.tsv` and each font file. It compares the
-   size and the SHA-256 of each file with its manifest row. If all agree, it writes
-   `.lake/build/fonts/NAME.b64` and `NAME.sha256`. If a file is different, missing or not in
-   the manifest, it fails and writes nothing.
+**The check of the build.**
+
+1. The program `leantex-embed` (`LeAnTeXEmbed.lean`, compiled, it imports only the SHA-256,
+   Base64 and manifest modules of LeAnTeX) reads `fonts/MANIFEST.tsv` and each font file. It
+   compares the size and the SHA-256 of each file with its manifest row. If all agree, it
+   writes `.lake/build/fonts/NAME.b64`, and removes the text of each font that is not listed.
+   It fails and writes nothing if a file is different or missing, if the manifest has a name
+   two times, or if the font folder has a font file that the manifest does not list (also with
+   another extension such as `.OTF` or `.ttf`, and in a folder below).
 2. The Lake target `fontText` runs the program. Its inputs are the program, the manifest and
-   the font files, so it runs again when one of them changes. The library `LeAnTeXFonts` needs
-   the target, so no font module compiles before the check, and each compiles again after a
-   change.
-3. A font module includes its two texts with `include_str`.
+   every file below `fonts/newcomputermodern/`. When one of them changes, or a file is added
+   or removed, the target runs again, also on a tree that is already built. The library
+   `LeAnTeXFonts` needs the target, so no font module compiles before the check.
+   `tools/font-tamper-check.sh` makes seven such changes on a copy of a built tree and checks
+   that each build fails.
+3. A font module includes its text with `include_str`.
 
-Thus the check against the manifest is a step of the build, and a module cannot hold bytes
-that the manifest does not describe. `lake test` then compares each embedded file with the file
-on disk and with the manifest again, and runs `leantex-embed` on a font with one changed byte,
-on a font that the manifest does not list and on a missing font: each is refused.
+**The check of the program.** Lake does not look at the texts in the build directory again, so
+the first check does not see a text that is changed after it was written. For that, the source
+of each font module has the SHA-256 of the manifest for its file (a test compares each of the
+29 with the manifest). `Embedded.bytes` decodes the text and compares the SHA-256 of the result
+with that value. If they are different, or if the text is not Base64, the value is an error
+and there are no bytes: `ofEmbedded` and each `builtin…` value are then an error, and never
+fonts. `LeAnTeX.Fonts.verifiedIdentity` gives the names and hashes of a set only after this
+check, for a program that records which fonts drew a picture.
+
+`lake test` compares each embedded file with the file on disk and with the manifest, checks
+that a changed text (one changed character, other bytes, not Base64) gives no bytes, no fonts
+and no identity, and runs `leantex-embed` on nine wrong font folders. It compares the SHA-256
+of the library with `/usr/bin/shasum` where that program is.
 
 ### Sizes
 
@@ -83,9 +115,9 @@ string into each module that uses it (a second copy of 2.8 MB in the first trial
 
 | | Fonts read from files, before this change | Built-in fonts |
 |---|---|---|
-| Compiled program, the default set ready | 830 ms for the six files with glyph boxes (1.5 s for the 18 files of `Fonts.load`) | 60 ms the first time, then nothing |
-| `#eval` with the libraries loaded as compiled code | no such path | 68 ms the first time in a file, then nothing |
-| `#eval` interpreted | 19.9 s for the six files (40 s for the 18) | 2.9 s for each `#eval` |
+| Compiled program, the default set ready | 830 ms for the six files with glyph boxes (1.5 s for the 18 files of `Fonts.load`) | 195 ms the first time (135 ms of it the SHA-256 of 5.3 MB), then nothing; `builtinFigure`: 270 ms more |
+| `#eval` with the libraries loaded as compiled code | no such path | the same 195 ms the first time in a file, then nothing |
+| `#eval` interpreted | 19.9 s for the six files (40 s for the 18) | 2.9 s for each `#eval` before the bytes were checked; the interpreted SHA-256 adds to it (not measured again) |
 | One label typeset and written as SVG | under 2 ms compiled; 10 to 30 ms interpreted | the same |
 
 Two changes give these numbers.
@@ -103,7 +135,7 @@ slowest trial). With `precompileModules`, Lake builds shared libraries for the m
 `LeAnTeXFonts` and for the library `LeAnTeX` that they import, and loads them into each Lean
 process that elaborates a file which imports the fonts. `Fonts.builtin` is then a constant of
 compiled code: it is made one time for each process. A Verso page or a file with many `#eval`s
-pays 68 ms one time. The cost is that a project which imports the built-in fonts compiles
+pays 195 ms one time. The cost is that a project which imports the built-in fonts compiles
 LeAnTeX's C code and links the shared libraries when it first builds, also when it builds no
 program.
 
@@ -126,64 +158,99 @@ libraries. With LeAnTeX's C code compiled, the font library alone builds in 4 s.
 
 ## Labels with measured boxes
 
-`LeAnTeX.typesetLabel fonts text style` sets a label (text with formulas in `$…$`) on one line
-at its natural width and gives a `Label`: the box as whole numbers of scaled points (`BoxSp`:
-width, height, depth), and the display list. `measureLabel` gives the box alone. Both are
-functions without effects.
+`LeAnTeX.typesetLabel fonts text style` sets a label (text with formulas in `$…$` or
+`$$…$$`) and gives a `Label`: the box as whole numbers of scaled points (`BoxSp`: width,
+height, depth), the display list, the fonts and the warnings. `measureLabel` gives the box
+alone. `typesetMath fonts tex display style` sets one formula that is given without `$…$`, in
+text style or in display style. All are functions without effects.
 
 - The style gives the size of the font in sp, the family (roman, sans serif, typewriter),
-  bold, and the limits on the work (`Label.settings`).
-- The box is the box of TeX: the width of the widest line, the height of the first line, the
-  depth from the first baseline to the bottom of the last line. It is not the box of the ink.
-- At the default style the display list is the list that `Text.typeset` gives with no
-  indentation and lines of `\maxdimen` (the call that PILean's adapter made). `lake test`
-  compares the two for each label of the corpus.
+  bold, an optional paragraph width, and the limits on the work (`Label.settings`). A size or
+  a width that is not positive is an error.
+- **Natural width.** Without a width, the label is set two times: first in lines of TeX's
+  greatest length, to find the natural width of its widest line, then in lines of that width.
+  So material that TeX places with glue that stretches without limit (`\centering`, `\hfill`,
+  a displayed formula) is placed in the natural width, and no position is near `\maxdimen`.
+  The width of the box and of the display list is that width.
+- **Paragraph width.** With a width, the text is one paragraph of that width, broken by TeX's
+  line breaker (no hyphenation by default). The box has the given width.
+- The box is the box of TeX: the height of the first line, the depth from the first baseline
+  to the bottom of the last line. It is not the box of the ink. Baselines are 1.2 times the
+  size apart.
+- A formula that breaks lines with `\\` outside an environment is an error: the text layer
+  puts such a formula on one baseline. An environment (`aligned`) is set correctly.
+- The text layer does not keep which items of a formula are reflected (`\reflectbox`).
+  `typesetLabel` puts these ranges back into `DisplayList.mirrored`.
+- `Label.warnings` has the warnings of the text layer and one warning for each character that
+  no font of the set has (it is drawn as the missing-glyph box). A font is never replaced by
+  another, so there is no warning of a replaced font.
 
-## The parts of a label
+## The pieces of a label
 
-`Label.parts fonts label` gives the glyphs and the groups of a label. The module docstring of
-`LeAnTeX/Backend/Parts.lean` is the reference for the fields, the id rules and what is stable.
-This section gives the reasons.
+`Label.pieces label` gives the glyphs and the groups of a label. The name is "piece" because
+`LeAnTeX.Part` and `DisplayList.parts` are the unbreakable parts of a formula. The module
+docstring of `LeAnTeX/Backend/Pieces.lean` is the reference for the fields, the id rules and
+what is stable. This section gives the reasons.
 
-### How the parts are found
+### How the pieces are found
 
 A display list has the source range of the innermost parse node of each item. That is not
-enough to name parts: a macro gives two nodes the same range, a function node of KaTeX
-(`\frac`) has no range, and the list does not say which node is in which.
+enough to name pieces: a macro gives two nodes the same range, a function node of KaTeX
+(`\frac`) has no range, the list does not say which node is in which, and the layout joins
+adjacent symbols into one box that has the range of the first.
 
-`Label.parts` lays each formula out a second time. Before the layout, it replaces the location
-of each node of the parse tree with the number of the node. The layout carries locations to
-the items without reading them, so each item of the second layout names its node exactly. The
+`Label.pieces` lays each formula out a second time. Before the layout, it replaces the
+location of each node of the parse tree with the number of the node. The layout carries
+locations to the items without reading them, so each item of the second layout names its node
+exactly. For a run of joined symbols, the box now keeps the location of each character
+(`Box.charLocs`), and the second layout asks for them (`DisplayOptions.charSources`). The
 second layout must give the same items as the first (the same number, kinds, faces and
 characters); if it does not, the formula has leaves without groups. In the test corpus each of
-2,351 formulas has its tree. The display list type did not change, and no baseline moved.
+2,338 formulas has its tree. The display list of the normal path did not change, and no
+baseline moved.
 
-Two settings of the parser, both off by default, serve the parts:
+Thus the pieces follow the source, not the boxes of the layout: `ab` is two leaves, `100` is a
+group `100` of three leaves, the letters of `\text{ab}` are leaves of the group of the text.
+`lake test` checks on 400 generated formulas that each symbol of the source is exactly one leaf
+and that the source ranges of the leaves do not overlap.
+
+Two settings of the parser, both off by default, serve the pieces:
 
 - `Settings.htmlIds` accepts `\htmlId` and `\htmlData` without `trust`. The label settings
-  turn it on. The other HTML commands, `\href` and `\includegraphics` stay refused.
+  turn it on. `\htmlClass`, `\htmlStyle`, `\href`, `\url` and `\includegraphics` stay
+  refused.
 - `Settings.nodeRanges` gives a function node and a base with scripts the source range of the
-  whole construct (`\frac{a}{b}`, `x^2`). KaTeX gives these nodes no location, so the parts
-  would have no source text. Only `Label.parts` turns it on. With it off, the parse tree is
+  whole construct (`\frac{a}{b}`, `x^2`). KaTeX gives these nodes no location, so the pieces
+  would have no source text. Only `Label.pieces` turns it on. With it off, the parse tree is
   that of KaTeX, as the 11,885 corpus cases check.
 
-`\htmlId` reaches the parts through the parse tree: the tag of a part is the `id` of its
+`\htmlId` reaches the pieces through the parse tree: the tag of a piece is the `id` of its
 `html` node. The display list has no field for it.
 
 ### Ids
 
-The id of a part is, in this order, its tag, its source text with the number of its
-occurrence, or its position. See the module docstring for the exact rules and for what is
-stable. In short:
+An id is a value of one of three kinds, `tag name`, `text source occurrence` or
+`position path`, so ids of two kinds cannot collide. The text forms are `#name`, `source` or
+`source#k`, and `@path`; two rules (a `~` before a source text that starts with `#`, `@` or
+`~`, and an explicit number after a source text that ends with `#` and digits) make the text
+form unique, and `PieceId.ofString` reads each text form back. See the module docstring for
+which id a piece gets and for what is stable. In short:
 
 - The same label gives the same ids. The ids of a label are distinct.
-- A tag stays when anything else changes.
-- `x#2` stays while there is one earlier part with the source text `x`.
+- A tag stays when anything else changes, and a tag never changes the id of another piece.
+- `x#2` stays while there is one earlier piece with the source text `x`. Material that is
+  added after a piece never changes its tag or text id (checked on generated formulas).
 - `@0.frac.num.1` changes when the tree before it changes.
 
-The source text of a part is the text that is written in the label. The text layer gives a
+The source text of a piece is the text that is written in the label. The text layer gives a
 formula to the math layout as tokens put together again (`\alpha^2` becomes `\alpha ^2`), so
-`Label.parts` finds each formula in the text of the label again and maps the ranges back.
+`Label.pieces` finds each formula in the text of the label again and maps the ranges back.
+
+A token that a macro expansion or `\let` puts into the formula has the location of its place
+in the definition. A node from such a token has no source range and no source text (its id is
+its position): its location is in a definition, or outside the node that it is in, or the
+place of an earlier leaf. A group does not get the range of the macro call: the parser does
+not keep where an expansion started.
 
 ### Geometry
 
@@ -192,24 +259,34 @@ SVG back end draws for the item: the font outline, scaled, slanted, reflected an
 `pictureParts` does it, rounded to the nearest sp with whole-number arithmetic. A path item
 (a radical sign, a stretchy arrow) is read from its SVG path data by `LeAnTeX.Backend.SvgPath`
 and mapped from its view box into its rectangle; its clip rectangle is given beside it and is
-not applied. The box of a part is the box of the control points of its outline, so it can be
-larger than the ink of a curve by a small amount.
+not applied. The box of a leaf is the box of the control points of its outline, so it can be
+larger than the ink of a curve by a small amount. The box of a group is the union of the boxes
+of its leaves. An item without ink (a space) is not a piece.
 
 ### Matching
 
-`Label.Part.matching a b` gives the pairs of parts of two labels with the same id, for ids
-from a tag or from the source text, largest parts first. It is the base of a morph that keeps
-what two formulas have in common. How the parts move is for the caller.
+`Label.Piece.matching a b` gives the pairs of pieces of two labels with the same id, for ids
+that are tags or source texts, largest pieces first. A tag is equal only to the same tag, and a
+source text only to the same source text with the same number. With `ignoreTags`, tags are not
+compared and the material of a tagged group is matched by its source texts. It is the base of
+a morph that keeps what two formulas have in common. How the pieces move is for the caller.
 
 ### Limits
 
-- The letters of `\text{…}` that KaTeX joins into one box are leaves of the node of the first
-  letter. They have no source text of their own.
-- Under `\pmb` each glyph is drawn two times (KaTeX's shadow). The node has two leaves, and the
-  items of a group are not consecutive. The same is true for the limits of `\operatorname*`.
+- Under `\pmb` each glyph is drawn two times (KaTeX's shadow): the node is a group of two
+  leaves without source texts.
 - A formula whose macros are defined in the text of the label around it, and a formula that the
   TeX-rule layout laid out, have leaves without groups.
-- A glyph of the text outside formulas has no source range. Its source text is its character.
+- A glyph of the text outside formulas has no source range. Its source text is its character,
+  as the font maps the glyph (for a ligature, the ligature character).
+- The letters of an operator name (`\sin`) are leaves of its group without source texts.
+
+## For a project that depends on LeAnTeX
+
+To move to a new revision of LeAnTeX, change the revision in the `require` line of the
+project's lakefile and run `lake update leantex`. The command writes the revision into
+`lake-manifest.json` and checks the package out; without it, Lake keeps building the revision
+of the manifest. A build with a local path in place of the revision needs the same command.
 
 ## The size of a clone
 
@@ -220,6 +297,6 @@ files at the head of `main`, the fonts take 12.4 MiB of the pack, `fixtures/` 1.
 
 So a move of the test data to another repository saves 35 MB of disk in each clone and almost
 nothing of the download, and the history keeps the old files in any case (it is not
-rewritten). The test data stay in the repository in this change. `docs/font-licence-summary.md`
-has no part in this; the decision and the other choice (a second repository for the test data,
+rewritten). The test data stay in the repository in this change. The decision and the other
+choice (a second repository for the test data,
 fetched by the test target at a fixed revision) are in the pull request for the owner.
