@@ -26,7 +26,7 @@ def monoFiles : List Embedded :=
   [newCMMono10Book, newCMMono10BookItalic, newCMMono10Bold, newCMMono10BoldOblique]
 
 /-- The default fonts with the typewriter fonts. -/
-def builtinMono : Thunk Backend.Fonts :=
-  Thunk.mk fun _ => (ofEmbedded (defaultFiles ++ monoFiles)).1
+def builtinMono : Thunk (Except String Backend.Fonts) :=
+  Thunk.mk fun _ => ofEmbedded (defaultFiles ++ monoFiles)
 
 end LeAnTeX.Fonts

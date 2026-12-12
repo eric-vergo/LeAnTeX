@@ -9,8 +9,9 @@ import LeAnTeX.Fonts.Embedded
 
 The font file `NewCMMath-Regular.otf` of `fonts/newcomputermodern/` (New Computer Modern),
 embedded. The bytes are those of the file, without change (GUST Font License, see
-`LeAnTeX.Fonts.notice`). The build writes the two texts that this module includes, after it
-compares the file with `fonts/MANIFEST.tsv` (`LeAnTeXEmbed`).
+`LeAnTeX.Fonts.notice`). The build writes the text that this module includes, after it compares
+the file with `fonts/MANIFEST.tsv` (`LeAnTeXEmbed`). The hash below is that of the manifest,
+and the bytes are checked against it when they are first read.
 -/
 
 namespace LeAnTeX.Fonts
@@ -22,6 +23,6 @@ namespace LeAnTeX.Fonts
 /-- The font file `NewCMMath-Regular.otf`. -/
 def newCMMathRegular : Embedded :=
   Embedded.ofBase64 "NewCMMath-Regular.otf"
-    (include_str "../.lake/build/fonts/NewCMMath-Regular.otf.sha256") newCMMathRegularText
+    "d66ac1cc91c55c24d3636ae2df1238076debdff51841f9893fc5419cc2df3df7" newCMMathRegularText
 
 end LeAnTeX.Fonts

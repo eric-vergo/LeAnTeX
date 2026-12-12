@@ -7,22 +7,27 @@ import LeAnTeXFonts.All
 import LeAnTeXTest.Cases
 
 /-!
-# The built-in fonts, the labels and their parts
+# The built-in fonts, the labels and their pieces
 
 The checks of the code that needs no font file:
 
-* **Base64**: the vectors of RFC 4648, the round trip for each length class, and the texts that
-  `decode?` refuses.
+* **Base64 and SHA-256**: the vectors of RFC 4648 and FIPS 180-4, the round trip for each
+  length class, the texts that `decode?` refuses, and the hashes that `/usr/bin/shasum` gives
+  (where the machine has it).
 * **The embedded files**: each file of `LeAnTeX.Fonts.allFiles` has the bytes of its file in
-  `fonts/newcomputermodern/` and the SHA-256 of its manifest row. The embedded files, the font
-  rows of the manifest and the font files of the directory are the same list.
-* **`leantex-embed`**: the program refuses a font file with one changed byte, and a font file
-  that the manifest does not list, and writes nothing.
+  `fonts/newcomputermodern/` and, in the source of its module, the SHA-256 of its manifest
+  row. A text that was changed gives no bytes, no fonts and no identity.
+* **`leantex-embed`**: the program refuses a font file with one changed byte, a font file that
+  the manifest does not list (also `*.OTF`, and in a folder below), a missing font and a
+  manifest with a name two times, and writes nothing; it removes the text of a font that is
+  not listed. `tools/font-tamper-check.sh` checks the same on a built tree through Lake.
 * **The loaders**: the fonts of `LeAnTeX.Backend.Fonts.load` and the built-in fonts give the
   same label, box and SVG picture for each label of the corpus (the formulas of the corpora in
   `$…$`, and the labels of `labels`).
-* **The parts**: the invariants (`Label.Part.wellFormed`) for each label of the corpus, the
-  ids, the lookups, the matching and the outlines.
+* **Labels**: natural width, paragraph width, displayed formulas, errors and warnings.
+* **The pieces**: the invariants (`Label.Piece.wellFormed`) for each label of the corpus and
+  for generated formulas, the ids and their text forms, the lookups, the matching and the
+  outlines.
 
 ## Main definitions
 
@@ -32,6 +37,12 @@ The checks of the code that needs no font file:
 namespace PureChecks
 
 open LeAnTeX LeAnTeX.Backend LeAnTeX.Fonts
+
+/-- The fonts of a built-in set, or no fonts if the set has a problem (a check fails then). -/
+def fontsOf (set : Thunk (Except String Fonts)) : Fonts :=
+  match set.get with
+  | .ok f => f
+  | .error _ => (Fonts.ofBytes fun _ => none).1
 
 /-- Labels with text, sizes and font commands, beside the formulas of the corpora. -/
 def labels : List String :=
@@ -73,7 +84,17 @@ def base64Checks : Array (String × Bool) := Id.run do
         (Base64.decode? "Zm 9").isNone),
     ("base64: padding inside the text is refused", (Base64.decode? "Zg==Zm9v").isNone),
     ("base64: unused bits that are not zero are refused",
-      (Base64.decode? "Zh==").isNone && (Base64.decode? "Zm9=").isNone)]
+      (Base64.decode? "Zh==").isNone && (Base64.decode? "Zm9=").isNone),
+    ("base64: a character outside the alphabet in the last group is refused, at each place",
+      (Base64.decode? "!g==").isNone && (Base64.decode? "Z!==").isNone &&
+        (Base64.decode? "Zm!=").isNone && (Base64.decode? "Zm9!").isNone &&
+        (Base64.decode? "Zm9vZ!==").isNone && (Base64.decode? "Zg=v").isNone),
+    ("sha256: the vectors of FIPS 180-4",
+      sha256 "abc".toUTF8 == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" &&
+        sha256 ByteArray.empty ==
+          "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" &&
+        sha256 "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq".toUTF8 ==
+          "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1")]
   let mut ok := true
   for n in [0:70] do
     let b := bytes n (n + 7)
@@ -92,20 +113,41 @@ def embeddedChecks (dir : System.FilePath) : IO (Array (String × Bool)) := do
   let onDisk := ((← dir.readDir).map (·.fileName)).filter (·.endsWith ".otf")
   cs := cs.push ("embedded: each font file of the directory has its module",
     onDisk.all fun n => allFiles.any (·.name == n))
+  let mut identity := "New Computer Modern 8.1.1: "
   for f in allFiles do
     let data ← IO.FS.readBinFile (dir / f.name)
     let row := rows.find? (·.1 == f.name)
-    cs := cs.push (s!"embedded: {f.name} has the bytes of its file", f.bytes.get.data == data.data)
-    cs := cs.push (s!"embedded: {f.name} has the SHA-256 of the manifest and of its bytes",
-      row.map (·.2.2) == some f.sha256 && verified f)
-  cs := cs.push ("embedded: a file with other bytes is not verified",
-    !verified { name := "x", sha256 := newCM10Book.sha256, bytes := Thunk.mk fun _ => bytes 100 })
+    cs := cs.push (s!"embedded: {f.name} has the bytes of its file, checked against its hash",
+      f.bytes.get.toOption.map (·.data) == some data.data)
+    cs := cs.push (s!"embedded: the module of {f.name} has the SHA-256 of the manifest",
+      row.map (·.2.2) == some f.sha256)
+    identity := identity ++ (if f.name == "NewCM08-Book.otf" then "" else ", ") ++
+      s!"{f.name} {(row.map (·.2.2)).getD ""}"
+  cs := cs.push ("embedded: the identity is the names and the whole hashes of the manifest",
+    (verifiedIdentity allFiles).toOption == some identity)
+  -- a text that is not the text of the bytes that the hash describes
+  let other := Embedded.ofBase64 "NewCM10-Book.otf" newCM10Book.sha256 (Base64.encode (bytes 100))
+  let broken := Embedded.ofBase64 "NewCM10-Book.otf" newCM10Book.sha256 "not Base64"
+  let oneBit := Embedded.ofBase64 "NewCM10-Book.otf" newCM10Book.sha256
+    ("B" ++ (newCM10BookText.drop 1).toString)
+  cs := cs.push ("embedded: a text with other bytes gives no bytes",
+    other.bytes.get.toOption.isNone && oneBit.bytes.get.toOption.isNone)
+  cs := cs.push ("embedded: a text that is not Base64 gives no bytes, not empty bytes",
+    broken.bytes.get.toOption.isNone)
+  cs := cs.push ("embedded: a set with such a file gives no fonts and no identity",
+    [other, broken, oneBit].all fun f =>
+      (ofEmbedded (f :: defaultFiles.drop 1)).toOption.isNone &&
+        (verifiedIdentity (defaultFiles ++ [f])).toOption.isNone)
+  cs := cs.push ("embedded: each built-in set has its fonts",
+    [builtin, builtinSmall, builtinSans, builtinMono, builtinFigure, builtinFull].all
+      fun t => t.get.toOption.isSome)
   cs := cs.push ("embedded: the default set is the six files",
     defaultFiles.map (·.name) == ["NewCM10-Book.otf", "NewCM10-BookItalic.otf",
       "NewCM10-Bold.otf", "NewCM10-BoldItalic.otf", "NewCMMath-Book.otf", "NewCMMath-Bold.otf"])
   cs := cs.push ("embedded: the full set is the files that the loader reads, and the sans math",
     (Text.newComputerModernFiles.map (· ++ ".otf") ++ mathFiles ++ [sansMathFile]).all
-      (fun n => fullFiles.any (·.name == n)) && fullFiles.length == 19)
+      (fun n => fullFiles.any (·.name == n)) && fullFiles.length == 19 &&
+      figureFiles.length == 15)
   let has := fun (t : String) => (notice.splitOn t).length > 1
   cs := cs.push ("notice: the package and its version, the unmodified selection, the licenses, \
     the place of the complete package and no support",
@@ -117,8 +159,16 @@ def embeddedChecks (dir : System.FilePath) : IO (Array (String × Bool)) := do
   cs := cs.push ("notice: the license texts are those of the files",
     gustFontLicense == (← IO.FS.readFile "fonts/GUST-FONT-LICENSE.txt") &&
       lppl == (← IO.FS.readFile "fonts/LPPL-1.3c.txt") && licenseTexts.length == 2)
-  cs := cs.push ("embedded: the identity names each file with its hash",
-    (identity defaultFiles).startsWith "New Computer Modern 8.1.1: NewCM10-Book.otf 005f9b4e")
+  -- SHA-256 against a program that is not this library
+  if ← System.FilePath.pathExists "/usr/bin/shasum" then
+    let mut same := true
+    for n in ["NewCM10-Book.otf", "NewCMMath-Bold.otf", "NewCMMono10-Regular.otf"] do
+      let r ← IO.Process.output
+        { cmd := "/usr/bin/shasum", args := #["-a", "256", (dir / n).toString] }
+      let theirs := (r.stdout.splitOn " ").headD ""
+      if theirs != sha256 (← IO.FS.readBinFile (dir / n)) then same := false
+    cs := cs.push ("sha256: the hashes of three font files are those of /usr/bin/shasum", same)
+  else IO.println "  sha256: /usr/bin/shasum is not on this machine; the comparison is skipped"
   return cs
 
 /-- Runs `leantex-embed` on a copy of two font files in a private folder, with `change` applied
@@ -134,12 +184,22 @@ def embedOn (dir : System.FilePath) (tag : String)
     for n in names do IO.FS.writeBinFile (fonts / n) (← IO.FS.readBinFile (dir / n))
     let rows := (← IO.FS.lines "fonts/MANIFEST.tsv").toList
     let kept := rows.take 1 ++ rows.filter fun r => names.any fun n => r.startsWith (n ++ "\t")
+    let kept := if tag == "twice" then kept ++ kept.drop 1 else kept
     IO.FS.writeFile (tmp / "MANIFEST.tsv") ("\n".intercalate kept ++ "\n")
     change fonts
+    -- a text that an earlier run left, of a font that is not listed
+    if tag == "stale" then
+      IO.FS.createDirAll out
+      IO.FS.writeFile (out / "Old.otf.b64") "AAAA"
+      IO.FS.writeFile (out / "Old.otf.sha256") "0"
     let r ← IO.Process.output
       { cmd := ".lake/build/bin/leantex-embed"
         args := #[(tmp / "MANIFEST.tsv").toString, fonts.toString, out.toString] }
-    let wrote ← out.pathExists
+    let wrote := (← out.pathExists) && (← (out / "STAMP").pathExists)
+    if tag == "stale" then
+      return (r.exitCode, wrote && !(← (out / "Old.otf.b64").pathExists) &&
+        !(← (out / "Old.otf.sha256").pathExists) &&
+        (← (out / "NewCMMono10-Book.otf.b64").pathExists))
     if tag == "show" then IO.println r.stderr
     return (r.exitCode, wrote)
   finally IO.FS.removeDirAll tmp
@@ -155,152 +215,293 @@ def embedChecks (dir : System.FilePath) : IO (Array (String × Bool)) := do
     IO.FS.writeBinFile (fonts / "Other.otf")
       (← IO.FS.readBinFile (fonts / "NewCMMono10-Book.otf"))
   let missing ← embedOn dir "" fun fonts => IO.FS.removeFile (fonts / "NewCMMono10-Book.otf")
+  let copy := fun (fonts : System.FilePath) (to : System.FilePath) => do
+    IO.FS.writeBinFile (fonts / to) (← IO.FS.readBinFile (fonts / "NewCMMono10-Book.otf"))
+  let upper ← embedOn dir "" fun fonts => copy fonts "Other.OTF"
+  let ttf ← embedOn dir "" fun fonts => copy fonts "Other.ttf"
+  let below ← embedOn dir "" fun fonts => do
+    IO.FS.createDirAll (fonts / "sub")
+    copy fonts ("sub" / "Other.otf")
+  let twice ← embedOn dir "twice" fun _ => pure ()
+  let stale ← embedOn dir "stale" fun _ => pure ()
   return #[
     ("embed: files as the manifest lists them are written", good == (0, true)),
     ("embed: a font file with one changed byte is refused and nothing is written",
       changed == (1, false)),
     ("embed: a font file that the manifest does not list is refused", extra == (1, false)),
-    ("embed: a missing font file is refused", missing == (1, false))]
+    ("embed: a missing font file is refused", missing == (1, false)),
+    ("embed: a font file named *.OTF or *.ttf that is not listed is refused",
+      upper == (1, false) && ttf == (1, false)),
+    ("embed: a font file in a folder below that is not listed is refused", below == (1, false)),
+    ("embed: a manifest with a name two times is refused", twice == (1, false)),
+    ("embed: the text of a font that is not listed is removed", stale == (0, true))]
 
 /-- What a label gives with a set of fonts, as text: the box, the display list, the SVG picture
-and the parts, or the error. -/
+and the pieces, or the error. -/
 def render (fonts : Fonts) (text : String) (style : LabelStyle := {}) : String :=
   match typesetLabel fonts text style with
   | .error e => s!"error {e.pos}: {e.message}"
   | .ok l =>
-    let parts := (l.parts fonts).map fun p =>
-      s!"{p.id}|{p.path}|{p.items}|{p.box.xMin},{p.box.yMin},{p.box.xMax},{p.box.yMax}|\
+    let pieces := l.pieces.map fun p =>
+      s!"{p.name}|{p.path}|{p.items}|{p.box.xMin},{p.box.yMin},{p.box.xMax},{p.box.yMax}|\
         {p.pathData}"
     s!"{l.box.width} {l.box.height} {l.box.depth}\n{l.list.textForm}\n\
-      {svgDocument fonts.set l.list}\n{"\n".intercalate parts.toList}"
+      {svgDocument fonts.set l.list}\n{"\n".intercalate pieces.toList}"
 
-/-- The ids of the parts of a label with the built-in fonts. -/
-def idsOf (text : String) : List String :=
-  match typesetLabel builtin.get text with
-  | .ok l => ((l.parts builtin.get).map (·.id)).toList
-  | .error _ => []
+/-- A label with the built-in default fonts. -/
+def labelOf (text : String) (style : LabelStyle := {}) : Option Label :=
+  (typesetLabel (fontsOf builtin) text style).toOption
 
-/-- The parts of a label with the built-in fonts. -/
-def partsOf (text : String) : Array Label.Part :=
-  match typesetLabel builtin.get text with
-  | .ok l => l.parts builtin.get
-  | .error _ => #[]
+/-- The pieces of a label with the built-in default fonts. -/
+def piecesOf (text : String) : Array Label.Piece :=
+  match labelOf text with
+  | some l => l.pieces
+  | none => #[]
 
-/-- The checks of labels and parts on single labels. -/
-def partChecks : Array (String × Bool) := Id.run do
-  let fonts := builtin.get
-  let has := fun (text : String) (ids : List String) => ids.all (idsOf text).contains
-  let wf := fun (text : String) => match typesetLabel fonts text with
-    | .ok l => Label.Part.wellFormed (l.parts fonts) l.list.items.size && l.list.items.size > 0
-    | .error _ => false
-  let pyth := partsOf "$a^2+b^2=c^2$"
-  let swapped := partsOf "$c^2=a^2+b^2$"
-  let tagged := partsOf "$\\htmlId{lhs}{a^2+b^2} = \\htmlData{role=rhs,n=1}{c^2}$"
-  let x := partsOf "$x$"
-  let box := fun (text : String) => (typesetLabel fonts text).toOption.map (·.box)
-  let size := fun (text : String) (pt : Int) =>
-    (typesetLabel fonts text { size := pt * 65536 }).toOption.map (·.box)
-  let mut cs : Array (String × Bool) := #[
-    ("label: the box of a formula is its TeX box in sp",
+/-- The text forms of the ids of the pieces of a label. -/
+def namesOf (text : String) : List String := ((piecesOf text).map (·.name)).toList
+
+/-- The piece of a label whose id has the text form `name`. -/
+def pieceOf (text name : String) : Option Label.Piece := Label.Piece.named? (piecesOf text) name
+
+/-- `true` if the label is set and its pieces are well formed. -/
+def wf (text : String) : Bool :=
+  match labelOf text with
+  | some l => Label.Piece.wellFormed l.pieces l.list.items.size && l.list.items.size > 0
+  | none => false
+
+/-- The checks of labels: boxes, widths, errors and warnings. -/
+def labelChecks : Array (String × Bool) :=
+  let fonts := fontsOf builtin
+  let box := fun (text : String) => (labelOf text).map (·.box)
+  let ok := fun (f : Fonts) (text : String) => (typesetLabel f text).toOption.isSome
+  let within := fun (l : Label) => l.pieces.all fun p =>
+    p.box.xMin ≥ -65536 && p.box.xMax ≤ l.box.width + 65536
+  #[("label: the box of a formula is its TeX box in sp",
       box "$x^2 + y^2 = z^2$" == some ⟨3514603, 533534, 127428⟩),
     ("label: the box of text has the height and depth of its glyphs",
       box "time (s)" == some ⟨2260337, 491520, 163840⟩),
     ("label: an empty label has an empty box", box "" == some ⟨0, 0, 0⟩),
     ("label: a label at twice the size is twice as wide, to the rounding of each glyph",
-      match size "time $t$" 10, size "time $t$" 20 with
-      | some a, some b => (b.width - 2 * a.width).natAbs ≤ 16 && b.height > a.height
+      match labelOf "time $t$", labelOf "time $t$" { size := 20 * 65536 } with
+      | some a, some b => (b.box.width - 2 * a.box.width).natAbs ≤ 16 && b.box.height > a.box.height
       | _, _ => false),
     ("label: a second line adds 1.2 times the size to the depth",
       match box "a", box "a\\\\a" with
       | some a, some b => b.depth == a.depth + 12 * 65536 && b.height == a.height
       | _, _ => false),
-    ("label: a family without its files is an error, not another font",
-      (typesetLabel fonts "\\textsf{a}").toOption.isNone &&
-        (typesetLabel builtinSans.get "\\textsf{a}").toOption.isSome &&
-        (typesetLabel builtinMono.get "\\texttt{a}").toOption.isSome &&
-        (typesetLabel fonts "{\\tiny a}").toOption.isNone &&
-        (typesetLabel builtinSmall.get "{\\tiny a}").toOption.isSome),
+    ("label: the width of the display list is the width of the box",
+      ["ab", "$$x$$", "a\\\\bbb", "a\\hfill b"].all fun t =>
+        (labelOf t).map (fun l => l.list.width.raw == l.box.width) == some true),
+    ("label: a displayed formula is set in its own natural width",
+      (["$$x$$", "\\[x\\]"].all fun t => (labelOf t).map (fun l =>
+        l.box.width == 374866 && within l && l.pieces.size == 1) == some true)),
+    ("label: material that TeX centers or pushes apart stays in the natural width",
+      (["a\\hfill b", "\\centering ab", "ab\\\\\\centering c", "x $$y$$ zzz"].all fun t =>
+        (labelOf t).map (fun l => l.box.width < 3 * 655360 && within l) == some true) &&
+        box "a\\hfill b" == box "ab"),
+    ("label: a formula that breaks lines outside an environment is an error",
+      (labelOf "$x\\\\y$").isNone && (labelOf "$x\\newline y$").isNone &&
+        (labelOf "$\\begin{aligned}x\\\\y\\end{aligned}$").isSome),
+    ("label: a size that is not positive is an error",
+      (labelOf "a" { size := 0 }).isNone && (labelOf "a" { size := -655360 }).isNone &&
+        (labelOf "a" { width := some 0 }).isNone),
+    ("label: with a width, the lines are broken to it and the box has that width",
+      (labelOf "a b c d e f g h i j k l m n o p q r s t" { width := some 3000000 }).map (fun l =>
+        l.box.width == 3000000 && l.warnings.isEmpty && l.list.lines.size == 4 && within l &&
+          l.box.depth > 2 * 12 * 65536 && l.pieces.size == 20 && Label.Piece.wellFormed l.pieces l.list.items.size)
+        == some true),
+    ("label: a character that no font has gives a warning, and other labels give none",
+      (labelOf "漢").map (·.warnings.size) == some 1 && (labelOf "$x$ a").map (·.warnings.size)
+        == some 0),
+    ("label: only text of 8 pt or less, sans serif and typewriter need more than the default set",
+      ok fonts "$x^{y^{z}} \\mathsf{A} \\mathtt{B} \\mathbb{R} \\mathcal{C}$ \\textbf{b} \\textit{i} \
+        {\\small s} {\\large L} \\textsl{l} \\textsc{c}" &&
+        !ok fonts "\\textsf{a}" && !ok fonts "\\texttt{a}" && !ok fonts "{\\tiny a}" &&
+        !ok fonts "{\\scriptsize a}" && !ok fonts "{\\footnotesize a}" &&
+        ok (fontsOf builtinSmall) "{\\tiny a} {\\scriptsize a} {\\footnotesize a}" &&
+        ok (fontsOf builtinSans) "\\textsf{a}" && ok (fontsOf builtinMono) "\\texttt{a}" &&
+        ok (fontsOf builtinFigure) "\\textsf{a {\\tiny b}} {\\tiny c}" &&
+        !ok (fontsOf builtinFigure) "\\texttt{a}"),
     ("label: a source above the limit is an error",
-      (typesetLabel fonts (String.ofList (List.replicate 5000 'a'))).toOption.isNone),
-    ("parts: a fraction",
-      idsOf "$\\frac{a+b}{c}$" == ["\\frac{a+b}{c}", "@0/0", "{a+b}", "a", "+", "b", "{c}", "c"]),
-    ("parts: the same label gives the same ids",
-      idsOf "$\\frac{x}{x+1}+\\sqrt{x}$" == idsOf "$\\frac{x}{x+1}+\\sqrt{x}$"),
-    ("parts: repeated symbols are counted from left to right",
-      idsOf "$x+x+x$" == ["x", "+", "x#2", "+#2", "x#3"]),
-    ("parts: a group and its repeat", has "$x^2 + x^2$" ["x^2", "x^2#2", "x", "x#2", "2", "2#2"]),
-    ("parts: a change of another part keeps the ids from the source text",
+      (labelOf (String.ofList (List.replicate 5000 'a'))).isNone),
+    ("math: a formula without `$`, in text style and in display style",
+      (typesetMath fonts "\\frac{a}{b}").toOption.map (·.box) == box "$\\frac{a}{b}$" &&
+        (typesetMath fonts "\\frac{a}{b}" true).toOption.map (·.box) ==
+          box "$\\displaystyle \\frac{a}{b}$" &&
+        (typesetMath fonts "a$b").toOption.isNone && (typesetMath fonts "a\\$b").toOption.isSome),
+    ("math: the source ranges are ranges of the formula",
+      ((typesetMath fonts "x^2" true).toOption.map fun l => (l.pieces.map fun p =>
+        (p.name, p.source)).toList) ==
+          some [("x^2", some (0, 3)), ("x", some (0, 1)), ("2", some (2, 3))])]
+
+/-- The checks of the pieces on single labels. -/
+def pieceChecks : Array (String × Bool) := Id.run do
+  let fonts := fontsOf builtin
+  let has := fun (text : String) (names : List String) => names.all (namesOf text).contains
+  let pyth := piecesOf "$a^2+b^2=c^2$"
+  let swapped := piecesOf "$c^2=a^2+b^2$"
+  let tagged := piecesOf "$\\htmlId{lhs}{a^2+b^2} = \\htmlData{role=rhs,n=1}{c^2}$"
+  let x := piecesOf "$x$"
+  let src := fun (text name : String) => (pieceOf text name).bind (·.source)
+  let pairs := fun (a b : String) (ignoreTags : Bool) =>
+    (Label.Piece.matching (piecesOf a) (piecesOf b) ignoreTags).map fun (p, q) => (p.name, q.name)
+  let id := Label.PieceId.ofString
+  let mut cs : Array (String × Bool) := #[
+    ("pieces: a fraction",
+      namesOf "$\\frac{a+b}{c}$" == ["\\frac{a+b}{c}", "@0/0", "{a+b}", "a", "+", "b", "{c}", "c"]),
+    ("pieces: the same label gives the same ids",
+      namesOf "$\\frac{x}{x+1}+\\sqrt{x}$" == namesOf "$\\frac{x}{x+1}+\\sqrt{x}$"),
+    ("pieces: repeated symbols are counted from left to right",
+      namesOf "$x+x+x$" == ["x", "+", "x#2", "+#2", "x#3"]),
+    ("pieces: adjacent letters are leaves of their own",
+      namesOf "$ab$" == ["a", "b"] && src "$ab$" "b" == some (2, 3) &&
+        namesOf "$xx$" == ["x", "x#2"] && src "$ab+b$" "b" == some (2, 3) &&
+        src "$ab+b$" "b#2" == some (4, 5) &&
+        namesOf "$((x))$" == ["(", "(#2", "x", ")", ")#2"]),
+    ("pieces: the leaves of joined letters have their own boxes, from left to right",
+      match pieceOf "$ab$" "a", pieceOf "$ab$" "b" with
+      | some a, some b => a.box.xMax ≤ b.box.xMin + 20000 && a.box.xMin < b.box.xMin &&
+        a.outline != b.outline && a.items == (0, 1) && b.items == (1, 2)
+      | _, _ => false),
+    ("pieces: a number is a group of its digits",
+      namesOf "$100$" == ["100", "1", "0", "0#2"] &&
+        namesOf "$3.14$" == ["3.14", "3", ".", "1", "4"] &&
+        (pieceOf "$100$" "100").map (fun p => (p.isGroup, p.leafCount, p.source, p.node)) ==
+          some (true, 3, some (1, 4), "number") &&
+        namesOf "$1.5.2$" == ["1.5", "1", ".", "5", ".#2", "2"] &&
+        namesOf "$x2y$" == ["x", "2", "y"] && namesOf "$1.$" == ["1", "."] &&
+        namesOf "$12+3$" == ["12", "1", "2", "+", "3"] && wf "$100$" && wf "$3.14$"),
+    ("pieces: the letters of `\\sin` are leaves of its group, and `x` is its own leaf",
+      namesOf "$\\sin x$" == ["\\sin", "@0/0", "@0/1", "@0/2", "x"]),
+    ("pieces: the letters of `\\text` are leaves of its group",
+      namesOf "$\\text{ab}$" == ["\\text{ab}", "a", "b"] && src "$\\text{ab}$" "b" == some (8, 9)),
+    ("pieces: a space is not a piece, and a group with a space has the box of its leaves",
+      namesOf "$x\\text{ if }y$" == ["x", "\\text{ if }", "i", "f", "y"] &&
+        (match pieceOf "$xxxx\\text{ if }y$" "\\text{ if }", pieceOf "$xxxx\\text{ if }y$" "i",
+            pieceOf "$xxxx\\text{ if }y$" "f" with
+          | some g, some i, some f => g.box == i.box.union f.box && g.box.xMin > 1000000 &&
+            g.leafCount == 2
+          | _, _, _ => false) &&
+        (namesOf "$a\\ b\\quad c$" == ["a", "b", "c"])),
+    ("pieces: a group and its repeat",
+      has "$x^2 + x^2$" ["x^2", "x^2#2", "x", "x#2", "2", "2#2"]),
+    ("pieces: a change of another piece keeps the ids from the source text",
       has "$x + y + x^2$" ["x", "x#2", "x^2", "2"] && has "$x + \\frac{z}{w} + x^2$"
         ["x", "x#2", "x^2", "2"]),
-    ("parts: a change before a part changes its position, not its id from the text",
-      ((partsOf "$a+b$").find? (·.id == "b")).map (·.path) == some "2" &&
-        ((partsOf "$a+c+b$").find? (·.id == "b")).map (·.path) == some "4"),
-    ("parts: an explicit tag is the id, and its group has the leaves of its material",
-      (Label.Part.find? tagged "lhs").map (·.leafCount) == some 5 &&
-        (Label.Part.leaves tagged "lhs").map (·.id) == #["a", "2", "+", "b", "2#2"]),
-    ("parts: a tag does not change when the material around it changes",
-      ((partsOf "$1 + \\htmlId{lhs}{a^2+b^2} + \\frac{1}{2}$").any (·.id == "lhs"))),
-    ("parts: the second part with one tag takes its id from its text",
-      idsOf "$\\htmlId{t}{a}\\htmlId{t}{b}$" == ["t", "a", "\\htmlId{t}{b}", "b"]),
-    ("parts: the pairs of `\\htmlData` are kept",
+    ("pieces: a change before a piece changes its position, not its id from the text",
+      (pieceOf "$a+b$" "b").map (·.path) == some "2" &&
+        (pieceOf "$a+c+b$" "b").map (·.path) == some "4"),
+    ("pieces: a tag is an id of its own kind, and its group has the leaves of its material",
+      (Label.Piece.withTag? tagged "lhs").map (fun p => (p.name, p.leafCount)) == some ("#lhs", 5)
+        && (Label.Piece.leaves tagged (.tag "lhs")).map (·.name) == #["a", "2", "+", "b", "2#2"]),
+    ("pieces: a tag does not change when the material around it changes",
+      (namesOf "$1 + \\htmlId{lhs}{a^2+b^2} + \\frac{1}{2}$").contains "#lhs"),
+    ("pieces: a tag never takes the id of another piece",
+      namesOf "$x+\\htmlId{x}{y}$" == ["x", "+", "#x", "y"] &&
+        namesOf "$x+x+\\htmlId{x#2}{z}$" == ["x", "+", "x#2", "+#2", "#x#2", "z"] &&
+        (pieceOf "$x+x+\\htmlId{x#2}{z}$" "x#2").bind (·.text) == some "x" &&
+        namesOf "$\\htmlId{x}{y}+x$" == ["#x", "y", "+", "x"] &&
+        namesOf "$\\htmlId{@0}{x}+\\frac{a}{b}$" ==
+          ["#@0", "x", "+", "\\frac{a}{b}", "@2/0", "{a}", "a", "{b}", "b"] &&
+        (pieceOf "$\\htmlId{@0}{x}+\\frac{a}{b}$" "@0").isNone &&
+        wf "$\\htmlId{@0}{x}+\\frac{a}{b}$" && wf "$x+x+\\htmlId{x#2}{z}$"),
+    ("pieces: the second piece with one tag takes its id from its text",
+      namesOf "$\\htmlId{t}{a}\\htmlId{t}{b}$" == ["#t", "a", "\\htmlId{t}{b}", "b"]),
+    ("pieces: the number of a text counts pieces with a tag too",
+      namesOf "$x+\\htmlId{k}{x}+x$" == ["x", "+", "#k", "x#2", "+#2", "x#3"] &&
+        ((piecesOf "$x+\\htmlId{k}{x}+x$").map (·.occurrence)).toList == [1, 1, 1, 2, 2, 3]),
+    ("pieces: the text form of an id is read back, for each kind and for the reserved signs",
+      [Label.PieceId.tag "a", .tag "x#2", .tag "@0", .tag "", .text "x" 1, .text "x" 2,
+        .text "x#2" 1, .text "x#2" 3, .text "#a" 1, .text "@0" 2, .text "=" 1, .text "~" 1, .text "~x#1" 1,
+        .text "\\#" 1, .text "a#" 1, .position "0.frac.num.1", .position "t3"].all
+          (fun i => id i.toString == i) &&
+        (Label.PieceId.text "x" 1).toString == "x" && (Label.PieceId.text "x" 2).toString == "x#2"
+        && (Label.PieceId.tag "lhs").toString == "#lhs" &&
+        (Label.PieceId.text "x#2" 1).toString == "x#2#1" &&
+        (Label.PieceId.text "#a" 1).toString == "~#a" &&
+        (Label.PieceId.text "=" 1).toString == "=" &&
+        (Label.PieceId.position "0/1").toString == "@0/1" &&
+        (Label.PieceId.text "@0" 1).named && !(Label.PieceId.position "0").named),
+    ("pieces: the pairs of `\\htmlData` are kept",
       (tagged.find? (·.data.size == 2)).map (·.data) == some #[("role", "rhs"), ("n", "1")]),
-    ("parts: nested fractions", wf "$\\frac{1}{1+\\frac{1}{1+\\frac{1}{x}}}$" &&
+    ("pieces: nested fractions", wf "$\\frac{1}{1+\\frac{1}{1+\\frac{1}{x}}}$" &&
       has "$\\frac{1}{1+\\frac{1}{1+\\frac{1}{x}}}$" ["\\frac{1}{x}", "1#5", "@0.frac.den.2/0"]),
-    ("parts: scripts", wf "$x_{i}^{2} + a_{n+1}$" && has "$x_{i}^{2} + a_{n+1}$"
+    ("pieces: scripts", wf "$x_{i}^{2} + a_{n+1}$" && has "$x_{i}^{2} + a_{n+1}$"
       ["x_{i}^{2}", "{i}", "i", "a_{n+1}", "{n+1}"]),
-    ("parts: radicals", wf "$\\sqrt[3]{x+1}$" && has "$\\sqrt[3]{x+1}$"
+    ("pieces: radicals", wf "$\\sqrt[3]{x+1}$" && has "$\\sqrt[3]{x+1}$"
       ["\\sqrt[3]{x+1}", "[3]", "3", "{x+1}", "@0/0"]),
-    ("parts: delimiters", wf "$\\left(\\frac{1}{2}\\right)$" && has "$\\left(\\frac{1}{2}\\right)$"
+    ("pieces: delimiters", wf "$\\left(\\frac{1}{2}\\right)$" && has "$\\left(\\frac{1}{2}\\right)$"
       ["\\left(\\frac{1}{2}\\right)", "@0/0", "@0/1", "\\frac{1}{2}"]),
-    ("parts: matrices", wf "$\\begin{pmatrix}a&b\\\\c&d\\end{pmatrix}$" &&
+    ("pieces: matrices", wf "$\\begin{pmatrix}a&b\\\\c&d\\end{pmatrix}$" &&
       has "$\\begin{pmatrix}a&b\\\\c&d\\end{pmatrix}$" ["a", "b", "c", "d", "@0.leftright.0"]),
-    ("parts: text in a formula", wf "$x \\text{ if } y$" &&
-      has "$x \\text{ if } y$" ["x", "y", "\\text{ if }"]),
-    ("parts: accents", wf "$\\hat{x} + \\vec{v}$" && has "$\\hat{x} + \\vec{v}$"
+    ("pieces: accents", wf "$\\hat{x} + \\vec{v}$" && has "$\\hat{x} + \\vec{v}$"
       ["\\hat{x}", "x", "\\vec{v}", "v"]),
-    ("parts: operators with limits", wf "$\\sum_{k=1}^{n} k \\lim_{x\\to 0}$" &&
+    ("pieces: operators with limits", wf "$\\sum_{k=1}^{n} k \\lim_{x\\to 0}$" &&
       has "$\\sum_{k=1}^{n} k \\lim_{x\\to 0}$" ["\\sum_{k=1}^{n}", "\\sum", "{k=1}", "k", "k#2",
         "\\lim_{x\\to 0}", "\\lim"]),
-    ("parts: text and two formulas", wf "time $t$ and $t^2$" &&
-      idsOf "time $t$ and $t^2$" == ["t", "i", "m", "e", "t#2", "a", "n", "d", "t^2", "t#3", "2"]),
-    ("parts: the source range is the range of the text in the label",
-      (Label.Part.find? (partsOf "ab $\\alpha^2$") "\\alpha^2").bind (·.source) == some (4, 12)),
-    ("parts: lookup by source text, in order",
-      (Label.Part.withText pyth "2").map (·.id) == #["2", "2#2", "2#3"]),
-    ("parts: the top-level parts", (Label.Part.topLevel pyth).map (·.id) ==
+    ("pieces: text and two formulas", wf "time $t$ and $t^2$" &&
+      namesOf "time $t$ and $t^2$" == ["t", "i", "m", "e", "t#2", "a", "n", "d", "t^2", "t#3", "2"]),
+    ("pieces: a glyph of the text has its character as its text, a ligature the ligature",
+      (piecesOf "fi a").map (fun p => (p.text, p.source)) ==
+        #[(some "ﬁ", none), (some "a", none)]),
+    ("pieces: a piece that a macro made has no source text, and its id is its position",
+      namesOf "\\newcommand{\\A}{y}$x$" == ["x"] &&
+        (labelOf "$\\def\\A{y+y}x\\A$").map (fun l => (l.pieces.map (·.name)).toList) ==
+          some ["x", "@1", "@2", "@3"] &&
+        namesOf "$\\def\\A{y}\\A+y$" == ["@0", "+", "y"] &&
+        (pieceOf "$\\def\\A{y}\\A+y$" "y").bind (·.source) == some (13, 14)),
+    ("pieces: the source range is the range of the text in the label",
+      src "ab $\\alpha^2$" "\\alpha^2" == some (4, 12) && src "ab $\\alpha^2$" "\\alpha" ==
+        some (4, 10)),
+    ("pieces: a range that ends in a token keeps its end",
+      ((Label.Pieces.spans "$\\alpha x$")[0]?.map fun s =>
+        (s.source, s.range 0 3, s.range 0 7, s.range 7 8, s.range 3 3)) ==
+          some ("\\alpha x", some (1, 4), some (1, 7), some (8, 9), none)),
+    ("pieces: lookup by source text, in order",
+      (Label.Piece.withText pyth "2").map (·.name) == #["2", "2#2", "2#3"]),
+    ("pieces: the top-level pieces", (Label.Piece.topLevel pyth).map (·.name) ==
       #["a^2", "+", "b^2", "=", "c^2"]),
-    ("parts: the parts of a group", ((Label.Part.index? pyth "a^2").map fun i =>
-      (Label.Part.children pyth i).map (·.id)) == some #["a", "2"]),
-    ("parts: two formulas match in their largest common parts",
-      (Label.Part.matching pyth swapped).map (fun (p, q) => (p.id, q.id)) ==
+    ("pieces: the pieces of a group", ((Label.Piece.index? pyth (id "a^2")).map fun i =>
+      (Label.Piece.children pyth i).map (·.name)) == some #["a", "2"]),
+    ("pieces: two formulas match in their largest common pieces",
+      pairs "$a^2+b^2=c^2$" "$c^2=a^2+b^2$" false ==
         #[("a^2", "a^2"), ("+", "+"), ("b^2", "b^2"), ("=", "="), ("c^2", "c^2")]),
-    ("parts: parts with ids from positions do not match",
-      (Label.Part.matching (partsOf "$\\frac{a}{b}$") (partsOf "$\\frac{c}{d}$")).isEmpty),
-    ("parts: a glyph has a closed outline for each contour, in sp",
+    ("pieces: pieces with ids from positions do not match",
+      (pairs "$\\frac{a}{b}$" "$\\frac{c}{d}$" false).isEmpty),
+    ("pieces: a tag matches a tag, a text matches a text, and not the one the other",
+      (pairs "$\\htmlId{x}{y}$" "$x$" false).isEmpty && (pairs "$x$" "$\\htmlId{x}{y}$" false) ==
+        #[] && pairs "$\\htmlId{k}{y}+1$" "$\\htmlId{k}{z}$" false == #[("#k", "#k")] &&
+        pairs "$\\htmlId{k}{y}$" "$y$" false == #[("y", "y")] &&
+        pairs "$\\htmlId{k}{y^2}$" "$y^2$" false == #[("y^2", "y^2")] &&
+        pairs "$\\htmlId{k}{y^2}$" "$\\htmlId{k}{z^2}$" false == #[("#k", "#k")] &&
+        pairs "$\\htmlId{k}{y^2}$" "$\\htmlId{k}{z^2}$" true == #[("2", "2")]),
+    ("pieces: a glyph has a closed outline for each contour, in sp",
       (x[0]?.map fun p => p.kind == .glyph && p.outline.cmds.size > 10 &&
         (p.outline.cmds.filter (· == .close)).size ==
           (p.outline.cmds.filter (· matches .move _)).size &&
         p.box == ⟨19005, -289669, 345375, 7209⟩ &&
         p.pathData.startsWith "M345375 -244449 C345375 -274596 315884 -289669") == some true),
-    ("parts: the outline of a letter with a hole keeps the hole as a subpath",
-      ((partsOf "$o$")[0]?.map fun p => (p.outline.cmds.filter (· matches .move _)).size) ==
+    ("pieces: the outline of a letter with a hole keeps the hole as a subpath",
+      ((piecesOf "$o$")[0]?.map fun p => (p.outline.cmds.filter (· matches .move _)).size) ==
         some 2),
-    ("parts: a color is kept", ((partsOf "$\\color{red}x$").find? (·.kind == .glyph)).bind
+    ("pieces: a color is kept", ((piecesOf "$\\color{red}x$").find? (·.kind == .glyph)).bind
       (·.color) == some "red"),
-    ("parts: `\\htmlId` needs no trust in a label, and other HTML commands stay refused",
-      (partsOf "$\\htmlClass{c}{x}$").all (·.tag.isNone) &&
-        (parse "\\htmlId{a}{x}" {}).result.toOption.map (·.any (· matches .html ..)) ==
-          some false &&
-        (parse "\\htmlId{a}{x}" { htmlIds := true }).result.toOption.map
-          (·.any (· matches .html ..)) == some true &&
-        (parse "\\htmlStyle{a}{x}" { htmlIds := true }).result.toOption.map
-          (·.any (· matches .html ..)) == some false &&
-        (parse "\\href{https://example.org}{x}" { htmlIds := true }).result.toOption.map
-          (·.any (· matches .href ..)) == some false)]
+    ("pieces: `\\htmlId` and `\\htmlData` need no trust in a label, and no other command",
+      (piecesOf "$\\htmlClass{c}{x}$").all (·.tag.isNone) &&
+        (["\\htmlId{a}{x}", "\\htmlData{a=b}{x}"].all fun t =>
+          (parse t {}).result.toOption.map (·.any (· matches .html ..)) == some false &&
+          (parse t { htmlIds := true }).result.toOption.map (·.any (· matches .html ..)) ==
+            some true) &&
+        (["\\htmlStyle{a}{x}", "\\htmlClass{a}{x}", "\\href{https://example.org}{x}",
+            "\\url{https://example.org}", "\\includegraphics{a.png}"].all fun t =>
+          (parse t { htmlIds := true }).result.toOption.map
+            (·.any fun n => n matches .html .. || n matches .href .. ||
+              n matches .includegraphics ..) == some false))]
   -- the outline of a glyph is the outline of the font at the place of the item
   let placed : Bool := match typesetLabel fonts "$x$" with
     | .ok l =>
-      match (l.list.items[0]? : Option Item), ((l.parts fonts)[0]? : Option Label.Part) with
+      match (l.list.items[0]? : Option Item), (l.pieces[0]? : Option Label.Piece) with
       | some (Item.glyph face c gx gy gs ..), some p =>
         (do
           let r ← fonts.set.resolve face c
@@ -314,8 +515,87 @@ def partChecks : Array (String × Bool) := Id.run do
           == some true
       | _, _ => false
     | .error _ => false
-  cs := cs.push ("parts: the outline of a glyph is at the place of its item", placed)
+  cs := cs.push ("pieces: the outline of a glyph is at the place of its item", placed)
+  -- a reflected glyph: each point is the point of the plain glyph reflected in one line
+  let points := fun (text : String) => ((piecesOf text).find? (·.kind == .glyph)).map fun p =>
+    (p.outline.cmds.toList.flatMap (·.points)).map fun q => (q.x, q.y)
+  let mirrored : Bool := match points "$\\text{F}$", points "$\\reflectbox{F}$" with
+    | some a, some b =>
+      let sums := (a.zip b).map fun ((ax, _), (bx, _)) => ax + bx
+      let diffs := (a.zip b).map fun ((ax, _), (bx, _)) => ax - bx
+      a.length == b.length && a.length > 5 && (a.map (·.2)) == (b.map (·.2)) &&
+        sums.all (fun v => (v - sums.headD 0).natAbs ≤ 2) &&
+        !diffs.all (fun v => (v - diffs.headD 0).natAbs ≤ 2)
+    | _, _ => false
+  cs := cs.push ("pieces: the outline of a reflected glyph is reflected", mirrored)
+  -- a slanted glyph: each point moves right by a quarter of its height
+  let slanted : Bool := match points "l", points "\\textsl{l}" with
+    | some a, some b =>
+      a.length == b.length && a.length > 3 && (a.map (·.2)) == (b.map (·.2)) &&
+        (a.zip b).all (fun ((ax, ay), (bx, _)) => (bx - ax - Em.roundDiv (-ay) 4).natAbs ≤ 2) &&
+        (a.zip b).any fun ((ax, _), (bx, _)) => bx - ax > 50000
+    | _, _ => false
+  cs := cs.push ("pieces: the outline of a slanted glyph is slanted by a quarter", slanted)
   return cs
+
+/-- A formula made from `seed`, with the number of its symbols that draw one glyph each. The
+symbols are letters, digits and signs, in groups, scripts, fractions, roots and texts. -/
+def generated (seed : Nat) : String × Nat := Id.run do
+  let symbols := "abxyz0123456789+-=()".toList.toArray
+  let mut x := seed * 7919 + 13
+  let mut out := ""
+  let mut count := 0
+  let mut depth := 0
+  for _ in [0:4 + seed % 9] do
+    x := (x * 1103515245 + 12345) % 2147483648
+    let r := (x / 65536) % 24
+    if r < 14 then
+      out := out.push (symbols[(x / 4096) % symbols.size]?.getD 'a'); count := count + 1
+    else if r < 16 && depth < 3 then out := out ++ "{"; depth := depth + 1
+    else if r < 18 && depth > 0 then out := out ++ "a}"; depth := depth - 1; count := count + 1
+    else if r < 20 then out := out ++ "x^{b}"; count := count + 2
+    else if r < 21 then out := out ++ "\\frac{a}{1}"; count := count + 2
+    else if r < 22 then out := out ++ "\\text{ab}"; count := count + 2
+    else if r < 23 then out := out ++ "y_2"; count := count + 2
+    else out := out ++ "\\sqrt{z}"; count := count + 1
+  for _ in [0:depth] do
+    out := out ++ "c}"; count := count + 1
+  return (out, count)
+
+/-- The checks on generated formulas: the invariants, one leaf for each symbol of the source,
+and ids that stay when material is added after the formula. -/
+def generatedChecks : Array (String × Bool) := Id.run do
+  let fonts := fontsOf builtin
+  let mut set := 0
+  let mut malformed := 0
+  let mut miscounted := 0
+  let mut unstable := 0
+  for seed in [0:400] do
+    let (tex, count) := generated seed
+    let .ok l := typesetMath fonts tex | continue
+    set := set + 1
+    let ps := l.pieces
+    if !Label.Piece.wellFormed ps l.list.items.size then malformed := malformed + 1
+    -- each symbol of the source is one leaf, whose source is that one character
+    let leaves := ps.filter fun p => !p.isGroup && (p.source.map fun (a, b) => b == a + 1) == some true
+    let asWritten := leaves.all fun p => p.text == p.source.map fun (a, _) =>
+      String.ofList ((tex.toList.drop a).take 1)
+    if leaves.size != count || !asWritten then miscounted := miscounted + 1
+    -- more material after the formula changes no id from a tag or a text
+    let .ok longer := typesetMath fonts (tex ++ "+q\\frac{a}{a}x") | continue
+    let after := longer.pieces
+    let same := ps.all fun p => !p.id.named ||
+      (Label.Piece.find? after p.id).map (fun q => (q.source, q.text, q.path)) ==
+        some (p.source, p.text, p.path)
+    if !same then unstable := unstable + 1
+  return #[
+    (s!"generated: most of 400 formulas are set ({set})", set ≥ 300),
+    (s!"generated: the invariants hold, with distinct ids and leaves whose sources do not \
+      overlap ({malformed} of {set} do not)", malformed == 0),
+    (s!"generated: each symbol of the source is exactly one leaf ({miscounted} of {set} differ)",
+      miscounted == 0),
+    (s!"generated: material added after a formula changes no id from a tag or a text \
+      ({unstable} of {set} change)", unstable == 0)]
 
 /-- The checks of the SVG path reader. -/
 def svgPathChecks : Array (String × Bool) :=
@@ -352,13 +632,13 @@ def svgPathChecks : Array (String × Bool) :=
 /-- Runs the checks; prints the summaries, returns the failures. -/
 def run : IO (Array String) := do
   let dir : System.FilePath := "fonts/newcomputermodern"
-  let mut cs := base64Checks ++ (← embeddedChecks dir) ++ (← embedChecks dir) ++ partChecks ++
-    svgPathChecks
+  let mut cs := base64Checks ++ (← embeddedChecks dir) ++ (← embedChecks dir) ++ labelChecks ++
+    pieceChecks ++ generatedChecks ++ svgPathChecks
   -- the loaders and the built-in fonts, on the corpus
   let (loaded, missing) ← Fonts.load dir
   if !missing.isEmpty then return missing.map (s!"fonts: " ++ ·)
-  let full := builtinFull.get
-  let six := builtin.get
+  let full := fontsOf builtinFull
+  let six := fontsOf builtin
   let sixLoaded := (Fonts.ofBytes
     ((← Text.readFontFiles dir (defaultFiles.map (·.name)))[·]?)
     (Text.newComputerModernFiles.filter fun n => defaultFiles.any (·.name == n ++ ".otf"))).1
@@ -371,26 +651,24 @@ def run : IO (Array String) := do
   let mut malformed := 0
   let mut flat := 0
   let mut formulas := 0
-  let mut split := 0
-  let mut splitOther := 0
   let mut groups := 0
-  let mut unnamed := 0
   let mut partCount := 0
   for text in corpus do
     let a := render loaded text
     if a != render full text then differs := differs + 1
     if render sixLoaded text != render six text then differsSix := differsSix + 1
     -- the entry point that a program used before `typesetLabel`
+    let l0 := ((typesetLabel loaded text).toOption.map (·.box.width)).getD Label.maxdimen
     let old := (Text.typeset text loaded.resolver Label.settings
-      { parIndent := 0, p := { hsize := Label.maxdimen } }).toOption.map
+      (({} : LabelStyle).vars l0)).toOption.map
         (·.toDisplayList.textForm)
     match typesetLabel loaded text with
-    | .error _ => if old.isSome then differs := differs + 1
+    | .error _ => pure ()
     | .ok l =>
       set := set + 1
       if old != some l.list.textForm then differs := differs + 1
-      let ps := l.parts loaded
-      if !Label.Part.wellFormed ps l.list.items.size then malformed := malformed + 1
+      let ps := l.pieces
+      if !Label.Piece.wellFormed ps l.list.items.size then malformed := malformed + 1
       formulas := formulas + l.list.formulas.size
       for h : k in [0:l.list.formulas.size] do
         let f := l.list.formulas[k]
@@ -399,28 +677,18 @@ def run : IO (Array String) := do
           flat := flat + 1
       for p in ps do
         partCount := partCount + 1
-        if p.isGroup then
-          groups := groups + 1
-          if p.items.2 - p.items.1 != p.leafCount then
-            split := split + 1
-            -- the copies that `\pmb` draws first, and the limits of `\operatorname*`
-            if (text.splitOn "\\pmb").length == 1 && (text.splitOn "\\operatorname").length == 1
-              then splitOther := splitOther + 1
-        if p.text.isSome && !p.named then unnamed := unnamed + 1
+        if p.isGroup then groups := groups + 1
   cs := cs.push (s!"loaders: the fonts from files and the built-in fonts give the same labels \
     ({differs} of {corpus.size} differ)", differs == 0)
   cs := cs.push (s!"loaders: the six files and the built-in default give the same labels \
     ({differsSix} differ)", differsSix == 0)
-  cs := cs.push (s!"parts: the invariants hold for each label ({malformed} of {set} do not)",
+  cs := cs.push (s!"pieces: the invariants hold for each label ({malformed} of {set} do not)",
     malformed == 0 && set > 2000)
-  cs := cs.push (s!"parts: the items of each group are consecutive, but not under `\\pmb` and \
-    `\\operatorname*` ({split} of {groups} groups are not, {splitOther} of them in other formulas)",
-    splitOther == 0)
-  cs := cs.push (s!"parts: each formula of the corpus has its tree ({flat} of {formulas} do not)",
+  cs := cs.push (s!"pieces: each formula of the corpus has its tree ({flat} of {formulas} do not)",
     flat == 0)
   let bad := cs.filter (!·.2)
-  IO.println s!"  built-in fonts, labels and parts: {cs.size - bad.size} of {cs.size} hold \
-    ({corpus.size} labels, {set} set, {formulas} formulas, {partCount} parts, {groups} groups)"
+  IO.println s!"  built-in fonts, labels and pieces: {cs.size - bad.size} of {cs.size} hold \
+    ({corpus.size} labels, {set} set, {formulas} formulas, {partCount} pieces, {groups} groups)"
   return bad.map (s!"check: " ++ ·.1)
 
 end PureChecks

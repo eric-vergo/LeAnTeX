@@ -9,8 +9,9 @@ import LeAnTeX.Fonts.Embedded
 
 The font file `NewCM08-Book.otf` of `fonts/newcomputermodern/` (New Computer Modern),
 embedded. The bytes are those of the file, without change (GUST Font License, see
-`LeAnTeX.Fonts.notice`). The build writes the two texts that this module includes, after it
-compares the file with `fonts/MANIFEST.tsv` (`LeAnTeXEmbed`).
+`LeAnTeX.Fonts.notice`). The build writes the text that this module includes, after it compares
+the file with `fonts/MANIFEST.tsv` (`LeAnTeXEmbed`). The hash below is that of the manifest,
+and the bytes are checked against it when they are first read.
 -/
 
 namespace LeAnTeX.Fonts
@@ -22,6 +23,6 @@ namespace LeAnTeX.Fonts
 /-- The font file `NewCM08-Book.otf`. -/
 def newCM08Book : Embedded :=
   Embedded.ofBase64 "NewCM08-Book.otf"
-    (include_str "../.lake/build/fonts/NewCM08-Book.otf.sha256") newCM08BookText
+    "dd00447c2bf13d1923dccbc0ee90a0faf7e3a893442463255e170fd8599495fb" newCM08BookText
 
 end LeAnTeX.Fonts

@@ -166,6 +166,10 @@ structure Box where
   width : Option Em := none
   /-- The source range of the parse node for which the box was built. -/
   loc : OLoc := .absent
+  /-- For a symbol that holds a run of merged symbols (`tryCombineChars`): the source range of
+  each character of the run. It is empty for a symbol that is not merged. This field is an
+  addition of LeAnTeX, as `loc` is. -/
+  charLocs : Array OLoc := #[]
   /-- For a symbol, the math style in which it was laid out. The MathML writer gives each
   token the same style (`LeAnTeX.Backend.mathML`), and the tests compare the two. -/
   mathStyle : Option MathStyle := none

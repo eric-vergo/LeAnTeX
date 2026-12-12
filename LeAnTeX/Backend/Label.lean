@@ -10,37 +10,53 @@ import LeAnTeX.Doc.Front
 # Labels with measured boxes
 
 A label is a short text with formulas in `$…$`: a title, the name of an axis, the text of a
-node of a diagram. `typesetLabel` sets a label on one line at its natural width (a label breaks
-lines only where it says so, with `\\`). The result has the box of the label as whole numbers
-of scaled points, and its display list. A program that lays out a figure uses the box
-(`measureLabel`), and a back end draws the display list.
+node of a diagram. `typesetLabel` sets a label at its natural width, or in a paragraph of a
+given width. The result has the box of the label as whole numbers of scaled points, and its
+display list. A program that lays out a figure uses the box (`measureLabel`), and a back end
+draws the display list. `typesetMath` sets one formula that is given without `$…$`.
 
 `typesetLabel` is a function without effects: it reads no file and no clock. Its result
 depends on the text, the style and the fonts only. With the fonts of `LeAnTeX.Fonts.builtin`
 (the library `LeAnTeXFonts`), a program measures and draws labels without a font file.
 
 * **Size.** The label is set in the font of the given size (10 pt by default), and formulas at
-  that size. The distance between the baselines of two lines is 1.2 times the size.
+  that size. The distance between the baselines of two lines is 1.2 times the size. A size
+  that is not positive is an error.
 * **Family.** Roman, sans serif or typewriter, and upright or bold. The fonts must have the
-  files of the family (`LeAnTeX.Fonts.builtinSans` for sans serif).
-* **The box.** The width is that of the widest line (its indentation and its natural width).
-  The height is the height of the first line above its baseline. The depth is the distance
-  from the first baseline to the bottom of the last line. These are the box of TeX, not the
-  box of the ink: an italic letter can reach outside it.
+  files of the family (`LeAnTeX.Fonts.builtinFigure` has roman and sans serif at each size).
+* **Width.** Without `LabelStyle.width`, the label is set at its natural width: the width of
+  its widest line, where each glue has its natural size. Lines end only where the text says so
+  (`\\`, a blank line, a displayed formula). Material that TeX centers or pushes apart with
+  glue that can stretch without limit (`\centering`, `\hfill`, a displayed formula) is placed
+  in that width: it has no room to stretch on the widest line. With a width, the text is a
+  paragraph of that width, and TeX's line breaker breaks its lines.
+* **The box.** The width is the natural width, or the given width. The height is the height of
+  the first line above its baseline. The depth is the distance from the first baseline to the
+  bottom of the last line. These are the box of TeX, not the box of the ink: an italic letter
+  can reach outside it. The width of the display list is the width of the box.
+* **Displayed formulas** (`$$…$$`, `\[…\]`) are permitted. Such a formula is a line of its
+  own, with the space that TeX puts above and below it.
+* **Reflected material** (`\\reflectbox` in a formula) is marked in `DisplayList.mirrored`, as
+  in the display list of a formula alone, so the back ends and the pieces draw it reflected.
+* **A formula that breaks lines itself** with `\\` outside an environment is an error. Use an
+  environment (`aligned`, `gathered`), or break the line in the text.
 * **The display list** has the baseline origin of the first line at `(0, 0)`. Its em is ten
   points (`Label.em`), so the raw value of each length is in scaled points.
+* **Warnings.** `Label.warnings` has the warnings of the text layer (an overfull line), and one
+  warning for each character that no font of the set has. Such a character is drawn as the
+  missing-glyph box.
 * **Bounded.** The label is set under the limits of `LabelStyle.settings`
   (`Label.settings` by default: source length, tokens, macro expansions, nesting). Thus a
   hostile label costs bounded work.
-* **Names of parts.** `\htmlId{name}{…}` and `\htmlData{key=value}{…}` are accepted in the
+* **Names of pieces.** `\htmlId{name}{…}` and `\htmlData{key=value}{…}` are accepted in the
   formulas of a label (`Settings.htmlIds`). They draw nothing. They name the material for
-  `Label.parts` (`LeAnTeX.Backend.Parts`).
+  `Label.pieces` (`LeAnTeX.Backend.Pieces`).
 
 ## Main definitions
 
 * `BoxSp`: width, height and depth in scaled points.
-* `LabelStyle`, `Label.settings`: the size, the family, and the limits.
-* `Label`, `typesetLabel`, `measureLabel`.
+* `LabelStyle`, `Label.settings`: the size, the family, the width, and the limits.
+* `Label`, `typesetLabel`, `measureLabel`, `typesetMath`.
 -/
 
 namespace LeAnTeX
@@ -69,55 +85,123 @@ def Label.settings : Text.Settings :=
     maxBreakWork := 200000, hyphenate := false,
     math := { maxExpand := 500, maxTokens := some 20000, maxSize := some 100, htmlIds := true } }
 
-/-- How a label is set: the size and the family of its font, and the limits on the work. -/
+/-- How a label is set: the size and the family of its font, its width, and the limits on the
+work. -/
 structure LabelStyle where
-  /-- The size of the font (the length of one em), in sp. -/
+  /-- The size of the font (the length of one em), in sp. It must be positive. -/
   size : Int := 10 * 65536
   /-- The family. -/
   family : Text.Family := .roman
   /-- Bold. -/
   bold : Bool := false
+  /-- The width of the paragraph in sp, or `none` for the natural width of the label. -/
+  width : Option Int := none
   /-- The limits (`Label.settings`). -/
   settings : Text.Settings := Label.settings
 
 /-- A typeset label. -/
 structure Label where
-  /-- The text that was set. -/
+  /-- The text that the caller gave: the label, or the formula of `typesetMath`. -/
   source : String
+  /-- The text that the text layer set. It is `source`, but for `typesetMath` it is the
+  formula between `$`. -/
+  typeset : String
+  /-- The number of characters of `typeset` before `source`. -/
+  offset : Nat := 0
   /-- The style. -/
   style : LabelStyle
   /-- The box (see the module docstring). -/
   box : BoxSp
   /-- The display list, with the baseline origin of the first line at `(0, 0)`. -/
   list : DisplayList
+  /-- The fonts that draw the label. `Label.pieces` takes the outlines from them. -/
+  fonts : FontSet
+  /-- The warnings (see the module docstring). -/
+  warnings : Array String := #[]
 
 /-- The em of the display list of a label, in sp: ten points. A length of the list has its
 value in sp as its raw value. -/
 def Label.em : Int := 10 * 65536
 
-/-- The starting parameters of a label: its font, no indentation, lines as long as TeX permits
-(so that a label is one line at its natural width unless it breaks lines itself), and baselines
-1.2 times the size apart. -/
-def LabelStyle.vars (s : LabelStyle) : Text.Vars :=
+/-- The starting parameters of a label for lines of the width `hsize`: its font, no
+indentation, and baselines 1.2 times the size apart. -/
+def LabelStyle.vars (s : LabelStyle) (hsize : Int) : Text.Vars :=
   { key := { family := s.family, bold := s.bold, size := s.size }
     parIndent := 0
-    p := { hsize := Label.maxdimen }
+    p := { hsize }
     baselineSkip := { width := Em.roundDiv (s.size * 12) 10 } }
+
+/-- One warning for each character of the display list that no font of `fs` has. -/
+def Label.missingGlyphs (fs : FontSet) (list : DisplayList) : Array String := Id.run do
+  let mut seen : Array Char := #[]
+  for it in list.items do
+    if let .glyph face c .. := it then
+      if (fs.resolve face c).isNone && !seen.contains c then seen := seen.push c
+  return seen.map fun c =>
+    s!"no font has the character U+{String.ofList (Nat.toDigits 16 c.toNat)}: it is drawn as \
+      the missing-glyph box"
+
+/-- `true` if the formula `src` has more than one line under the settings `math` (a `\\` that
+is not in an environment). -/
+def Label.breaksLines (math : LeAnTeX.Settings) (src : String) (display : Bool) : Bool :=
+  ((src.splitOn "\\\\").length > 1 || (src.splitOn "\\newline").length > 1 ||
+      (src.splitOn "\\cr").length > 1) &&
+    match (LeAnTeX.layout src { math with displayMode := display }).result with
+    | .ok b => (DisplayList.ofBox b).lines.size > 1
+    | .error _ => false
 
 /-- A label typeset with the fonts `fonts` (see the module docstring), or the reason that the
 text cannot be set. -/
 def typesetLabel (fonts : Fonts) (text : String) (style : LabelStyle := {}) :
     Except Text.TypesetError Label := do
-  let d ← Text.typeset text fonts.resolver style.settings style.vars
-  let list := d.toDisplayList
-  let width := d.lines.foldl (init := 0) fun m (l, _) => max m (l.indent + l.natural)
-  return { source := text, style, list
-           box := { width, height := list.height.raw, depth := list.depth.raw } }
+  if style.size ≤ 0 then throw { message := "label: the size of the font is not positive" }
+  let set := fun (hsize : Int) =>
+    Text.typeset text fonts.resolver style.settings (style.vars hsize)
+  let d ← match style.width with
+    | some w =>
+      if w ≤ 0 then throw { message := "label: the width is not positive" }
+      set w
+    | none => do
+      -- the natural width: the widest line when no line is too long; then the label is set
+      -- again in that width, so that centered material is centered in it
+      let d ← set Label.maxdimen
+      let natural := d.lines.foldl (init := 0) fun m (l, _) => max m l.natural
+      if natural > 0 then set natural else pure d
+  let mut list := d.toDisplayList
+  for f in list.formulas do
+    -- the text layer does not keep which items of a formula are drawn reflected
+    if (f.source.splitOn "\\reflectbox").length > 1 then
+      if let .ok b := (LeAnTeX.layout f.source
+          { style.settings.math with displayMode := f.display }).result then
+        let dl := DisplayList.ofBox b
+        if dl.items.size == f.stop - f.start then
+          let more := dl.mirrored.map fun (a, b) => (f.start + a, f.start + b)
+          list := { list with mirrored := list.mirrored ++ more }
+    if Label.breaksLines style.settings.math f.source f.display then
+      throw { message := "label: a formula that breaks lines with \\\\ outside an environment \
+        is not supported; use an environment (aligned, gathered) or break the line in the text" }
+  return { source := text, typeset := text, style, list, fonts := fonts.set
+           box := { width := list.width.raw, height := list.height.raw, depth := list.depth.raw }
+           warnings := d.warnings ++ Label.missingGlyphs fonts.set list }
 
 /-- The box of a label typeset with the fonts `fonts`, or the reason that the text cannot be
 set. -/
 def measureLabel (fonts : Fonts) (text : String) (style : LabelStyle := {}) :
     Except Text.TypesetError BoxSp :=
   (typesetLabel fonts text style).map (·.box)
+
+/-- The formula `tex` (given without `$…$`) typeset as a label: in text style, or in display
+style with `display`. In both cases the formula is on the line of the label, and its box is
+the box of the formula. The source ranges of `Label.pieces` are ranges of `tex`. A `$` in the
+formula that has no backslash before it is an error. -/
+def typesetMath (fonts : Fonts) (tex : String) (display : Bool := false)
+    (style : LabelStyle := {}) : Except Text.TypesetError Label := do
+  let cs := tex.toList.toArray
+  for h : i in [0:cs.size] do
+    if cs[i] == '$' && (i == 0 || cs[i - 1]? != some '\\') then
+      throw { message := "formula: a $ is not permitted in the formula", pos := i }
+  let pre := if display then "$\\displaystyle " else "$"
+  let l ← typesetLabel fonts (pre ++ tex ++ "$") style
+  return { l with source := tex, offset := pre.length }
 
 end LeAnTeX

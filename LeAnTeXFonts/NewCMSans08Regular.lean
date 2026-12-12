@@ -9,8 +9,9 @@ import LeAnTeX.Fonts.Embedded
 
 The font file `NewCMSans08-Regular.otf` of `fonts/newcomputermodern/` (New Computer Modern),
 embedded. The bytes are those of the file, without change (GUST Font License, see
-`LeAnTeX.Fonts.notice`). The build writes the two texts that this module includes, after it
-compares the file with `fonts/MANIFEST.tsv` (`LeAnTeXEmbed`).
+`LeAnTeX.Fonts.notice`). The build writes the text that this module includes, after it compares
+the file with `fonts/MANIFEST.tsv` (`LeAnTeXEmbed`). The hash below is that of the manifest,
+and the bytes are checked against it when they are first read.
 -/
 
 namespace LeAnTeX.Fonts
@@ -22,6 +23,6 @@ namespace LeAnTeX.Fonts
 /-- The font file `NewCMSans08-Regular.otf`. -/
 def newCMSans08Regular : Embedded :=
   Embedded.ofBase64 "NewCMSans08-Regular.otf"
-    (include_str "../.lake/build/fonts/NewCMSans08-Regular.otf.sha256") newCMSans08RegularText
+    "6cb4da400688c0ddbf413e1612833fb49bbcdcbfbce7e41875dec1f9c546184f" newCMSans08RegularText
 
 end LeAnTeX.Fonts

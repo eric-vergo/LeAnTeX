@@ -42,6 +42,7 @@ def defaultFiles : List Embedded :=
     newCMMathBold]
 
 /-- The default fonts (see the module docstring). -/
-def builtin : Thunk Backend.Fonts := Thunk.mk fun _ => (ofEmbedded defaultFiles).1
+def builtin : Thunk (Except String Backend.Fonts) :=
+  Thunk.mk fun _ => ofEmbedded defaultFiles
 
 end LeAnTeX.Fonts

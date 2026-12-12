@@ -33,7 +33,7 @@ def sansFiles : List Embedded :=
 
 /-- The default fonts with the sans-serif fonts. The back ends draw formulas with the
 sans-serif math font. -/
-def builtinSans : Thunk Backend.Fonts :=
-  Thunk.mk fun _ => (ofEmbedded (defaultFiles ++ sansFiles)).1.sans
+def builtinSans : Thunk (Except String Backend.Fonts) :=
+  Thunk.mk fun _ => (ofEmbedded (defaultFiles ++ sansFiles)).map (·.sans)
 
 end LeAnTeX.Fonts

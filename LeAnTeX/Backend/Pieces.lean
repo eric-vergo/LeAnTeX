@@ -9,42 +9,60 @@ import LeAnTeX.Layout.Build
 import LeAnTeX.Parse.Parser
 
 /-!
-# The parts of a label
+# The pieces of a label
 
 The glyphs and the groups of a typeset label, each with a stable name, its box and its outline.
 A program that animates a formula uses them: it draws the glyphs one after the other, it
-colors or moves one part, and it changes one formula into another while the parts that the two
-have in common stay.
+colors or moves one piece, and it changes one formula into another while the pieces that the
+two have in common stay.
 
-## Parts
+The word is "piece" because `LeAnTeX.Part` and `DisplayList.parts` are the unbreakable parts
+of a formula, which are a different thing.
 
-`Label.parts` gives the parts of a label in order (from left to right, a group before the parts
-in it). A part is one of these:
+## Pieces
 
-* **A leaf**: one item of the display list. Its kind is `glyph`, `rule`, `path` or `image`,
-  as the item. The glyphs of text and of formulas, fraction bars, radical signs and stretchy
-  arrows are leaves.
-* **A group**: a node of the parse tree of a formula that draws more than one item, such as a
-  fraction, a base with its exponent, or the material of `\htmlId`.
+`Label.pieces` gives the pieces of a label in order (from left to right, a group before the
+pieces in it). A piece is one of these:
 
-A node that draws one item is one part: a leaf with the source text of the node (the `x` of
-`x^2`). An item that a group draws itself is a leaf in that group (the bar of a fraction, each
-letter of `\sin`).
+* **A leaf**: one item of the display list that has ink. Its kind is `glyph`, `rule`, `path`
+  or `image`, as the item. The glyphs of text and of formulas, fraction bars, radical signs
+  and stretchy arrows are leaves.
+* **A group**: a node of the parse tree of a formula that is not one leaf, such as a fraction,
+  a base with its exponent, braces around one letter, or the material of `\htmlId`. A number
+  is a group too (see below).
 
-Each part has these fields (`Label.Part`):
+The pieces follow the source, not the boxes of the layout:
 
-* `id`: its name, which no other part of the label has (see below).
-* `kind`, and `node`: the KaTeX type of its parse node (`genfrac`, `supsub`, `mathord`, …).
+* Each symbol of the source that draws one item is one leaf, with the source text of the
+  symbol. The layout joins adjacent letters and digits into one box (`ab`, `100`, the letters
+  of `\text{ab}`). The pieces do not: each of them is a leaf of its own.
+* A node that draws one item is a leaf, and a node around it is a group with that one leaf
+  (`{x}` is a group, and the `x` in it is a leaf).
+* An item that a group draws itself is a leaf in that group: the bar of a fraction, a
+  delimiter of `\left … \right`, each letter of `\sin`. Such a leaf has no source text.
+* **Numbers.** A number is a group of its digits: a longest run of adjacent digits, with at
+  most one decimal point between two digits (`100`, `3.14`). Its source text is the number.
+  Letters do not form such groups.
+* **Spaces are not pieces.** An item without ink (the space of `\text{a b}`) is in no piece.
+
+Each piece has these fields (`Label.Piece`):
+
+* `id`: its name, which no other piece of the label has (see below). `name` is its text form.
+* `kind`, and `node`: the KaTeX type of its parse node (`genfrac`, `supsub`, `mathord`, …),
+  `number` for a number, or `""` for an item without a node of its own.
 * `tag` and `data`: the name that `\htmlId` gave, and the pairs of `\htmlData`.
 * `path`: its position in the parse tree.
-* `source` and `text`: the range of its source in the text of the label, in characters, and
-  that text.
+* `source` and `text`: the range of its source in `Label.source`, in characters, and that
+  text. The source ranges of two leaves never overlap. A glyph of the text outside formulas
+  has no range; its `text` is the character of the glyph, as the font maps it (for a ligature,
+  the ligature character). A node that a macro expansion made has no range and no text: it is
+  not written in the label.
+* `occurrence`: the number of the piece among the pieces with the same `text`, from 1.
 * `box`: the smallest rectangle that contains the control points of its outline, in scaled
-  points. For a group, this is the box of all its leaves.
-* `items`: the range of items of the display list that it covers. For a group, this is from
-  its first item to its last. `leafCount` is the number of items of the group. The items of a
-  group are consecutive, and the two agree, in all formulas of the test corpora but those with
-  `\pmb` (which draws a copy of its glyphs first) and with the limits of `\operatorname*`.
+  points. The box of a group is the union of the boxes of its leaves.
+* `items`: the range of items of the display list from its first to its last. `leafCount` is
+  the number of its leaves. The two can differ: a group can have a space in it, and `\pmb`
+  draws a copy of its glyphs first.
 * `outline`: for a leaf, its outline as a path. Each coordinate is a whole number of scaled
   points, with `x` to the right and `y` down from the baseline origin of the first line. The
   subpaths and the holes of a glyph are kept as the font has them. The path of one leaf is
@@ -59,32 +77,46 @@ floating-point number is used.
 
 ## Names
 
-The `id` of a part is the first of these that no earlier part of the label has:
+An id (`Label.PieceId`) is of one of three kinds. The kinds cannot collide: an id of one kind
+is never equal to an id of another kind, and their text forms are different.
 
-1. **The tag**: the name that `\htmlId{name}{…}` gives to its material.
-2. **The source text**: the text of the part, as `text` for the first part with that text, and
-   `text#k` for the `k`th part with that text (`k ≥ 2`, counted from left to right over all
-   parts of the label, with or without a tag).
-3. **The position**: `@` and the `path` of the part.
+| Kind | Meaning | Text form |
+|---|---|---|
+| `tag name` | the name that `\htmlId{name}{…}` gives | `#name` |
+| `text source k` | the `k`th piece with the source text `source` | `source` for `k = 1`, `source#k` for `k ≥ 2` |
+| `position path` | the position in the tree | `@path` |
+
+The text form is unique for each id (`PieceId.toString`, read back by `PieceId.ofString?`).
+Two rules make it so: a source text that starts with `#`, `@` or `~` is written with `~`
+before it, and a source text that ends with `#` and digits always has its number (`a#2#1`).
+
+The id of a piece is the first of these that applies:
+
+1. `tag name`, if the piece has a tag and no earlier piece has the same tag.
+2. `text source k`, if the piece has a source text. `k` counts all pieces with that text from
+   left to right, with or without a tag.
+3. `position path`.
 
 The path of a node of a formula starts with the index of its top-level node. Then, for each
 step down, it has the type of the node and the role of the child (`0.frac.num`,
 `0.supsub.sup`, `0.sqrt.body`), or the index of the child in a list. The children of a group
 in braces have only their index (`0.frac.num.1` is the second node of the numerator). An item
-that a group draws itself has the path of the group, `/` and its index among such items. The
-paths of the second and later formulas of a label start with `f1:`, `f2:`, …. A glyph of the
-text outside formulas has the path `t` and its index among such items.
+that a group draws itself has the path of the group, `/` and its index among such items. A
+number has the path of its first digit, `+` and the number of its other digits. The paths of
+the second and later formulas of a label start with `f1:`, `f2:`, …. A glyph of the text
+outside formulas has the path `t` and its index among such items.
 
-What is stable:
+What is stable, and what an edit changes:
 
 * The ids are a function of the text of the label and its style. The same label gives the same
   ids, in each run and on each machine. They do not depend on the fonts.
 * The ids of a label are distinct.
-* A tag is the id of its part, unless an earlier part has the same tag.
-* An id from the source text changes only when a part with the same text is added or removed
-  before it. A change of other parts of the formula does not change it.
-* An id from the position changes when a node is added or removed before it in the same
-  group, or when the path to its group changes.
+* A `tag` id changes only if a piece before it gets the same tag. No other edit changes it,
+  and a tag never changes the id of another piece, but for a later piece with the same tag.
+* A `text` id changes only if a piece with the same source text is added or removed before it.
+  Text that is added after a piece never changes the `tag` or `text` id of the piece.
+* A `position` id changes if a node is added or removed before it in its group, or if the path
+  to its group changes.
 
 A formula has no parse tree here in two cases: the text layer laid it out with the rules of TeX
 (`Settings.mathTfms`, which a label does not use), or its macros come from the text around it.
@@ -92,11 +124,12 @@ Its items are then leaves without groups, with the paths `f<k>/<i>`.
 
 ## Main definitions
 
-* `Label.PartKind`, `Label.Part`, `Label.parts`.
-* `Label.Part.find?`, `Label.Part.withText`, `Label.Part.topLevel`, `Label.Part.children`,
-  `Label.Part.leaves`: look a part up by id or by source text, and list parts.
-* `Label.Part.matching`: the parts that two labels have in common.
-* `Label.Part.wellFormed`: the invariants of a list of parts, as a check.
+* `Label.PieceKind`, `Label.PieceId`, `Label.Piece`, `Label.pieces`.
+* `Label.Piece.find?`, `Label.Piece.named?`, `Label.Piece.withTag?`, `Label.Piece.withText`,
+  `Label.Piece.topLevel`, `Label.Piece.children`, `Label.Piece.leaves`: look a piece up, and
+  list pieces.
+* `Label.Piece.matching`: the pieces that two labels have in common.
+* `Label.Piece.wellFormed`: the invariants of a list of pieces, as a check.
 -/
 
 namespace LeAnTeX
@@ -105,8 +138,8 @@ open LeAnTeX.Backend
 
 namespace Label
 
-/-- What a part is: a leaf of the kind of its item, or a group. -/
-inductive PartKind where
+/-- What a piece is: a leaf of the kind of its item, or a group. -/
+inductive PieceKind where
   /-- A glyph. -/
   | glyph
   /-- A filled rectangle (a fraction bar, an overline). -/
@@ -115,38 +148,94 @@ inductive PartKind where
   | path
   /-- An image. -/
   | image
-  /-- A group of parts. -/
+  /-- A group of pieces. -/
   | group
   deriving BEq, DecidableEq, Hashable, Inhabited, Repr
 
-/-- A part of a typeset label (see the module docstring). -/
-structure Part where
-  /-- The name of the part. No other part of the label has it. -/
-  id : String
+/-- The name of a piece (see "Names" in the module docstring). -/
+inductive PieceId where
+  /-- The name that `\htmlId` gave. -/
+  | tag (name : String)
+  /-- The piece number `occurrence` (from 1) with the source text `source`. -/
+  | text (source : String) (occurrence : Nat)
+  /-- The position in the parse tree. -/
+  | position (path : String)
+  deriving BEq, DecidableEq, Hashable, Inhabited, Repr
+
+namespace PieceId
+
+/-- `true` if `s` ends with `#` and one or more digits. -/
+def endsWithNumber (s : String) : Bool :=
+  let cs := s.toList.reverse
+  let digits := cs.takeWhile Char.isDigit
+  !digits.isEmpty && (cs.drop digits.length).head? == some '#'
+
+/-- The text form of an id (see "Names" in the module docstring). Two different ids have
+different text forms. -/
+protected def toString : PieceId → String
+  | tag name => "#" ++ name
+  | position path => "@" ++ path
+  | text source k =>
+    let pre := if source.startsWith "#" || source.startsWith "@" || source.startsWith "~" then "~"
+      else ""
+    let post := if k != 1 || endsWithNumber source then s!"#{k}" else ""
+    pre ++ source ++ post
+
+instance : ToString PieceId := ⟨PieceId.toString⟩
+
+/-- The id with the text form `s`. Each text is the text form of one id: `#…` of a tag, `@…` of
+a position, and each other text of a source text with its number. -/
+def ofString (s : String) : PieceId :=
+  if s.startsWith "#" then tag (s.drop 1).toString
+  else if s.startsWith "@" then position (s.drop 1).toString
+  else
+    let body := if s.startsWith "~" then (s.drop 1).toString else s
+    if endsWithNumber body then
+      let cs := body.toList.reverse
+      let digits := cs.takeWhile Char.isDigit
+      let k := digits.reverse.foldl (fun n c => n * 10 + (c.toNat - '0'.toNat)) 0
+      text (String.ofList (cs.drop (digits.length + 1)).reverse) k
+    else text body 1
+
+/-- `true` if the id is a tag or a source text, not a position. -/
+def named : PieceId → Bool
+  | position _ => false
+  | _ => true
+
+end PieceId
+
+/-- A piece of a typeset label (see the module docstring). -/
+structure Piece where
+  /-- The name of the piece. No other piece of the label has it. -/
+  id : PieceId
   /-- Leaf or group. -/
-  kind : PartKind
-  /-- The KaTeX type of the parse node of the part, or `""` for an item without its own
-  node. -/
+  kind : PieceKind
+  /-- The KaTeX type of the parse node of the piece, `number` for a number, or `""` for an
+  item without its own node. -/
   node : String := ""
   /-- The name that `\htmlId` gave. -/
   tag : Option String := none
   /-- The pairs that `\htmlData` gave, with the keys as written (without `data-`). -/
   data : Array (String × String) := #[]
-  /-- The index of the formula of the part in the label, or `none` for a glyph of the text. -/
+  /-- The index of the formula of the piece in the label, or `none` for a glyph of the
+  text. -/
   formula : Option Nat := none
   /-- The position in the parse tree. -/
   path : String
-  /-- The range of the source of the part in the text of the label, in characters, with the end
+  /-- The range of the source of the piece in `Label.source`, in characters, with the end
   exclusive. -/
   source : Option (Nat × Nat) := none
-  /-- The source text of the part. -/
+  /-- The source text of the piece. -/
   text : Option String := none
+  /-- The number of the piece among the pieces with the same `text`, from 1 (0 without a
+  text). -/
+  occurrence : Nat := 0
   /-- The box of the control points of the outline, in sp, with `y` down. -/
   box : Bounds Int
-  /-- The items of the display list from the first to the last of the part, as a range with the
-  end exclusive. -/
+  /-- The items of the display list from the first to the last of the piece, as a range with
+  the end exclusive. -/
   items : Nat × Nat
-  /-- The number of items of the part. -/
+  /-- The number of leaves of the piece. -/
   leafCount : Nat := 1
   /-- The outline of a leaf, in sp, with `y` down. A group has no outline of its own. -/
   outline : Path Int := {}
@@ -154,23 +243,26 @@ structure Part where
   clip : Option (Bounds Int) := none
   /-- The color of a leaf, as the formula gave it. -/
   color : Option String := none
-  /-- The index of the group that the part is in. -/
+  /-- The index of the group that the piece is in. -/
   parent : Option Nat := none
   deriving Inhabited
 
-namespace Part
+namespace Piece
 
-/-- `true` if the part is a group. -/
-def isGroup (p : Part) : Bool := p.kind == .group
+/-- `true` if the piece is a group. -/
+def isGroup (p : Piece) : Bool := p.kind == .group
 
-/-- The outline of the part as SVG path data in sp, with absolute commands. -/
-def pathData (p : Part) : String := p.outline.svgData toString
+/-- The text form of the id of the piece (`PieceId.toString`). -/
+def name (p : Piece) : String := p.id.toString
 
-end Part
+/-- The outline of the piece as SVG path data in sp, with absolute commands. -/
+def pathData (p : Piece) : String := p.outline.svgData toString
+
+end Piece
 
 /-! ## The parse tree with its positions -/
 
-namespace Parts
+namespace Pieces
 
 /-- A node of the parse tree of a formula, by its number in the order of the tree (a node before
 the nodes in it). -/
@@ -190,7 +282,7 @@ structure NodeInfo where
   stop : Nat
   deriving Inhabited
 
-/-- The source of the numbers that stand for locations while the parts are found. -/
+/-- The source of the numbers that stand for locations while the pieces are found. -/
 def numbered : Source := ⟨0xFFFFFFFFFFFFFFFF, ""⟩
 
 /-- The name of the type of a node in a path: `frac` for a fraction, and the KaTeX type for the
@@ -341,7 +433,7 @@ def sameShape : Item → Item → Bool
   | .image i .., .image i' .. => i == i'
   | _, _ => false
 
-/-- The parse tree of a formula for its parts: the nodes, and for each item the node that drew
+/-- The parse tree of a formula for its pieces: the nodes, and for each item the node that drew
 it. -/
 structure Tree where
   /-- The nodes, a node before the nodes in it. -/
@@ -359,7 +451,7 @@ def tree? (src : String) (settings : LeAnTeX.Settings) (items : Array Item) : Op
   let tree ← p.result.toOption
   let (numbered, nodes) := numberTree tree
   let (box, _) ← ((buildHTMLTree numbered settings).run p.warnings).toOption
-  let dl := DisplayList.ofBox box
+  let dl := DisplayList.ofBox box { charSources := true }
   if dl.items.size != items.size then none
   if !(dl.items.zip items).all fun (a, b) => sameShape a b then none
   let itemNode := dl.items.map fun it => match itemSource it with
@@ -425,6 +517,75 @@ def Span.range (s : Span) (a b : Nat) : Option (Nat × Nat) := do
   let start := pa + (a - ta)
   if start < stop then some (start, stop) else none
 
+/-- The ranges of the macro definitions in the source of a formula (UTF-16 code units): from
+`\\def`, `\\gdef`, `\\edef`, `\\xdef`, `\\newcommand`, `\\renewcommand` or `\\providecommand` to the
+end of the body of the definition. A node whose location is in such a range was made by an
+expansion of the macro: its location is a place in the definition, not the place where the node
+is in the formula. -/
+def definitionRanges (src : String) : Array (Nat × Nat) := Id.run do
+  let cs := src.toList.toArray
+  -- the UTF-16 offset of each character
+  let mut at_ : Array Nat := Array.mkEmpty (cs.size + 1)
+  let mut u := 0
+  for c in cs do
+    at_ := at_.push u; u := u + utf16Len c
+  at_ := at_.push u
+  -- the index after the group that opens at `i` with `open_`, or `none`
+  let group := fun (i : Nat) (open_ close : Char) => Id.run do
+    if cs[i]? != some open_ then return none
+    let mut depth := 0
+    let mut j := i
+    for _ in [0:cs.size] do
+      let some c := cs[j]? | return none
+      if c == '\\' then j := j + 2; continue
+      if c == open_ then depth := depth + 1
+      if c == close then
+        depth := depth - 1
+        if depth == 0 then return some (j + 1)
+      j := j + 1
+    return none
+  let spaces := fun (i : Nat) => Id.run do
+    let mut j := i
+    for _ in [0:cs.size] do
+      if cs[j]? == some ' ' then j := j + 1 else break
+    return j
+  let mut out := #[]
+  let mut i := 0
+  for _ in [0:cs.size] do
+    if i ≥ cs.size then break
+    if cs[i]? != some '\\' then i := i + 1; continue
+    let name := String.ofList ((cs.extract (i + 1) cs.size).toList.takeWhile Char.isAlpha)
+    if name.isEmpty then i := i + 2; continue
+    let mut j := i + 1 + name.length
+    if ["def", "gdef", "edef", "xdef"].contains name then
+      -- the name and the parameters, then the body
+      for _ in [0:cs.size] do
+        match cs[j]? with
+        | some '{' | none => break
+        | some '\\' => j := j + 2
+        | some _ => j := j + 1
+      match group j '{' '}' with
+      | some e => out := out.push (at_[i]?.getD 0, at_[e]?.getD u); i := e
+      | none => i := j
+    else if ["newcommand", "renewcommand", "providecommand"].contains name then
+      j := spaces j
+      if cs[j]? == some '*' then j := spaces (j + 1)
+      -- the name, in braces or not
+      match group j '{' '}' with
+      | some e => j := e
+      | none =>
+        if cs[j]? == some '\\' then
+          j := j + 1 + max 1 ((cs.extract (j + 1) cs.size).toList.takeWhile Char.isAlpha).length
+      for _ in [0:2] do
+        j := spaces j
+        if let some e := group j '[' ']' then j := e
+      j := spaces j
+      match group j '{' '}' with
+      | some e => out := out.push (at_[i]?.getD 0, at_[e]?.getD u); i := e
+      | none => i := j
+    else i := j
+  return out
+
 /-- The characters `[a, b)` of a text. -/
 def slice (text : String) (a b : Nat) : String :=
   String.ofList ((text.toList.drop a).take (b - a))
@@ -463,7 +624,7 @@ its kind, its outline in sp, its clip rectangle and its color. `(lx, ly)` is the
 line of the item, `em` is the em of the list in sp, and `mirrored` is `true` if the item is
 drawn reflected. -/
 def itemShape (fs : FontSet) (it : Item) (em lx ly : Int) (mirrored : Bool) :
-    PartKind × Path Int × Option (Bounds Int) × Option String :=
+    PieceKind × Path Int × Option (Bounds Int) × Option String :=
   let sp := spOf em
   match it with
   | .glyph face c x y size _ shadow col _ =>
@@ -509,41 +670,112 @@ def itemShape (fs : FontSet) (it : Item) (em lx ly : Int) (mirrored : Bool) :
     (.path, fitted.getD (rectPath px py pw ph), clipBox, col)
   | .image _ _ x y w h => (.image, rectPath (lx + sp x) (ly + sp y) (sp w) (sp h), none, none)
 
-end Parts
+end Pieces
 
-/-! ## The parts -/
+/-! ## The pieces -/
 
-open Parts in
-/-- The parts of a label before they have their ids: the id of each part is its path. -/
-def rawParts (fs : FontSet) (l : Label) : Array Part := Id.run do
+namespace Pieces
+
+/-- `true` if a text is a digit. -/
+def isDigit (t : Option String) : Bool :=
+  match t.map (·.toList) with
+  | some [c] => c.isDigit
+  | _ => false
+
+/-- The pieces `ps` of one formula (with parents as indices of `ps`) with a group for each
+number: a longest run of adjacent leaves of one group that are digits, with at most one
+decimal point between two digits, whose source ranges touch. `text` gives the source text of a
+range. -/
+def groupNumbers (ps : Array Piece) (text : Nat → Nat → String) : Array Piece := Id.run do
+  let digitLeaf := fun (p : Piece) => !p.isGroup && p.node == "textord" && p.source.isSome
+  let mut out : Array Piece := Array.mkEmpty ps.size
+  let mut map : Array Nat := Array.replicate ps.size 0
+  let remap := fun (map : Array Nat) (p : Piece) =>
+    { p with parent := p.parent.map fun q => map[q]?.getD 0 }
+  let mut i := 0
+  for _ in [0:ps.size] do
+    let some p := ps[i]? | break
+    -- the run of digits (and one point) from `i`
+    let mut n := 0
+    let mut points := 0
+    if digitLeaf p && isDigit p.text then
+      n := 1
+      for _ in [0:ps.size] do
+        let some prev := ps[i + n - 1]? | break
+        let some q := ps[i + n]? | break
+        let touches := q.parent == p.parent && digitLeaf q &&
+          (prev.source.map (·.2)) == (q.source.map (·.1))
+        if touches && isDigit q.text then n := n + 1
+        else if touches && q.text == some "." && points == 0 &&
+            ((ps[i + n + 1]?).map fun r => r.parent == p.parent && digitLeaf r &&
+              isDigit r.text && (q.source.map (·.2)) == (r.source.map (·.1))) == some true then
+          n := n + 2; points := 1
+        else break
+    if n < 2 then
+      map := map.setIfInBounds i out.size
+      out := out.push (remap map p)
+      i := i + 1
+    else
+      let run := ps.extract i (i + n)
+      let last := run.back?.getD p
+      let source := match p.source, last.source with
+        | some (a, _), some (_, b) => some (a, b)
+        | _, _ => none
+      let box := run.foldl (fun b q => b.union q.box) p.box
+      let group := out.size
+      out := out.push (remap map
+        { p with id := .position s!"{p.path}+{n - 1}", kind := .group, node := "number"
+                 tag := none, data := #[], path := s!"{p.path}+{n - 1}", source
+                 text := source.map fun (a, b) => text a b, box
+                 items := (run.foldl (fun m q => min m q.items.1) p.items.1,
+                   run.foldl (fun m q => max m q.items.2) p.items.2)
+                 leafCount := n, outline := {}, clip := none, color := none })
+      for h : k in [0:run.size] do
+        map := map.setIfInBounds (i + k) out.size
+        out := out.push { run[k] with parent := some group }
+      i := i + n
+  return out
+
+end Pieces
+
+open Pieces in
+/-- The pieces of a label before they have their ids: the id of each piece is its path. -/
+def rawPieces (l : Label) : Array Piece := Id.run do
   let dl := l.list
   let em := Label.em
   let mirroredAt := fun (i : Nat) => dl.mirrored.any fun (a, b) => a ≤ i && i < b
-  -- the shape and the box of each item
+  -- the shape and the box of each item, and whether it has ink
   let mut shapes :
-      Array (PartKind × Path Int × Option (Bounds Int) × Option String × Bounds Int) :=
+      Array (PieceKind × Path Int × Option (Bounds Int) × Option String × Bounds Int) :=
     Array.replicate dl.items.size default
+  let mut ink : Array Bool := Array.replicate dl.items.size false
   for (line, lx, ly) in linePlacement dl em do
     for i in [line.start:line.stop] do
       let some it := dl.items[i]? | continue
-      let (kind, outline, clip, color) := itemShape fs it em lx ly (mirroredAt i)
-      let box := match outline.controlBounds, clip with
-        | some b, some c => clipBox b c
-        | some b, none => b
-        | none, _ => ⟨lx, ly, lx, ly⟩
+      let (kind, outline, clip, color) := itemShape l.fonts it em lx ly (mirroredAt i)
+      let some bounds := outline.controlBounds | continue
+      let box := match clip with
+        | some c => clipBox bounds c
+        | none => bounds
       shapes := shapes.setIfInBounds i (kind, outline, clip, color, box)
+      ink := ink.setIfInBounds i true
   let leaf := fun (i : Nat) (path : String) (formula : Option Nat) (parent : Option Nat) =>
     let (kind, outline, clip, color, box) := shapes[i]?.getD default
-    ({ id := path, kind, formula, path, box, items := (i, i + 1), outline, clip, color, parent }
-      : Part)
-  let sources := spans l.source
-  let mut out : Array Part := #[]
+    ({ id := .position path, kind, formula, path, box, items := (i, i + 1), outline, clip, color
+       parent } : Piece)
+  -- a range of the text that was typeset as a range and a text of the source of the label
+  let inSource := fun (r : Nat × Nat) =>
+    let b := min (r.2 - l.offset) l.source.length
+    if l.offset ≤ r.1 && r.1 - l.offset < b then some (r.1 - l.offset, b) else none
+  let sources := spans l.typeset
+  let mut out : Array Piece := #[]
   let mut textIndex := 0
   let mut i := 0
   for h : k in [0:dl.formulas.size + 1] do
     let stop := (dl.formulas[k]?.map (·.start)).getD dl.items.size
     -- the items of the text before formula `k`
     for j in [i:stop] do
+      if !(ink[j]?.getD false) then continue
       let p := leaf j s!"t{textIndex}" none none
       let text := match dl.items[j]? with
         | some (.glyph _ c ..) => some (String.singleton c)
@@ -557,13 +789,17 @@ def rawParts (fs : FontSet) (l : Label) : Array Part := Id.run do
     let items := dl.items.extract f.start f.stop
     let some tree := tree? f.source settings items | do
       for j in [f.start:f.stop] do
-        out := out.push (leaf j s!"f{k}/{j - f.start}" (some k) none)
+        if ink[j]?.getD false then out := out.push (leaf j s!"f{k}/{j - f.start}" (some k) none)
     let span := (sources[k]?).bind fun s => if s.source == f.source then some s else none
     let nodes := tree.nodes
-    -- for each node: the items that it draws itself, and those of the nodes in it
+    let defs := definitionRanges f.source
+    -- the node of `\displaystyle` that `typesetMath` puts around the formula is not a piece
+    let wrapped := k == 0 && l.offset > 1 && (nodes[0]?.map (·.type)) == some "styling"
+    -- for each node: the items with ink that it draws itself, and those of the nodes in it
     let mut own : Array (Array Nat) := Array.replicate nodes.size #[]
     let mut loose : Array Nat := #[]
     for h : j in [0:tree.itemNode.size] do
+      if !(ink[f.start + j]?.getD false) then continue
       match tree.itemNode[j] with
       | some n => own := own.modify n (·.push (f.start + j))
       | none => loose := loose.push (f.start + j)
@@ -585,97 +821,122 @@ def rawParts (fs : FontSet) (l : Label) : Array Part := Id.run do
         | some b, some c => some (b.union c)
         | some b, none => some b
         | none, c => c
-    -- the parts, a node before the nodes in it
-    let mut partOf : Array (Option Nat) := Array.replicate nodes.size none
+    -- the pieces of the formula, a node before the nodes in it, with parents as indices of
+    -- `local`
+    let mut loc : Array Piece := #[]
+    -- the location of each node that is written where the node is, and those of the leaves
+    let mut writtenAt : Array (Option SourceRange) := Array.replicate nodes.size none
+    let mut claimed : Array SourceRange := #[]
+    let mut pieceOf : Array (Option Nat) := Array.replicate nodes.size none
     for h : n in [0:nodes.size] do
-      if count[n]?.getD 0 == 0 then continue
+      if count[n]?.getD 0 == 0 || (wrapped && n == 0) then continue
       let info := nodes[n]
-      let parent := info.parent.bind fun p => partOf[p]?.join
+      -- a node that a macro expansion made has the location of a place in the definition
+      -- (a place in a definition, outside the node that it is in, or the place of an earlier
+      -- leaf: `\let` gives one token to two places)
+      let isLeaf := count[n]?.getD 0 == 1 && (own[n]?.getD #[]).size == 1
+      let written := info.loc.bind fun (a, b) =>
+        let inParent := match info.parent.bind fun p => writtenAt[p]?.join with
+          | some (x, y) => x ≤ a && b ≤ y
+          | none => true
+        if defs.any (fun (x, y) => x ≤ a && b ≤ y) || !inParent ||
+            (isLeaf && claimed.any fun (x, y) => a < y && x < b) then none
+        else some (a, b)
+      writtenAt := writtenAt.setIfInBounds n written
+      if isLeaf then
+        if let some r := written then claimed := claimed.push r
+      let parent := info.parent.bind fun p => pieceOf[p]?.join
       let tag := (info.attrs.find? (·.1 == "id")).map (·.2)
       let data := info.attrs.filterMap fun (key, v) =>
         if key.startsWith "data-" then some ((key.drop 5).toString, v) else none
-      let source := info.loc.bind fun (a, b) => span.bind (·.range a b)
-      let text := match source, info.loc with
+      let source := (written.bind fun (a, b) => span.bind (·.range a b)).bind inSource
+      let text := match source, written with
         | some (a, b), _ => some (slice l.source a b)
-        | none, some (a, b) => some (utf16Slice f.source a b)
+        | none, some (a, b) => if span.isSome then none else some (utf16Slice f.source a b)
         | none, none => none
-      let path := pre ++ info.path
+      let path := pre ++ (if wrapped && info.path.startsWith "0.styling." then
+        (info.path.drop 10).toString else info.path)
       let mine := own[n]?.getD #[]
-      partOf := partOf.setIfInBounds n (some out.size)
+      pieceOf := pieceOf.setIfInBounds n (some loc.size)
       if count[n]?.getD 0 == 1 && mine.size == 1 then
         let p := leaf (mine[0]?.getD 0) path (some k) parent
-        out := out.push { p with node := info.type, tag, data, source, text }
+        loc := loc.push { p with node := info.type, tag, data, source, text }
       else
-        let me := out.size
-        out := out.push
-          { id := path, kind := .group, node := info.type, tag, data, formula := some k, path
-            source, text, box := (boxes[n]?.join).getD ⟨0, 0, 0, 0⟩
+        let me := loc.size
+        loc := loc.push
+          { id := .position path, kind := .group, node := info.type, tag, data
+            formula := some k, path, source, text
+            box := (boxes[n]?.join).getD ⟨0, 0, 0, 0⟩
             items := (first[n]?.getD 0, last[n]?.getD 0)
             leafCount := count[n]?.getD 0, parent }
         for h : q in [0:mine.size] do
-          out := out.push (leaf mine[q] s!"{path}/{q}" (some k) (some me))
+          loc := loc.push (leaf mine[q] s!"{path}/{q}" (some k) (some me))
     for h : q in [0:loose.size] do
-      out := out.push (leaf loose[q] s!"{pre}/{q}" (some k) none)
+      loc := loc.push (leaf loose[q] s!"{pre}/{q}" (some k) none)
+    let base := out.size
+    for p in groupNumbers loc (slice l.source) do
+      out := out.push { p with parent := p.parent.map (· + base) }
   return out
 
-/-- The parts with their ids (see "Names" in the module docstring). -/
-def nameParts (parts : Array Part) : Array Part := Id.run do
-  let mut used : Std.HashSet String := {}
-  let mut ids : Array (Option String) := Array.replicate parts.size none
-  -- the tags, in order
-  for h : i in [0:parts.size] do
-    if let some t := parts[i].tag then
-      if !t.isEmpty && !used.contains t then
-        used := used.insert t
-        ids := ids.setIfInBounds i (some t)
-  -- the source texts, with the number of the occurrence
+/-- The pieces with their ids (see "Names" in the module docstring). -/
+def namePieces (pieces : Array Piece) : Array Piece := Id.run do
+  let mut tags : Std.HashSet String := {}
   let mut seen : Std.HashMap String Nat := {}
-  for h : i in [0:parts.size] do
-    let some t := parts[i].text | continue
-    if t.isEmpty then continue
-    let k := seen.getD t 0 + 1
-    seen := seen.insert t k
-    if (ids[i]?.join).isSome then continue
-    let id := if k == 1 then t else s!"{t}#{k}"
-    if !used.contains id then
-      used := used.insert id
-      ids := ids.setIfInBounds i (some id)
-  -- the positions
-  let mut out := Array.mkEmpty parts.size
-  for h : i in [0:parts.size] do
-    match ids[i]?.join with
-    | some id => out := out.push { parts[i] with id }
-    | none =>
-      let mut id := "@" ++ parts[i].path
-      for _ in [0:parts.size + 1] do
-        if used.contains id then id := id ++ "'" else break
-      used := used.insert id
-      out := out.push { parts[i] with id }
+  let mut paths : Std.HashSet String := {}
+  let mut out := Array.mkEmpty pieces.size
+  for p in pieces do
+    -- the number of the piece among those with its text, with or without a tag
+    let occurrence := match p.text with
+      | some t => if t.isEmpty then 0 else seen.getD t 0 + 1
+      | none => 0
+    if let some t := p.text then
+      if occurrence > 0 then seen := seen.insert t occurrence
+    let tagId := p.tag.bind fun t => if t.isEmpty || tags.contains t then none else some t
+    match tagId, p.text with
+    | some t, _ =>
+      tags := tags.insert t
+      out := out.push { p with id := .tag t, occurrence }
+    | none, some t =>
+      if occurrence > 0 then out := out.push { p with id := .text t occurrence, occurrence }
+      else out := out.push { p with id := .position p.path, occurrence }
+    | none, none =>
+      -- the paths are distinct; a mark is added if one is not
+      let mut path := p.path
+      for _ in [0:pieces.size + 1] do
+        if paths.contains path then path := path ++ "'" else break
+      paths := paths.insert path
+      out := out.push { p with id := .position path, occurrence }
   return out
 
-/-- The parts of a label drawn with the fonts `fonts` (see the module docstring). -/
-def parts (fonts : Fonts) (l : Label) : Array Part := nameParts (rawParts fonts.set l)
+/-- The pieces of a label (see the module docstring). -/
+def pieces (l : Label) : Array Piece := namePieces (rawPieces l)
 
-namespace Part
+namespace Piece
 
-/-- The part with the id `id`. -/
-def find? (ps : Array Part) (id : String) : Option Part := ps.find? (·.id == id)
+/-- The piece with the id `id`. -/
+def find? (ps : Array Piece) (id : PieceId) : Option Piece := ps.find? (·.id == id)
 
-/-- The parts whose source text is `text`, from left to right. -/
-def withText (ps : Array Part) (text : String) : Array Part := ps.filter (·.text == some text)
+/-- The piece whose id has the text form `name` (`x`, `x#2`, `#lhs`, `@0.frac.num`). -/
+def named? (ps : Array Piece) (name : String) : Option Piece := find? ps (PieceId.ofString name)
 
-/-- The parts that are in no group: the glyphs of the text, and the top-level nodes of the
+/-- The piece with the tag `tag`: the first one, whose id is the tag. -/
+def withTag? (ps : Array Piece) (tag : String) : Option Piece := find? ps (.tag tag)
+
+/-- The pieces whose source text is `text`, from left to right, with or without a tag. -/
+def withText (ps : Array Piece) (text : String) : Array Piece := ps.filter (·.text == some text)
+
+/-- The pieces that are in no group: the glyphs of the text, and the top-level nodes of the
 formulas. -/
-def topLevel (ps : Array Part) : Array Part := ps.filter (·.parent.isNone)
+def topLevel (ps : Array Piece) : Array Piece := ps.filter (·.parent.isNone)
 
-/-- The parts that are directly in the part at index `i`. -/
-def children (ps : Array Part) (i : Nat) : Array Part := ps.filter (·.parent == some i)
+/-- The pieces that are directly in the piece at index `i`. -/
+def children (ps : Array Piece) (i : Nat) : Array Piece := ps.filter (·.parent == some i)
 
-/-- The index of a part. -/
-def index? (ps : Array Part) (id : String) : Option Nat := ps.findIdx? (·.id == id)
+/-- The index of the piece with the id `id`. -/
+def index? (ps : Array Piece) (id : PieceId) : Option Nat := ps.findIdx? (·.id == id)
 
-/-- `true` if the part at index `j` is in the part at index `i`, at any depth. -/
-def within (ps : Array Part) (i j : Nat) : Bool := Id.run do
+/-- `true` if the piece at index `j` is in the piece at index `i`, at any depth. -/
+def within (ps : Array Piece) (i j : Nat) : Bool := Id.run do
   let mut cur := (ps[j]?).bind (·.parent)
   for _ in [0:ps.size] do
     match cur with
@@ -685,68 +946,85 @@ def within (ps : Array Part) (i j : Nat) : Bool := Id.run do
       cur := (ps[c]?).bind (·.parent)
   return false
 
-/-- The leaves of the part with the id `id`: the part itself if it is a leaf, and the leaves in
-it at any depth if it is a group, in order. -/
-def leaves (ps : Array Part) (id : String) : Array Part :=
+/-- The leaves of the piece with the id `id`: the piece itself if it is a leaf, and the leaves
+in it at any depth if it is a group, in order. -/
+def leaves (ps : Array Piece) (id : PieceId) : Array Piece :=
   match index? ps id with
   | none => #[]
   | some i =>
     if !(ps[i]?.map (·.isGroup)).getD false then (ps[i]?).toArray
     else (ps.zipIdx.filter fun (p, j) => !p.isGroup && within ps i j).map (·.1)
 
-/-- `true` if the id of the part comes from its tag or from its source text, not from its
-position. -/
-def named (p : Part) : Bool := p.tag == some p.id || (p.text.isSome && !p.id.startsWith "@")
+/-- The key of a piece for `matching`: its id, if the id is a tag or a source text. With
+`ignoreTags`, a tag is not a key. -/
+def key? (p : Piece) (ignoreTags : Bool) : Option PieceId :=
+  match p.id with
+  | .position _ => none
+  | .tag t => if ignoreTags then none else some (.tag t)
+  | id => some id
 
-/-- The parts that two labels have in common, as pairs of a part of `a` and the part of `b`
-with the same id. Only ids from a tag or from the source text count: a position is not a
-reason to match. A pair in a group that is itself in a pair is left out, so each pair is the
-largest part that matches. The pairs are in the order of `a`. -/
-def matching (a b : Array Part) : Array (Part × Part) := Id.run do
-  let mut byId : Std.HashMap String Part := {}
+/-- The pieces that two labels have in common, as pairs of a piece of `a` and the piece of `b`
+with the same id. Only ids of the same kind are equal: a tag matches a tag with the same name,
+and a source text matches the same source text with the same number. A tag never matches a
+source text, and a position is not a reason to match. With `ignoreTags`, tags are not compared:
+the material of a tagged group is then matched by the source texts of the pieces in it. A pair
+in a group that is itself in a pair is left out, so each pair is the largest piece that
+matches. The pairs are in the order of `a`. -/
+def matching (a b : Array Piece) (ignoreTags : Bool := false) : Array (Piece × Piece) := Id.run do
+  let mut byKey : Std.HashMap PieceId Piece := {}
   for p in b do
-    if p.named then byId := byId.insert p.id p
+    if let some k := p.key? ignoreTags then
+      if !byKey.contains k then byKey := byKey.insert k p
   let mut matched : Array Bool := Array.replicate a.size false
   let mut out := #[]
   for h : i in [0:a.size] do
     let p := a[i]
-    let inMatched := (p.parent.bind (matched[·]?)).getD false
-    if inMatched then
+    if (p.parent.bind (matched[·]?)).getD false then
       matched := matched.setIfInBounds i true
       continue
-    if !p.named then continue
-    if let some q := byId[p.id]? then
+    let some k := p.key? ignoreTags | continue
+    if let some q := byKey[k]? then
       matched := matched.setIfInBounds i true
       out := out.push (p, q)
   return out
 
-/-- The invariants of the parts of a display list with `items` items, as a check:
+/-- The invariants of the pieces of a display list with `items` items, as a check:
 
-* the ids are distinct and not empty
-* each item is in exactly one leaf, and the leaves are in the order of the items of their
-  formula
-* the parent of a part is a group before it, and the range and the box of a group contain
-  those of each part in it. -/
-def wellFormed (ps : Array Part) (items : Nat) : Bool := Id.run do
-  let mut ids : Std.HashSet String := {}
+* the ids are distinct, and so are their text forms, and each text form reads back as its id
+* each item is in at most one leaf
+* the source ranges of two leaves do not overlap
+* the parent of a piece is a group before it, and the range and the box of a group contain
+  those of each piece in it. -/
+def wellFormed (ps : Array Piece) (items : Nat) : Bool := Id.run do
+  let mut ids : Std.HashSet PieceId := {}
+  let mut names : Std.HashSet String := {}
   let mut covered : Array Nat := Array.replicate items 0
+  let mut ranges : Array (Nat × Nat) := #[]
   for h : i in [0:ps.size] do
     let p := ps[i]
-    if p.id.isEmpty || ids.contains p.id then return false
+    if ids.contains p.id || names.contains p.name then return false
+    if PieceId.ofString p.name != p.id then return false
     ids := ids.insert p.id
+    names := names.insert p.name
     if p.items.1 ≥ p.items.2 || p.items.2 > items then return false
     if !p.isGroup then
       if p.items.2 != p.items.1 + 1 || p.leafCount != 1 then return false
       covered := covered.modify p.items.1 (· + 1)
+      if let some r := p.source then
+        if p.formula.isSome then ranges := ranges.push r
     if let some j := p.parent then
       let some g := ps[j]? | return false
       if j ≥ i || !g.isGroup then return false
       if p.items.1 < g.items.1 || p.items.2 > g.items.2 then return false
       if p.box.xMin < g.box.xMin || p.box.xMax > g.box.xMax || p.box.yMin < g.box.yMin ||
           p.box.yMax > g.box.yMax then return false
-  return covered.all (· == 1)
+  let sorted := ranges.qsort fun a b => a.1 < b.1
+  for h : i in [0:sorted.size] do
+    if let some next := sorted[i + 1]? then
+      if sorted[i].2 > next.1 then return false
+  return covered.all (· ≤ 1)
 
-end Part
+end Piece
 
 end Label
 

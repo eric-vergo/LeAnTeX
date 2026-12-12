@@ -300,6 +300,10 @@ structure DisplayOptions where
   from the font that a back end uses to draw the character instead (the fallback font of a browser).
   `none` keeps the stand-in of KaTeX. The glyph stays inexact. -/
   fallbackAdvance : String → Char → Option Em := fun _ _ => none
+  /-- `true` if each glyph of a run of merged symbols has the source range of its own parse
+  node (`Box.charLocs`). With `false`, each glyph of the run has the range of the first node of
+  the run, as the run is one box. `LeAnTeX.Label.pieces` uses `true`. -/
+  charSources : Bool := false
   deriving Inhabited
 
 /-- An item moved by `(dx, dy)`. -/
@@ -343,6 +347,9 @@ structure Ctx where
   fleqn : Bool := false
   /-- The advances of characters that a face does not have (`DisplayOptions.fallbackAdvance`). -/
   fallbackAdvance : String → Char → Option Em := fun _ _ => none
+  /-- `true` if a glyph of a merged run has its own source range
+  (`DisplayOptions.charSources`). -/
+  charSources : Bool := false
   deriving Inhabited
 
 /-- Positioned elements as a tree of placements. A move or a reflection of a piece records the
@@ -829,7 +836,13 @@ def lay : Nat → Box → Ctx → Array String → Bool → Option Em → Laid
       -- a symbol with a style or a padding class is a span: its padding comes first
       let mut x : Em := padL
       let mut items := #[]
+      let mut k := 0
       for c in text.toList do
+        -- in a merged run, the range of the node of this character
+        let source := if ctx.charSources then
+            ((b.charLocs[k]?).bind sourceOf).orElse fun _ => source
+          else source
+        k := k + 1
         let (w, exact) := charWidth face c
         -- a character the face does not have: the advance of the font that draws it, when known
         let w := if exact then w else (ctx.fallbackAdvance face.name c).getD w
@@ -1119,7 +1132,7 @@ def DisplayList.ofBox (b : Box) (opts : DisplayOptions := {}) : DisplayList :=
   let lineWidth := if display then opts.lineWidth else none
   let ctx : Display.Ctx :=
     { align, lineWidth, leqno := b.hasClass "leqno", fleqn := b.hasClass "fleqn",
-      fallbackAdvance := opts.fallbackAdvance }
+      fallbackAdvance := opts.fallbackAdvance, charSources := opts.charSources }
   let l := Display.lay Display.fuel html ctx #[] false none
   -- a box without `katex-html` (KaTeX's error box for a rejected formula) is one line
   let (items, regions) := if l.lines.isEmpty then

@@ -9,8 +9,9 @@ import LeAnTeX.Fonts.Embedded
 
 The font file `NewCM10-BoldItalic.otf` of `fonts/newcomputermodern/` (New Computer Modern),
 embedded. The bytes are those of the file, without change (GUST Font License, see
-`LeAnTeX.Fonts.notice`). The build writes the two texts that this module includes, after it
-compares the file with `fonts/MANIFEST.tsv` (`LeAnTeXEmbed`).
+`LeAnTeX.Fonts.notice`). The build writes the text that this module includes, after it compares
+the file with `fonts/MANIFEST.tsv` (`LeAnTeXEmbed`). The hash below is that of the manifest,
+and the bytes are checked against it when they are first read.
 -/
 
 namespace LeAnTeX.Fonts
@@ -22,6 +23,6 @@ namespace LeAnTeX.Fonts
 /-- The font file `NewCM10-BoldItalic.otf`. -/
 def newCM10BoldItalic : Embedded :=
   Embedded.ofBase64 "NewCM10-BoldItalic.otf"
-    (include_str "../.lake/build/fonts/NewCM10-BoldItalic.otf.sha256") newCM10BoldItalicText
+    "fb53f43500c8ffbcc6dfdea5a519961d475543174ea2a0dcbe16c08510299fdf" newCM10BoldItalicText
 
 end LeAnTeX.Fonts

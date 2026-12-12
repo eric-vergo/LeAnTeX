@@ -9,8 +9,9 @@ import LeAnTeX.Fonts.Embedded
 
 The font file `NewCMSans10-BookOblique.otf` of `fonts/newcomputermodern/` (New Computer Modern),
 embedded. The bytes are those of the file, without change (GUST Font License, see
-`LeAnTeX.Fonts.notice`). The build writes the two texts that this module includes, after it
-compares the file with `fonts/MANIFEST.tsv` (`LeAnTeXEmbed`).
+`LeAnTeX.Fonts.notice`). The build writes the text that this module includes, after it compares
+the file with `fonts/MANIFEST.tsv` (`LeAnTeXEmbed`). The hash below is that of the manifest,
+and the bytes are checked against it when they are first read.
 -/
 
 namespace LeAnTeX.Fonts
@@ -22,6 +23,6 @@ namespace LeAnTeX.Fonts
 /-- The font file `NewCMSans10-BookOblique.otf`. -/
 def newCMSans10BookOblique : Embedded :=
   Embedded.ofBase64 "NewCMSans10-BookOblique.otf"
-    (include_str "../.lake/build/fonts/NewCMSans10-BookOblique.otf.sha256") newCMSans10BookObliqueText
+    "378f5065ac20e0b64655a4cc50dd0fa9547a30f374c84a6361218d82a069f874" newCMSans10BookObliqueText
 
 end LeAnTeX.Fonts

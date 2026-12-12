@@ -13,7 +13,7 @@ import LeAnTeX.Backend.Document
 import LeAnTeX.Backend.MathML
 import LeAnTeX.Backend.SvgPath
 import LeAnTeX.Backend.Label
-import LeAnTeX.Backend.Parts
+import LeAnTeX.Backend.Pieces
 
 /-!
 # Back ends

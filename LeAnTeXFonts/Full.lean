@@ -2,8 +2,7 @@
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
-import LeAnTeXFonts.Small
-import LeAnTeXFonts.Sans
+import LeAnTeXFonts.Figure
 import LeAnTeXFonts.Mono
 
 /-!
@@ -25,6 +24,7 @@ namespace LeAnTeX.Fonts
 def fullFiles : List Embedded := defaultFiles ++ smallFiles ++ sansFiles ++ monoFiles
 
 /-- The fonts of `fullFiles`. -/
-def builtinFull : Thunk Backend.Fonts := Thunk.mk fun _ => (ofEmbedded fullFiles).1
+def builtinFull : Thunk (Except String Backend.Fonts) :=
+  Thunk.mk fun _ => ofEmbedded fullFiles
 
 end LeAnTeX.Fonts

@@ -25,7 +25,7 @@ def smallFiles : List Embedded :=
   [newCM08Book, newCM08BookItalic]
 
 /-- The default fonts with the eight-point designs. -/
-def builtinSmall : Thunk Backend.Fonts :=
-  Thunk.mk fun _ => (ofEmbedded (defaultFiles ++ smallFiles)).1
+def builtinSmall : Thunk (Except String Backend.Fonts) :=
+  Thunk.mk fun _ => ofEmbedded (defaultFiles ++ smallFiles)
 
 end LeAnTeX.Fonts

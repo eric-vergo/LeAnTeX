@@ -276,9 +276,11 @@ def tryCombineChars (xs : Array Box) : Array Box := Id.run do
         let kind := match p.kind with
           | .symbol t f => .symbol (t ++ x.text) f
           | k => k
+        let locs := fun (b : Box) =>
+          if b.charLocs.isEmpty then Array.replicate b.text.length b.loc else b.charLocs
         let merged : Box :=
           { p with kind, height := max p.height x.height, depth := max p.depth x.depth,
-                   italic := x.italic }
+                   italic := x.italic, charLocs := locs p ++ locs x }
         out := out.pop.push merged
       else out := out.push x
     | none => out := out.push x

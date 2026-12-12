@@ -18,7 +18,7 @@ with it.
 namespace LeAnTeX.Fonts
 
 /-- SHA-256's round constants (FIPS 180-4, 4.2.2). -/
-def roundK : Array UInt32 := #[
+private def roundK : Array UInt32 := #[
   0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
   0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
   0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
@@ -29,13 +29,13 @@ def roundK : Array UInt32 := #[
   0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2]
 
 /-- Word `i` of `a`, or 0 past its end. -/
-@[inline] def wordAt (a : Array UInt32) (i : Nat) : UInt32 := if h : i < a.size then a[i] else 0
+@[inline] private def wordAt (a : Array UInt32) (i : Nat) : UInt32 := if h : i < a.size then a[i] else 0
 
 /-- Rotation right. -/
-def rotr (x : UInt32) (n : UInt32) : UInt32 := (x >>> n) ||| (x <<< (32 - n))
+private def rotr (x : UInt32) (n : UInt32) : UInt32 := (x >>> n) ||| (x <<< (32 - n))
 
 /-- One 64-byte block at `off` of `msg` processed into the state `h`. -/
-def block (h : Array UInt32) (msg : ByteArray) (off : Nat) : Array UInt32 := Id.run do
+private def block (h : Array UInt32) (msg : ByteArray) (off : Nat) : Array UInt32 := Id.run do
   let byte := fun (i : Nat) => (if h : off + i < msg.size then msg[off + i] else 0).toUInt32
   let mut w : Array UInt32 := Array.mkEmpty 64
   for t in [0:16] do

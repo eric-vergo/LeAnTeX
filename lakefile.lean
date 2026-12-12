@@ -41,19 +41,21 @@ lean_lib LeAnTeX where
 lean_exe «leantex-embed» where
   root := `LeAnTeXEmbed
 
-/-- The font files as Base64 texts in the build directory (`fonts/NAME.b64`, with the SHA-256 in
-`fonts/NAME.sha256`), written by `leantex-embed` after it compares each file with
-`fonts/MANIFEST.tsv`. The modules of `LeAnTeXFonts` include these texts. The target is built
-again when a font file, the manifest or the program changes. It fails, and the modules do not
-compile, when a file is different from its manifest row. -/
+/-- The font files as Base64 texts in the build directory (`fonts/NAME.b64`), written by
+`leantex-embed` after it compares each file with `fonts/MANIFEST.tsv`. The modules of
+`LeAnTeXFonts` include these texts. The manifest and every file below
+`fonts/newcomputermodern/` are inputs of the target, with the program: when one of them
+changes, or a file is added or removed, the target runs again. It fails, and the modules do
+not compile, when a file is different from its manifest row or is not listed. -/
 target fontText pkg : System.FilePath := do
   let exe ← «leantex-embed».fetch
   let dir := pkg.dir / "fonts" / "newcomputermodern"
   let manifest := pkg.dir / "fonts" / "MANIFEST.tsv"
-  let fonts ← inputDir dir false (·.extension == some "otf")
+  let fonts ← inputDir dir false (fun _ => true)
   let inputs := (← inputTextFile manifest).mix fonts
   let out := pkg.buildDir / "fonts"
-  buildFileAfterDep (out / "STAMP") (exe.add inputs) (text := true) fun exe =>
+  -- `zipWith` keeps the traces of both jobs (`Job.add` keeps only the first)
+  buildFileAfterDep (out / "STAMP") (exe.zipWith (fun e _ => e) inputs) (text := true) fun exe =>
     proc { cmd := exe.toString, args := #[manifest.toString, dir.toString, out.toString] }
 
 /-- The font files of `fonts/newcomputermodern/` as values of the program, one module for each
