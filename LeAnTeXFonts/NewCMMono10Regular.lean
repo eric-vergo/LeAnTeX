@@ -21,7 +21,7 @@ namespace LeAnTeX.Fonts
   include_str "../.lake/build/fonts/NewCMMono10-Regular.otf.b64"
 
 /-- The font file `NewCMMono10-Regular.otf`. -/
-def newCMMono10Regular : Embedded :=
+@[noinline] def newCMMono10Regular : Embedded :=
   Embedded.ofBase64 "NewCMMono10-Regular.otf"
     "1a1582279205c4307407a2da27b646a6ef9381fe35aeecfe783a1bb8e13b5977" newCMMono10RegularText
 

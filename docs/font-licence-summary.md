@@ -65,9 +65,12 @@ decide.
    version of the package. When a newer version replaces 8.1.1, the address no longer gives
    "a complete, unmodified copy of the Work" that the files came from. Recommended: keep an
    archive of the complete 8.1.1 package at a place that you control, and name it in the
-   notice (`LeAnTeX.Fonts.packageUrl`). It is not added to this repository: the complete
-   package contains the GPL-licensed fonts of A2, which the repository excludes by rule and
-   by a test. I did not download the package and do not know its size.
+   notice (`LeAnTeX.Fonts.packageUrl`). Three conditions: the archive must be the whole,
+   unchanged CTAN package (a trimmed archive is again a selection, with the duties of clause
+   6); it must be kept apart from this repository (the package contains the GPL-licensed fonts
+   of A2 and their sources, which the repository excludes by rule and by a test); and whoever
+   hosts it distributes those GPL works, under the terms of the GPL. I did not download the
+   package and do not know its size.
 2. **Clause 7.** If you want the strict reading covered, a released program gets an option
    that writes the embedded font files and the license texts to a folder. The library has what
    the option needs.

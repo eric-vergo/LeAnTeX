@@ -25,11 +25,12 @@ depends on the text, the style and the fonts only. With the fonts of `LeAnTeX.Fo
 * **Family.** Roman, sans serif or typewriter, and upright or bold. The fonts must have the
   files of the family (`LeAnTeX.Fonts.builtinFigure` has roman and sans serif at each size).
 * **Width.** Without `LabelStyle.width`, the label is set at its natural width: the width of
-  its widest line, where each glue has its natural size. Lines end only where the text says so
-  (`\\`, a blank line, a displayed formula). Material that TeX centers or pushes apart with
-  glue that can stretch without limit (`\centering`, `\hfill`, a displayed formula) is placed
-  in that width: it has no room to stretch on the widest line. With a width, the text is a
-  paragraph of that width, and TeX's line breaker breaks its lines.
+  its widest line, where each glue has its natural size. This width can be 0 (`\rlap{x}`, an
+  empty label): the box then has the width 0, and the ink is outside it. Lines end only where
+  the text says so (`\\`, a blank line, a displayed formula). Material that TeX centers or
+  pushes apart with glue that can stretch without limit (`\centering`, `\hfill`, a displayed
+  formula) is placed in that width: it has no room to stretch on the widest line. With a
+  width, the text is a paragraph of that width, and TeX's line breaker breaks its lines.
 * **The box.** The width is the natural width, or the given width. The height is the height of
   the first line above its baseline. The depth is the distance from the first baseline to the
   bottom of the last line. These are the box of TeX, not the box of the ink: an italic letter
@@ -42,7 +43,8 @@ depends on the text, the style and the fonts only. With the fonts of `LeAnTeX.Fo
   environment (`aligned`, `gathered`), or break the line in the text.
 * **The display list** has the baseline origin of the first line at `(0, 0)`. Its em is ten
   points (`Label.em`), so the raw value of each length is in scaled points.
-* **Warnings.** `Label.warnings` has the warnings of the text layer (an overfull line), and one
+* **Warnings.** `Label.warnings` has the warnings of the text layer, a warning for a paragraph
+  with a line that is wider than its width (a word that cannot be broken), and one
   warning for each character that no font of the set has. Such a character is drawn as the
   missing-glyph box.
 * **Bounded.** The label is set under the limits of `LabelStyle.settings`
@@ -150,6 +152,12 @@ def Label.breaksLines (math : LeAnTeX.Settings) (src : String) (display : Bool) 
     | .ok b => (DisplayList.ofBox b).lines.size > 1
     | .error _ => false
 
+/-- The natural width of the widest line of a set text (0 for no line). -/
+def Label.naturalWidth (d : Text.Document) : Int :=
+  match d.lines.toList.map (·.1.natural) with
+  | [] => 0
+  | w :: ws => ws.foldl max w
+
 /-- A label typeset with the fonts `fonts` (see the module docstring), or the reason that the
 text cannot be set. -/
 def typesetLabel (fonts : Fonts) (text : String) (style : LabelStyle := {}) :
@@ -165,9 +173,13 @@ def typesetLabel (fonts : Fonts) (text : String) (style : LabelStyle := {}) :
       -- the natural width: the widest line when no line is too long; then the label is set
       -- again in that width, so that centered material is centered in it
       let d ← set Label.maxdimen
-      let natural := d.lines.foldl (init := 0) fun m (l, _) => max m l.natural
-      if natural > 0 then set natural else pure d
-  let mut list := d.toDisplayList
+      set (max 0 (Label.naturalWidth d))
+  -- the width of the label: the given width, or the natural width (which can be 0 or less:
+  -- material that overlaps its neighbors, or a space of negative width)
+  let width := match style.width with
+    | some w => w
+    | none => Label.naturalWidth d
+  let mut list := { d.toDisplayList with width := ⟨width⟩ }
   for f in list.formulas do
     -- the text layer does not keep which items of a formula are drawn reflected
     if (f.source.splitOn "\\reflectbox").length > 1 then
@@ -180,9 +192,15 @@ def typesetLabel (fonts : Fonts) (text : String) (style : LabelStyle := {}) :
     if Label.breaksLines style.settings.math f.source f.display then
       throw { message := "label: a formula that breaks lines with \\\\ outside an environment \
         is not supported; use an environment (aligned, gathered) or break the line in the text" }
+  -- a line of a paragraph that is wider than the paragraph (a word that cannot be broken)
+  let tooWide := match style.width with
+    | some w =>
+      if d.lines.any (fun (l, _) => l.natural > w) && !d.warnings.any (·.startsWith "overfull")
+      then #[s!"overfull line: a line is wider than the width of {w} sp"] else #[]
+    | none => #[]
   return { source := text, typeset := text, style, list, fonts := fonts.set
            box := { width := list.width.raw, height := list.height.raw, depth := list.depth.raw }
-           warnings := d.warnings ++ Label.missingGlyphs fonts.set list }
+           warnings := d.warnings ++ tooWide ++ Label.missingGlyphs fonts.set list }
 
 /-- The box of a label typeset with the fonts `fonts`, or the reason that the text cannot be
 set. -/
@@ -193,13 +211,15 @@ def measureLabel (fonts : Fonts) (text : String) (style : LabelStyle := {}) :
 /-- The formula `tex` (given without `$…$`) typeset as a label: in text style, or in display
 style with `display`. In both cases the formula is on the line of the label, and its box is
 the box of the formula. The source ranges of `Label.pieces` are ranges of `tex`. A `$` in the
-formula that has no backslash before it is an error. -/
+formula that has no backslash before it is an error. An empty formula gives an empty label. -/
 def typesetMath (fonts : Fonts) (tex : String) (display : Bool := false)
     (style : LabelStyle := {}) : Except Text.TypesetError Label := do
   let cs := tex.toList.toArray
   for h : i in [0:cs.size] do
     if cs[i] == '$' && (i == 0 || cs[i - 1]? != some '\\') then
       throw { message := "formula: a $ is not permitted in the formula", pos := i }
+  -- an empty formula is an empty label
+  if tex.trimAscii.isEmpty then return { ← typesetLabel fonts "" style with source := tex }
   let pre := if display then "$\\displaystyle " else "$"
   let l ← typesetLabel fonts (pre ++ tex ++ "$") style
   return { l with source := tex, offset := pre.length }

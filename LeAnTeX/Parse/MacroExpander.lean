@@ -321,7 +321,12 @@ partial def expandOnce (expandableOnly : Bool := false) : M (Option Nat) := do
   let some e := expansion | return none
   countExpansion 1
   let args ← consumeArgs e.numArgs e.delimiters
-  let mut tokens := e.tokens
+  -- with `nodeRanges`, the tokens of the body have the location of the call in the formula
+  -- (the arguments keep their own), so a node from the expansion has the range of the call
+  let atCall := (← get).settings.nodeRanges && (match top.loc with
+    | .at l => l.src.id == 0
+    | _ => false)
+  let mut tokens := if atCall then e.tokens.map fun t => { t with loc := top.loc } else e.tokens
   if e.numArgs > 0 then
     let mut i : Int := tokens.size - 1
     while i ≥ 0 do

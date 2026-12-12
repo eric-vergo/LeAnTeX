@@ -191,15 +191,18 @@ partial def parseAtom (breakOnTokenText : Option String) : M (Option Node) := do
     else if lex.text == "'" then
       if superscript.isSome then perrAt "Double superscript" lex
       let mode ← curMode
-      let prime := Node.sym mode .absent .textord "\\prime"
-      let mut primes := #[prime]
+      -- with `nodeRanges`, each prime has the location of its `'`
+      let ranges := (← get).settings.nodeRanges
+      let prime := fun (t : Token) =>
+        Node.sym mode (if ranges then t.loc else .absent) .textord "\\prime"
+      let mut primes := #[prime lex]
       consume
       while (← fetch).text == "'" do
-        primes := primes.push prime
+        primes := primes.push (prime (← fetch))
         consume
       if (← fetch).text == "^" then
         primes := primes.push (← handleSupSubscript "superscript")
-      superscript := some (.ordgroup mode .absent primes none)
+      superscript := some (← withRange lex.loc (.ordgroup mode .absent primes none))
     else if let some (plain, isSub) := Tables.subSup[lex.text]? then
       let mut toks : Array Token := #[{ text := plain }]
       consume

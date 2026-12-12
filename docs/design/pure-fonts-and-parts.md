@@ -115,7 +115,7 @@ string into each module that uses it (a second copy of 2.8 MB in the first trial
 
 | | Fonts read from files, before this change | Built-in fonts |
 |---|---|---|
-| Compiled program, the default set ready | 830 ms for the six files with glyph boxes (1.5 s for the 18 files of `Fonts.load`) | 195 ms the first time (135 ms of it the SHA-256 of 5.3 MB), then nothing; `builtinFigure`: 270 ms more |
+| Compiled program, the default set ready | 830 ms for the six files with glyph boxes (1.5 s for the 18 files of `Fonts.load`) | 195 ms the first time (135 ms of it the SHA-256 of 5.3 MB), then nothing; `builtinFigure`: 270 ms more. Each file is decoded and checked one time for the program, also when several sets have it |
 | `#eval` with the libraries loaded as compiled code | no such path | the same 195 ms the first time in a file, then nothing |
 | `#eval` interpreted | 19.9 s for the six files (40 s for the 18) | 2.9 s for each `#eval` before the bytes were checked; the interpreted SHA-256 adds to it (not measured again) |
 | One label typeset and written as SVG | under 2 ms compiled; 10 to 30 ms interpreted | the same |
@@ -231,9 +231,9 @@ Two settings of the parser, both off by default, serve the pieces:
 
 An id is a value of one of three kinds, `tag name`, `text source occurrence` or
 `position path`, so ids of two kinds cannot collide. The text forms are `#name`, `source` or
-`source#k`, and `@path`; two rules (a `~` before a source text that starts with `#`, `@` or
-`~`, and an explicit number after a source text that ends with `#` and digits) make the text
-form unique, and `PieceId.ofString` reads each text form back. See the module docstring for
+`source#k`, and `@path`; three rules (`~#k` for an empty source text, a `~` before a source
+text that starts with `#`, `@` or `~`, and an explicit number after a source text that ends
+with `#` and digits) make the text form unique, and `PieceId.ofString` reads each text form back. See the module docstring for
 which id a piece gets and for what is stable. In short:
 
 - The same label gives the same ids. The ids of a label are distinct.
@@ -246,11 +246,25 @@ The source text of a piece is the text that is written in the label. The text la
 formula to the math layout as tokens put together again (`\alpha^2` becomes `\alpha ^2`), so
 `Label.pieces` finds each formula in the text of the label again and maps the ranges back.
 
-A token that a macro expansion or `\let` puts into the formula has the location of its place
-in the definition. A node from such a token has no source range and no source text (its id is
-its position): its location is in a definition, or outside the node that it is in, or the
-place of an earlier leaf. A group does not get the range of the macro call: the parser does
-not keep where an expansion started.
+For the second parse (`Settings.nodeRanges`), the macro expander gives each token of a macro
+body the location of the macro call in the formula, and a prime the location of its `'`. So the
+one node that a call makes has the source text of the call: `\neq` (which KaTeX builds from
+several boxes) is a group named `\neq`, `\operatorname{lcm}` is a group named by its source,
+`f'` has a leaf `'`, and a user macro that gives one symbol is a leaf with the name of the
+macro. The limits:
+
+- For a macro with arguments, the range of the call is the name of the macro only
+  (`\rlap{x}` is named `\rlap`): the expander does not keep where the last argument ended.
+  The arguments keep their own source text.
+- If a call makes several nodes side by side (`\def\A{y+y}`), none of them has a source text:
+  no one node is the call.
+- The pieces inside the group of a call have no source text (their ids are positions).
+- A token that `\let` or `\futurelet` gives to a second place keeps the location of the
+  first, so the second leaf has no source text.
+
+A node around one leaf with the same source text is not a piece (`\frac12`: the `1` is a leaf,
+and a later `1` is `1#2`). An operator with limits is drawn by the node of its scripts in
+display style; its leaf is given the name of the operator, so the names agree in both styles.
 
 ### Geometry
 
@@ -281,12 +295,34 @@ a morph that keeps what two formulas have in common. How the pieces move is for 
   as the font maps the glyph (for a ligature, the ligature character).
 - The letters of an operator name (`\sin`) are leaves of its group without source texts.
 
-## For a project that depends on LeAnTeX
+## Using labels from another library
 
-To move to a new revision of LeAnTeX, change the revision in the `require` line of the
-project's lakefile and run `lake update leantex`. The command writes the revision into
-`lake-manifest.json` and checks the package out; without it, Lake keeps building the revision
-of the manifest. A build with a local path in place of the revision needs the same command.
+For a library that sets labels with LeAnTeX (PILean):
+
+- **Font set.** Use `LeAnTeX.Fonts.builtinFigure` (`import LeAnTeXFonts.Figure`; 15.1 MB in a
+  program): roman and sans-serif text at each size, and all formulas. Only typewriter text
+  needs `builtinFull`. The default `builtin` (7.1 MB) cannot set text of 8 pt or less.
+- **`Except`.** Each set is a `Thunk (Except String Fonts)`. An error means that the bytes in
+  the program are not those of the manifest: treat it as a failed build, not as a label to
+  draw in another way. `Fonts.verifiedIdentity figureFiles` is the text for an audit record.
+- **Build through Lake.** `LeAnTeXFonts` is precompiled, so `lake build`, `lake lean` and the
+  language server load compiled code, and the fonts cost about 0.2 s (default) to 0.5 s
+  (figure) one time for each process. A file that is run without Lake's plugins
+  (`lake env lean --run`) decodes, checks and reads the fonts with the interpreter for each
+  evaluation: tens of seconds.
+- **Width.** `LabelStyle.width` gives a paragraph; lines are not hyphenated, and a word that is
+  wider than the width gives a warning. Without it the label has its natural width, which can
+  be 0.
+- **`typesetMath … (display := true)`** is the formula in `\displaystyle` on the line of the
+  label, with the tight box of the formula. `$$…$$` in `typesetLabel` is TeX's displayed line.
+- **Piece ids.** Write `x`, `x#2`, `#name`, `@path`. Give a tag (`\htmlId{name}{…}`) to each
+  piece that a theorem or an animation refers to: a tag is the only id that no other edit of
+  the formula changes. Wrinkles: a number is a group (`100`) around its digits; a macro with
+  arguments is named by its name only; `=` is `=`, and only a source text that starts with
+  `#`, `@` or `~` has `~` before it; pieces inside a macro call have position ids.
+- **After a new revision** in the `require` line, run `lake update leantex`. Without it, Lake
+  keeps building the revision of `lake-manifest.json`. A build with a local path in place of
+  the revision needs the same command.
 
 ## The size of a clone
 

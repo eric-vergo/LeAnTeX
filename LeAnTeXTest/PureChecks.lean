@@ -20,7 +20,10 @@ The checks of the code that needs no font file:
 * **`leantex-embed`**: the program refuses a font file with one changed byte, a font file that
   the manifest does not list (also `*.OTF`, and in a folder below), a missing font and a
   manifest with a name two times, and writes nothing; it removes the text of a font that is
-  not listed. `tools/font-tamper-check.sh` checks the same on a built tree through Lake.
+  not listed.
+* **The build**: the Lake target that runs `leantex-embed` runs again, and fails, when a font
+  file changes or is added on a built tree (`wiringChecks`; `tools/font-tamper-check.sh` checks
+  seven such changes on a copy of the whole tree).
 * **The loaders**: the fonts of `LeAnTeX.Backend.Fonts.load` and the built-in fonts give the
   same label, box and SVG picture for each label of the corpus (the formulas of the corpora in
   `$…$`, and the labels of `labels`).
@@ -60,6 +63,12 @@ def corpusLabels (path : System.FilePath) : IO (Array String) := do
     let some tex := (j.get? "tex").bind Json.getStr? | continue
     if (tex.splitOn "$").length == 1 then out := out.push s!"${tex}$"
   return out
+
+/-- The comparison of the addresses of two values. -/
+unsafe def sameObjectUnsafe {α : Type} (a b : α) : Bool := ptrAddrUnsafe a == ptrAddrUnsafe b
+
+/-- `true` if two values are one object of the running program. In a proof it is `false`. -/
+@[implemented_by sameObjectUnsafe] def sameObject {α : Type} (_ _ : α) : Bool := false
 
 /-- Pseudo-random bytes: `n` bytes from a linear congruential generator. -/
 def bytes (n : Nat) (seed : Nat := 1) : ByteArray := Id.run do
@@ -143,6 +152,14 @@ def embeddedChecks (dir : System.FilePath) : IO (Array (String × Bool)) := do
   cs := cs.push ("embedded: each built-in set has its fonts",
     [builtin, builtinSmall, builtinSans, builtinMono, builtinFigure, builtinFull].all
       fun t => t.get.toOption.isSome)
+  -- the bytes of a file are decoded and checked one time for the program, not for each set:
+  -- each set has the same object for the file, so there are 29 such objects, not more
+  let thunks := (defaultFiles ++ smallFiles ++ sansFiles ++ monoFiles ++ figureFiles ++
+    fullFiles ++ allFiles).map (·.bytes)
+  let distinct := thunks.foldl (init := ([] : List (Thunk (Except String ByteArray))))
+    fun seen t => if seen.any (sameObject t) then seen else t :: seen
+  cs := cs.push (s!"embedded: the checked bytes of a file are one object in all sets \
+    ({distinct.length} objects for 29 files)", distinct.length == 29)
   cs := cs.push ("embedded: the default set is the six files",
     defaultFiles.map (·.name) == ["NewCM10-Book.otf", "NewCM10-BookItalic.otf",
       "NewCM10-Bold.otf", "NewCM10-BoldItalic.otf", "NewCMMath-Book.otf", "NewCMMath-Bold.otf"])
@@ -245,6 +262,47 @@ def embedChecks (dir : System.FilePath) : IO (Array (String × Bool)) := do
     ("embed: a file whose size is not that of the manifest is refused", size == (1, false)),
     ("embed: the text of a font that is not listed is removed", stale == (0, true))]
 
+/-- Copies the files of `src` into `dst`, with the folders below it (at most 16 levels). -/
+partial def copyTree (src dst : System.FilePath) (depth : Nat := 0) : IO Unit := do
+  IO.FS.createDirAll dst
+  for e in ← src.readDir do
+    if (← e.path.symlinkMetadata).type == .dir then
+      if depth < 16 then copyTree e.path (dst / e.fileName) (depth + 1)
+    else IO.FS.writeBinFile (dst / e.fileName) (← IO.FS.readBinFile e.path)
+
+/-- The check of the build itself: the Lake target `fontText` runs the manifest check again
+when a font file changes on a tree that is already built. The check copies what the target
+needs (the lakefile, the font folder, the program `leantex-embed` and its modules) into a
+private folder, builds the target there, then changes one byte of a font and builds again, and
+then adds a font that the manifest does not list: both builds must fail. Without the font
+files as inputs of the target, Lake does not run the program again, and they succeed. -/
+def wiringChecks : IO (Array (String × Bool)) := do
+  let tmp ← IO.FS.createTempDir
+  try
+    for f in ["lakefile.lean", "lean-toolchain", "lake-manifest.json", "LeAnTeXEmbed.lean"] do
+      IO.FS.writeBinFile (tmp / f) (← IO.FS.readBinFile f)
+    copyTree "fonts" (tmp / "fonts")
+    copyTree ("LeAnTeX" / "Fonts") (tmp / "LeAnTeX" / "Fonts")
+    let lake := (← IO.getEnv "LAKE").getD "lake"
+    let build : IO UInt32 := do
+      let r ← IO.Process.output { cmd := lake, args := #["build", "fontText"], cwd := tmp }
+      return r.exitCode
+    let first ← build
+    let font := tmp / "fonts" / "newcomputermodern" / "NewCM10-Bold.otf"
+    let bytes ← IO.FS.readBinFile font
+    IO.FS.writeBinFile font (bytes.set! 5000 (bytes.get! 5000 + 1))
+    let changed ← build
+    IO.FS.writeBinFile font bytes
+    let restored ← build
+    IO.FS.writeBinFile (tmp / "fonts" / "newcomputermodern" / "Extra.otf") bytes
+    let added ← build
+    return #[
+      ("build: the target of the font texts builds in a copy of the tree", first == 0),
+      ("build: after a font byte changes on the built tree, the target fails", changed != 0),
+      ("build: with the byte put back, the target builds again", restored == 0),
+      ("build: after a font that is not listed is added, the target fails", added != 0)]
+  finally IO.FS.removeDirAll tmp
+
 /-- What a label gives with a set of fonts, as text: the box, the display list, the SVG picture
 and the pieces, or the error. -/
 def render (fonts : Fonts) (text : String) (style : LabelStyle := {}) : String :=
@@ -312,6 +370,19 @@ def labelChecks : Array (String × Bool) :=
     ("label: a formula that breaks lines outside an environment is an error",
       (labelOf "$x\\\\y$").isNone && (labelOf "$x\\newline y$").isNone &&
         (labelOf "$\\begin{aligned}x\\\\y\\end{aligned}$").isSome),
+    ("label: a natural width of 0 or less is the width of the box and of the list",
+      (["$\\rlap{x}$", "$\\llap{x}$", "$\\phantom{}$", "\\hspace{0pt}", ""].all fun t =>
+        (labelOf t).map (fun l => (l.box.width, l.list.width.raw)) == some (0, 0)) &&
+        (labelOf "a\\hspace{-2em}b").map (fun l => (l.box.width, l.list.width.raw)) ==
+          some (364380, 364380) &&
+        (labelOf "$\\rlap{x}$").map (fun l => l.pieces.any (·.name == "x")) == some true),
+    ("label: a word that is wider than the paragraph gives a warning",
+      (labelOf "abcdefghijklmnop" { width := some 655360 }).map (·.warnings.size) == some 1 &&
+        (labelOf "ab" { width := some 6553600 }).map (·.warnings.size) == some 0),
+    ("math: an empty formula is an empty label",
+      (["", "  "].all fun t => [false, true].all fun d =>
+        (typesetMath fonts t d).toOption.map (fun l => (l.box, l.pieces.size, l.source)) ==
+          some (⟨0, 0, 0⟩, 0, t))),
     ("label: a size that is not positive is an error",
       (labelOf "a" { size := 0 }).isNone && (labelOf "a" { size := -655360 }).isNone &&
         (labelOf "a" { width := some 0 }).isNone),
@@ -351,7 +422,6 @@ def pieceChecks : Array (String × Bool) := Id.run do
   let fonts := fontsOf builtin
   let has := fun (text : String) (names : List String) => names.all (namesOf text).contains
   let pyth := piecesOf "$a^2+b^2=c^2$"
-  let swapped := piecesOf "$c^2=a^2+b^2$"
   let tagged := piecesOf "$\\htmlId{lhs}{a^2+b^2} = \\htmlData{role=rhs,n=1}{c^2}$"
   let x := piecesOf "$x$"
   let src := fun (text name : String) => (pieceOf text name).bind (·.source)
@@ -425,7 +495,7 @@ def pieceChecks : Array (String × Bool) := Id.run do
     ("pieces: the text form of an id is read back, for each kind and for the reserved signs",
       [Label.PieceId.tag "a", .tag "x#2", .tag "@0", .tag "", .text "x" 1, .text "x" 2,
         .text "x#2" 1, .text "x#2" 3, .text "#a" 1, .text "@0" 2, .text "=" 1, .text "~" 1,
-        .text "~x#1" 1,
+        .text "~x#1" 1, .text "" 1, .text "" 2, .tag "2", .tag "#2", .text "#" 1, .text "#2" 1,
         .text "\\#" 1, .text "a#" 1, .position "0.frac.num.1", .position "t3"].all
           (fun i => id i.toString == i) &&
         (Label.PieceId.text "x" 1).toString == "x" && (Label.PieceId.text "x" 2).toString == "x#2"
@@ -462,8 +532,33 @@ def pieceChecks : Array (String × Bool) := Id.run do
       namesOf "\\newcommand{\\A}{y}$x$" == ["x"] &&
         (labelOf "$\\def\\A{y+y}x\\A$").map (fun l => (l.pieces.map (·.name)).toList) ==
           some ["x", "@1", "@2", "@3"] &&
-        namesOf "$\\def\\A{y}\\A+y$" == ["@0", "+", "y"] &&
         (pieceOf "$\\def\\A{y}\\A+y$" "y").bind (·.source) == some (13, 14)),
+    ("pieces: the one node that a macro call makes has the source text of the call",
+      namesOf "$\\def\\A{y}\\A+y$" == ["\\A", "+", "y"] &&
+        (pieceOf "$\\def\\A{y}\\A+y$" "\\A").bind (·.source) == some (10, 12) &&
+        namesOf "$\\def\\f#1{\\frac{#1}{2}}\\f{x}$" ==
+          ["\\f", "@0/0", "@0.frac.num", "x", "@0.frac.den.0"] &&
+        (match pieceOf "$a\\neq b$" "\\neq" with
+          | some p => p.isGroup && p.leafCount == 2 && p.parent.isNone
+          | none => false) &&
+        (namesOf "$a\\neq b$").filter (fun n => !n.startsWith "@") == ["a", "\\neq", "b"] &&
+        (namesOf "$a\\not= b$").contains "\\not" &&
+        (namesOf "$\\operatorname{lcm}(a)$").take 1 == ["\\operatorname{lcm}"] &&
+        wf "$a\\neq b\\not= c \\operatorname{lcm}(a)$"),
+    ("pieces: a prime is a piece, and primes are counted",
+      namesOf "$f'$" == ["f'", "f", "'"] && namesOf "$f''$" == ["f''", "f", "''", "'", "'#2"] &&
+        (pieceOf "$f'$" "'").bind (·.source) == some (2, 3)),
+    ("pieces: a big operator has its name in text style and in display style",
+      (["\\sum", "\\sum_{k=1}^n k", "\\int_0^1 f", "\\prod x"].all fun t =>
+        match typesetMath fonts t, typesetMath fonts t true with
+        | .ok a, .ok b => a.pieces.map (·.name) == b.pieces.map (·.name) &&
+          (a.pieces.map (·.name)).any fun n => n == "\\sum" || n == "\\int" || n == "\\prod"
+        | _, _ => false)),
+    ("pieces: an argument without braces is its leaf, not a group around it",
+      namesOf "$\\frac12 + 1$" == ["\\frac12", "@0/0", "1", "2", "+", "1#2"] &&
+        namesOf "$x^2$" == ["x^2", "x", "2"] &&
+        namesOf "$\\frac1{\\htmlId{t}{2}}$" == ["\\frac1{\\htmlId{t}{2}}", "@0/0", "1",
+          "{\\htmlId{t}{2}}", "#t", "2"]),
     ("pieces: the source range is the range of the text in the label",
       src "ab $\\alpha^2$" "\\alpha^2" == some (4, 12) && src "ab $\\alpha^2$" "\\alpha" ==
         some (4, 10)),
@@ -646,7 +741,8 @@ def svgPathChecks : Array (String × Bool) :=
 /-- Runs the checks; prints the summaries, returns the failures. -/
 def run : IO (Array String) := do
   let dir : System.FilePath := "fonts/newcomputermodern"
-  let mut cs := base64Checks ++ (← embeddedChecks dir) ++ (← embedChecks dir) ++ labelChecks ++
+  let mut cs := base64Checks ++ (← embeddedChecks dir) ++ (← embedChecks dir) ++
+    (← wiringChecks) ++ labelChecks ++
     pieceChecks ++ generatedChecks ++ svgPathChecks
   -- the loaders and the built-in fonts, on the corpus
   let (loaded, missing) ← Fonts.load dir

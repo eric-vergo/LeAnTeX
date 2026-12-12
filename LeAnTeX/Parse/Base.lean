@@ -209,7 +209,8 @@ structure Settings where
   source can use them. -/
   htmlIds : Bool := false
   /-- `true` if the nodes of function calls and of bases with scripts have the source range of
-  the whole construct, from its first token to its last (`\\frac{a}{b}`, `x^2`). This is a setting
+  the whole construct, from its first token to its last (`\\frac{a}{b}`, `x^2`), a prime has the
+  range of its `'`, and a token that a macro expansion makes has the range of the macro call. This is a setting
   of LeAnTeX, not of KaTeX, which gives these nodes no location. `LeAnTeX.Backend.Parts` uses it
   for the source text of the parts of a formula. With `false`, the parse tree is that of
   KaTeX. -/

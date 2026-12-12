@@ -37,7 +37,15 @@ The pieces follow the source, not the boxes of the layout:
   symbol. The layout joins adjacent letters and digits into one box (`ab`, `100`, the letters
   of `\text{ab}`). The pieces do not: each of them is a leaf of its own.
 * A node that draws one item is a leaf, and a node around it is a group with that one leaf
-  (`{x}` is a group, and the `x` in it is a leaf).
+  (`{x}` is a group, and the `x` in it is a leaf). But a node around one leaf that is written
+  with the same text is not a piece: the `1` of `\frac12` is one leaf, not a group and a leaf.
+* **Macros.** A node that one macro call makes has the source text of the call: `\neq` is a
+  group with the name `\neq`, and a user macro `\A` that gives one symbol is a leaf `\A`. The
+  pieces in such a group have no source text. For a macro with arguments, the text is the name
+  of the macro without its arguments (`\rlap{x}` is `\rlap`); the arguments keep their own
+  text. If a call makes more than one node side by side, none of them has a source text.
+* A prime is a leaf with the text `'`. An operator with limits has its own leaf (`\sum`) in
+  text style and in display style.
 * An item that a group draws itself is a leaf in that group: the bar of a fraction, a
   delimiter of `\left … \right`, each letter of `\sin`. Such a leaf has no source text.
 * **Numbers.** A number is a group of its digits: a longest run of adjacent digits, with at
@@ -55,8 +63,7 @@ Each piece has these fields (`Label.Piece`):
 * `source` and `text`: the range of its source in `Label.source`, in characters, and that
   text. The source ranges of two leaves never overlap. A glyph of the text outside formulas
   has no range; its `text` is the character of the glyph, as the font maps it (for a ligature,
-  the ligature character). A node that a macro expansion made has no range and no text: it is
-  not written in the label.
+  the ligature character). See "Macros" above for a node that a macro expansion made.
 * `occurrence`: the number of the piece among the pieces with the same `text`, from 1.
 * `box`: the smallest rectangle that contains the control points of its outline, in scaled
   points. The box of a group is the union of the boxes of its leaves.
@@ -87,8 +94,9 @@ is never equal to an id of another kind, and their text forms are different.
 | `position path` | the position in the tree | `@path` |
 
 The text form is unique for each id (`PieceId.toString`, read back by `PieceId.ofString?`).
-Two rules make it so: a source text that starts with `#`, `@` or `~` is written with `~`
-before it, and a source text that ends with `#` and digits always has its number (`a#2#1`).
+Three rules make it so: an empty source text is written `~#k`, a source text that starts with
+`#`, `@` or `~` is written with `~` before it, and a source text that ends with `#` and digits
+always has its number (`a#2#1`).
 
 The id of a piece is the first of these that applies:
 
@@ -176,9 +184,9 @@ protected def toString : PieceId → String
   | tag name => "#" ++ name
   | position path => "@" ++ path
   | text source k =>
-    let pre := if source.startsWith "#" || source.startsWith "@" || source.startsWith "~" then "~"
-      else ""
-    let post := if k != 1 || endsWithNumber source then s!"#{k}" else ""
+    let pre := if source.isEmpty || source.startsWith "#" || source.startsWith "@" ||
+      source.startsWith "~" then "~" else ""
+    let post := if k != 1 || source.isEmpty || endsWithNumber source then s!"#{k}" else ""
     pre ++ source ++ post
 
 instance : ToString PieceId := ⟨PieceId.toString⟩
@@ -688,6 +696,13 @@ decimal point between two digits, whose source ranges touch. `text` gives the so
 range. -/
 def groupNumbers (ps : Array Piece) (text : Nat → Nat → String) : Array Piece := Id.run do
   let digitLeaf := fun (p : Piece) => !p.isGroup && p.node == "textord" && p.source.isSome
+  -- the list that a node is in, and its index there: the digits of a number are neighbors in
+  -- one list of the parse tree (the `1` and the `2` of `\frac12` are not)
+  let place := fun (p : Piece) =>
+    let parts := (p.path.splitOn ".").reverse
+    (".".intercalate (parts.drop 1).reverse, (parts.headD "").toNat?)
+  let next := fun (a b : Piece) => (place a).1 == (place b).1 &&
+    ((place a).2.map (· + 1)) == (place b).2 && (place b).2.isSome
   let mut out : Array Piece := Array.mkEmpty ps.size
   let mut map : Array Nat := Array.replicate ps.size 0
   let remap := fun (map : Array Nat) (p : Piece) =>
@@ -703,11 +718,11 @@ def groupNumbers (ps : Array Piece) (text : Nat → Nat → String) : Array Piec
       for _ in [0:ps.size] do
         let some prev := ps[i + n - 1]? | break
         let some q := ps[i + n]? | break
-        let touches := q.parent == p.parent && digitLeaf q &&
+        let touches := q.parent == p.parent && digitLeaf q && next prev q &&
           (prev.source.map (·.2)) == (q.source.map (·.1))
         if touches && isDigit q.text then n := n + 1
         else if touches && q.text == some "." && points == 0 &&
-            ((ps[i + n + 1]?).map fun r => r.parent == p.parent && digitLeaf r &&
+            ((ps[i + n + 1]?).map fun r => r.parent == p.parent && digitLeaf r && next q r &&
               isDigit r.text && (q.source.map (·.2)) == (r.source.map (·.1))) == some true then
           n := n + 2; points := 1
         else break
@@ -810,10 +825,14 @@ def rawPieces (l : Label) : Array Piece := Id.run do
       a.foldl (init := none) fun b j =>
         let jb := (shapes[j]?.getD default).2.2.2.2
         some (match b with | some b => b.union jb | none => jb)
+    -- for a node with one leaf: the node that draws it
+    let mut single : Array (Option Nat) :=
+      (Array.range nodes.size).map fun n => if (own[n]?.getD #[]).size == 1 then some n else none
     -- a node has a greater number than the node that it is in
     for r in [0:nodes.size] do
       let n := nodes.size - 1 - r
       let some parent := (nodes[n]?).bind (·.parent) | continue
+      if count[n]?.getD 0 > 0 then single := single.setIfInBounds parent (single[n]?.join)
       count := count.modify parent (· + count[n]?.getD 0)
       first := first.modify parent (min · (first[n]?.getD 0))
       last := last.modify parent (max · (last[n]?.getD 0))
@@ -828,21 +847,43 @@ def rawPieces (l : Label) : Array Piece := Id.run do
     let mut writtenAt : Array (Option SourceRange) := Array.replicate nodes.size none
     let mut claimed : Array SourceRange := #[]
     let mut pieceOf : Array (Option Nat) := Array.replicate nodes.size none
+    -- how many nodes of one node have one location: the nodes of an expansion that is more
+    -- than one node have the location of the call together, and none of them has its text
+    let mut sharing : Std.HashMap (Nat × SourceRange) Nat := {}
+    for h : n in [0:nodes.size] do
+      if count[n]?.getD 0 == 0 then continue
+      if let some r := nodes[n].loc then
+        let key := ((nodes[n].parent.map (· + 1)).getD 0, r)
+        sharing := sharing.insert key (sharing.getD key 0 + 1)
     for h : n in [0:nodes.size] do
       if count[n]?.getD 0 == 0 || (wrapped && n == 0) then continue
       let info := nodes[n]
+      -- a node around one leaf that is written with the same text is not a piece of its own
+      -- (the `1` of `\frac12` as an argument and as a digit): the leaf is the piece
+      let leafLoc := (single[n]?.join).bind fun m => (nodes[m]?).bind (·.loc)
+      if count[n]?.getD 0 == 1 && (own[n]?.getD #[]).isEmpty && info.attrs.isEmpty &&
+          info.loc.isSome && info.loc == leafLoc then
+        pieceOf := pieceOf.setIfInBounds n (info.parent.bind fun p => pieceOf[p]?.join)
+        writtenAt := writtenAt.setIfInBounds n (info.parent.bind fun p => writtenAt[p]?.join)
+        continue
       -- a node that a macro expansion made has the location of a place in the definition
       -- (a place in a definition, outside the node that it is in, or the place of an earlier
       -- leaf: `\let` gives one token to two places)
       let isLeaf := count[n]?.getD 0 == 1 && (own[n]?.getD #[]).size == 1
       let written := info.loc.bind fun (a, b) =>
-        let inParent := match info.parent.bind fun p => writtenAt[p]?.join with
-          | some (x, y) => x ≤ a && b ≤ y
+        -- (the arguments of a macro call are after the range of the call, which is its name)
+        let around := info.parent.bind fun p => writtenAt[p]?.join
+        let inParent := match around with
+          | some (x, _) => x ≤ a
           | none => true
-        if defs.any (fun (x, y) => x ≤ a && b ≤ y) || !inParent ||
+        let ofParent := around == some (a, b)
+        let shared := sharing.getD ((info.parent.map (· + 1)).getD 0, (a, b)) 0 > 1
+        if defs.any (fun (x, y) => x ≤ a && b ≤ y) || !inParent || ofParent || shared ||
             (isLeaf && claimed.any fun (x, y) => a < y && x < b) then none
         else some (a, b)
-      writtenAt := writtenAt.setIfInBounds n written
+      -- a node without its own text has the range of the node around it, for the nodes in it
+      writtenAt := writtenAt.setIfInBounds n
+        (written.orElse fun _ => info.parent.bind fun p => writtenAt[p]?.join)
       if isLeaf then
         if let some r := written then claimed := claimed.push r
       let parent := info.parent.bind fun p => pieceOf[p]?.join
@@ -869,8 +910,20 @@ def rawPieces (l : Label) : Array Piece := Id.run do
             box := (boxes[n]?.join).getD ⟨0, 0, 0, 0⟩
             items := (first[n]?.getD 0, last[n]?.getD 0)
             leafCount := count[n]?.getD 0, parent }
+        -- an operator with limits in display style is drawn by the node of its scripts: the
+        -- one item of that node is the leaf of the operator, which draws nothing itself
+        let operator := (nodes[n + 1]?).bind fun b =>
+          if mine.size == 1 && b.parent == some n && b.type == "op" && count[n + 1]?.getD 0 == 0
+            && b.path.endsWith ".supsub.base" then some b else none
         for h : q in [0:mine.size] do
-          loc := loc.push (leaf mine[q] s!"{path}/{q}" (some k) (some me))
+          match operator with
+          | some b =>
+            let source := (b.loc.bind fun (x, y) => span.bind (·.range x y)).bind inSource
+            let p := leaf mine[q] (pre ++ (if wrapped && b.path.startsWith "0.styling." then
+              (b.path.drop 10).toString else b.path)) (some k) (some me)
+            loc := loc.push
+              { p with node := b.type, source, text := source.map fun (x, y) => slice l.source x y }
+          | none => loc := loc.push (leaf mine[q] s!"{path}/{q}" (some k) (some me))
     for h : q in [0:loose.size] do
       loc := loc.push (leaf loose[q] s!"{pre}/{q}" (some k) none)
     let base := out.size

@@ -21,7 +21,7 @@ namespace LeAnTeX.Fonts
   include_str "../.lake/build/fonts/NewCMSans08-Regular.otf.b64"
 
 /-- The font file `NewCMSans08-Regular.otf`. -/
-def newCMSans08Regular : Embedded :=
+@[noinline] def newCMSans08Regular : Embedded :=
   Embedded.ofBase64 "NewCMSans08-Regular.otf"
     "6cb4da400688c0ddbf413e1612833fb49bbcdcbfbce7e41875dec1f9c546184f" newCMSans08RegularText
 

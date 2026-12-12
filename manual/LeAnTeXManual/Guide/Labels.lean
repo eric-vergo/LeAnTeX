@@ -350,5 +350,39 @@ These functions find pieces:
   a source text only with the same source text. A position makes no pair. A program that
   changes one formula into a different formula keeps these pieces.
 
+Some pieces have names that you do not expect:
+
+* A macro that makes one symbol is one piece with the name of the macro: `\neq` is a group
+  with the name `\neq`. The pieces in that group have position names.
+* A macro with arguments has the name of the macro only: `\rlap{x}` has the name `\rlap`.
+* A prime is a piece with the name `'`.
+* The `1` of `\frac12` is one leaf. It is not a group and a leaf.
+
 `\htmlId` and `\htmlData` are permitted in a label, and they draw nothing. The other HTML
 commands are refused, as in all formulas without `trust`.
+
+# Using Labels from Another Library
+%%%
+tag := "labels-library"
+%%%
+
+Obey these rules when a library sets its labels with LeAnTeX:
+
+* Use the set `LeAnTeX.Fonts.builtinFigure` (import `LeAnTeXFonts.Figure`). It sets roman and
+  sans-serif text at each size, and all formulas. It adds 15.1 MB to a program.
+* A font set is a result: the fonts, or an error. An error tells you that the bytes in the
+  program are not the bytes of the manifest. Stop the build when you get an error. Do not draw
+  the label in a different way.
+* Build with Lake (`lake build`, `lake lean`, or the language server). Lake then loads the
+  compiled library, and the fonts are ready in 0.2 to 0.5 seconds, one time for each process.
+  Without Lake (`lake env lean --run`), the interpreter reads the fonts again for each
+  evaluation. This can take tens of seconds.
+* Set `LabelStyle.width` to get a paragraph. LeAnTeX does not hyphenate the words of a label.
+  If a word is wider than the paragraph, the label has a warning.
+* `typesetMath` with `display := true` sets the formula in display style on the line of the
+  label. Its box is the tight box of the formula. A formula in `$$…$$` in `typesetLabel` is a
+  displayed line of TeX, with space above and below it.
+* Give a tag (`\htmlId{name}{…}`) to each piece that a theorem or an animation refers to. A
+  tag is the only name that a change of a different part of the formula cannot change.
+* After you change the revision of LeAnTeX in the `require` line, run `lake update leantex`.
+  If you do not, Lake continues to build the revision that `lake-manifest.json` contains.

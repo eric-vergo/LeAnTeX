@@ -21,7 +21,7 @@ namespace LeAnTeX.Fonts
   include_str "../.lake/build/fonts/NewCMSans10-BookOblique.otf.b64"
 
 /-- The font file `NewCMSans10-BookOblique.otf`. -/
-def newCMSans10BookOblique : Embedded :=
+@[noinline] def newCMSans10BookOblique : Embedded :=
   Embedded.ofBase64 "NewCMSans10-BookOblique.otf"
     "378f5065ac20e0b64655a4cc50dd0fa9547a30f374c84a6361218d82a069f874" newCMSans10BookObliqueText
 

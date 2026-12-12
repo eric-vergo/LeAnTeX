@@ -21,7 +21,7 @@ namespace LeAnTeX.Fonts
   include_str "../.lake/build/fonts/NewCMMono10-BoldOblique.otf.b64"
 
 /-- The font file `NewCMMono10-BoldOblique.otf`. -/
-def newCMMono10BoldOblique : Embedded :=
+@[noinline] def newCMMono10BoldOblique : Embedded :=
   Embedded.ofBase64 "NewCMMono10-BoldOblique.otf"
     "f8a7fed3ac5b7a9840ef003960c18f6d05cd57b76cf72536c93baea5162b51a0" newCMMono10BoldObliqueText
 

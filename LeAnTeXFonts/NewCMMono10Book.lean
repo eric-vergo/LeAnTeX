@@ -21,7 +21,7 @@ namespace LeAnTeX.Fonts
   include_str "../.lake/build/fonts/NewCMMono10-Book.otf.b64"
 
 /-- The font file `NewCMMono10-Book.otf`. -/
-def newCMMono10Book : Embedded :=
+@[noinline] def newCMMono10Book : Embedded :=
   Embedded.ofBase64 "NewCMMono10-Book.otf"
     "d5f2398e5198ea4112270fc6700130170c42c093c5c6af6fc19fe905def8953c" newCMMono10BookText
 
