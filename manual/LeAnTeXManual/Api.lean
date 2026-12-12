@@ -11,11 +11,14 @@ import LeAnTeXManual.Api.LeAnTeX.Backend.Document
 import LeAnTeXManual.Api.LeAnTeX.Backend.Escape
 import LeAnTeXManual.Api.LeAnTeX.Backend.Fonts
 import LeAnTeXManual.Api.LeAnTeX.Backend.Html
+import LeAnTeXManual.Api.LeAnTeX.Backend.Label
 import LeAnTeXManual.Api.LeAnTeX.Backend.MathML
+import LeAnTeXManual.Api.LeAnTeX.Backend.Parts
 import LeAnTeXManual.Api.LeAnTeX.Backend.Proofs
 import LeAnTeXManual.Api.LeAnTeX.Backend.Render
 import LeAnTeXManual.Api.LeAnTeX.Backend.Setup
 import LeAnTeXManual.Api.LeAnTeX.Backend.Svg
+import LeAnTeXManual.Api.LeAnTeX.Backend.SvgPath
 import LeAnTeXManual.Api.LeAnTeX.Data.Environments
 import LeAnTeXManual.Api.LeAnTeX.Data.FontAdvances
 import LeAnTeXManual.Api.LeAnTeX.Data.FontMetrics
@@ -42,6 +45,13 @@ import LeAnTeXManual.Api.LeAnTeX.Doc.Proofs
 import LeAnTeXManual.Api.LeAnTeX.Doc.State
 import LeAnTeXManual.Api.LeAnTeX.Doc.Tables
 import LeAnTeXManual.Api.LeAnTeX.Doc.VList
+import LeAnTeXManual.Api.LeAnTeX.Fonts
+import LeAnTeXManual.Api.LeAnTeX.Fonts.Base64
+import LeAnTeXManual.Api.LeAnTeX.Fonts.Embedded
+import LeAnTeXManual.Api.LeAnTeX.Fonts.Manifest
+import LeAnTeXManual.Api.LeAnTeX.Fonts.Notice
+import LeAnTeXManual.Api.LeAnTeX.Fonts.Set
+import LeAnTeXManual.Api.LeAnTeX.Fonts.Sha256
 import LeAnTeXManual.Api.LeAnTeX.Json
 import LeAnTeXManual.Api.LeAnTeX.Layout.Box
 import LeAnTeXManual.Api.LeAnTeX.Layout.BoxJson
@@ -142,11 +152,14 @@ projections.
 * {api}`LeAnTeX.Backend.Escape`
 * {api}`LeAnTeX.Backend.Fonts`
 * {api}`LeAnTeX.Backend.Html`
+* {api}`LeAnTeX.Backend.Label`
 * {api}`LeAnTeX.Backend.MathML`
+* {api}`LeAnTeX.Backend.Parts`
 * {api}`LeAnTeX.Backend.Proofs`
 * {api}`LeAnTeX.Backend.Render`
 * {api}`LeAnTeX.Backend.Setup`
 * {api}`LeAnTeX.Backend.Svg`
+* {api}`LeAnTeX.Backend.SvgPath`
 * {api}`LeAnTeX.Data.Environments`
 * {api}`LeAnTeX.Data.FontAdvances`
 * {api}`LeAnTeX.Data.FontMetrics`
@@ -173,6 +186,13 @@ projections.
 * {api}`LeAnTeX.Doc.State`
 * {api}`LeAnTeX.Doc.Tables`
 * {api}`LeAnTeX.Doc.VList`
+* {api}`LeAnTeX.Fonts`
+* {api}`LeAnTeX.Fonts.Base64`
+* {api}`LeAnTeX.Fonts.Embedded`
+* {api}`LeAnTeX.Fonts.Manifest`
+* {api}`LeAnTeX.Fonts.Notice`
+* {api}`LeAnTeX.Fonts.Set`
+* {api}`LeAnTeX.Fonts.Sha256`
 * {api}`LeAnTeX.Json`
 * {api}`LeAnTeX.Layout.Box`
 * {api}`LeAnTeX.Layout.BoxJson`
@@ -251,7 +271,11 @@ projections.
 
 {include 1 LeAnTeXManual.Api.LeAnTeX.Backend.Html}
 
+{include 1 LeAnTeXManual.Api.LeAnTeX.Backend.Label}
+
 {include 1 LeAnTeXManual.Api.LeAnTeX.Backend.MathML}
+
+{include 1 LeAnTeXManual.Api.LeAnTeX.Backend.Parts}
 
 {include 1 LeAnTeXManual.Api.LeAnTeX.Backend.Proofs}
 
@@ -260,6 +284,8 @@ projections.
 {include 1 LeAnTeXManual.Api.LeAnTeX.Backend.Setup}
 
 {include 1 LeAnTeXManual.Api.LeAnTeX.Backend.Svg}
+
+{include 1 LeAnTeXManual.Api.LeAnTeX.Backend.SvgPath}
 
 {include 1 LeAnTeXManual.Api.LeAnTeX.Data.Environments}
 
@@ -312,6 +338,20 @@ projections.
 {include 1 LeAnTeXManual.Api.LeAnTeX.Doc.Tables}
 
 {include 1 LeAnTeXManual.Api.LeAnTeX.Doc.VList}
+
+{include 1 LeAnTeXManual.Api.LeAnTeX.Fonts}
+
+{include 1 LeAnTeXManual.Api.LeAnTeX.Fonts.Base64}
+
+{include 1 LeAnTeXManual.Api.LeAnTeX.Fonts.Embedded}
+
+{include 1 LeAnTeXManual.Api.LeAnTeX.Fonts.Manifest}
+
+{include 1 LeAnTeXManual.Api.LeAnTeX.Fonts.Notice}
+
+{include 1 LeAnTeXManual.Api.LeAnTeX.Fonts.Set}
+
+{include 1 LeAnTeXManual.Api.LeAnTeX.Fonts.Sha256}
 
 {include 1 LeAnTeXManual.Api.LeAnTeX.Json}
 

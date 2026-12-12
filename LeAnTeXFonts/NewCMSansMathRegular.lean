@@ -7,10 +7,10 @@ import LeAnTeX.Fonts.Embedded
 /-!
 # `NewCMSansMath-Regular.otf`
 
-The font file `fonts/newcomputermodern/NewCMSansMath-Regular.otf` of New Computer Modern, embedded. The bytes are
-those of the file, without change (GUST Font License, see `LeAnTeX.Fonts.notice`). The build
-writes the two texts that this module includes, after it compares the file with
-`fonts/MANIFEST.tsv` (`LeAnTeXEmbed`).
+The font file `NewCMSansMath-Regular.otf` of `fonts/newcomputermodern/` (New Computer Modern),
+embedded. The bytes are those of the file, without change (GUST Font License, see
+`LeAnTeX.Fonts.notice`). The build writes the two texts that this module includes, after it
+compares the file with `fonts/MANIFEST.tsv` (`LeAnTeXEmbed`).
 -/
 
 namespace LeAnTeX.Fonts
@@ -21,6 +21,7 @@ namespace LeAnTeX.Fonts
 
 /-- The font file `NewCMSansMath-Regular.otf`. -/
 def newCMSansMathRegular : Embedded :=
-  Embedded.ofBase64 "NewCMSansMath-Regular.otf" (include_str "../.lake/build/fonts/NewCMSansMath-Regular.otf.sha256") newCMSansMathRegularText
+  Embedded.ofBase64 "NewCMSansMath-Regular.otf"
+    (include_str "../.lake/build/fonts/NewCMSansMath-Regular.otf.sha256") newCMSansMathRegularText
 
 end LeAnTeX.Fonts

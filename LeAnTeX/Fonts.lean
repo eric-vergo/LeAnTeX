@@ -7,6 +7,7 @@ import LeAnTeX.Fonts.Base64
 import LeAnTeX.Fonts.Embedded
 import LeAnTeX.Fonts.Set
 import LeAnTeX.Fonts.Manifest
+import LeAnTeX.Fonts.Notice
 
 /-!
 # Fonts as values of the program

@@ -81,7 +81,26 @@ def main : IO Unit := do
 ```
 
 Lake does not copy the fonts into a dependent project; a program reads them from the
-dependency's folder, as above, or from its own copy. The manual's *Getting Started* chapter
+dependency's folder, as above, or from its own copy. Or it has them built in:
+
+```lean
+import LeAnTeX
+import LeAnTeXFonts
+
+open LeAnTeX in
+#eval match typesetLabel Fonts.builtin.get "$a^2+b^2=c^2$" with
+  | .ok label => (label.box, (label.parts Fonts.builtin.get).map (·.id))
+  | .error e => (⟨0, 0, 0⟩, #[e.message])
+```
+
+`import LeAnTeXFonts` puts the six default font files of New Computer Modern into the program
+(7 MB), so `typesetLabel` reads no file: it is a function of the text, the style and the fonts.
+It gives the box of the label in scaled points and its display list; `Label.parts` gives each
+glyph and group with a stable id (`a^2`, `2#2`, a name from `\htmlId`), its box and its
+outline. A program that is given to other people with the fonts in it must show
+`LeAnTeX.Fonts.notice` ([the licence on one page](docs/font-licence-summary.md)). The design,
+the measurements and the limits are in
+[docs/design/pure-fonts-and-parts.md](docs/design/pure-fonts-and-parts.md). The manual's *Getting Started* chapter
 builds a complete program that writes a formula, a paragraph and a short document.
 
 ## Command-line programs
@@ -118,7 +137,8 @@ detail and what comes next.
 | TeX-rule math layout | 12,162 of the 12,174 formula boxes it builds are TeX's to the sp; the 576 boxes of formulas it refuses fall back to the KaTeX-compatible layout ([formula boxes](docs/math-boxes.md), [report](parity/MATHBOX.md)) |
 | Documents | developed against: 87 of 87 reference documents and 7 of 10 fresh ones agree line by line; first held-out set 9 of 20 (not an untouched test); second held-out set, written blind and never tuned to, 5 of 10 documents and 374 of 400 lines ([documents](docs/documents.md), [report](parity/DOC.md)) |
 | Back ends | SVG, HTML and MathML ([back ends](docs/back-ends.md)); the escaping function is proved to leave no `<`, `>`, `"` or `'` and to decode back to its input, less the characters XML cannot carry; that every writer passes all text through it is tested, not proved |
-| Fonts | the GUST-licensed files of New Computer Modern 8.1.1, unmodified, with a manifest `lake test` checks ([fonts](fonts/README.md)) |
+| Fonts | the GUST-licensed files of New Computer Modern 8.1.1, unmodified, with a manifest `lake test` checks ([fonts](fonts/README.md)); also as values of a program (`LeAnTeXFonts`), checked against the manifest when they are built |
+| Labels and parts | `typesetLabel`: a label's box in sp and its display list, without effects; `Label.parts`: glyphs and groups with stable ids, boxes and outlines ([design](docs/design/pure-fonts-and-parts.md)); tested, not proved |
 
 ## Tests
 

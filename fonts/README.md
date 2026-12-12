@@ -52,3 +52,12 @@ folder. Such a copy is a selection of the package's files, so under the LPPL it 
 as a modified version (clause 6): with it go `GUST-FONT-LICENSE.txt`, `LPPL-1.3c.txt`, the
 package's `License.txt` and a `README.txt` that says the files are an unmodified selection,
 that the authors give no support for the copy, and where the complete package is.
+
+## In a program
+
+The library `LeAnTeXFonts` has one module for each font file here, with the bytes of the file
+as a value of the program (`docs/design/pure-fonts-and-parts.md`). The build runs
+`leantex-embed` first, which compares each file with `MANIFEST.tsv` and refuses a file that is
+different. A program with these modules in it distributes a selection of the package's files, as
+an exported page does: `LeAnTeX.Fonts.notice` is the statement for it, and
+`docs/font-licence-summary.md` says what the licence asks in each case.

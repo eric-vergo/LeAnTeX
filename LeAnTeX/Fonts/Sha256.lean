@@ -47,15 +47,16 @@ def block (h : Array UInt32) (msg : ByteArray) (off : Nat) : Array UInt32 := Id.
     let s0 := rotr x 7 ^^^ rotr x 18 ^^^ (x >>> 3)
     let s1 := rotr y 17 ^^^ rotr y 19 ^^^ (y >>> 10)
     w := w.push (wordAt w (t - 16) + s0 + wordAt w (t - 7) + s1)
-  let mut a := wordAt h (0); let mut b := wordAt h (1); let mut c := wordAt h (2); let mut d := wordAt h (3)
-  let mut e := wordAt h (4); let mut f := wordAt h (5); let mut g := wordAt h (6); let mut k := wordAt h (7)
+  let mut a := wordAt h 0; let mut b := wordAt h 1; let mut c := wordAt h 2
+  let mut d := wordAt h 3; let mut e := wordAt h 4; let mut f := wordAt h 5
+  let mut g := wordAt h 6; let mut k := wordAt h 7
   for t in [0:64] do
     let t1 := k + (rotr e 6 ^^^ rotr e 11 ^^^ rotr e 25) + ((e &&& f) ^^^ (~~~e &&& g)) +
-      wordAt roundK (t) + wordAt w (t)
+      wordAt roundK t + wordAt w t
     let t2 := (rotr a 2 ^^^ rotr a 13 ^^^ rotr a 22) + ((a &&& b) ^^^ (a &&& c) ^^^ (b &&& c))
     k := g; g := f; f := e; e := d + t1; d := c; c := b; b := a; a := t1 + t2
-  return #[wordAt h (0) + a, wordAt h (1) + b, wordAt h (2) + c, wordAt h (3) + d, wordAt h (4) + e, wordAt h (5) + f, wordAt h (6) + g,
-    wordAt h (7) + k]
+  return #[wordAt h 0 + a, wordAt h 1 + b, wordAt h 2 + c, wordAt h 3 + d, wordAt h 4 + e,
+    wordAt h 5 + f, wordAt h 6 + g, wordAt h 7 + k]
 
 /-- The SHA-256 of the bytes, as 64 lower-case hexadecimal digits. -/
 def sha256 (data : ByteArray) : String := Id.run do

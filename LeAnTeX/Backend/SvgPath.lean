@@ -59,7 +59,8 @@ def tokens (data : String) : Option (Array Tok) := Id.run do
       let mut digits := 0
       for _ in [0:cs.size] do
         let d := cs[i]?.getD ' '
-        if d.isDigit then whole := whole * 10 + (d.toNat - '0'.toNat); i := i + 1; digits := digits + 1
+        if d.isDigit then
+          whole := whole * 10 + (d.toNat - '0'.toNat); i := i + 1; digits := digits + 1
         else break
       if cs[i]?.getD ' ' == '.' then
         i := i + 1

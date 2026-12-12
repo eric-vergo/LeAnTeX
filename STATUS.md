@@ -71,6 +71,20 @@ What LeAnTeX does today, and what comes next.
   and with them gives LuaLaTeX's lists, lines and boxes for all 174 paragraphs
   (`fixtures/text/paragraphs-ncm.jsonl`). The reader takes a font's PANOSE proportion for
   monospace, as luaotfload does, and the `MATH` table's size variants.
+- Built-in fonts (`LeAnTeXFonts/`, `LeAnTeX/Fonts/`, `docs/design/pure-fonts-and-parts.md`): one
+  module for each of the 29 font files, with the bytes as a Base64 string that the build writes
+  (`leantex-embed`) after it compares the file with the manifest; `Fonts.builtin` (six files)
+  and the sets `builtinSmall`, `builtinSans`, `builtinMono`, `builtinFull`; the loaders that
+  read files call the same pure function (`Fonts.ofBytes`). The library is precompiled, and
+  glyph boxes are found when they are used: the default set is ready in 60 ms compiled.
+  `LeAnTeX.Fonts.notice` and the licence texts for a program that is given to others
+  (`docs/font-licence-summary.md`).
+- Labels and parts (`LeAnTeX/Backend/Label.lean`, `Parts.lean`, `SvgPath.lean`): `typesetLabel`
+  gives the box of a label in sp and its display list; `Label.parts` gives glyphs and groups
+  with ids (tag from `\htmlId`, source text with its occurrence, tree position), boxes and
+  outlines in sp, lookups and the matching of two labels. Checked by `lake test`
+  (`LeAnTeXTest/PureChecks.lean`): files and built-in fonts give the same result on 2,674
+  labels, and the invariants of the parts hold on each. Not proved.
 - Back ends (`LeAnTeX/Backend*`, `docs/back-ends.md`): SVG with glyphs as outlines defined once,
   HTML with text runs at TeX's positions in the web fonts and formulas as inline SVG;
   `leantex-render`; `examples/` (three samples as source, SVG and HTML) checked byte for byte; 50

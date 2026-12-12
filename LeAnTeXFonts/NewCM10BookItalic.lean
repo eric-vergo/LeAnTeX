@@ -7,10 +7,10 @@ import LeAnTeX.Fonts.Embedded
 /-!
 # `NewCM10-BookItalic.otf`
 
-The font file `fonts/newcomputermodern/NewCM10-BookItalic.otf` of New Computer Modern, embedded. The bytes are
-those of the file, without change (GUST Font License, see `LeAnTeX.Fonts.notice`). The build
-writes the two texts that this module includes, after it compares the file with
-`fonts/MANIFEST.tsv` (`LeAnTeXEmbed`).
+The font file `NewCM10-BookItalic.otf` of `fonts/newcomputermodern/` (New Computer Modern),
+embedded. The bytes are those of the file, without change (GUST Font License, see
+`LeAnTeX.Fonts.notice`). The build writes the two texts that this module includes, after it
+compares the file with `fonts/MANIFEST.tsv` (`LeAnTeXEmbed`).
 -/
 
 namespace LeAnTeX.Fonts
@@ -21,6 +21,7 @@ namespace LeAnTeX.Fonts
 
 /-- The font file `NewCM10-BookItalic.otf`. -/
 def newCM10BookItalic : Embedded :=
-  Embedded.ofBase64 "NewCM10-BookItalic.otf" (include_str "../.lake/build/fonts/NewCM10-BookItalic.otf.sha256") newCM10BookItalicText
+  Embedded.ofBase64 "NewCM10-BookItalic.otf"
+    (include_str "../.lake/build/fonts/NewCM10-BookItalic.otf.sha256") newCM10BookItalicText
 
 end LeAnTeX.Fonts

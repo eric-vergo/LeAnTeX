@@ -8,10 +8,11 @@ import Lake
 # LeAnTeX's package
 
 The library `LeAnTeX` (imports `Init` and `Std` only), the library `LeAnTeXFonts` (the font files
-as values of the program) and the test executable that `lake test` runs: it checks the parser and the layout against the recorded KaTeX fixtures and the committed
-baselines. `leantex-display` prints display lists for the browser comparison; `leantex-typeset`
-typesets a LaTeX file with the text layer; `leantex-render` writes a LaTeX fragment as SVG or
-HTML.
+as values of the program) and the test executable that `lake test` runs: it checks the parser
+and the layout against the recorded KaTeX fixtures and the committed baselines.
+`leantex-display` prints display lists for the browser comparison; `leantex-typeset` typesets a
+LaTeX file with the text layer; `leantex-render` writes a LaTeX fragment as SVG or HTML;
+`leantex-embed` prepares the font files for `LeAnTeXFonts`.
 -/
 
 open Lake DSL
@@ -19,8 +20,22 @@ open Lake DSL
 package leantex where
   leanOptions := #[⟨`linter.missingDocs, true⟩, ⟨`autoImplicit, false⟩]
 
+/-- The text of the GUST Font License, which `LeAnTeX.Fonts.Notice` holds. -/
+input_file gustLicenseFile where
+  path := "fonts/GUST-FONT-LICENSE.txt"
+  text := true
+
+/-- The text of the LaTeX Project Public License, which `LeAnTeX.Fonts.Notice` holds. -/
+input_file lpplFile where
+  path := "fonts/LPPL-1.3c.txt"
+  text := true
+
+/-- The library. `LeAnTeX.Fonts.Notice` holds the texts of the two license files
+(`include_str`), so the files are inputs of the library: Lake compiles it again when one of
+them changes. -/
 @[default_target]
-lean_lib LeAnTeX
+lean_lib LeAnTeX where
+  needs := #[gustLicenseFile, lpplFile]
 
 /-- The program that prepares the font files for `LeAnTeXFonts` (`LeAnTeXEmbed`). -/
 lean_exe «leantex-embed» where

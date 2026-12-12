@@ -7,10 +7,10 @@ import LeAnTeX.Fonts.Embedded
 /-!
 # `NewCMMath-Bold.otf`
 
-The font file `fonts/newcomputermodern/NewCMMath-Bold.otf` of New Computer Modern, embedded. The bytes are
-those of the file, without change (GUST Font License, see `LeAnTeX.Fonts.notice`). The build
-writes the two texts that this module includes, after it compares the file with
-`fonts/MANIFEST.tsv` (`LeAnTeXEmbed`).
+The font file `NewCMMath-Bold.otf` of `fonts/newcomputermodern/` (New Computer Modern),
+embedded. The bytes are those of the file, without change (GUST Font License, see
+`LeAnTeX.Fonts.notice`). The build writes the two texts that this module includes, after it
+compares the file with `fonts/MANIFEST.tsv` (`LeAnTeXEmbed`).
 -/
 
 namespace LeAnTeX.Fonts
@@ -21,6 +21,7 @@ namespace LeAnTeX.Fonts
 
 /-- The font file `NewCMMath-Bold.otf`. -/
 def newCMMathBold : Embedded :=
-  Embedded.ofBase64 "NewCMMath-Bold.otf" (include_str "../.lake/build/fonts/NewCMMath-Bold.otf.sha256") newCMMathBoldText
+  Embedded.ofBase64 "NewCMMath-Bold.otf"
+    (include_str "../.lake/build/fonts/NewCMMath-Bold.otf.sha256") newCMMathBoldText
 
 end LeAnTeX.Fonts

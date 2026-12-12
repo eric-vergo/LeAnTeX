@@ -38,7 +38,8 @@ def labels : List String :=
   ["time (s)", "Area under $f(x) = \\frac{1}{1+x^2}$", "$x^2 + y^2 = z^2$",
     "\\textbf{bold} and \\textit{italic} with $\\alpha$", "first line\\\\second $\\sqrt{2}$",
     "fi fl ffi --- ``quoted''", "$\\sum_{k=1}^{n} k = \\frac{n(n+1)}{2}$", "",
-    "\\textsf{sans} \\texttt{mono} {\\small small} {\\tiny tiny}", "$\\mathbb{R}^n \\to \\mathcal{C}$",
+    "\\textsf{sans} \\texttt{mono} {\\small small} {\\tiny tiny}",
+    "$\\mathbb{R}^n \\to \\mathcal{C}$",
     "$\\left(\\begin{matrix}a&b\\\\c&d\\end{matrix}\\right)\\hat{x}\\overrightarrow{AB}$"]
 
 /-- The formulas of a corpus as labels (`$…$`). A formula with a `$` is left out. -/
@@ -105,6 +106,17 @@ def embeddedChecks (dir : System.FilePath) : IO (Array (String × Bool)) := do
   cs := cs.push ("embedded: the full set is the files that the loader reads, and the sans math",
     (Text.newComputerModernFiles.map (· ++ ".otf") ++ mathFiles ++ [sansMathFile]).all
       (fun n => fullFiles.any (·.name == n)) && fullFiles.length == 19)
+  let has := fun (t : String) => (notice.splitOn t).length > 1
+  cs := cs.push ("notice: the package and its version, the unmodified selection, the licenses, \
+    the place of the complete package and no support",
+    has "New Computer Modern, version 8.1.1" && has "Antonis Tsolomitis" && has "unmodified" &&
+      has "selection" && has "GUST Font License" && has "LaTeX Project Public License" &&
+      has "https://ctan.org/pkg/newcomputermodern" && has "give no support")
+  cs := cs.push ("notice: the notice of a set names its files",
+    ((noticeFor defaultFiles).splitOn "NewCM10-Book.otf, NewCM10-BookItalic.otf").length > 1)
+  cs := cs.push ("notice: the license texts are those of the files",
+    gustFontLicense == (← IO.FS.readFile "fonts/GUST-FONT-LICENSE.txt") &&
+      lppl == (← IO.FS.readFile "fonts/LPPL-1.3c.txt") && licenseTexts.length == 2)
   cs := cs.push ("embedded: the identity names each file with its hash",
     (identity defaultFiles).startsWith "New Computer Modern 8.1.1: NewCM10-Book.otf 005f9b4e")
   return cs
@@ -140,7 +152,8 @@ def embedChecks (dir : System.FilePath) : IO (Array (String × Bool)) := do
     let b ← IO.FS.readBinFile p
     IO.FS.writeBinFile p (b.set! 1000 (b.get! 1000 + 1))
   let extra ← embedOn dir "" fun fonts => do
-    IO.FS.writeBinFile (fonts / "Other.otf") (← IO.FS.readBinFile (fonts / "NewCMMono10-Book.otf"))
+    IO.FS.writeBinFile (fonts / "Other.otf")
+      (← IO.FS.readBinFile (fonts / "NewCMMono10-Book.otf"))
   let missing ← embedOn dir "" fun fonts => IO.FS.removeFile (fonts / "NewCMMono10-Book.otf")
   return #[
     ("embed: files as the manifest lists them are written", good == (0, true)),

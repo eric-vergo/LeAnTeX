@@ -272,9 +272,11 @@ def number : Nat → String → Option Nat → Node → StateM (Array NodeInfo) 
         return .environment m l name (← one "name" nameGroup)
       | .font m _ font body => return .font m l font (← one "body" body)
       | .genfrac m _ continued numer denom bar left right size =>
-        return .genfrac m l continued (← one "num" numer) (← one "den" denom) bar left right size
+        return .genfrac m l continued (← one "num" numer) (← one "den" denom) bar left right
+          size
       | .hbox m _ body => return .hbox m l (← list body)
-      | .horizBrace m _ label isOver base => return .horizBrace m l label isOver (← one "base" base)
+      | .horizBrace m _ label isOver base =>
+        return .horizBrace m l label isOver (← one "base" base)
       | .href m _ href body => return .href m l href (← list body)
       | .html m _ attributes body => return .html m l attributes (← list body)
       | .htmlmathml m _ html mathml =>
@@ -285,11 +287,13 @@ def number : Nat → String → Option Nat → Node → StateM (Array NodeInfo) 
       | .internal m _ => pure (.internal m l)
       | .kern m _ dimension => pure (.kern m l dimension)
       | .lap m _ alignment body => return .lap m l alignment (← one "body" body)
-      | .leftright m _ body left right color => return .leftright m l (← list body) left right color
+      | .leftright m _ body left right color =>
+        return .leftright m l (← list body) left right color
       | .leftrightRight m _ delim color => pure (.leftrightRight m l delim color)
       | .mathchoice m _ d t s ss =>
-        return .mathchoice m l (← many s!"{path}.{ty}.display" d) (← many s!"{path}.{ty}.text" t)
-          (← many s!"{path}.{ty}.script" s) (← many s!"{path}.{ty}.scriptscript" ss)
+        return .mathchoice m l (← many s!"{path}.{ty}.display" d)
+          (← many s!"{path}.{ty}.text" t) (← many s!"{path}.{ty}.script" s)
+          (← many s!"{path}.{ty}.scriptscript" ss)
       | .middle m _ delim => pure (.middle m l delim)
       | .mclass m _ mclass body box => return .mclass m l mclass (← list body) box
       | .operatorname m _ body a b c => return .operatorname m l (← list body) a b c
@@ -495,7 +499,8 @@ def itemShape (fs : FontSet) (it : Item) (em lx ly : Int) (mirrored : Bool) :
       let p ← SvgPath.parse data
       let ns ← SvgPath.numbers vb
       if ns.size != 4 then none
-      return SvgPath.fit p (ns[0]?.getD 0, ns[1]?.getD 0, ns[2]?.getD 0, ns[3]?.getD 0) par px py pw ph mirrored
+      let n := fun (k : Nat) => ns[k]?.getD 0
+      return SvgPath.fit p (n 0, n 1, n 2, n 3) par px py pw ph mirrored
     let clipBox : Option (Bounds Int) := clip.map fun (cx, cy, cw, ch) =>
       let x0 := lx + sp cx
       let x0 := if mirrored then 2 * px + pw - x0 - sp cw else x0
@@ -515,7 +520,8 @@ def rawParts (fs : FontSet) (l : Label) : Array Part := Id.run do
   let em := Label.em
   let mirroredAt := fun (i : Nat) => dl.mirrored.any fun (a, b) => a ≤ i && i < b
   -- the shape and the box of each item
-  let mut shapes : Array (PartKind × Path Int × Option (Bounds Int) × Option String × Bounds Int) :=
+  let mut shapes :
+      Array (PartKind × Path Int × Option (Bounds Int) × Option String × Bounds Int) :=
     Array.replicate dl.items.size default
   for (line, lx, ly) in linePlacement dl em do
     for i in [line.start:line.stop] do

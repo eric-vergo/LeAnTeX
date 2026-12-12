@@ -59,7 +59,8 @@ def withRange (first : OLoc) (n : Node) : M Node := do
   if !(← get).settings.nodeRanges then return n
   match n.loc, first, (← get).lastLoc with
   | .absent, .at a, .at b =>
-    if a.src.id == b.src.id && a.start < b.stop then return n.setLoc (.at ⟨a.src, a.start, b.stop⟩)
+    if a.src.id == b.src.id && a.start < b.stop then
+      return n.setLoc (.at ⟨a.src, a.start, b.stop⟩)
     else return n
   | _, _, _ => return n
 
