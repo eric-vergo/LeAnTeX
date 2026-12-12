@@ -165,6 +165,9 @@ structure State where
   leftrightDepth : Nat := 0
   /-- The lookahead token of the parser. -/
   nextToken : Option Token := none
+  /-- The location of the last token that the parser consumed, spaces excepted
+  (`Settings.nodeRanges`). -/
+  lastLoc : OLoc := .absent
   /-- The strict-mode warnings raised so far. -/
   warnings : Array Warning := #[]
   deriving Inhabited

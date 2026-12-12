@@ -11,6 +11,9 @@ import LeAnTeX.Backend.Render
 import LeAnTeX.Backend.Proofs
 import LeAnTeX.Backend.Document
 import LeAnTeX.Backend.MathML
+import LeAnTeX.Backend.SvgPath
+import LeAnTeX.Backend.Label
+import LeAnTeX.Backend.Parts
 
 /-!
 # Back ends

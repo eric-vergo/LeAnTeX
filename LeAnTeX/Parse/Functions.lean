@@ -476,7 +476,8 @@ def functionHandler (key : String) : Option Handler :=
       | "\\htmlId" => pure #[("id", value)]
       | "\\htmlStyle" => pure #[("style", value)]
       | _ => htmlData value
-    if !(← isTrusted none) then formatUnsupportedCmd c.funcName
+    let named := (← settings).htmlIds && (c.funcName == "\\htmlId" || c.funcName == "\\htmlData")
+    if !named && !(← isTrusted none) then formatUnsupportedCmd c.funcName
     else return .html (← curMode) .absent attributes (← argAt args 1).ordargument
   | "\\html@mathml" => some fun _ _ args _ => do
     return .htmlmathml (← curMode) .absent (← argAt args 0).ordargument (← argAt args 1).ordargument

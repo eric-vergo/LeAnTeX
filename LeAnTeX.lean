@@ -14,6 +14,7 @@ import LeAnTeX.Text
 import LeAnTeX.Doc
 import LeAnTeX.Backend
 import LeAnTeX.TeXMath
+import LeAnTeX.Fonts
 
 /-!
 # LeAnTeX

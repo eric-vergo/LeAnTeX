@@ -203,6 +203,17 @@ structure Settings where
   strict : Strict := .warn
   /-- `true` if `\href`, `\url`, `\includegraphics` and the `\html…` commands are trusted. -/
   trust : Bool := false
+  /-- `true` if `\htmlId` and `\htmlData` are accepted when `trust` is `false`. This is a
+  setting of LeAnTeX, not of KaTeX. These two commands name a part of the formula
+  (`LeAnTeX.Backend.Parts`). They give no address and no style, so a formula from an untrusted
+  source can use them. -/
+  htmlIds : Bool := false
+  /-- `true` if the nodes of function calls and of bases with scripts have the source range of
+  the whole construct, from its first token to its last (`\\frac{a}{b}`, `x^2`). This is a setting
+  of LeAnTeX, not of KaTeX, which gives these nodes no location. `LeAnTeX.Backend.Parts` uses it
+  for the source text of the parts of a formula. With `false`, the parse tree is that of
+  KaTeX. -/
+  nodeRanges : Bool := false
   /-- The limit on macro expansions. -/
   maxExpand : Nat := 1000
   /-- The limit on the tokens that all macro expansions produce together. This is a setting of

@@ -36,7 +36,8 @@ default features of LaTeX):
 
 ## Main definitions
 
-* `FontInfo`, `FontInfo.ofFont`: the data of a font that the text layer uses, read one time.
+* `FontInfo`, `FontInfo.ofFont`: the data of a font that the text layer uses.
+* `FontInfo.box`, `FontInfo.charOf?`: the box of a glyph, and the character of a glyph.
 * `TextFont`: a font at a size, with its index in the table of fonts of a document.
 * `TextFont.space`: the interword glue at a space factor.
 * `TextFont.shapeRun`: a run of characters as glyphs, kerns and discretionaries.
@@ -53,18 +54,20 @@ namespace LeAnTeX.Text
 
 open LeAnTeX.OpenType
 
-/-- The data of a font that the text layer uses, read one time. It has the font, its name, the
-boxes of the glyphs in font units, and the characters that map to each glyph. -/
+/-- The data of a font that the text layer uses. It has the font, its name, the boxes of the
+glyphs in font units, and the characters that map to each glyph. The boxes and the characters
+are found when they are first read (`Thunk`), so a font costs little until its glyphs are
+used. -/
 structure FontInfo where
   /-- The font. -/
   font : OpenType.Font
   /-- A name for the font (its file name), written to the output. -/
   name : String
-  /-- For each glyph, the height and depth of its tight box in font units. -/
-  boxes : Array (Int × Int)
+  /-- For each glyph, the height and depth of its tight box in font units (`FontInfo.box`). -/
+  boxes : Array (Thunk (Int × Int))
   /-- The character that each glyph comes from, for glyphs that a character maps to (the
   least such character). -/
-  chars : Std.HashMap Nat Char
+  chars : Thunk (Std.HashMap Nat Char)
   /-- `true` if the font is monospaced: the `isFixedPitch` of `post`, or a PANOSE proportion
   of 9, as luaotfload decides it. -/
   mono : Bool
@@ -76,24 +79,42 @@ structure FontInfo where
   the ligatures). -/
   smallCaps : Bool := false
 
-/-- The information of a font, read from its bytes. The glyph boxes are read for each glyph (an
-outline that cannot be read gives an empty box). The character map is inverted over the Basic
-Multilingual Plane and the ligature block. -/
-def FontInfo.ofFont (f : OpenType.Font) (name : String) : FontInfo := Id.run do
-  let mut boxes := Array.mkEmpty f.numGlyphs
-  for g in [0:f.numGlyphs] do
-    let b := match f.bounds g with
-      | .ok (some b) => (Em.roundDiv b.yMax 65536, Em.roundDiv (-b.yMin) 65536)
-      | _ => (0, 0)
-    boxes := boxes.push (max 0 b.1, max 0 b.2)
+/-- The height and depth of the tight box of glyph `g` in font units, none below 0. An outline
+that cannot be read gives an empty box. -/
+def FontInfo.glyphBox (f : OpenType.Font) (g : Nat) : Int × Int :=
+  let b := match f.bounds g with
+    | .ok (some b) => (Em.roundDiv b.yMax 65536, Em.roundDiv (-b.yMin) 65536)
+    | _ => (0, 0)
+  (max 0 b.1, max 0 b.2)
+
+/-- The characters of the Basic Multilingual Plane and the ligature block that map to each
+glyph of `f`: for each glyph, the least such character. -/
+def FontInfo.glyphChars (f : OpenType.Font) : Std.HashMap Nat Char := Id.run do
   let mut chars : Std.HashMap Nat Char := {}
   for c in [0x20:0x10000] do
     if c < 0xD800 || c ≥ 0xE000 then
       let g := f.glyph (Char.ofNat c)
       if g != 0 && !chars.contains g then chars := chars.insert g (Char.ofNat c)
+  return chars
+
+/-- The information of a font, read from its bytes. The box of a glyph is read from its outline
+when it is first asked for. The character map is inverted when a ligature first needs it. -/
+def FontInfo.ofFont (f : OpenType.Font) (name : String) : FontInfo :=
   let mono := (f.post.map (·.isFixedPitch)).getD false ||
     (f.os2.map (·.panoseProportion == 9)).getD false
-  return { font := f, name, boxes, chars, mono }
+  { font := f, name, mono
+    boxes := Array.ofFn (n := f.numGlyphs) fun g => Thunk.mk fun _ => glyphBox f g
+    chars := Thunk.mk fun _ => glyphChars f }
+
+/-- The height and depth of the tight box of glyph `g` in font units (`(0, 0)` for a glyph that
+the font does not have). -/
+def FontInfo.box (i : FontInfo) (g : Nat) : Int × Int :=
+  match i.boxes[g]? with
+  | some b => b.get
+  | none => (0, 0)
+
+/-- The character that the font maps to glyph `g`, if there is one (the least one). -/
+def FontInfo.charOf? (i : FontInfo) (g : Nat) : Option Char := i.chars.get[g]?
 
 /-- The `GSUB` features that the text layer applies to a run in this font: `smcp` for small
 capitals, then `liga`. -/
@@ -128,7 +149,7 @@ def scale (v : Int) : Int := Em.roundDiv (v * t.size) t.info.font.unitsPerEm
 
 /-- The glyph node of glyph `g`, whose character is `c`. -/
 def glyphNode (g : Nat) (c : Char) : HNode :=
-  let (h, d) := t.info.boxes[g]?.getD (0, 0)
+  let (h, d) := t.info.box g
   .glyph c g (t.scale (t.info.font.advance g)) (t.scale h) (t.scale d) t.index
 
 /-- The advance of the space, in font units. -/
@@ -173,7 +194,7 @@ def clusters (cs : Array Char) : Array (Nat × Array Char) := Id.run do
 /-- The character that a glyph node shows. For a cluster of one character, it is that
 character. If not, it is the character that the font maps to the glyph. -/
 def clusterChar (g : Nat) (cl : Array Char) : Char :=
-  if cl.size == 1 then cl[0]?.getD ' ' else t.info.chars[g]?.getD (cl[0]?.getD ' ')
+  if cl.size == 1 then cl[0]?.getD ' ' else (t.info.charOf? g).getD (cl[0]?.getD ' ')
 
 /-- Glyphs and kerns of a run without hyphenation. -/
 def shape (cs : Array Char) : Array HNode := Id.run do

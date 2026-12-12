@@ -18,6 +18,7 @@ import LeAnTeXTest.DocChecks
 import LeAnTeXTest.TeXMathChecks
 import LeAnTeXTest.Bounds
 import LeAnTeXTest.Required
+import LeAnTeXTest.PureChecks
 
 /-!
 # The differential test and the parity report
@@ -408,7 +409,8 @@ def boundsFailures : IO (Array String) := do
 def textChecks : IO (Array String) := do
   return (← TextFixtures.run) ++ (← LineBreakChecks.run) ++ (← HyphenChecks.run) ++
     (← FrontChecks.run) ++ (← TypesetChecks.run) ++ (← FontTest.run) ++ (← FontFiles.run) ++
-    (← BackendChecks.run) ++ (← DocChecks.run) ++ (← TeXMathChecks.run) ++ (← boundsFailures)
+    (← BackendChecks.run) ++ (← DocChecks.run) ++ (← TeXMathChecks.run) ++ (← PureChecks.run) ++
+    (← boundsFailures)
 
 /-- Run everything; see the module docstring for the modes. -/
 def main (args : List String) : IO UInt32 := do

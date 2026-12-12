@@ -1,0 +1,26 @@
+/-
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+-/
+import LeAnTeX.Fonts.Embedded
+
+/-!
+# `NewCM08-BookItalic.otf`
+
+The font file `fonts/newcomputermodern/NewCM08-BookItalic.otf` of New Computer Modern, embedded. The bytes are
+those of the file, without change (GUST Font License, see `LeAnTeX.Fonts.notice`). The build
+writes the two texts that this module includes, after it compares the file with
+`fonts/MANIFEST.tsv` (`LeAnTeXEmbed`).
+-/
+
+namespace LeAnTeX.Fonts
+
+/-- The bytes of `NewCM08-BookItalic.otf` as Base64 text. -/
+@[noinline] def newCM08BookItalicText : String :=
+  include_str "../.lake/build/fonts/NewCM08-BookItalic.otf.b64"
+
+/-- The font file `NewCM08-BookItalic.otf`. -/
+def newCM08BookItalic : Embedded :=
+  Embedded.ofBase64 "NewCM08-BookItalic.otf" (include_str "../.lake/build/fonts/NewCM08-BookItalic.otf.sha256") newCM08BookItalicText
+
+end LeAnTeX.Fonts

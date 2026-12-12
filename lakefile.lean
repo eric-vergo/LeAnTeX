@@ -7,8 +7,8 @@ import Lake
 /-!
 # LeAnTeX's package
 
-The library `LeAnTeX` (imports `Init` and `Std` only) and the test executable that `lake test`
-runs: it checks the parser and the layout against the recorded KaTeX fixtures and the committed
+The library `LeAnTeX` (imports `Init` and `Std` only), the library `LeAnTeXFonts` (the font files
+as values of the program) and the test executable that `lake test` runs: it checks the parser and the layout against the recorded KaTeX fixtures and the committed
 baselines. `leantex-display` prints display lists for the browser comparison; `leantex-typeset`
 typesets a LaTeX file with the text layer; `leantex-render` writes a LaTeX fragment as SVG or
 HTML.
@@ -21,6 +21,34 @@ package leantex where
 
 @[default_target]
 lean_lib LeAnTeX
+
+/-- The program that prepares the font files for `LeAnTeXFonts` (`LeAnTeXEmbed`). -/
+lean_exe «leantex-embed» where
+  root := `LeAnTeXEmbed
+
+/-- The font files as Base64 texts in the build directory (`fonts/NAME.b64`, with the SHA-256 in
+`fonts/NAME.sha256`), written by `leantex-embed` after it compares each file with
+`fonts/MANIFEST.tsv`. The modules of `LeAnTeXFonts` include these texts. The target is built
+again when a font file, the manifest or the program changes. It fails, and the modules do not
+compile, when a file is different from its manifest row. -/
+target fontText pkg : System.FilePath := do
+  let exe ← «leantex-embed».fetch
+  let dir := pkg.dir / "fonts" / "newcomputermodern"
+  let manifest := pkg.dir / "fonts" / "MANIFEST.tsv"
+  let fonts ← inputDir dir false (·.extension == some "otf")
+  let inputs := (← inputTextFile manifest).mix fonts
+  let out := pkg.buildDir / "fonts"
+  buildFileAfterDep (out / "STAMP") (exe.add inputs) (text := true) fun exe =>
+    proc { cmd := exe.toString, args := #[manifest.toString, dir.toString, out.toString] }
+
+/-- The font files of `fonts/newcomputermodern/` as values of the program, one module for each
+file (`LeAnTeX.Fonts.builtin`). The modules include the texts of the target `fontText`. The
+library is precompiled: where Lean evaluates code that uses the built-in fonts while it
+elaborates a file (`#eval`, a Verso page), the fonts are decoded and read by compiled code. -/
+@[default_target]
+lean_lib LeAnTeXFonts where
+  needs := #[fontText]
+  precompileModules := true
 
 lean_lib LeAnTeXTest
 
@@ -37,8 +65,8 @@ lean_exe «leantex-render» where
   root := `LeAnTeXTest.RenderMain
 
 /-- The test driver: `lake test` runs it from the repository root. It runs the command-line
-programs on hostile sources, so they are built first. -/
+programs on hostile sources and the font program on changed files, so they are built first. -/
 @[test_driver]
 lean_exe «leantex-test» where
   root := `LeAnTeXTest.Main
-  needs := #[«leantex-typeset», «leantex-render»]
+  needs := #[«leantex-typeset», «leantex-render», «leantex-embed»]

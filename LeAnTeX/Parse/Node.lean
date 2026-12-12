@@ -229,6 +229,62 @@ def loc : Node → OLoc
   | vphantom _ l .. | pmb _ l .. | raisebox _ l .. | rule _ l .. | sizing _ l .. | smash _ l ..
   | sqrt _ l .. | vcenter _ l .. | xArrow _ l .. | reflectbox _ l .. => l
 
+/-- The node with the location `l`. -/
+def setLoc (l : OLoc) : Node → Node
+  | array m _ a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 => array m l a0 a1 a2 a3 a4 a5 a6 a7 a8 a9
+  | cdlabel m _ a0 a1 => cdlabel m l a0 a1
+  | cdlabelparent m _ a0 => cdlabelparent m l a0
+  | color m _ a0 a1 => color m l a0 a1
+  | colorToken m _ a0 => colorToken m l a0
+  | op m _ a0 a1 a2 a3 a4 a5 a6 => op m l a0 a1 a2 a3 a4 a5 a6
+  | ordgroup m _ a0 a1 => ordgroup m l a0 a1
+  | raw m _ a0 => raw m l a0
+  | size m _ a0 a1 => size m l a0 a1
+  | styling m _ a0 a1 a2 => styling m l a0 a1 a2
+  | supsub m _ a0 a1 a2 => supsub m l a0 a1 a2
+  | tag m _ a0 a1 => tag m l a0 a1
+  | text m _ a0 a1 => text m l a0 a1
+  | url m _ a0 => url m l a0
+  | verb m _ a0 a1 => verb m l a0 a1
+  | sym m _ a0 a1 => sym m l a0 a1
+  | accent m _ a0 a1 a2 a3 => accent m l a0 a1 a2 a3
+  | accentUnder m _ a0 a1 => accentUnder m l a0 a1
+  | cr m _ a0 a1 => cr m l a0 a1
+  | delimsizing m _ a0 a1 a2 => delimsizing m l a0 a1 a2
+  | enclose m _ a0 a1 a2 a3 => enclose m l a0 a1 a2 a3
+  | environment m _ a0 a1 => environment m l a0 a1
+  | font m _ a0 a1 => font m l a0 a1
+  | genfrac m _ a0 a1 a2 a3 a4 a5 a6 => genfrac m l a0 a1 a2 a3 a4 a5 a6
+  | hbox m _ a0 => hbox m l a0
+  | horizBrace m _ a0 a1 a2 => horizBrace m l a0 a1 a2
+  | href m _ a0 a1 => href m l a0 a1
+  | html m _ a0 a1 => html m l a0 a1
+  | htmlmathml m _ a0 a1 => htmlmathml m l a0 a1
+  | includegraphics m _ a0 a1 a2 a3 a4 => includegraphics m l a0 a1 a2 a3 a4
+  | «infix» m _ a0 a1 a2 => «infix» m l a0 a1 a2
+  | internal m _ => internal m l
+  | kern m _ a0 => kern m l a0
+  | lap m _ a0 a1 => lap m l a0 a1
+  | leftright m _ a0 a1 a2 a3 => leftright m l a0 a1 a2 a3
+  | leftrightRight m _ a0 a1 => leftrightRight m l a0 a1
+  | mathchoice m _ a0 a1 a2 a3 => mathchoice m l a0 a1 a2 a3
+  | middle m _ a0 => middle m l a0
+  | mclass m _ a0 a1 a2 => mclass m l a0 a1 a2
+  | operatorname m _ a0 a1 a2 a3 => operatorname m l a0 a1 a2 a3
+  | overline m _ a0 => overline m l a0
+  | underline m _ a0 => underline m l a0
+  | phantom m _ a0 => phantom m l a0
+  | vphantom m _ a0 => vphantom m l a0
+  | pmb m _ a0 a1 => pmb m l a0 a1
+  | raisebox m _ a0 a1 => raisebox m l a0 a1
+  | rule m _ a0 a1 a2 => rule m l a0 a1 a2
+  | sizing m _ a0 a1 => sizing m l a0 a1
+  | smash m _ a0 a1 a2 => smash m l a0 a1 a2
+  | sqrt m _ a0 a1 => sqrt m l a0 a1
+  | vcenter m _ a0 => vcenter m l a0
+  | xArrow m _ a0 a1 a2 => xArrow m l a0 a1 a2
+  | reflectbox m _ a0 => reflectbox m l a0
+
 /-- The symbol text of a symbol node (KaTeX's `checkSymbolNodeType`). -/
 def symText? : Node → Option String
   | sym _ _ _ t => some t

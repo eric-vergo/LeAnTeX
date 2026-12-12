@@ -58,7 +58,7 @@ their positions are the KaTeX positions.
 
 * `FontSet`, `GlyphRef`, `FontSet.resolve`, `FontSet.placement`, `FontSet.fallbackAdvance`.
 * `mathAlphanumeric`: from a KaTeX face and a character to the Unicode mathematical character.
-* `FontSet.load`: fonts read from files.
+* `FontSet.ofBytes`: fonts read from bytes. `FontSet.load`: fonts read from files.
 -/
 
 namespace LeAnTeX.Backend
@@ -302,20 +302,32 @@ def fallbackAdvance (name : String) (c : Char) : Option Em := do
   let f ← fs.fonts[r.font]?
   return Em.ofRatio (f.advance r.glyph) f.unitsPerEm
 
-/-- The font set of the fonts read from the files `names` in `dir`, each under its file name. A
-file that is missing or that LeAnTeX cannot read is left out. The second component gives the
-reason. -/
-def load (dir : System.FilePath) (names : List String) (base : FontSet := {}) :
-    IO (FontSet × Array String) := do
+/-- The font set of the fonts `names`, read from their bytes, each under its file name. `bytes`
+gives the bytes of a file by its name, or `none` if the file is not there. A file that is
+missing or that LeAnTeX cannot read is left out. The second component gives the reason. -/
+def ofBytes (bytes : String → Option ByteArray) (names : List String) (base : FontSet := {}) :
+    FontSet × Array String := Id.run do
   let mut fonts := base.fonts
   let mut missing := #[]
   for n in names do
-    let p := dir / n
-    if !(← p.pathExists) then missing := missing.push s!"{n}: not found"; continue
-    match OpenType.Font.read (← IO.FS.readBinFile p) with
-    | .ok f => fonts := fonts.insert n f
-    | .error e => missing := missing.push s!"{n}: {e.table}: {e.message}"
+    match bytes n with
+    | none => missing := missing.push s!"{n}: not found"
+    | some b =>
+      match OpenType.Font.read b with
+      | .ok f => fonts := fonts.insert n f
+      | .error e => missing := missing.push s!"{n}: {e.table}: {e.message}"
   return ({ base with fonts }, missing)
+
+/-- The font set of the fonts read from the files `names` in `dir`, each under its file name
+(`ofBytes`). A file that is missing or that LeAnTeX cannot read is left out. The second
+component gives the reason. -/
+def load (dir : System.FilePath) (names : List String) (base : FontSet := {}) :
+    IO (FontSet × Array String) := do
+  let mut files : Std.HashMap String ByteArray := {}
+  for n in names do
+    let p := dir / n
+    if ← p.pathExists then files := files.insert n (← IO.FS.readBinFile p)
+  return ofBytes (files[·]?) names base
 
 end FontSet
 

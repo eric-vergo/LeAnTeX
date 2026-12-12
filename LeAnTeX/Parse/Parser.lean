@@ -163,6 +163,7 @@ partial def handleSupSubscript (name : String) : M Node := do
 
 /-- A group with its super- and subscripts, primes and limit controls (KaTeX's `parseAtom`). -/
 partial def parseAtom (breakOnTokenText : Option String) : M (Option Node) := do
+  let first := (← fetch).loc
   let base ← parseGroup "atom" breakOnTokenText
   if let some (.internal ..) := base then return base
   if (← curMode) == .text then return base
@@ -214,7 +215,7 @@ partial def parseAtom (breakOnTokenText : Option String) : M (Option Node) := do
     else break
   let mode ← curMode
   if superscript.isSome || subscript.isSome then
-    return some (.supsub mode .absent base superscript subscript)
+    return some (← withRange first (.supsub mode .absent base superscript subscript))
   return base
 
 /-- A function call with its arguments, or `none` if the lookahead token is not a function
@@ -238,7 +239,7 @@ partial def parseFunction (breakOnTokenText : Option String := none)
     numArgs := spec.numArgs, numOptionalArgs := spec.numOptionalArgs, argTypes := spec.argTypes
     isPrimitive := spec.isPrimitive, isSqrt := spec.type == "sqrt" }
   let (args, optArgs) ← parseArguments func argSpec
-  some <$> callFunction func args optArgs (some token) breakOnTokenText
+  some <$> (withRange token.loc =<< callFunction func args optArgs (some token) breakOnTokenText)
 
 /-- Runs the handler of a function (KaTeX's `callFunction`). -/
 partial def callFunction (name : String) (args : Array Node) (optArgs : Array (Option Node))
