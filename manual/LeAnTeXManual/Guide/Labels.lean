@@ -193,12 +193,17 @@ A {name}`LeAnTeX.LabelStyle` sets the size of the font in scaled points, the fam
 sans serif, typewriter), bold, and the width:
 
 * Without a width, the label has its natural width: the width of its widest line. A line ends
-  only where the text ends it (`\\`, an empty line, a displayed formula). Material that TeX
-  centers (`\centering`, a displayed formula) is centered in that width.
+  only where the text ends it (`\\`, `\break`, an empty line, a displayed formula). LeAnTeX
+  does not break a line at a different place, also if the line is longer than `\hsize`.
+  Material that TeX centers or sets flush right (`\centering`, `\raggedleft`, `\hfill`, a
+  displayed formula) is placed in that width.
 * The natural width can be 0 (`\rlap{x}`, `\phantom{}`, an empty label). It can also be less
-  than 0, when a negative space pulls material back (`a\hspace{-2em}b`). In the two cases, the
-  width of the box is 0, and the ink is outside the box. The width of a box is never less
-  than 0.
+  than 0, when a negative space pulls material back: `a\hspace{-2em}b` has the width -618660
+  sp. The box has this width, and the ink is outside the box. A program that places labels
+  must accept a width of 0 or less. The SVG and HTML pictures of such a label have the size 0
+  and their padding.
+* A line with a natural width of `\maxdimen` (16383.99998 pt) or more, or of `-\maxdimen` or
+  less, is an error.
 * With a width, the text is a paragraph of that width. TeX's line breaker breaks its lines,
   and the width of the box is the width that you gave.
 

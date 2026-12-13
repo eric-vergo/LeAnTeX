@@ -168,16 +168,17 @@ text style or in display style. All are functions without effects.
 - The style gives the size of the font in sp, the family (roman, sans serif, typewriter),
   bold, an optional paragraph width, and the limits on the work (`Label.settings`). A size or
   a width that is not positive is an error.
-- **Natural width.** Without a width, the label is set two times: first in lines of TeX's
-  greatest length, to find the natural width of its widest line, then in lines of the widest
-  start of a line (`Label.widestStart`), which is that natural width unless a negative space
-  follows the widest part of a line. So material that TeX places with glue that stretches
-  without limit (`\centering`, `\hfill`, a displayed formula) is placed in the natural width,
-  and no position is near `\maxdimen`. In a smaller width, TeX's line breaker would break a line
-  that a negative space makes short at that space (`abcdef\hspace{-2em}g`). The width of the
-  box and of the display list is the natural width, or 0 when the natural width is 0 or less
-  (`\rlap{x}`, `\phantom{}`, `a\hspace{-2em}b`): it is never less than 0 and never
-  `\maxdimen`.
+- **Natural width.** Without a width, the lines end only where the text ends them: the line
+  breaker takes only the forced breaks (`Params.forcedOnly`: `\\`, `\break`, a penalty of
+  -10000 or less) and the ends of paragraphs, also where a line is longer than `\hsize`. The
+  label is set two times with these lines: first in TeX's greatest length, to find the natural
+  width of the widest line, then in that width (0 if it is less). So material that TeX places
+  with glue that stretches without limit (`\centering`, `\raggedleft`, `\hfill`, a displayed
+  formula) is placed in the natural width, and no position is near `\maxdimen`. The width of
+  the box and of the display list is the natural width, whatever its sign: `\rlap{x}` and
+  `\phantom{}` give 0, `a\hspace{-2em}b` gives -618660 sp. The SVG and HTML back ends give such
+  a list a picture of the size 0 (and the padding), never a negative size. A line whose natural
+  width is `\maxdimen` or more, or `-\maxdimen` or less, is an error.
 - **Paragraph width.** With a width, the text is one paragraph of that width, broken by TeX's
   line breaker (no hyphenation by default). The box has the given width.
 - The box is the box of TeX: the height of the first line, the depth from the first baseline
@@ -319,7 +320,7 @@ For a library that sets labels with LeAnTeX (PILean):
   evaluation: tens of seconds.
 - **Width.** `LabelStyle.width` gives a paragraph; lines are not hyphenated, and a word that is
   wider than the width gives a warning. Without it the label has its natural width, which can
-  be 0 (also for a natural width below 0); the width of the box is never less than 0.
+  be 0 or less than 0 (the ink is then outside the box).
 - **`typesetMath … (display := true)`** is the formula in `\displaystyle` on the line of the
   label, with the tight box of the formula. `$$…$$` in `typesetLabel` is TeX's displayed line.
 - **Piece ids.** Write `x`, `x#2`, `#name`, `@path`. Give a tag (`\htmlId{name}{…}`) to each

@@ -272,13 +272,17 @@ partial def copyTree (src dst : System.FilePath) (depth : Nat := 0) : IO Unit :=
 
 /-- The check of the build itself: the Lake target `fontText` runs the manifest check again
 when an input changes on a tree that is already built. The check copies what the target needs
-(the lakefile, the font folder, the program `leantex-embed` and its modules) into a private
-folder and builds the target there. Then it makes the seven changes of
+(the lakefile, the font folder, the program `leantex-embed` and its modules) into the folder
+`.lake/build/wiring-check` of the repository and builds the target there. The check removes
+the folder at its start and at its end, so a copy that an interrupted run leaves is removed by
+the next run, and the copy is never outside the build directory. Then it makes the seven changes of
 `tools/font-tamper-check.sh`, one at a time, and builds again: each build must fail, and the
 build with the change undone must succeed. Without the manifest and the font folder as inputs
 of the target, Lake does not run the program again, and the builds succeed. -/
 def wiringChecks : IO (Array (String × Bool)) := do
-  let tmp ← IO.FS.createTempDir
+  let tmp := (← IO.currentDir) / ".lake" / "build" / "wiring-check"
+  if ← tmp.pathExists then IO.FS.removeDirAll tmp
+  IO.FS.createDirAll tmp
   try
     for f in ["lakefile.lean", "lean-toolchain", "lake-manifest.json", "LeAnTeXEmbed.lean"] do
       IO.FS.writeBinFile (tmp / f) (← IO.FS.readBinFile f)
@@ -401,19 +405,72 @@ def labelChecks : Array (String × Bool) :=
     ("label: a formula that breaks lines outside an environment is an error",
       (labelOf "$x\\\\y$").isNone && (labelOf "$x\\newline y$").isNone &&
         (labelOf "$\\begin{aligned}x\\\\y\\end{aligned}$").isSome),
-    ("label: a natural width of 0 or less gives the width 0 to the box and to the list",
-      (["$\\rlap{x}$", "$\\llap{x}$", "$\\phantom{}$", "\\hspace{0pt}", "a\\hspace{-2em}b",
-          "\\centering a\\hspace{-2em}b", ""].all fun t =>
+    ("label: a natural width of 0 is the width of the box and of the list",
+      (["$\\rlap{x}$", "$\\llap{x}$", "$\\phantom{}$", "\\hspace{0pt}", ""].all fun t =>
         (labelOf t).map (fun l => (l.box.width, l.list.width.raw)) == some (0, 0)) &&
         (labelOf "$\\rlap{x}$").map (fun l => l.pieces.any (·.name == "x")) == some true),
-    ("label: a negative space does not break the line of a label at its natural width",
-      (["$\\rlap{x}$", "$\\llap{x}$", "$\\phantom{}$", "\\hspace{0pt}", "a\\hspace{-2em}b",
-          "abcdef\\hspace{-2em}g", "\\centering a\\hspace{-2em}b"].all fun t =>
-        (labelOf t).map (fun l => (l.list.lines.size, l.box.width != Label.maxdimen,
-          decide (l.box.depth < 65536 * 3))) == some (1, true, true)) &&
-        (labelOf "a\\hspace{-2em}b").map (·.box) == some ⟨0, 454820, 7209⟩ &&
-        box "abcdef\\hspace{-2em}g" == some ⟨874250, 462029, 135004⟩ &&
-        (labelOf "abcdef\\hspace{-2em}g").map (·.list.lines.size) == some 1),
+    ("label: a natural width below 0 is the width of the box and of the list, on one line",
+      box "a\\hspace{-2em}b" == some ⟨-618660, 454820, 7209⟩ &&
+        box "a\\hspace{-20em}b" == some ⟨-12415140, 454820, 7209⟩ &&
+        (["a\\hspace{-2em}b", "\\centering a\\hspace{-2em}b", "\\mbox{abc}\\hspace{-3em}d"].all
+          fun t => (labelOf t).map (fun l => l.box.width < 0 && l.list.width.raw == l.box.width &&
+            l.list.lines.size == 1) == some true)),
+    ("label: at its natural width, the lines end only where the text ends them",
+      ([("a\\hspace{-2em}b", 1), ("abcdef\\hspace{-2em}g", 1), ("abcdef\\-\\hspace{-2em}g", 1),
+          ("\\rightskip=1em abcdef\\hspace{-2em}g", 1),
+          ("\\parfillskip=0pt abcdef\\hspace{-2em}g", 1), ("abcdef\\penalty-50\\hspace{-2em}g", 1),
+          ("a b c d e f g h i j k l m n o p q r s t\\penalty-100 x", 1),
+          ("a b c d e f g h i j k l m n o p q r s t\\penalty-9999 x", 1),
+          ("\\hsize=2em abc def ghi", 1), ("a b\\break cdef\\hspace{-3em}g", 2),
+          ("abcdef\\hspace{-2em}g\\\\x", 2), ("a\\par b\\hspace{-3em}c", 2), ("a\\\\\\\\b", 3),
+          ("ab\\hspace{-3em}c\\\\de\\hspace{-3em}f", 2), ("abc\\hspace{-2em}d$$x$$", 3)].all
+        fun (t, n) => (labelOf t).map (·.list.lines.size) == some n) &&
+        -- the lines of the second setting are those of the first, for each label of `labels`
+        (labels ++ ["a\\hspace{-2em}b", "\\centering abcdef\\kern-2em g"]).all fun t =>
+          match labelOf t, Text.typeset t (fontsOf builtin).resolver Label.settings
+              ({ : LabelStyle }.vars Label.maxdimen true) with
+          | some l, .ok d => l.list.lines.size == d.lines.size
+          | none, .error _ => true
+          | _, _ => false),
+    ("label: material that TeX centers or sets flush right is placed in the natural width",
+      let ink := fun (t : String) => (labelOf t).map fun l =>
+        let ls := l.pieces.filter (!·.isGroup)
+        (ls.foldl (init := l.box.width + 1000000000) fun m p => min m p.box.xMin,
+          ls.foldl (init := -1000000000) fun m p => max m p.box.xMax)
+      ink "\\centering abcdef\\kern-2em g" == some (20972, 1890714) &&
+        ink "\\raggedleft abcdef\\kern-2em g" == some (20972, 1890714) &&
+        ink "\\hfill abc\\kern-2em d" == ink "abc\\kern-2em d" &&
+        ink "\\raggedleft total\\kern-0.5em\\\\x" == some (12452, 1332347) &&
+        ink "\\parfillskip=-1em abcdef ghi" == some (20972, 2929459) &&
+        ink "a b\\break cdef\\hspace{-3em}g" == some (-800850, 1180304) &&
+        box "\\centering abcdef\\kern-2em g" == box "abcdef\\kern-2em g" &&
+        box "abcdef\\kern-2em g" == some ⟨874250, 462029, 135004⟩),
+    ("label: a line without glue that stretches starts at x = 0, whatever the sign of the width",
+      ["a\\hspace{-2em}b", "a\\hspace{-20em}b", "abcdef\\kern-2em g", "ab"].all fun t =>
+        (labelOf t).map (fun l => (l.list.lines[0]?.map (fun ln => (ln.x.raw, ln.y.raw)),
+          l.list.items[0]?.map fun (it : Item) => (match it with
+            | .glyph _ _ x .. => x.raw
+            | _ => (-1 : Int)))) == some (some ((0 : Int), (0 : Int)), some (0 : Int))),
+    ("label: a line of \\maxdimen or more, or of -\\maxdimen or less, is an error",
+      ["\\kern1073741823sp\\mbox{}", "a\\hspace{99999pt}b", "a\\hspace{16383pt}b",
+          "a\\hspace{-16383pt}\\hspace{-16383pt}\\hspace{-16383pt}b"].all (fun t =>
+        (labelOf t).isNone && (labelOf t { width := some 3000000 }).isNone) &&
+        -- 700 words on one line: an error at the natural width, lines at a given width
+        (labelOf (String.intercalate " " (List.replicate 700 "word"))).isNone &&
+        (labelOf (String.intercalate " " (List.replicate 700 "word"))
+          { width := some 3000000 }).map (fun l => decide (l.list.lines.size > 100)) == some true &&
+        (labelOf "\\kern1073741822sp\\mbox{}").map (·.box.width) == some 1073741822),
+    ("label: the SVG and HTML pictures never have a negative size",
+      ["a\\hspace{-2em}b", "a\\hspace{-20em}b", "$\\llap{x}$", ""].all fun t =>
+        match labelOf t with
+        | some l =>
+          let svg := svgDocument fonts.set l.list
+          let html := (htmlFragment fonts.set l.list).1
+          let p := picture fonts.set l.list
+          p.width ≥ 0 && p.height ≥ 0 && (svg.splitOn "width=\"-").length == 1 &&
+            (svg.splitOn "height=\"-").length == 1 && (html.splitOn "width:-").length == 1 &&
+            (html.splitOn "height:-").length == 1
+        | none => false),
     ("label: a word that is wider than the paragraph gives a warning",
       (labelOf "abcdefghijklmnop" { width := some 655360 }).map (·.warnings.size) == some 1 &&
         (labelOf "ab" { width := some 6553600 }).map (·.warnings.size) == some 0),

@@ -217,7 +217,10 @@ def htmlFragment (fs : FontSet) (dl : DisplayList) (opts : HtmlOptions := {}) :
       let name := s!"{p}-s{css.size}"
       (s!"class=\"{escape cls} {escape name}\"", css.push s!".{name} \{ {style} }")
     else (s!"class=\"{escape cls}\" style=\"{escape style}\"", css)
-  let (a, c) := styled p s!"width:{bpText (sp dl.width)}pt;height:{bpText bottom}pt" css
+  -- a list can have a width below 0 (a label of negative natural width): the size is never
+  -- negative
+  let (a, c) := styled p
+    s!"width:{bpText (max 0 (sp dl.width))}pt;height:{bpText (max 0 bottom)}pt" css
   css := c
   out := out.push s!"<div {a}>"
   if opts.writeImageDefs then
