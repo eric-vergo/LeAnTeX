@@ -5,8 +5,9 @@
 # Checks that the build compares the font files with the manifest again on a tree that is
 # already built. It copies the repository (with its build tree) to SCRATCH/warm, builds
 # `LeAnTeXFonts` there, and then, for each case, changes an input and builds again: the build
-# must fail. It changes nothing in the repository. `lake test` does not run it (it builds the
-# library several times).
+# must fail. It changes nothing in the repository. `lake test` makes the same changes and builds
+# the target `fontText` only (`wiringChecks` in `LeAnTeXTest/PureChecks.lean`); this script
+# builds the whole library each time.
 #
 # Usage, from the repository root:  tools/font-tamper-check.sh SCRATCH
 # Exit status 0 if every change is refused and the restored tree builds.

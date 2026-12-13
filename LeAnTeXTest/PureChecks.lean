@@ -21,9 +21,9 @@ The checks of the code that needs no font file:
   the manifest does not list (also `*.OTF`, and in a folder below), a missing font and a
   manifest with a name two times, and writes nothing; it removes the text of a font that is
   not listed.
-* **The build**: the Lake target that runs `leantex-embed` runs again, and fails, when a font
-  file changes or is added on a built tree (`wiringChecks`; `tools/font-tamper-check.sh` checks
-  seven such changes on a copy of the whole tree).
+* **The build**: the Lake target that runs `leantex-embed` runs again, and fails, after each of
+  seven changes of the manifest or the font folder on a built tree (`wiringChecks`: the
+  changes of `tools/font-tamper-check.sh`, which builds the whole library instead).
 * **The loaders**: the fonts of `LeAnTeX.Backend.Fonts.load` and the built-in fonts give the
   same label, box and SVG picture for each label of the corpus (the formulas of the corpora in
   `$…$`, and the labels of `labels`).
@@ -271,11 +271,12 @@ partial def copyTree (src dst : System.FilePath) (depth : Nat := 0) : IO Unit :=
     else IO.FS.writeBinFile (dst / e.fileName) (← IO.FS.readBinFile e.path)
 
 /-- The check of the build itself: the Lake target `fontText` runs the manifest check again
-when a font file changes on a tree that is already built. The check copies what the target
-needs (the lakefile, the font folder, the program `leantex-embed` and its modules) into a
-private folder, builds the target there, then changes one byte of a font and builds again, and
-then adds a font that the manifest does not list: both builds must fail. Without the font
-files as inputs of the target, Lake does not run the program again, and they succeed. -/
+when an input changes on a tree that is already built. The check copies what the target needs
+(the lakefile, the font folder, the program `leantex-embed` and its modules) into a private
+folder and builds the target there. Then it makes the seven changes of
+`tools/font-tamper-check.sh`, one at a time, and builds again: each build must fail, and the
+build with the change undone must succeed. Without the manifest and the font folder as inputs
+of the target, Lake does not run the program again, and the builds succeed. -/
 def wiringChecks : IO (Array (String × Bool)) := do
   let tmp ← IO.FS.createTempDir
   try
@@ -284,23 +285,53 @@ def wiringChecks : IO (Array (String × Bool)) := do
     copyTree "fonts" (tmp / "fonts")
     copyTree ("LeAnTeX" / "Fonts") (tmp / "LeAnTeX" / "Fonts")
     let lake := (← IO.getEnv "LAKE").getD "lake"
-    let build : IO UInt32 := do
+    let build : IO Bool := do
       let r ← IO.Process.output { cmd := lake, args := #["build", "fontText"], cwd := tmp }
-      return r.exitCode
-    let first ← build
-    let font := tmp / "fonts" / "newcomputermodern" / "NewCM10-Bold.otf"
+      return r.exitCode == 0
+    let dir := tmp / "fonts" / "newcomputermodern"
+    let manifestPath := tmp / "fonts" / "MANIFEST.tsv"
+    let font := dir / "NewCM10-Bold.otf"
     let bytes ← IO.FS.readBinFile font
-    IO.FS.writeBinFile font (bytes.set! 5000 (bytes.get! 5000 + 1))
-    let changed ← build
-    IO.FS.writeBinFile font bytes
-    let restored ← build
-    IO.FS.writeBinFile (tmp / "fonts" / "newcomputermodern" / "Extra.otf") bytes
-    let added ← build
-    return #[
-      ("build: the target of the font texts builds in a copy of the tree", first == 0),
-      ("build: after a font byte changes on the built tree, the target fails", changed != 0),
-      ("build: with the byte put back, the target builds again", restored == 0),
-      ("build: after a font that is not listed is added, the target fails", added != 0)]
+    let manifest ← IO.FS.readFile manifestPath
+    let rows := manifest.splitOn "\n"
+    -- the manifest with the last digit of the hash of `NewCM10-Bold.otf` changed
+    let changedHash := "\n".intercalate <| rows.map fun r =>
+      if r.startsWith "NewCM10-Bold.otf\t" then
+        "\t".intercalate <| (r.splitOn "\t").mapIdx fun i c =>
+          if i == 2 then (c.dropEnd 1).toString ++ (if c.endsWith "0" then "1" else "0") else c
+      else r
+    let first ← build
+    -- each change: what it does, how it is undone, and whether the build failed
+    let changes : List (String × IO Unit × IO Unit) := [
+      ("a font byte changes",
+        IO.FS.writeBinFile font (bytes.set! 5000 (bytes.get! 5000 + 1)),
+        IO.FS.writeBinFile font bytes),
+      ("a hash of the manifest changes",
+        IO.FS.writeFile manifestPath changedHash, IO.FS.writeFile manifestPath manifest),
+      ("a font that the manifest does not list is added",
+        IO.FS.writeBinFile (dir / "Extra.otf") bytes, IO.FS.removeFile (dir / "Extra.otf")),
+      ("a font named *.OTF is added",
+        IO.FS.writeBinFile (dir / "Extra.OTF") bytes, IO.FS.removeFile (dir / "Extra.OTF")),
+      ("a font in a folder below is added",
+        do IO.FS.createDirAll (dir / "sub"); IO.FS.writeBinFile (dir / "sub" / "Extra.ttf") bytes,
+        IO.FS.removeDirAll (dir / "sub")),
+      ("a listed font is removed",
+        IO.FS.rename (dir / "NewCM08-Regular.otf") (tmp / "NewCM08-Regular.otf"),
+        IO.FS.rename (tmp / "NewCM08-Regular.otf") (dir / "NewCM08-Regular.otf")),
+      ("a row of the manifest is there two times",
+        IO.FS.writeFile manifestPath (manifest ++ (rows[2]?.getD "") ++ "\n"),
+        IO.FS.writeFile manifestPath manifest)]
+    let mut results :=
+      #[("build: the target of the font texts builds in a copy of the tree", first)]
+    for (what, change, undo) in changes do
+      change
+      let failed := !(← build)
+      undo
+      let restored ← build
+      results := results.push
+        (s!"build: after {what} on the built tree, the target fails, and builds when it is undone",
+          failed && restored)
+    return results
   finally IO.FS.removeDirAll tmp
 
 /-- What a label gives with a set of fonts, as text: the box, the display list, the SVG picture
@@ -370,12 +401,19 @@ def labelChecks : Array (String × Bool) :=
     ("label: a formula that breaks lines outside an environment is an error",
       (labelOf "$x\\\\y$").isNone && (labelOf "$x\\newline y$").isNone &&
         (labelOf "$\\begin{aligned}x\\\\y\\end{aligned}$").isSome),
-    ("label: a natural width of 0 or less is the width of the box and of the list",
-      (["$\\rlap{x}$", "$\\llap{x}$", "$\\phantom{}$", "\\hspace{0pt}", ""].all fun t =>
+    ("label: a natural width of 0 or less gives the width 0 to the box and to the list",
+      (["$\\rlap{x}$", "$\\llap{x}$", "$\\phantom{}$", "\\hspace{0pt}", "a\\hspace{-2em}b",
+          "\\centering a\\hspace{-2em}b", ""].all fun t =>
         (labelOf t).map (fun l => (l.box.width, l.list.width.raw)) == some (0, 0)) &&
-        (labelOf "a\\hspace{-2em}b").map (fun l => (l.box.width, l.list.width.raw)) ==
-          some (364380, 364380) &&
         (labelOf "$\\rlap{x}$").map (fun l => l.pieces.any (·.name == "x")) == some true),
+    ("label: a negative space does not break the line of a label at its natural width",
+      (["$\\rlap{x}$", "$\\llap{x}$", "$\\phantom{}$", "\\hspace{0pt}", "a\\hspace{-2em}b",
+          "abcdef\\hspace{-2em}g", "\\centering a\\hspace{-2em}b"].all fun t =>
+        (labelOf t).map (fun l => (l.list.lines.size, l.box.width != Label.maxdimen,
+          decide (l.box.depth < 65536 * 3))) == some (1, true, true)) &&
+        (labelOf "a\\hspace{-2em}b").map (·.box) == some ⟨0, 454820, 7209⟩ &&
+        box "abcdef\\hspace{-2em}g" == some ⟨874250, 462029, 135004⟩ &&
+        (labelOf "abcdef\\hspace{-2em}g").map (·.list.lines.size) == some 1),
     ("label: a word that is wider than the paragraph gives a warning",
       (labelOf "abcdefghijklmnop" { width := some 655360 }).map (·.warnings.size) == some 1 &&
         (labelOf "ab" { width := some 6553600 }).map (·.warnings.size) == some 0),
@@ -738,12 +776,34 @@ def svgPathChecks : Array (String × Bool) :=
       (SvgPath.fit ⟨#[.move (p 0 0)]⟩ (0, 0, 2000, 2000) "none" 10 0 400 100 true).cmds ==
         #[.move (p 410 0)])]
 
+/-- The ids of each kind for every source text of up to four characters from `#`, `@`, `~`,
+`a` and `0` (the empty text included), with the numbers 0, 1, 2 and 10. -/
+def smallIds : Array Label.PieceId := Id.run do
+  let mut texts : Array String := #[""]
+  let mut last : Array String := #[""]
+  for _ in [0:4] do
+    last := last.flatMap fun t => "#@~a0".toList.toArray.map t.push
+    texts := texts ++ last
+  return texts.flatMap fun t =>
+    #[.tag t, .position t, .text t 0, .text t 1, .text t 2, .text t 10]
+
+/-- The checks of the text forms of the ids on `smallIds`: each text form is read back as its
+id, and two different ids never have the same text form. -/
+def idChecks : Array (String × Bool) :=
+  let forms := smallIds.map (·.toString)
+  let distinct := (forms.foldl (init := (∅ : Std.HashSet String)) (·.insert ·)).size
+  #[("pieces: each text form of an id is read back as that id (4686 ids)",
+      smallIds.size == 4686 && smallIds.all fun i => Label.PieceId.ofString i.toString == i),
+    ("pieces: different ids have different text forms (4686 ids, the empty text included)",
+      distinct == smallIds.size &&
+        (Label.PieceId.text "" 2).toString != (Label.PieceId.tag "2").toString)]
+
 /-- Runs the checks; prints the summaries, returns the failures. -/
 def run : IO (Array String) := do
   let dir : System.FilePath := "fonts/newcomputermodern"
   let mut cs := base64Checks ++ (← embeddedChecks dir) ++ (← embedChecks dir) ++
     (← wiringChecks) ++ labelChecks ++
-    pieceChecks ++ generatedChecks ++ svgPathChecks
+    pieceChecks ++ idChecks ++ generatedChecks ++ svgPathChecks
   -- the loaders and the built-in fonts, on the corpus
   let (loaded, missing) ← Fonts.load dir
   if !missing.isEmpty then return missing.map (s!"fonts: " ++ ·)

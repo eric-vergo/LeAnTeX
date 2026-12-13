@@ -25,12 +25,16 @@ depends on the text, the style and the fonts only. With the fonts of `LeAnTeX.Fo
 * **Family.** Roman, sans serif or typewriter, and upright or bold. The fonts must have the
   files of the family (`LeAnTeX.Fonts.builtinFigure` has roman and sans serif at each size).
 * **Width.** Without `LabelStyle.width`, the label is set at its natural width: the width of
-  its widest line, where each glue has its natural size. This width can be 0 (`\rlap{x}`, an
-  empty label): the box then has the width 0, and the ink is outside it. Lines end only where
-  the text says so (`\\`, a blank line, a displayed formula). Material that TeX centers or
-  pushes apart with glue that can stretch without limit (`\centering`, `\hfill`, a displayed
-  formula) is placed in that width: it has no room to stretch on the widest line. With a
-  width, the text is a paragraph of that width, and TeX's line breaker breaks its lines.
+  its widest line, where each glue has its natural size. Lines end only where the text says so
+  (`\\`, a blank line, a displayed formula). Material that TeX centers or pushes apart with
+  glue that can stretch without limit (`\centering`, `\hfill`, a displayed formula) is placed
+  in that width: it has no room to stretch on the widest line. With a width, the text is a
+  paragraph of that width, and TeX's line breaker breaks its lines.
+* **Natural width of 0 or less.** The natural width can be 0 (`\rlap{x}`, `\phantom{}`, an
+  empty label): the box then has the width 0, and the ink is outside it. It can be less than 0
+  when a negative space pulls material back (`a\hspace{-2em}b`). The width of the box is then
+  also 0: it is never less than 0. The lines are still the lines that the text ends. Such a
+  line is placed in the width of its widest start (`Label.widestStart`), not in the width 0.
 * **The box.** The width is the natural width, or the given width. The height is the height of
   the first line above its baseline. The depth is the distance from the first baseline to the
   bottom of the last line. These are the box of TeX, not the box of the ink: an italic letter
@@ -158,6 +162,15 @@ def Label.naturalWidth (d : Text.Document) : Int :=
   | [] => 0
   | w :: ws => ws.foldl max w
 
+/-- The widest start of a line of a set text: the greatest natural width of the nodes of a line
+from its start to one of its nodes (0 for no line, and at least 0). It is the natural width of
+the widest line, unless material of negative width (`\hspace{-2em}`, `\!`) follows the
+widest part of a line. In this width, TeX's line breaker finds no line that is too long, so it
+keeps the lines that the text ends. -/
+def Label.widestStart (d : Text.Document) : Int :=
+  d.lines.foldl (init := 0) fun m (l, _) =>
+    (l.nodes.foldl (init := (m, 0)) fun (m, w) n => (max m (w + n.width), w + n.width)).1
+
 /-- A label typeset with the fonts `fonts` (see the module docstring), or the reason that the
 text cannot be set. -/
 def typesetLabel (fonts : Fonts) (text : String) (style : LabelStyle := {}) :
@@ -170,15 +183,18 @@ def typesetLabel (fonts : Fonts) (text : String) (style : LabelStyle := {}) :
       if w ≤ 0 then throw { message := "label: the width is not positive" }
       set w
     | none => do
-      -- the natural width: the widest line when no line is too long; then the label is set
-      -- again in that width, so that centered material is centered in it
+      -- the lines that the text ends, in a width where no line is too long; then the label
+      -- is set again in the widest start of a line, so that centered material is centered in
+      -- the natural width (in a smaller width, a line that a negative space makes short would
+      -- be broken at that space)
       let d ← set Label.maxdimen
-      set (max 0 (Label.naturalWidth d))
-  -- the width of the label: the given width, or the natural width (which can be 0 or less:
-  -- material that overlaps its neighbors, or a space of negative width)
+      set (Label.widestStart d)
+  -- the width of the label: the given width, or the natural width, which is 0 when the
+  -- natural width of the widest line is 0 or less (material that overlaps its neighbors, or a
+  -- space of negative width)
   let width := match style.width with
     | some w => w
-    | none => Label.naturalWidth d
+    | none => max 0 (Label.naturalWidth d)
   let mut list := { d.toDisplayList with width := ⟨width⟩ }
   for f in list.formulas do
     -- the text layer does not keep which items of a formula are drawn reflected
