@@ -24,13 +24,23 @@ depends on the text, the style and the fonts only. With the fonts of `LeAnTeX.Fo
   that is not positive is an error.
 * **Family.** Roman, sans serif or typewriter, and upright or bold. The fonts must have the
   files of the family (`LeAnTeX.Fonts.builtinFigure` has roman and sans serif at each size).
-* **Width.** Without `LabelStyle.width`, the label is set at its natural width: the width of
-  its widest line, where each glue has its natural size. This width can be 0 (`\rlap{x}`, an
-  empty label): the box then has the width 0, and the ink is outside it. Lines end only where
-  the text says so (`\\`, a blank line, a displayed formula). Material that TeX centers or
-  pushes apart with glue that can stretch without limit (`\centering`, `\hfill`, a displayed
-  formula) is placed in that width: it has no room to stretch on the widest line. With a
-  width, the text is a paragraph of that width, and TeX's line breaker breaks its lines.
+* **Width.** Without `LabelStyle.width`, the label is set at its natural width: the natural
+  width of its widest line, where each glue has its natural size. Its lines end only where the
+  text ends them: at a forced break (`\\`, `\newline`, `\break`, a penalty of -10000 or
+  less), at the end of a paragraph (a blank line, `\par`) and around a displayed formula. No
+  other break is taken, also where a line is longer than `\hsize`, `\parshape` or the hanging
+  indentation gives. The label is set two times: once to find the natural width, and once with
+  the same lines in that width, so that material that TeX centers or pushes apart with glue
+  that can stretch without limit (`\centering`, `\raggedleft`, `\hfill`, a displayed formula)
+  is placed in the natural width. With a width, the text is a paragraph of that width, and
+  TeX's line breaker breaks its lines.
+* **Natural width of 0 or less.** The natural width can be 0 (`\rlap{x}`, `\phantom{}`, an
+  empty label), or less than 0 when a negative space pulls material back (`a\hspace{-2em}b` is
+  -618660 sp wide). The box has that width, and the ink is outside it. The lines are then set
+  in the length 0: a line without glue that stretches starts at `x = 0`, and centered material
+  is centered on `x = 0`.
+* **Too wide.** A line whose natural width is `\maxdimen` or more, or `-\maxdimen` or less, is
+  an error (TeX's "Dimension too large").
 * **The box.** The width is the natural width, or the given width. The height is the height of
   the first line above its baseline. The depth is the distance from the first baseline to the
   bottom of the last line. These are the box of TeX, not the box of the ink: an italic letter
@@ -68,7 +78,8 @@ open LeAnTeX.Text LeAnTeX.Backend
 /-- A box in scaled points (1/65536 pt): its width, its height above the baseline and its depth
 below the baseline. -/
 structure BoxSp where
-  /-- The width. -/
+  /-- The width. The width of a label at its natural width can be 0 or less than 0 (see the
+  module docstring); the ink is then outside the box. -/
   width : Int
   /-- The height above the baseline. -/
   height : Int
@@ -126,11 +137,12 @@ value in sp as its raw value. -/
 def Label.em : Int := 10 * 65536
 
 /-- The starting parameters of a label for lines of the width `hsize`: its font, no
-indentation, and baselines 1.2 times the size apart. -/
-def LabelStyle.vars (s : LabelStyle) (hsize : Int) : Text.Vars :=
+indentation, and baselines 1.2 times the size apart. With `forcedOnly`, the lines break only
+at the forced breaks (`LeAnTeX.Text.Params.forcedOnly`). -/
+def LabelStyle.vars (s : LabelStyle) (hsize : Int) (forcedOnly : Bool := false) : Text.Vars :=
   { key := { family := s.family, bold := s.bold, size := s.size }
     parIndent := 0
-    p := { hsize }
+    p := { hsize, forcedOnly }
     baselineSkip := { width := Em.roundDiv (s.size * 12) 10 } }
 
 /-- One warning for each character of the display list that no font of `fs` has. -/
@@ -158,24 +170,38 @@ def Label.naturalWidth (d : Text.Document) : Int :=
   | [] => 0
   | w :: ws => ws.foldl max w
 
+/-- The error for a line whose natural width is beyond `\maxdimen` (`Label.beyondMaxdimen`). -/
+def Label.dimensionTooLarge : Text.TypesetError :=
+  { message := "label: a line has a natural width of \\maxdimen (16383.99998 pt) or more, or \
+      of -\\maxdimen or less" }
+
+/-- `true` if a line of a set text has a natural width of `\maxdimen` or more, or of
+`-\maxdimen` or less: TeX's "Dimension too large". -/
+def Label.beyondMaxdimen (d : Text.Document) : Bool :=
+  d.lines.any fun (l, _) => l.natural ≥ Label.maxdimen || l.natural ≤ -Label.maxdimen
+
 /-- A label typeset with the fonts `fonts` (see the module docstring), or the reason that the
 text cannot be set. -/
 def typesetLabel (fonts : Fonts) (text : String) (style : LabelStyle := {}) :
     Except Text.TypesetError Label := do
   if style.size ≤ 0 then throw { message := "label: the size of the font is not positive" }
-  let set := fun (hsize : Int) =>
-    Text.typeset text fonts.resolver style.settings (style.vars hsize)
+  let set := fun (hsize : Int) (forcedOnly : Bool) =>
+    Text.typeset text fonts.resolver style.settings (style.vars hsize forcedOnly)
   let d ← match style.width with
     | some w =>
       if w ≤ 0 then throw { message := "label: the width is not positive" }
-      set w
+      set w false
     | none => do
-      -- the natural width: the widest line when no line is too long; then the label is set
-      -- again in that width, so that centered material is centered in it
-      let d ← set Label.maxdimen
-      set (max 0 (Label.naturalWidth d))
-  -- the width of the label: the given width, or the natural width (which can be 0 or less:
-  -- material that overlaps its neighbors, or a space of negative width)
+      -- the lines end at the forced breaks only (`\\`, `\break`) and at the ends of the
+      -- paragraphs: first in the greatest width, to find the natural width; then the label is
+      -- set again with the same lines in that width (0 if it is less), so that centered and
+      -- flush-right material is placed in the natural width
+      let d ← set Label.maxdimen true
+      if Label.beyondMaxdimen d then throw (Label.dimensionTooLarge)
+      set (max 0 (Label.naturalWidth d)) true
+  if Label.beyondMaxdimen d then throw (Label.dimensionTooLarge)
+  -- the width of the label: the given width, or the natural width of the widest line, which
+  -- can be 0 or less (material that overlaps its neighbors, or a space of negative width)
   let width := match style.width with
     | some w => w
     | none => Label.naturalWidth d

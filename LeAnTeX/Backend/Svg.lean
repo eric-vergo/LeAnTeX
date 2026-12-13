@@ -15,7 +15,9 @@ Thus the picture refers to no font file and looks the same everywhere.
 * **Units.** One SVG user unit is one TeX point. `width` and `height` are in CSS `pt` (1/72
   inch, which is 72.27/72 of a TeX point), thus the picture has the TeX size. The em of a
   display list is `SvgOptions.em` scaled points. By default this is ten points, the em of the
-  text layer. A formula laid out alone can have its own size.
+  text layer. A formula laid out alone can have its own size. The picture has the width of the
+  list and its padding; a list with a width below 0 (a label of negative natural width) gives
+  a picture of the width of the padding. No size of the picture is below 0.
 * **Glyphs.** Each glyph that is used is defined one time, in `<defs>`, as a `<path>` in the
   units of its font (`y` down). It is drawn with `<use>` and a transformation. The
   transformation scales the glyph to its size, places its origin, and slants it (`Face.slant`)
@@ -286,7 +288,9 @@ def pictureParts (fs : FontSet) (dl : DisplayList) (opts : SvgOptions) :
     defs := defs.push (notdefId opts, notdefPath)
   let pad := opts.padding
   let top := -(sp dl.height) - pad
-  return ((-pad, top, sp dl.width + 2 * pad, bottom - top + pad), defs, body)
+  -- a list can have a width or a height below 0 (a label of negative natural width); the
+  -- picture then has the size 0 in that direction, and never a negative size
+  return ((-pad, top, max 0 (sp dl.width) + 2 * pad, max 0 (bottom - top + pad)), defs, body)
 
 /-- The picture of a display list drawn with the fonts of `fs` (see the module docstring). Only
 glyphs with a definition are drawn. -/

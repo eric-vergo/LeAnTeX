@@ -81,8 +81,9 @@ There are two checks: one when the texts are written, and one when the bytes are
    every file below `fonts/newcomputermodern/`. When one of them changes, or a file is added
    or removed, the target runs again, also on a tree that is already built. The library
    `LeAnTeXFonts` needs the target, so no font module compiles before the check.
-   `tools/font-tamper-check.sh` makes seven such changes on a copy of a built tree and checks
-   that each build fails.
+   `lake test` makes seven such changes on a copy of a built tree and checks that each build
+   of the target fails; `tools/font-tamper-check.sh` makes the same changes and builds the
+   whole library.
 3. A font module includes its text with `include_str`.
 
 **The check of the program.** Lake does not look at the texts in the build directory again, so
@@ -167,11 +168,17 @@ text style or in display style. All are functions without effects.
 - The style gives the size of the font in sp, the family (roman, sans serif, typewriter),
   bold, an optional paragraph width, and the limits on the work (`Label.settings`). A size or
   a width that is not positive is an error.
-- **Natural width.** Without a width, the label is set two times: first in lines of TeX's
-  greatest length, to find the natural width of its widest line, then in lines of that width.
-  So material that TeX places with glue that stretches without limit (`\centering`, `\hfill`,
-  a displayed formula) is placed in the natural width, and no position is near `\maxdimen`.
-  The width of the box and of the display list is that width.
+- **Natural width.** Without a width, the lines end only where the text ends them: the line
+  breaker takes only the forced breaks (`Params.forcedOnly`: `\\`, `\break`, a penalty of
+  -10000 or less) and the ends of paragraphs, also where a line is longer than `\hsize`. The
+  label is set two times with these lines: first in TeX's greatest length, to find the natural
+  width of the widest line, then in that width (0 if it is less). So material that TeX places
+  with glue that stretches without limit (`\centering`, `\raggedleft`, `\hfill`, a displayed
+  formula) is placed in the natural width, and no position is near `\maxdimen`. The width of
+  the box and of the display list is the natural width, whatever its sign: `\rlap{x}` and
+  `\phantom{}` give 0, `a\hspace{-2em}b` gives -618660 sp. The SVG and HTML back ends give such
+  a list a picture of the size 0 (and the padding), never a negative size. A line whose natural
+  width is `\maxdimen` or more, or `-\maxdimen` or less, is an error.
 - **Paragraph width.** With a width, the text is one paragraph of that width, broken by TeX's
   line breaker (no hyphenation by default). The box has the given width.
 - The box is the box of TeX: the height of the first line, the depth from the first baseline
@@ -293,7 +300,8 @@ a morph that keeps what two formulas have in common. How the pieces move is for 
   TeX-rule layout laid out, have leaves without groups.
 - A glyph of the text outside formulas has no source range. Its source text is its character,
   as the font maps the glyph (for a ligature, the ligature character).
-- The letters of an operator name (`\sin`) are leaves of its group without source texts.
+- The letters of an operator name (`\sin`, `\operatorname{lcm}`) are leaves of its group
+  without source texts: their ids are positions (`@0/1`).
 
 ## Using labels from another library
 
@@ -312,7 +320,7 @@ For a library that sets labels with LeAnTeX (PILean):
   evaluation: tens of seconds.
 - **Width.** `LabelStyle.width` gives a paragraph; lines are not hyphenated, and a word that is
   wider than the width gives a warning. Without it the label has its natural width, which can
-  be 0.
+  be 0 or less than 0 (the ink is then outside the box).
 - **`typesetMath … (display := true)`** is the formula in `\displaystyle` on the line of the
   label, with the tight box of the formula. `$$…$$` in `typesetLabel` is TeX's displayed line.
 - **Piece ids.** Write `x`, `x#2`, `#name`, `@path`. Give a tag (`\htmlId{name}{…}`) to each

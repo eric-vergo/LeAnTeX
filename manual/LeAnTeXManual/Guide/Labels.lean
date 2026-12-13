@@ -111,9 +111,10 @@ The first check is a step of the build:
 4. Each module of `LeAnTeXFonts` includes the text of its file.
 
 The manifest and all files of the font folder are inputs of this step. Thus Lake does the step
-again when you change, add or remove one of them. The script
-{file}`tools/font-tamper-check.sh` makes such changes on a copy of a built tree and makes sure
-that each build fails.
+again when you change, add or remove one of them. `lake test` makes seven such changes on a
+copy of a built tree and makes sure that each build of the step fails. The script
+{file}`tools/font-tamper-check.sh` makes the same changes and builds the whole library each
+time.
 
 The second check is in the program. The source of each module contains the SHA-256 of the
 manifest for its file. When a program first reads the bytes of a font, it calculates their
@@ -192,8 +193,17 @@ A {name}`LeAnTeX.LabelStyle` sets the size of the font in scaled points, the fam
 sans serif, typewriter), bold, and the width:
 
 * Without a width, the label has its natural width: the width of its widest line. A line ends
-  only where the text ends it (`\\`, an empty line, a displayed formula). Material that TeX
-  centers (`\centering`, a displayed formula) is centered in that width.
+  only where the text ends it (`\\`, `\break`, an empty line, a displayed formula). LeAnTeX
+  does not break a line at a different place, also if the line is longer than `\hsize`.
+  Material that TeX centers or sets flush right (`\centering`, `\raggedleft`, `\hfill`, a
+  displayed formula) is placed in that width.
+* The natural width can be 0 (`\rlap{x}`, `\phantom{}`, an empty label). It can also be less
+  than 0, when a negative space pulls material back: `a\hspace{-2em}b` has the width -618660
+  sp. The box has this width, and the ink is outside the box. A program that places labels
+  must accept a width of 0 or less. The SVG and HTML pictures of such a label have the size 0
+  and their padding.
+* A line with a natural width of `\maxdimen` (16383.99998 pt) or more, or of `-\maxdimen` or
+  less, is an error.
 * With a width, the text is a paragraph of that width. TeX's line breaker breaks its lines,
   and the width of the box is the width that you gave.
 
@@ -274,9 +284,9 @@ group in braces adds only its index (`0.frac.num.1` is the second node of that n
 item that a group draws itself has the path of the group, then `/` and an index. The bar of a
 fraction is such an item.
 
-The text form of a name is unique. Two rules make it so. A source text that starts with `#`,
-`@` or `~` has `~` before it. A source text that ends with `#` and digits always has its
-number.
+The text form of a name is unique. Three rules make it so. An empty source text is written
+`~#k`, with its number `k`. A source text that starts with `#`, `@` or `~` has `~` before it.
+A source text that ends with `#` and digits always has its number.
 
 These properties are always true:
 
@@ -353,10 +363,15 @@ These functions find pieces:
 Some pieces have names that you do not expect:
 
 * A macro that makes one symbol is one piece with the name of the macro: `\neq` is a group
-  with the name `\neq`. The pieces in that group have position names.
+  with the name `\neq`. The pieces in that group have position names. In `\not=`, the slash
+  is a leaf `\not` and the `=` is a leaf `=`.
+* The letters of an operator name (`\sin`, `\operatorname{lcm}`) have position names, for
+  example `@0/1`. The group has the name of its source.
 * A macro with arguments has the name of the macro only: `\rlap{x}` has the name `\rlap`.
 * A prime is a piece with the name `'`.
 * The `1` of `\frac12` is one leaf. It is not a group and a leaf.
+* An operator with limits has its own leaf with the name of the operator (`\sum`), in text
+  style and in display style.
 
 `\htmlId` and `\htmlData` are permitted in a label, and they draw nothing. The other HTML
 commands are refused, as in all formulas without `trust`.
@@ -375,6 +390,8 @@ Obey these rules when a library sets its labels with LeAnTeX:
   the label in a different way.
 * Build with Lake (`lake build`, `lake lean`, or the language server). Lake then loads the
   compiled library, and the fonts are ready in 0.2 to 0.5 seconds, one time for each process.
+  Each font file is decoded and checked one time for each process, also when two sets contain
+  it.
   Without Lake (`lake env lean --run`), the interpreter reads the fonts again for each
   evaluation. This can take tens of seconds.
 * Set `LabelStyle.width` to get a paragraph. LeAnTeX does not hyphenate the words of a label.

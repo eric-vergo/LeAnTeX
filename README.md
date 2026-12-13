@@ -181,8 +181,10 @@ It checks the built-in fonts (`LeAnTeXFonts`) against the font files and the man
 and some texts) with the fonts from files and with the built-in fonts: the boxes, the display
 lists, the SVG pictures and the pieces are the same, and the invariants of the pieces hold for
 each label and for 400 generated formulas (`LeAnTeXTest/PureChecks.lean`).
-`tools/font-tamper-check.sh SCRATCH` (not part of `lake test`) changes font files and the
-manifest on a copy of a built tree and checks that each build fails.
+It also checks the build itself: on a copy of a built tree it makes seven changes to the font
+files and the manifest (a changed byte or hash, an added or removed font, a row two times) and
+checks that each build of the font target fails. `tools/font-tamper-check.sh SCRATCH` makes the
+same changes and builds the whole library `LeAnTeXFonts` each time.
 
 The corpora: KaTeX's own parser and error tests (`katex-spec`), its screenshot cases, the examples
 of its support table, a few formulas per KaTeX name (`katex-names`), the formulas of Mathlib's doc

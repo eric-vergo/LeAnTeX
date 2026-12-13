@@ -128,6 +128,11 @@ structure Params where
   parShape : Array (Int × Int) := #[]
   /-- `\prevgraf` before the paragraph (lines of an earlier part of it). -/
   prevGraf : Nat := 0
+  /-- Break only at the forced breaks: each penalty of -10000 or less that is a legal
+  breakpoint, and the end. The lines are not compared with `hsize`: a line that is too long is
+  not broken. A label at its natural width is set so (`LeAnTeX.typesetLabel`): its lines end
+  only where its text ends them. TeX has no such parameter. -/
+  forcedOnly : Bool := false
   /-- The maximum number of nodes that the line breaker accepts. -/
   maxNodes : Nat := 1000000
   /-- The maximum number of active breakpoints at any time. -/
@@ -559,6 +564,14 @@ def breakParagraphCore (items : Array HNode) (p : Params := {}) : Except BreakEr
       nodes := nodes.push (.glue g.finiteShrink st)
     | _ => nodes := nodes.push n
   if p.parShape.any (·.2 < 0) then throw (.badParameter "parshape")
+  if p.forcedOnly then
+    let mut breaks : Array Break := #[]
+    for h : i in [0:items.size] do
+      if let .penalty k := items[i] then
+        if k ≤ -10000 && legalBreak items i then
+          breaks := breaks.push { pos := i, fitness := 2, hyphenated := false }
+    breaks := breaks.push { pos := items.size, fitness := 2, hyphenated := true }
+    return { breaks, demerits := 0, pass := 1, warnings, work := items.size }
   let mut prefixes : Array Totals := Array.mkEmpty (nodes.size + 1)
   let mut acc : Totals := {}
   prefixes := prefixes.push acc

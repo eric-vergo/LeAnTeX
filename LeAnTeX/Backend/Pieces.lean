@@ -93,7 +93,7 @@ is never equal to an id of another kind, and their text forms are different.
 | `text source k` | the `k`th piece with the source text `source` | `source` for `k = 1`, `source#k` for `k ≥ 2` |
 | `position path` | the position in the tree | `@path` |
 
-The text form is unique for each id (`PieceId.toString`, read back by `PieceId.ofString?`).
+The text form is unique for each id (`PieceId.toString`, read back by `PieceId.ofString`).
 Three rules make it so: an empty source text is written `~#k`, a source text that starts with
 `#`, `@` or `~` is written with `~` before it, and a source text that ends with `#` and digits
 always has its number (`a#2#1`).
@@ -179,7 +179,8 @@ def endsWithNumber (s : String) : Bool :=
   !digits.isEmpty && (cs.drop digits.length).head? == some '#'
 
 /-- The text form of an id (see "Names" in the module docstring). Two different ids have
-different text forms. -/
+different text forms, and `ofString` reads the text form back as the id. This is tested on
+all ids whose text has at most four characters from `#`, `@`, `~`, `a` and `0`, not proved. -/
 protected def toString : PieceId → String
   | tag name => "#" ++ name
   | position path => "@" ++ path
@@ -191,8 +192,10 @@ protected def toString : PieceId → String
 
 instance : ToString PieceId := ⟨PieceId.toString⟩
 
-/-- The id with the text form `s`. Each text is the text form of one id: `#…` of a tag, `@…` of
-a position, and each other text of a source text with its number. -/
+/-- The id whose text form is `s`: `#…` is a tag, `@…` a position, and each other text a source
+text with its number. `ofString (toString i) = i` for each id `i` (tested, not proved). A text
+that is not a text form is also read as an id, so different texts can give the same id:
+`a`, `a#1` and `~a` all give `text "a" 1`. -/
 def ofString (s : String) : PieceId :=
   if s.startsWith "#" then tag (s.drop 1).toString
   else if s.startsWith "@" then position (s.drop 1).toString
