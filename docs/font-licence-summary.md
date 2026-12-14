@@ -52,9 +52,11 @@ decide.
   why, with the CTAN address; both license texts and the package's `README` and `License.txt`
   are beside the fonts.
 - **A program** (`LeAnTeXFonts`): `LeAnTeX.Fonts.notice` and `noticeFor` are the clause 6
-  statement; `licenseTexts` holds both license texts; `Embedded.bytes` gives the exact bytes,
+  statement; `licenseTexts` holds both license texts and the package's `License.txt`;
+  `Embedded.bytes` gives the exact bytes,
   so a program can write the files out. A program that is given to others must show the notice
-  (PILean: planned in its package C2).
+  (PILean: `pilean-info --fonts` prints it with the license texts, and writes them with the font
+  files into a folder).
 - **Exported pages and the manual's site**: with the font files go `GUST-FONT-LICENSE.txt`,
   `LPPL-1.3c.txt`, the package's `License.txt` and a `README.txt` with the statement.
 - **Output**: nothing is written into SVG or PNG files about the fonts.

@@ -63,7 +63,9 @@ import LeAnTeX
 ```
 
 `LeAnTeX.parse` takes `LeAnTeX.Settings` (display mode, user macros, `strict`, `trust`,
-`throwOnError`, `maxSize`, …) with KaTeX's defaults, and returns the parse tree or the error,
+`throwOnError`, `maxSize`, …) with KaTeX's defaults, and LeAnTeX's own settings
+(`refuseUntrusted` makes a link, class, id, style or image command an error, after macro
+expansion), and returns the parse tree or the error,
 plus the strict-mode warnings KaTeX would print. `LeAnTeX.layout` parses and lays the formula
 out into KaTeX's box tree (`docs/layout.md`); `DisplayList.ofBox` turns that into positioned
 glyphs, rules and paths for a drawing back end (`docs/display-list.md`).
@@ -91,7 +93,7 @@ open LeAnTeX in
 #eval do
   let .ok fonts := Fonts.builtin.get | return
   let .ok label := typesetLabel fonts "$a^2+b^2=c^2$" | return
-  IO.println s!"{repr label.box} {label.pieces.map (·.name)}"
+  IO.println s!"{repr label.box} {label.pieces.map Label.Piece.name}"
 ```
 
 `import LeAnTeXFonts` puts the six default font files of New Computer Modern into the program
@@ -181,6 +183,13 @@ It checks the built-in fonts (`LeAnTeXFonts`) against the font files and the man
 and some texts) with the fonts from files and with the built-in fonts: the boxes, the display
 lists, the SVG pictures and the pieces are the same, and the invariants of the pieces hold for
 each label and for 400 generated formulas (`LeAnTeXTest/PureChecks.lean`).
+It checks what a program that depends on LeAnTeX gets (`LeAnTeXTest/ConsumerChecks.lean`;
+`lake exe leantex-test --consumer` runs these alone): with `refuseUntrusted`, and in every label,
+a command that writes a link, a class, an id, a style or an image into the output is an error by
+every route (written out, a macro of the settings, `\def`, `\newcommand`, `\let`, a group, an
+argument, text in a formula); the shared library of `LeAnTeXFonts` holds every module of the
+library; `licenseTexts` holds the license files as they are; and every Lean block of this README
+elaborates against the built library, its `#eval` commands run.
 It also checks the build itself: on a copy of a built tree it makes seven changes to the font
 files and the manifest (a changed byte or hash, an added or removed font, a row two times) and
 checks that each build of the font target fails. `tools/font-tamper-check.sh SCRATCH` makes the

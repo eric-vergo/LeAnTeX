@@ -154,7 +154,7 @@ The authors of the fonts give no support for this program or for this copy of th
 ```
 
 {name}`LeAnTeX.Fonts.noticeFor` adds the names of the files. `LeAnTeX.Fonts.licenseTexts`
-contains the two license texts. {ref "licences"}[Licenses] gives the license of the fonts.
+contains the two license texts and the package's statement of its licenses (`License.txt`). {ref "licences"}[Licenses] gives the license of the fonts.
 
 # The Box of a Label
 %%%
@@ -374,7 +374,8 @@ Some pieces have names that you do not expect:
   style and in display style.
 
 `\htmlId` and `\htmlData` are permitted in a label, and they draw nothing. The other HTML
-commands are refused, as in all formulas without `trust`.
+commands, `\href`, `\url` and `\includegraphics` are errors in a label, also when a macro or
+a group hides them (`refuseUntrusted` in the settings of a label).
 
 # Using Labels from Another Library
 %%%

@@ -456,13 +456,13 @@ def functionHandler (key : String) : Option Handler :=
   | "\\overbrace" => some fun _ c args _ => do
     return .horizBrace (← curMode) .absent c.funcName ((c.funcName.splitOn "\\over").length > 1)
       (← argAt args 0)
-  | "\\href" => some fun _ _ args _ => do
+  | "\\href" => some fun _ c args _ => do
     let href ← expectUrl (← argAt args 0)
-    if !(← isTrusted (some href)) then formatUnsupportedCmd "\\href"
+    if !(← isTrusted (some href)) then untrustedCmd "\\href" c.token
     else return .href (← curMode) .absent href (← argAt args 1).ordargument
-  | "\\url" => some fun _ _ args _ => do
+  | "\\url" => some fun _ c args _ => do
     let href ← expectUrl (← argAt args 0)
-    if !(← isTrusted (some href)) then formatUnsupportedCmd "\\url"
+    if !(← isTrusted (some href)) then untrustedCmd "\\url" c.token
     else
       let chars := href.toList.toArray.map fun ch =>
         Node.sym .text .absent .textord (if ch == '~' then "\\textasciitilde" else ch.toString)
@@ -477,11 +477,11 @@ def functionHandler (key : String) : Option Handler :=
       | "\\htmlStyle" => pure #[("style", value)]
       | _ => htmlData value
     let named := (← settings).htmlIds && (c.funcName == "\\htmlId" || c.funcName == "\\htmlData")
-    if !named && !(← isTrusted none) then formatUnsupportedCmd c.funcName
+    if !named && !(← isTrusted none) then untrustedCmd c.funcName c.token
     else return .html (← curMode) .absent attributes (← argAt args 1).ordargument
   | "\\html@mathml" => some fun _ _ args _ => do
     return .htmlmathml (← curMode) .absent (← argAt args 0).ordargument (← argAt args 1).ordargument
-  | "\\includegraphics" => some fun _ _ args opt => do
+  | "\\includegraphics" => some fun _ c args opt => do
     let mut width : Measurement := ⟨0, "em"⟩
     let mut height : Measurement := ⟨0.9, "em"⟩
     let mut totalheight : Measurement := ⟨0, "em"⟩
@@ -508,7 +508,7 @@ def functionHandler (key : String) : Option Handler :=
       let rest := cs.drop (cut.getD 0)
       let lastDot := (rest.zipIdx.filter (·.1 == '.')).getLast?.map (·.2)
       alt := String.ofList (rest.take (lastDot.getD 0))
-    if !(← isTrusted (some src)) then formatUnsupportedCmd "\\includegraphics"
+    if !(← isTrusted (some src)) then untrustedCmd "\\includegraphics" c.token
     else return .includegraphics (← curMode) .absent alt width height totalheight src
   | "\\kern" => some fun _ c args _ => do
     let v ← expectSize (← argAt args 0)

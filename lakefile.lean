@@ -30,12 +30,17 @@ input_file lpplFile where
   path := "fonts/LPPL-1.3c.txt"
   text := true
 
-/-- The library. `LeAnTeX.Fonts.Notice` holds the texts of the two license files
+/-- The package's statement of its licenses, which `LeAnTeX.Fonts.Notice` holds. -/
+input_file packageLicenseFile where
+  path := "fonts/newcomputermodern/License.txt"
+  text := true
+
+/-- The library. `LeAnTeX.Fonts.Notice` holds the texts of the three license files
 (`include_str`), so the files are inputs of the library: Lake compiles it again when one of
 them changes. -/
 @[default_target]
 lean_lib LeAnTeX where
-  needs := #[gustLicenseFile, lpplFile]
+  needs := #[gustLicenseFile, lpplFile, packageLicenseFile]
 
 /-- The program that prepares the font files for `LeAnTeXFonts` (`LeAnTeXEmbed`). -/
 lean_exe «leantex-embed» where
@@ -59,11 +64,15 @@ target fontText pkg : System.FilePath := do
     proc { cmd := exe.toString, args := #[manifest.toString, dir.toString, out.toString] }
 
 /-- The font files of `fonts/newcomputermodern/` as values of the program, one module for each
-file (`LeAnTeX.Fonts.builtin`). The modules include the texts of the target `fontText`. The
-library is precompiled: where Lean evaluates code that uses the built-in fonts while it
-elaborates a file (`#eval`, a Verso page), the fonts are decoded and read by compiled code. -/
+file (`LeAnTeX.Fonts.builtin`), and the sets of them (`LeAnTeXFonts.Small`, `Sans`, `Mono`,
+`Figure`, `Full`, `All`). The modules include the texts of the target `fontText`. The library has
+every module below `LeAnTeXFonts`, so building it builds each of them, and its shared library
+holds the code of each. The library is precompiled: where Lean evaluates code that uses the
+built-in fonts while it elaborates a file (`#eval`, a Verso page), the fonts are decoded and read
+by compiled code, whichever set the file imports. -/
 @[default_target]
 lean_lib LeAnTeXFonts where
+  globs := #[.andSubmodules `LeAnTeXFonts]
   needs := #[fontText]
   precompileModules := true
 

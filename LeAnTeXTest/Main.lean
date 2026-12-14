@@ -19,6 +19,7 @@ import LeAnTeXTest.TeXMathChecks
 import LeAnTeXTest.Bounds
 import LeAnTeXTest.Required
 import LeAnTeXTest.PureChecks
+import LeAnTeXTest.ConsumerChecks
 
 /-!
 # The differential test and the parity report
@@ -50,6 +51,9 @@ It then lays out every formula and compares the box tree with KaTeX's
   (`LeAnTeXTest.BackendChecks`), which `lake test` also runs.
 * `lake exe leantex-test --tex-math`: only the checks of the TeX-rule layout
   (`LeAnTeXTest.TeXMathChecks`), which `lake test` also runs.
+* `lake exe leantex-test --consumer`: only the checks of what a program that depends on LeAnTeX
+  gets (`LeAnTeXTest.ConsumerChecks`: refused commands, the font library, the license texts,
+  the README's Lean blocks), which `lake test` also runs.
 * `lake exe leantex-test --bounds`: only the bounded-work checks (`LeAnTeXTest.Bounds`: the
   command-line programs on hostile sources under CPU and memory limits), which `lake test` also
   runs.
@@ -410,10 +414,14 @@ def textChecks : IO (Array String) := do
   return (← TextFixtures.run) ++ (← LineBreakChecks.run) ++ (← HyphenChecks.run) ++
     (← FrontChecks.run) ++ (← TypesetChecks.run) ++ (← FontTest.run) ++ (← FontFiles.run) ++
     (← BackendChecks.run) ++ (← DocChecks.run) ++ (← TeXMathChecks.run) ++ (← PureChecks.run) ++
-    (← boundsFailures)
+    (← ConsumerChecks.run) ++ (← boundsFailures)
 
 /-- Run everything; see the module docstring for the modes. -/
 def main (args : List String) : IO UInt32 := do
+  if args == ["--consumer"] then
+    let fails ← ConsumerChecks.run
+    for f in fails do IO.println s!"FAIL {f}"
+    return if fails.isEmpty then 0 else 1
   if args == ["--bench-matrix"] then
     benchMatrix
     return 0

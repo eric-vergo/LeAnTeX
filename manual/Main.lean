@@ -73,8 +73,6 @@ def copyFonts (out : System.FilePath) : IO Unit := do
     IO.FS.writeBinFile (dest / f) bytes
   for (name, text) in LeAnTeX.Fonts.licenseTexts do
     IO.FS.writeFile (dest / name) text
-  IO.FS.writeBinFile (dest / "License.txt")
-    (← IO.FS.readBinFile (root / "fonts" / "newcomputermodern" / "License.txt"))
   IO.FS.writeFile (dest / "README.txt") fontReadme
 
 /-- Writes the site, then the fonts its HTML samples load. -/

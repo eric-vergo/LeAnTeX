@@ -63,8 +63,10 @@ returns the warnings that the strict mode of KaTeX prints:
 "KaTeX parse error: Double superscript at position 4: x^1^̲2"
 ```
 
-Some commands make links or include files: `\href`, `\url`, `\includegraphics` and the
-`\html…` commands. As in KaTeX, the parser refuses these commands if `trust` is not set:
+Some commands write a link, a class, an id, a style or an image into the output: `\href`,
+`\url`, `\includegraphics` and the `\html…` commands. As in KaTeX, if `trust` is not set, the
+parser does not make the link. It parses the formula and draws the name of the command in the
+error color:
 
 ```lean (name := trustEx)
 #eval match (LeAnTeX.parse "\\href{https://example.org}{x}").result with
@@ -75,6 +77,23 @@ Some commands make links or include files: `\href`, `\url`, `\includegraphics` a
 ```leanOutput trustEx
 "parsed"
 ```
+
+With the setting `refuseUntrusted`, such a command is an error. The parser checks the setting
+after it expands the macros. Thus a macro (`\def`, `\newcommand`, `\let`, a macro of the
+settings) or a group does not hide the command:
+
+```lean (name := refuseEx)
+#eval match (LeAnTeX.parse "\\def\\h{\\href}\\h{https://example.org}{x}"
+    { refuseUntrusted := true }).result with
+  | .ok _ => "parsed"
+  | .error e => e.message
+```
+
+```leanOutput refuseEx
+"KaTeX parse error: \\href is not permitted here: it writes a link, a class, an id, a style or an image into the output, and the settings refuse such commands at position 8: \\def\\h{\\̲h̲r̲e̲f̲}\\h{https://exa…"
+```
+
+The settings of a label turn `refuseUntrusted` on.
 
 # The KaTeX-Compatible Layout
 %%%

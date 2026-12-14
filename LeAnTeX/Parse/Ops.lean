@@ -16,7 +16,7 @@ lookahead token, mode switches, and the string, color, size, URL and raw argumen
 * `fetch`, `consume`, `expect`, `consumeSpacesP`, `switchMode`: the lookahead token.
 * `parseStringGroup`, `parseColorGroup`, `parseSizeGroup`, `parseUrlGroup`, `parseRawGroup`:
   typed arguments.
-* `formLigatures`, `formatUnsupportedCmd`.
+* `formLigatures`, `formatUnsupportedCmd`, `untrustedCmd`.
 * `Ops`, `Ctx`, `Handler`, `EnvCtx`, `EnvHandler`: what a handler receives.
 
 ## Implementation notes
@@ -259,6 +259,20 @@ def formatUnsupportedCmd (text : String) : M Node := do
   let m ← curMode
   let ords := text.toList.toArray.map fun c => Node.sym .text .absent .textord c.toString
   return .color m .absent (← settings).errorColor #[.text m .absent ords none]
+
+/-- What the parser makes of the command `name` (at the token `tok`), which writes a link, a
+class, an id, a style or an image into the output, when `trust` does not trust it: an error
+under `Settings.refuseUntrusted`, else the name in `errorColor`, as KaTeX draws it
+(`formatUnsupportedCmd`). The parser reaches this after every macro expansion, so a macro or a
+group that hides the command reaches it too. -/
+def untrustedCmd (name : String) (tok : Option Token) : M Node := do
+  if (← settings).refuseUntrusted then
+    let msg := s!"{name} is not permitted here: it writes a link, a class, an id, a style or an \
+      image into the output, and the settings refuse such commands"
+    match tok with
+    | some t => throw (.parse msg t.loc)
+    | none => throw (.parse msg .absent)
+  else formatUnsupportedCmd name
 
 /-- The protocol of a URL (KaTeX's `protocolFromUrl`). It is `_relative` for a URL without a
 protocol, and `none` for a malformed URL. -/

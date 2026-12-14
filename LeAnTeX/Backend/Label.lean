@@ -92,11 +92,14 @@ def Label.maxdimen : Int := 1073741823
 
 /-- The limits on the work of typesetting one label. They are far above what a label needs, and
 low enough that a hostile label ends quickly. The text layer does not hyphenate a label.
-`\htmlId` and `\htmlData` are accepted in formulas. -/
+`\htmlId` and `\htmlData` are accepted in formulas. A command that writes a link, a class, a
+style or an image into the output (`\href`, `\url`, `\includegraphics`, `\htmlClass`,
+`\htmlStyle`) is an error, also through a macro or a group (`Settings.refuseUntrusted`). -/
 def Label.settings : Text.Settings :=
   { maxSource := 4000, maxTokens := 20000, maxExpansions := 2000, maxDepth := 40,
     maxBreakWork := 200000, hyphenate := false,
-    math := { maxExpand := 500, maxTokens := some 20000, maxSize := some 100, htmlIds := true } }
+    math := { maxExpand := 500, maxTokens := some 20000, maxSize := some 100, htmlIds := true,
+              refuseUntrusted := true } }
 
 /-- How a label is set: the size and the family of its font, its width, and the limits on the
 work. -/

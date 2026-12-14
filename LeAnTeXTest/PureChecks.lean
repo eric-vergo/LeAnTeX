@@ -177,7 +177,9 @@ def embeddedChecks (dir : System.FilePath) : IO (Array (String × Bool)) := do
     ((noticeFor defaultFiles).splitOn "NewCM10-Book.otf, NewCM10-BookItalic.otf").length > 1)
   cs := cs.push ("notice: the license texts are those of the files",
     gustFontLicense == (← IO.FS.readFile "fonts/GUST-FONT-LICENSE.txt") &&
-      lppl == (← IO.FS.readFile "fonts/LPPL-1.3c.txt") && licenseTexts.length == 2)
+      lppl == (← IO.FS.readFile "fonts/LPPL-1.3c.txt") &&
+      packageLicense == (← IO.FS.readFile "fonts/newcomputermodern/License.txt") &&
+      licenseTexts.length == 3)
   -- SHA-256 against a program that is not this library
   if ← System.FilePath.pathExists "/usr/bin/shasum" then
     let mut same := true

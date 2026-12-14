@@ -14,17 +14,20 @@ license, a part of the package is a modified version of the package, and a modif
 distributed with a statement of the change, without a suggestion of support by its authors, and
 with the place of the complete package (clause 6, `fonts/LPPL-1.3c.txt`).
 
-This module holds that statement and the two license texts, so that a program can print them
-(for example for a `--licenses` option) or write them beside the files that it installs.
+This module holds that statement, the two license texts and the package's statement of its
+licenses (`License.txt`), so that a program can print them (for example for a `--licenses`
+option) or write them beside the files that it installs, as an exported page has them beside its
+fonts.
 `docs/font-licence-summary.md` gives the reading of the license that this module follows.
 
 ## Main definitions
 
 * `LeAnTeX.Fonts.notice`: the statement, for a program with any of the font files in it.
 * `LeAnTeX.Fonts.noticeFor`: the statement with the names of the files.
-* `LeAnTeX.Fonts.gustFontLicense`, `LeAnTeX.Fonts.lppl`: the texts of the licenses, as the
-  files `fonts/GUST-FONT-LICENSE.txt` and `fonts/LPPL-1.3c.txt` have them.
-* `LeAnTeX.Fonts.licenseTexts`: the two texts with their file names.
+* `LeAnTeX.Fonts.gustFontLicense`, `LeAnTeX.Fonts.lppl`, `LeAnTeX.Fonts.packageLicense`: the
+  texts of the licenses, as the files `fonts/GUST-FONT-LICENSE.txt`, `fonts/LPPL-1.3c.txt` and
+  `fonts/newcomputermodern/License.txt` have them.
+* `LeAnTeX.Fonts.licenseTexts`: the three texts with their file names.
 -/
 
 namespace LeAnTeX.Fonts
@@ -60,8 +63,18 @@ def noticeFor (files : List Embedded) : String :=
 /-- The text of the LaTeX Project Public License, version 1.3c (`fonts/LPPL-1.3c.txt`). -/
 @[noinline] def lppl : String := include_str "../../fonts/LPPL-1.3c.txt"
 
-/-- The license texts with the names of their files. -/
+/-- The package's statement of its licenses (`fonts/newcomputermodern/License.txt`): which of its
+fonts are under the GUST Font License and which are not, and the text of the GNU General Public
+License that the others are under. -/
+@[noinline] def packageLicense : String :=
+  include_str "../../fonts/newcomputermodern/License.txt"
+
+/-- The license texts with the names of their files: the GUST Font License, the LaTeX Project
+Public License, and the package's statement of its licenses. A program with font files of the
+package in it writes or shows these beside `notice`, as an exported page puts the three files
+beside its fonts. -/
 def licenseTexts : List (String × String) :=
-  [("GUST-FONT-LICENSE.txt", gustFontLicense), ("LPPL-1.3c.txt", lppl)]
+  [("GUST-FONT-LICENSE.txt", gustFontLicense), ("LPPL-1.3c.txt", lppl),
+    ("License.txt", packageLicense)]
 
 end LeAnTeX.Fonts
