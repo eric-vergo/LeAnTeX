@@ -48,18 +48,27 @@ How an export replaces the files of an earlier one, in this order:
    export stops with an error: two exports into one folder at the same time are not supported.
 2. It writes all new files into a new folder with an unpredictable name inside the folder.
    A failure here leaves the earlier files as they were.
-3. It moves the earlier files that the new export replaces, and the `page-N.svg` files beyond
-   the new page count, into that folder; then it moves the new files into place. A failure in
-   this step moves the earlier files back.
+3. It moves the earlier files that the new export replaces, and the stale pages (below), into
+   that folder; then it moves the new files into place. A failure in this step moves the
+   earlier files back.
 4. It removes its folder (with the earlier files) and the lock file.
+
+A document export writes, with its other files, the record `.leantex-pages` of the page files
+that it wrote: the line `leantex pages 1`, then one line `page-N.svg` for each page. The stale
+pages of an export of `n` pages are the files that the record of the earlier export lists, of a
+number greater than `n`, that are regular files (not links, not folders). A `page-N.svg` that
+the record does not list (a user's file, or a page of an export without a record) is left in
+place, and the program prints a warning that names it. A record that is not a regular file,
+that is larger than 1 MiB, that does not begin with the line `leantex pages 1`, that does not
+end with a line break, or that has a line that is not `page-`, a number without leading zeros,
+`.svg`, is not read: no page is removed.
 
 If the program stops during step 3 (it is killed, or the computer stops), the output can be a
 mix of earlier and new files; the lock file stays, names the folder of step 2, and the next
-export stops with an error until the lock file is removed. Only regular files named exactly
-`page-`, a number without leading zeros, `.svg` are removed as stale pages; no other file of the
-folder is touched. The exporter never writes or removes through a link: a link where a file goes
-is replaced as a link, and a `fonts` that is a link, or a folder where a file goes, stops the
-export with an error.
+export stops with an error until the lock file is removed. Only stale pages are removed; no
+other file of the folder is touched. The exporter never writes or removes through a link: a
+link where a file goes is replaced as a link, and a `fonts` that is a link, or a folder where a
+file goes, stops the export with an error.
 
 A fragment's page is written the same way into its folder (without stale pages).
 
@@ -139,13 +148,54 @@ def fontFilesOf (text dir : String) : Array String :=
     (part.splitOn "\"").headD "").filter fun n =>
       !n.isEmpty && !(n.contains '/') && !(n.contains '\\') && n != "." && n != ".."
 
+/-- The number of the page file `name`: `page-`, a number without leading zeros, `.svg`. -/
+def pageNumber? (name : String) : Option Nat :=
+  if name.startsWith "page-" && name.endsWith ".svg" then
+    let num := ((name.drop 5).dropEnd 4).toString
+    if !num.isEmpty && num.all Char.isDigit && !num.startsWith "0" then num.toNat? else none
+  else none
+
 /-- `true` if `name` is the name of a page file of an export with fewer than `n` pages:
 `page-`, a number greater than `n` without leading zeros, `.svg`. -/
 def isStalePage (name : String) (n : Nat) : Bool :=
-  if name.startsWith "page-" && name.endsWith ".svg" then
-    let num := ((name.drop 5).dropEnd 4).toString
-    !num.isEmpty && num.all Char.isDigit && !num.startsWith "0" && num.toNat! > n
-  else false
+  match pageNumber? name with
+  | some k => k > n
+  | none => false
+
+/-- The name of the record of the page files that a document export wrote. -/
+def pageRecordName : String := ".leantex-pages"
+
+/-- The first line of the record of the page files. -/
+def pageRecordHeader : String := "leantex pages 1"
+
+/-- The largest record of the page files that an export reads, in bytes. -/
+def maxPageRecord : Nat := 1024 * 1024
+
+/-- The text of the record of the page files of an export of `n` pages. -/
+def pageRecord (n : Nat) : String :=
+  pageRecordHeader ++ "\n" ++ String.join ((List.range n).map (s!"page-{· + 1}.svg\n"))
+
+/-- The page files that the record `text` lists, or `none` when it is not well formed: it begins
+with the line `pageRecordHeader`, ends with a line break, and every other line is a page file
+name (`pageNumber?`). -/
+def parsePageRecord (text : String) : Option (Array String) := do
+  guard (text.endsWith "\n")
+  match (text.dropEnd 1).toString.splitOn "\n" with
+  | header :: names =>
+    guard (header == pageRecordHeader && names.all (pageNumber? · |>.isSome))
+    return names.toArray
+  | [] => none
+
+/-- The page files that the record in `out` lists. A record that is missing, is not a regular
+file, is larger than `maxPageRecord` or is not well formed (`parsePageRecord`) lists none. -/
+def readPageRecord (out : System.FilePath) : IO (Array String) := do
+  let f := out / pageRecordName
+  let md ← try some <$> f.symlinkMetadata catch _ => pure none
+  let some md := md | return #[]
+  if md.type != .file || md.byteSize.toNat > maxPageRecord then return #[]
+  let bytes ← try IO.FS.readBinFile f catch _ => return #[]
+  let some text := String.fromUTF8? bytes | return #[]
+  return (parsePageRecord text).getD #[]
 
 /-- The text of the `README.txt` copied with the fonts: what the files are, their license and
 where the complete package is. -/
@@ -220,9 +270,10 @@ def subfolders (files : Array (String × ByteArray)) : Array String :=
 
 /-- Writes the files of an export into `out` (see the module docstring). `files` are paths
 relative to `out`, at most one folder deep. With `pages`, the page files of an earlier, longer
-export are removed. -/
+export that its record lists are removed; the other page files beyond the new page count are
+left in place and returned. -/
 def writeExport (out : System.FilePath) (files : Array (String × ByteArray))
-    (pages : Option Nat) : IO Unit := do
+    (pages : Option Nat) : IO (Array String) := do
   IO.FS.createDirAll out
   for d in subfolders files do
     if ← occupied (out / d) then
@@ -264,14 +315,17 @@ def writeExport (out : System.FilePath) (files : Array (String × ByteArray))
   catch e =>
     release
     throw e
-  let stale ← match pages with
+  let (stale, left) ← match pages with
     | some n => do
+      let listed ← readPageRecord out
       let mut xs := #[]
+      let mut ys := #[]
       for e in ← out.readDir do
         if isStalePage e.fileName n && (← e.path.symlinkMetadata).type == .file then
-          xs := xs.push e.fileName
-      pure xs
-    | none => pure #[]
+          if listed.contains e.fileName then xs := xs.push e.fileName
+          else ys := ys.push e.fileName
+      pure (xs, ys.qsort (· < ·))
+    | none => pure (#[], #[])
   -- references, so that the step that puts the earlier files back sees how far this one got
   let backed ← IO.mkRef (#[] : Array String)
   let placed ← IO.mkRef (#[] : Array String)
@@ -300,6 +354,7 @@ def writeExport (out : System.FilePath) (files : Array (String × ByteArray))
     throw (IO.userError s!"{e}; the earlier files could not all be put back: they are in \
       {stage / "old"}, and {lock} stays")
   release
+  return left
 
 /-- Typesets a document into a directory (see the module docstring). -/
 def renderDocument (fonts : Fonts) (a : Args) (src out : String) : IO UInt32 := do
@@ -337,10 +392,15 @@ def renderDocument (fonts : Fonts) (a : Args) (src out : String) : IO UInt32 := 
       files := files ++ #[("document.css", css.toUTF8), ("web.css", wc.toUTF8)]
     if a.fontUrl.isNone then
       files := files ++ (← fontCopies a.fonts #[html, wh, css, wc])
-    try writeExport out files (some pages.size)
+    files := files.push (pageRecordName, (pageRecord pages.size).toUTF8)
+    let left ← try writeExport out files (some pages.size)
     catch e =>
       IO.eprintln s!"{terminalText out}: error: {terminalText (toString e)}"
       return 1
+    for name in left do
+      IO.eprintln s!"{terminalText (System.FilePath.mk out / name).toString}: warning: left in \
+        place: the record of the earlier export ({pageRecordName}) does not list it, so it is not \
+        removed as a stale page"
     for w in r.warnings do IO.eprintln s!"{terminalText src}: warning: {terminalText w}"
     IO.println s!"{terminalText src}: {r.pages.size} pages, {r.passes} passes"
     return 0
@@ -373,7 +433,7 @@ def main (argv : List String) : IO UInt32 := do
     let dir : System.FilePath := if dir.toString.isEmpty then "." else dir
     let name := path.fileName.getD out
     let fontFiles ← if a.html && a.fontUrl.isNone then fontCopies a.fonts #[s] else pure #[]
-    try writeExport dir (#[(name, s.toUTF8)] ++ fontFiles) none
+    try discard <| writeExport dir (#[(name, s.toUTF8)] ++ fontFiles) none
     catch e =>
       IO.eprintln s!"{terminalText out}: error: {terminalText (toString e)}"
       return 1

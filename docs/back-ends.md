@@ -158,17 +158,25 @@ An export replaces the files of an earlier one in these steps:
    supported.
 2. It writes all the new files into a new folder with an unpredictable name inside the output
    folder. A failure here leaves the earlier files as they were.
-3. It moves the earlier files that the new export replaces, and the `page-N.svg` files beyond
-   the new page count, into that folder, then moves the new files into place. A failure in this
-   step moves the earlier files back.
+3. It moves the earlier files that the new export replaces, and the stale pages (below), into
+   that folder, then moves the new files into place. A failure in this step moves the earlier
+   files back.
 4. It removes its folder (with the earlier files) and the lock file.
+
+A document export writes the record `.leantex-pages` with its other files: the line
+`leantex pages 1`, then a line `page-N.svg` for each page that it wrote. The stale pages of an
+export of `n` pages are the regular files (not links or folders) that the record of the earlier
+export lists, with a number greater than `n`. A `page-N.svg` beyond the new page count that the
+record does not list (a user's file, or a page of an export that wrote no record) stays, and the
+program prints a warning that names it. A record that is not a regular file, is larger than
+1 MiB, does not begin with `leantex pages 1`, does not end with a line break, or has a line that
+is not `page-`, a number without leading zeros, `.svg`, is not read, and no page is removed.
 
 If the program is stopped during step 3 (killed, or the computer stops), the folder can hold a
 mix of earlier and new files. The lock file then stays and names the folder of step 2, which
 holds the earlier files (`old`) and the new ones not yet moved (`new`); the next export stops
-with an error until the lock file is removed. The stale pages removed are only regular files
-named exactly `page-`, a number without leading zeros greater than the new page count, and
-`.svg`; other files in the folder are not touched. The exporter never writes or removes through
+with an error until the lock file is removed. Only stale pages are removed; other files in the
+folder are not touched. The exporter never writes or removes through
 a link: a link where an output file goes is replaced as a link, and an `OUTDIR/fonts` that is a
 link, or a folder where an output file goes, stops the export with an error. A folder that
 cannot be written is an error message and exit status 1.
@@ -202,7 +210,9 @@ checks, 48 without the metric files (faces, size variants, colours, hostile sour
 and small capitals, units, MathML and its content, documents); for 67 formulas inline and in
 display mode, the math style of each traced character in the MathML against the layout's, and
 no `mstyle` that holds only another (`LeAnTeXTest/MathMLStyleChecks.lean`, 268 checks); and `leantex-render`'s output folder, run as a
-user runs it (`LeAnTeXTest/ExportChecks.lean`, 18 checks): stale pages after a shorter export,
+user runs it (`LeAnTeXTest/ExportChecks.lean`, 23 checks): stale pages after a shorter export,
+only the pages that the record of the earlier export lists (a user's `page-3.svg` stays, a missing,
+corrupt or linked record removes nothing),
 more pages, files that are not the exporter's; a source that does not typeset, a failure at
 each step of the replacement, a folder that cannot be written, a lock file left behind, two
 exports at once; links at the lock file's name, at `fonts`, at a page file and at a temporary
