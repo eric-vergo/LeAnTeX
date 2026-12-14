@@ -161,6 +161,9 @@ package's own statement of its licenses. Under the LPPL, a distribution of part 
 is a modified version: the change is this selection of files, and nothing else.
 
 The complete, unmodified package is available at https://ctan.org/pkg/newcomputermodern.
+Version 8.1.1, as CTAN published it, is kept at
+https://github.com/eric-vergo/LeAnTeX/releases/download/fonts-newcm-8.1.1/newcomputermodern.zip
+(SHA-256 9cc2e55835ab9adac227ccf1b8ed68bc0f73845489ea3533b88a1f56bd05d79a).
 The authors of the fonts give no support for this copy.
 "
 

@@ -2,7 +2,9 @@
 
 `newcomputermodern/` holds font files of **New Computer Modern** by Antonis Tsolomitis, package
 version 8.1.1, as published on CTAN (<https://ctan.org/pkg/newcomputermodern>), with the
-package's `README` and `License.txt`. Every file is byte for byte the file of the package:
+package's `README` and `License.txt`. The archive that CTAN served for 8.1.1 is kept, whole and
+unchanged, as a file of the LeAnTeX release `fonts-newcm-8.1.1` (<https://github.com/eric-vergo/LeAnTeX/releases/download/fonts-newcm-8.1.1/newcomputermodern.zip>, SHA-256
+`9cc2e55835ab9adac227ccf1b8ed68bc0f73845489ea3533b88a1f56bd05d79a`), since CTAN serves only the newest version. Every file is byte for byte the file of the package:
 nothing is renamed, subset or otherwise modified. `MANIFEST.tsv` lists each file with its size,
 its SHA-256 and its licence; `lake test` checks every file against it.
 

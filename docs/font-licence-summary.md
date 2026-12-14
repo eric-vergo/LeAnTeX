@@ -1,8 +1,8 @@
 # The font license, on one page
 
-For the owner. This is a reading of the license files in `fonts/`, not legal advice. Part A is
-what the texts say. Part B is interpretation. Part C is what is done. Part D is for you to
-decide.
+This is a reading of the license files in `fonts/`, not legal advice; the owner confirmed it.
+Part A is what the texts say. Part B is interpretation. Part C is what is done. Part D is what
+stays uncertain.
 
 ## A. Certain from the text
 
@@ -52,7 +52,7 @@ decide.
   why, with the CTAN address; both license texts and the package's `README` and `License.txt`
   are beside the fonts.
 - **A program** (`LeAnTeXFonts`): `LeAnTeX.Fonts.notice` and `noticeFor` are the clause 6
-  statement; `licenseTexts` holds both license texts and the package's `License.txt`;
+  statement, with the CTAN page and the archive of this version; `licenseTexts` holds both license texts and the package's `License.txt`;
   `Embedded.bytes` gives the exact bytes,
   so a program can write the files out. A program that is given to others must show the notice
   (PILean: `pilean-info --fonts` prints it with the license texts, and writes them with the font
@@ -60,26 +60,28 @@ decide.
 - **Exported pages and the manual's site**: with the font files go `GUST-FONT-LICENSE.txt`,
   `LPPL-1.3c.txt`, the package's `License.txt` and a `README.txt` with the statement.
 - **Output**: nothing is written into SVG or PNG files about the fonts.
+- **The complete package of this version (clause 6(d)(2)).** CTAN serves only the newest version
+  of the package. The archive that CTAN served for 8.1.1 (`newcomputermodern.zip`, 34,456,651
+  bytes, SHA-256 `9cc2e55835ab9adac227ccf1b8ed68bc0f73845489ea3533b88a1f56bd05d79a`; its 29 font files of this repository have the SHA-256 of
+  `fonts/MANIFEST.tsv`) is kept, whole and unchanged, as a file of the LeAnTeX release
+  `fonts-newcm-8.1.1`, apart from this repository's tree: https://github.com/eric-vergo/LeAnTeX/releases/download/fonts-newcm-8.1.1/newcomputermodern.zip. The notice names it beside the
+  CTAN page (`LeAnTeX.Fonts.archiveUrl`, `archiveSha256`). The archive holds the package's
+  GPL-licensed fonts and their sources too, so the release distributes those under the GPL with
+  its exceptions.
 
-## D. For you to decide
+## D. Uncertain, and kept open
 
-1. **Clause 6(d)(2) and CTAN.** The notice points to CTAN, which serves only the current
-   version of the package. When a newer version replaces 8.1.1, the address no longer gives
-   "a complete, unmodified copy of the Work" that the files came from. Recommended: keep an
-   archive of the complete 8.1.1 package at a place that you control, and name it in the
-   notice (`LeAnTeX.Fonts.packageUrl`). Three conditions: the archive must be the whole,
-   unchanged CTAN package (a trimmed archive is again a selection, with the duties of clause
-   6); it must be kept apart from this repository (the package contains the GPL-licensed fonts
-   of A2 and their sources, which the repository excludes by rule and by a test); and whoever
-   hosts it distributes those GPL works, under the terms of the GPL. I did not download the
-   package and do not know its size.
-2. **Clause 7.** If you want the strict reading covered, a released program gets an option
-   that writes the embedded font files and the license texts to a folder. The library has what
-   the option needs.
-3. **Output.** If you want to be careful, add one line to a site and to the metadata of a
-   figure: the name of the fonts, the license, the CTAN address. Look at this again before
-   PILean writes a PDF with embedded font programs.
-4. **A later change of the fonts** (subsetting, WOFF2) is a modification of a file: then the
+The owner confirmed the reading of parts A to C. These points stay uncertain; the texts do not
+decide them:
+
+1. **Clause 7.** Whether a released program is a Compiled Work of the selection, so that its
+   recipients must also get the selection itself. A program can write the embedded font files and
+   the license texts to a folder (PILean: `pilean-info --fonts DIR`), which covers the strict
+   reading.
+2. **Output.** Whether an SVG or a PDF with the outlines of many glyphs holds "a significant
+   portion" of a font file. Look at this again before PILean writes a PDF with embedded font
+   programs.
+3. **A later change of the fonts** (subsetting, WOFF2) is a modification of a file: then the
    rename request and a log of changes (6(b)) apply to that file.
-5. Not read: a later version of the LPPL; the documentation of the package
+4. Not read: a later version of the LPPL; the documentation of the package
    (`doc/newcm-doc.tex`); a statement of the maintainer on any of these points.
