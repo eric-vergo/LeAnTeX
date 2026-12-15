@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX
 
@@ -128,7 +128,7 @@ def childStyle (tag : String) (attrs : List (String × String)) (c : Computed) (
   | _ => c
 
 /-- The faces of `LeAnTeX.Backend.mathAlphanumeric`. -/
-def faces : List String := ["Main-Bold", "AMS-Regular", "Caligraphic-Regular", "Script-Regular",
+def faces : List String := ["Math-Bold", "AMS-Regular", "Caligraphic-Regular", "Script-Regular",
   "Fraktur-Regular", "SansSerif-Regular", "Typewriter-Regular", "Math-Italic",
   "Math-BoldItalic", "SansSerif-Bold", "SansSerif-Italic", "Main-BoldItalic"]
 

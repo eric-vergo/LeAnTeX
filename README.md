@@ -1,9 +1,19 @@
 # LeAnTeX
 
-LeAnTeX is a TeX typesetter written in pure Lean 4. It started as a port of
-[KaTeX](https://katex.org)'s math renderer and now also sets paragraphs and whole `article`
-documents by TeX's own rules. It depends only on Lean's `Init` and `Std`, so any Lean program
-can use it, including code that cannot import the `Lean` package.
+LeAnTeX sets formulas, paragraphs and whole `article` documents in pure Lean 4.
+It can lay out math as [KaTeX](https://katex.org) does or use TeX's own rules. The library
+uses only `Init` and `Std`. You can get accessible math without loading any font files.
+
+```lean
+import LeAnTeX
+
+#eval LeAnTeX.Backend.mathML "12^3"
+```
+
+With the package in your Lean 4.36.0 project, this gives a power with one number (`12`)
+as its base, exponent `3` and the original TeX as an annotation. This example uses the math
+parser. A full document needs more inputs, including font metrics. See the
+[quick start](#quick-start) and [back ends](docs/back-ends.md) for setup and limits.
 
 **Manual:** <https://eric-vergo.github.io/LeAnTeX/> (getting started, a guide to each part,
 the agreement figures, what is proved, and the API reference).
