@@ -194,6 +194,27 @@ def hiddenSvg (defs : String) : String :=
   "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"0\" height=\"0\" aria-hidden=\"true\">" ++
     defs ++ "</svg>"
 
+/-- TeX input for an alternative. Skip comments through the end of the line. A control
+symbol such as an escaped percent consumes its second character. Return no alternative
+when a definition or an invisible argument could expose text that was never drawn. -/
+def visibleTeX (source : String) : Option String := Id.run do
+  let mut out := ""
+  let mut comment := false
+  let mut escaped := false
+  for c in source.toList do
+    if comment then
+      if c == '\n' then comment := false
+    else if c == '%' && !escaped then comment := true
+    else
+      out := out.push c
+      escaped := !escaped && c == '\\'
+  let hidden := ["\\def", "\\gdef", "\\edef", "\\xdef", "\\let", "\\newcommand",
+    "\\renewcommand", "\\providecommand", "\\newenvironment", "\\renewenvironment",
+    "\\phantom", "\\hphantom", "\\vphantom", "\\mathchoice", "\\html", "\\href",
+    "\\iffalse", "\\csname"]
+  if hidden.any (out.contains ·) then return none
+  return some out
+
 /-- The display list as an HTML fragment (a `div`) and the fonts that it uses (for
 `htmlStyleSheet`). See the module docstring. With `opts.externalStyles`, the third component
 holds the style-sheet rules that replace the `style` attributes. Then each element gets its own
@@ -245,22 +266,25 @@ def htmlFragment (fs : FontSet) (dl : DisplayList) (opts : HtmlOptions := {}) :
     let sub : DisplayList :=
       { width := f.width, height := f.height, depth := f.depth,
         items := (dl.items.extract f.start f.stop).map (Item.shift (-f.x) (-f.y)) }
+    let alternative := visibleTeX f.source
+    let title := alternative.getD "Formula"
     let pad := 2 * 65536
     let svg := svgElement fs sub
-      { em, padding := pad, title := f.source, desc := "Formula", idPrefix := s!"{p}-f{k}-",
+      { em, padding := pad, title, desc := "Formula", idPrefix := s!"{p}-f{k}-",
         imagePrefix := cssIdent opts.imagePrefix, writeImageDefs := false }
     let left := lx + sp f.x - pad
     let ftop := top + ly + sp f.y - sp f.height - pad
     let (a, c) := styled s!"{p}-m" s!"left:{bpText left}pt;top:{bpText ftop}pt" css
     css := c
-    let label := if f.source.isEmpty then "aria-hidden=\"true\""
-      else s!"aria-label=\"{escape f.source}\""
+    let label := if title.isEmpty then "aria-hidden=\"true\""
+      else s!"aria-label=\"{escape title}\""
     let svg := svg.replace "<svg xmlns=\"http://www.w3.org/2000/svg\""
       s!"<svg {a} {label} xmlns=\"http://www.w3.org/2000/svg\""
     out := out.push svg
-    if f.source.isEmpty then continue
+    let some tex := alternative | continue
+    if tex.isEmpty then continue
     let delim := if f.display then ("\\[", "\\]") else ("$", "$")
-    out := out.push s!"<span aria-hidden=\"true\" class=\"{escape p}-a\">{escape (delim.1 ++ f.source ++ delim.2)} \
+    out := out.push s!"<span aria-hidden=\"true\" class=\"{escape p}-a\">{escape (delim.1 ++ tex ++ delim.2)} \
       </span>"
   -- rules and outline glyphs outside formulas, a picture per line
   for h : k in [0:others.size] do

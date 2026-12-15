@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX.Backend.Html
 import LeAnTeX.Backend.Setup
@@ -11,7 +11,7 @@ import LeAnTeX.Doc.Front
 # From source to SVG or HTML
 
 `render` typesets LaTeX source with the text layer, or lays it out as one formula. Then it
-writes the result with the SVG or the HTML back end. The source is the title of the picture.
+writes the result with the SVG or the HTML back end. The title omits comments and private definitions.
 
 ## Main definitions
 
@@ -53,7 +53,7 @@ def render (fonts : Fonts) (src : String) (opts : RenderOptions := {}) :
       match Text.typeset src fonts.resolver with
       | .ok d => pure d.toDisplayList
       | .error e => throw (e.pos, e.message)
-  let title := src.trimAscii.toString
+  let title := ((visibleTeX src).getD "Typeset fragment").trimAscii.toString
   if opts.html then
     let em := if opts.math then opts.mathEm else 10 * 65536
     return htmlDocument fonts.set dl { em, fontUrl := opts.fontUrl, title }

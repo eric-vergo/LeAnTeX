@@ -121,6 +121,23 @@ def checks (fonts : Fonts) : Array (String × Bool) :=
       "a &lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;q&quot; &#39;a&#39; b"),
     ("escape: characters XML cannot carry are dropped",
       escape (String.ofList ['a', Char.ofNat 1, 'b', Char.ofNat 0xFFFE]) == "ab"),
+    ("fragment comments stay out of titles and alternatives",
+      [false, true].all fun math => [false, true].all fun page =>
+        ["x%PRIVATE\n+y", "x%PRIVATE", "x\\\\%PRIVATE\n y", "a%PRIVATE\nb%PRIVATE\nc"].all
+          fun input => match render fonts input { math, html := page } with
+            | .ok out => !out.contains "PRIVATE"
+            | .error _ => input.contains "\\\\"),
+    ("escaped percent is visible but a comment after it is private",
+      [false, true].all fun math =>
+        match render fonts "5\\% %PRIVATE\n + 1" { math, html := true } with
+        | .ok out => out.contains "5\\%" && !out.contains "PRIVATE"
+        | .error _ => false),
+    ("hidden definitions and invisible arguments stay out of alternatives",
+      !has (html "\\newcommand{\\unused}{PRIVATE}Visible.") "PRIVATE" &&
+      !has (html "Text $x+\\phantom{PRIVATE}$") "PRIVATE"),
+    ("invalid formulas produce no fragment",
+      (render fonts "x^{%PRIVATE" { math := true, html := true }).toOption.isNone &&
+      (render fonts "a $x%PRIVATE" { html := true }).toOption.isNone),
     ("svg: hostile source stays text in the title",
       let s := svg ("\\texttt{" ++ "x</title><script>y</script>" ++ "}")
       !has s "<script" && has s "&lt;script&gt;"),

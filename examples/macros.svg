@@ -1,14 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="347.696pt" height="89.381pt" viewBox="-2 -9.5 349 89.716" role="img">
-<title>\newcommand{\R}{\mathbb{R}}
-\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
-\newcommand{\term}[1]{\emph{#1}}
-\newcommand{\greet}[2][friend]{Hello, #1 and #2!}
-A \term{norm} on a vector space $V$ over $\R$ is a function $\norm{\cdot} : V \to \R$ with
-$\norm{x} \ge 0$, $\norm{\lambda x} = |\lambda| \, \norm{x}$ and
-$\norm{x + y} \le \norm{x} + \norm{y}$; macros defined in the text work in its formulas too.
-\greet{reader} \greet[dear]{patient reader}
-\[ \norm{\sum_{i=1}^n x_i} \le \sum_{i=1}^n \norm{x_i}. \]</title><desc>Typeset by LeAnTeX</desc>
+<title>Typeset fragment</title><desc>Typeset by LeAnTeX</desc>
 <defs>
 <path id="g0-34" d="M583 -3L717 0L717 -39L695 -39C670 -39 653 -40 646 -42C631 -47 621 -58 615 -75L401 -694C397 -707 390 -716 375 -716C362 -716 353 -709 348 -694L143 -102C129 -61 92 -39 32 -38L32 0L137 -3L254 0L254 -39C205 -39 180 -54 180 -85C180 -92 181 -96 182 -98L227 -225L465 -225L516 -77C518 -71 519 -67 519 -64C519 -47 492 -39 437 -39L437 0C479 -3 528 -4 583 -3ZM345 -569L451 -264L240 -264Z"/>
 <path id="g1-79" d="M274 -370C264 -418 236 -442 189 -442C121 -442 98 -358 83 -287C83 -278 89 -273 102 -273C120 -273 120 -281 124 -299C143 -375 164 -413 187 -413C202 -413 209 -401 209 -377C209 -362 207 -346 202 -328L128 -33C127 -29 125 -23 125 -18C125 1 136 11 157 11C176 11 189 2 196 -17L235 -175C252 -238 256 -275 280 -317C318 -381 361 -413 410 -413C437 -413 451 -393 451 -352C451 -314 432 -242 394 -136C383 -106 378 -85 378 -72C378 -24 409 11 457 11C523 11 566 -65 582 -126C585 -136 586 -142 586 -144C586 -153 580 -158 567 -158C557 -158 550 -151 547 -138C524 -58 494 -18 459 -18C447 -18 441 -26 441 -43C441 -60 447 -84 459 -115C499 -225 519 -299 519 -336C519 -407 484 -442 413 -442C351 -442 301 -405 274 -370Z"/>
