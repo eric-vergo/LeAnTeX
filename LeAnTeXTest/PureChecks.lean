@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX
 import LeAnTeXFonts.All
@@ -673,6 +673,16 @@ def pieceChecks : Array (String × Bool) := Id.run do
     ("pieces: two formulas match in their largest common pieces",
       pairs "$a^2+b^2=c^2$" "$c^2=a^2+b^2$" false ==
         #[("a^2", "a^2"), ("+", "+"), ("b^2", "b^2"), ("=", "="), ("c^2", "c^2")]),
+    ("pieces: reserve both sides of the power before the remaining x",
+      pairs "$x+x^2$" "$x^2+x$" false ==
+        #[("x", "x#2"), ("+", "+"), ("x^2", "x^2")] &&
+      pairs "$x^2+x$" "$x+x^2$" false ==
+        #[("x^2", "x^2"), ("+", "+"), ("x#2", "x")]),
+    ("pieces: repeated leaves have no unique partner",
+      pairs "$x+x$" "$x+x$" false == #[("+", "+")]),
+    ("pieces: a named base takes precedence over the surrounding power",
+      (pairs "$\\htmlId{base}{x}^2$" "$\\htmlId{base}{x}^2$" false).contains
+        ("#base", "#base")),
     ("pieces: pieces with ids from positions do not match",
       (pairs "$\\frac{a}{b}$" "$\\frac{c}{d}$" false).isEmpty),
     ("pieces: a tag matches a tag, a text matches a text, and not the one the other",
