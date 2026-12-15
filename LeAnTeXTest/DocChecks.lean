@@ -1014,6 +1014,33 @@ def showParagraphs (name : String) : IO Unit := do
     for h : k in [0:d.paragraphs.size] do
       IO.println s!"{k}: {String.join (d.paragraphs[k].toList.map hShort)}"
 
+/-- Check the first display, the resumed paragraph and verse baselines against LuaTeX
+shipout coordinates in scaled points. Include the two meanings of a bracket display. -/
+private def paragraphChecks (resolve : FontResolver) (cfg : Text.Settings) : Array String := Id.run do
+  let prose := " ".intercalate (List.replicate 12 "Some") ++ " a."
+  let cases : Array (String × Bool × String × Array Int) := #[
+    ("11pt", false, "\\[x=1\\] " ++ prose, #[10870456, 12482642, 45984660]),
+    ("12pt", false, "\\begin{equation}x=1\\end{equation} Next.",
+      #[10011934, 10011934, 11388190, 46187806]),
+    ("11pt", true, "\\begin{gather*}x=1\\\\y=2\\end{gather*} Next.",
+      #[10870456, 11958354, 13570540, 45984660]),
+    ("10pt", false, "First.\\par \\[x=1\\] Next.", #[8865054, 10314055, 11755847, 46220574]),
+    ("10pt", true, "First.\\par \\[x=1\\] Next.", #[8865054, 10437918, 11617566, 46220574]),
+    ("10pt", false, "$$x=1$$ Next.", #[9651486, 10831134, 46220574]),
+    ("10pt", false, "Text.\\par\\begin{verse}First\\\\Second\\end{verse}",
+      #[8865054, 10306846, 11093278, 46220574])]
+  let mut fails := #[]
+  for (size, ams, body, expected) in cases do
+    let pre := if ams then "\\usepackage{amsmath}" else ""
+    let src := "\\documentclass[" ++ size ++ ",letterpaper]{article}" ++ pre ++
+      "\\begin{document}" ++ body ++ "\\end{document}"
+    match typesetDocument src resolve cfg with
+    | .error e => fails := fails.push s!"{body}: {e.message}"
+    | .ok r =>
+      let ys := r.pages.flatMap fun p => p.lines.map (·.y)
+      if ys != expected then fails := fails.push s!"{body}: {ys}, LuaTeX {expected}"
+  return fails
+
 /-- Runs every document; with `update` rewrites the baseline and the report. Returns the
 failures (a baselined document that no longer agrees). -/
 def run (update : Bool := false) (show? : Option String := none) : IO (Array String) := do
@@ -1116,6 +1143,7 @@ def run (update : Bool := false) (show? : Option String := none) : IO (Array Str
         (readBoxes #["MATH 0 0 1 1 0|x", "MATH 1 0 1 1 0|x"]).isSome ||
         (readBoxes #["MATH 0 0 1 1 0|x", "MATH 0 0 1 1 0|x"]).isNone then
       fails := fails.push "display glyph metadata must be well formed and unambiguous"
+    fails := fails ++ paragraphChecks resolve { mathTfms := tfms }
     fails := fails ++ (← sourceChecks resolve)
     let (cs, breaks) := ligatureRun "X--Y–Z---W—".toList.toArray
     unless String.ofList cs.toList == "X–Y–Z—W—" && breaks.size == 2 &&

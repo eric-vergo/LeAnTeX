@@ -1204,6 +1204,19 @@ def readFormula (at_ : Tok) (close : Tok → Bool) (double : Bool) : M String :=
 /-- TeX's `half`: half of `x`, rounded up when odd. -/
 def half (x : Int) : Int := if x % 2 == 1 || x % 2 == -1 then (x + 1) / 2 else x / 2
 
+/-- Start a paragraph when a display opens a document paragraph. Outside amsmath,
+LaTeX's `\[` starts with a box of width `.6\linewidth` and suppresses the interline glue
+before it. TeX uses the width of this line to choose the display skips. -/
+def startDisplayParagraph (bracket : Bool) : M Unit := do
+  let s ← get
+  if s.hmode || !s.doc.inDocument then return
+  let wide := bracket && !s.doc.packages.contains "amsmath"
+  if wide then modify fun s => { s with vPrev := LeAnTeX.Doc.ignoreDepth }
+  startParagraph
+  if wide then
+    let v ← vars
+    push (.box (texTimes (v.lineWidth.getD v.p.hsize) 0 39322) 0 0 0 #[])
+
 /-- Sets a displayed formula. The paragraph up to this point ends (TeX's display interrupts
 it). The formula is centered on its own line, and the paragraph continues without indentation.
 The spaces after the display are ignored. The width of the document is `\hsize`, as for a
@@ -1224,6 +1237,7 @@ placement is that of TeX's `\eqno`: the formula moves left when the number will 
 than its own width. -/
 def displayFormula (at_ : Tok) (src : String) (eqno : Option HNode := none)
     (fullWidth : Bool := false) : M Unit := do
+  startDisplayParagraph (at_.isCs "[")
   let wasH := (← get).hmode
   if wasH then endParagraph (display := true)
   let n ← formula at_ src true

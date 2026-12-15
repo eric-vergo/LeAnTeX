@@ -575,6 +575,8 @@ def docCommand (t : Tok) (name : String) : M Bool := do
     let _ ← readStar
     let skip ← readOptional?
     endParagraph
+    -- LaTeX's `\@centercr` cancels the next paragraph skip, including stretch and shrink.
+    pushV (.glue (negGlue (← vars).parSkip) 0)
     if let some sk := skip then
       let saved := (← get).input
       modify fun s => { s with input := sk.reverse }

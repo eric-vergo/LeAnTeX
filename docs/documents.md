@@ -78,6 +78,10 @@ example with the library, and its HTML loads the fonts from the repository's `fo
   `\displaywidowpenalty`, `\brokenpenalty`), displays with TeX's skips (the short ones when the
   formula starts right of `\predisplaysize`), and material made inside a line (labels,
   footnotes, floats, `\vspace`) after that line, as TeX moves it.
+  When a display opens a paragraph, the empty line before it sets the starting depth and
+  the display skips. Outside amsmath, `\[` starts this line with a box that is 60 percent
+  of the line width. Text after the display continues without a paragraph indent.
+  In verse, `\\` cancels the paragraph skip, including its stretch and shrink.
 * **The page builder** (`LeAnTeX.Doc.PageBuilder`) is TeX's (*TeX: The Program* §980–§1028):
   breakpoints, the cost from badness, penalties and insertion penalties, `\topskip`, `\maxdepth`,
   insertions with `\skip`, `\count`, `\dimen`, split by TeX's `vert_break` when they do not fit.
@@ -109,7 +113,8 @@ example with the library, and its HTML loads the fonts from the repository's `fo
 `tools/doc-reference.sh` typesets every document of `corpus/doc/` (written by
 `tools/doc-corpus.py` and by hand) with LuaLaTeX and New Computer Modern and records each page's
 lines with their positions and text, the text body's vertical list, the counter steps, the labels
-and the contents (`fixtures/doc/`). `lake test` typesets the same documents and compares
+and the contents (`fixtures/doc/`). The recorder rounds cumulative stretch and shrink
+to the nearest scaled point, with ties away from zero. `lake test` typesets the same documents and compares
 (`LeAnTeXTest/DocChecks.lean`, report `parity/DOC.md`): a document agrees when every page has
 the same lines in the same order at the same position (left edge and baseline, to the sp) with
 the same text, the same labels (their keys, texts and pages), the same counter steps and, when

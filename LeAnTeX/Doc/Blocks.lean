@@ -291,6 +291,7 @@ def equationEnv (at_ : Tok) (name : String) : M Unit := do
         let (w, _, _, h, d) := measure g
         eqno := some (.box w h d 0 g)
   -- the group the environment opened ends with it
+  if name == "displaymath" then startDisplayParagraph true
   displayFormula at_ math eqno (fullWidth := ams)
   modifyDoc fun d => { d with envs := d.envs.pop }
   endGroup at_
@@ -434,6 +435,7 @@ def alignEnv (at_ : Tok) (name : String) : M Unit := do
   let base := (name.dropEnd (if name.endsWith "*" then 1 else 0)).toString
   let star := name.endsWith "*"
   let rows := splitAlignRows src
+  startDisplayParagraph false
   let wasH := (← get).hmode
   if wasH then endParagraph (display := true)
   let v ← vars
