@@ -12,6 +12,15 @@ const formulas = [
     ["12³", "MathMLSup", ["12", "3"]],
     ["𝟏𝟐³", "MathMLSup", ["𝟏𝟐", "3"]],
     ["x(1+2)^3", "MathMLSup", ["(", "1", "+", "2", ")", "3"]],
+    ["\\Bigl[1+(2+3)^4\\Bigr]^5", "MathMLSup",
+        ["[", "1", "+", "(", "2", "+", "3", ")", "4", "]", "5"], ["(", "2", "+", "3", ")", "4"]],
+    ["(1+\\bigl[2+3\\bigr]^4)^5", "MathMLSup",
+        ["(", "1", "+", "[", "2", "+", "3", "]", "4", ")", "5"], ["[", "2", "+", "3", "]", "4"]],
+    ["\\lvert 1+2\\rvert^2", "MathMLSup", ["∣", "1", "+", "2", "∣", "2"]],
+    ["\\lVert 1+2\\rVert^2", "MathMLSup", ["∥", "1", "+", "2", "∥", "2"]],
+    ["\\bigl(1+2\\bigr]^2", "MathMLSup", ["]", "2"]],
+    ["1\\bigr)^3", "MathMLSup", [")", "3"]],
+    ["\\lVert 1\\rvert^2", "MathMLSup", ["∣", "2"]],
     ["12^3", "MathMLSup", ["12", "3"]],
     ["1{2}^3", "MathMLSup", ["2", "3"]],
     ["\\mathbf{v}=v", "MathMLIdentifier", ["𝐯"], ["𝑣"]],
@@ -34,8 +43,8 @@ function contents(nodes, role) {
     }
     // The protocol lists nodes by depth. Follow child links for reading order.
     function collect(node) {
-        if (!node.ignored && node.role.value === role) return [read(node)];
-        return node.childIds.flatMap(id => collect(byId.get(id)));
+        const children = node.childIds.flatMap(id => collect(byId.get(id)));
+        return !node.ignored && node.role.value === role ? [read(node), ...children] : children;
     }
     return collect(nodes[0]);
 }

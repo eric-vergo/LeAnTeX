@@ -254,14 +254,16 @@ def texOverlays (fs : FontSet) (src : String) (c : Char) : IO (Option Bool) := d
 /-- Compare the glyphs of proportional and typewriter text in both formula layouts. -/
 private def formulaQuotes : IO (Option Bool) := do
   let .ok m ← MathBoxChecks.fontSet | return none
-  let .ok fams := m.families 655360 | return some false
   let src := "\\text{a\"b}\\texttt{c\"d}"
-  let .ok l := MathBoxChecks.texLayout m fams 10 src false | return some false
   let .ok b := (layout src).result | return some false
   let chars := fun (dl : DisplayList) => String.ofList (dl.items.toList.filterMap fun
     | .glyph _ c .. => some c | _ => none)
-  return some (chars (TeXMath.displayListOf fams l 655360) == "a”bc\"d" &&
-    chars (DisplayList.ofBox b) == "a\"bc\"d")
+  let fallback := { m with text := fun k => m.text { k with family := .roman } }
+  for fonts in [m, fallback] do
+    let .ok fams := fonts.families 655360 | return some false
+    let .ok l := MathBoxChecks.texLayout fonts fams 10 src false | return some false
+    if chars (TeXMath.displayListOf fams l 655360) != "a”bc\"d" then return some false
+  return some (chars (DisplayList.ofBox b) == "a\"bc\"d")
 
 /-- The negation and private-use glyphs: `\not`'s slash is drawn over the relation after it,
 and every math symbol whose character is one of KaTeX's private-use characters is drawn with a
@@ -303,6 +305,15 @@ def mathMLChecks : Array (String × Bool) :=
     ("mathml: scripts on a closing fence apply to the delimited expression",
       has (m "x(1+2)^3") "<mi>x</mi><msup><mrow><mo>(</mo><mn>1</mn><mo>+</mo><mn>2</mn>" &&
         has (m "x)^3") "<mi>x</mi><msup><mrow><mo>)</mo>"),
+    ("mathml: nested sized and plain fences",
+      let s := m "\\Bigl[1+(2+3)^4\\Bigr]^5"
+      has s "<msup><mrow><mo stretchy=\"false\">[</mo>" && has s "<msup><mrow><mo>(</mo>"),
+    ("mathml: vertical fences pair only with the corresponding closer",
+      has (m "\\lvert a+b\\rvert^2") "<msup><mrow><mo>∣</mo><mi>a</mi>" &&
+        has (m "\\lVert x\\rVert_2") "<msub><mrow><mo>∥</mo><mi>x</mi>" &&
+        has (m "\\lvert x\\rVert^2") "<mi>x</mi><msup><mrow><mo>∥</mo>"),
+    ("mathml: a mismatched sized closer keeps its own script",
+      has (m "\\bigl(x\\bigr]^2") "<mi>x</mi><msup><mrow><mo stretchy=\"false\">]</mo>"),
     ("mathml: two scripts on a decimal",
       has (m "12.34_1^2") "<msubsup><mrow><mn>12.34</mn></mrow>"),
     ("mathml: a brace, space or sign ends the number",

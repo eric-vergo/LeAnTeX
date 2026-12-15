@@ -361,10 +361,13 @@ def quotationChecks : IO (Array String) := do
   let some resolve ← FrontChecks.newComputerModern | return #["quotation: fonts missing"]
   let src := "\\documentclass{article}\n\\begin{document}\na\"b \\texttt{c\"d} \\verb|e\"f|\n\
     \\begin{verbatim}\ng\"h\n\\end{verbatim}\n\\end{document}\n"
-  let .ok doc := typesetDocument src resolve {} | return #["quotation: document failed"]
-  let lines := doc.pages.flatMap fun p => p.lines.map (·.text.trimAscii.toString)
-  if lines.contains "a”b c\"d e\"f" && lines.contains "g\"h" then return #[]
-  return #[s!"quotation: unexpected lines {repr lines}"]
+  let fallback : FontResolver := fun k => resolve { k with family := .roman }
+  for fonts in [resolve, fallback] do
+    let .ok doc := typesetDocument src fonts {} | return #["quotation: document failed"]
+    let lines := doc.pages.flatMap fun p => p.lines.map (·.text.trimAscii.toString)
+    unless lines.contains "a”b c\"d e\"f" && lines.contains "g\"h" do
+      return #[s!"quotation: unexpected lines {repr lines}"]
+  return #[]
 
 /-- The page-break comparison on real typeset documents whose breaks are known: a document of
 numbered sentences (no line repeats) against itself, where every break is confirmed, and
