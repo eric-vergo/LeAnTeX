@@ -54,7 +54,13 @@ local function textOf(head, out)
   for n in node.traverse(head) do
     if n.id == GLYPH then
       local comps = n.components
-      if comps then textOf(comps, out) else out[#out + 1] = utf8.char(n.char) end
+      -- Keep the punctuation glyph distinguishable from literal typewriter input.
+      if comps and n.char ~= 0x2013 and n.char ~= 0x2014 and
+          n.char ~= 0x201C and n.char ~= 0x201D then
+        textOf(comps, out)
+      else
+        out[#out + 1] = utf8.char(n.char)
+      end
     elseif n.id == RULE and os.getenv("PROBE_PAGE") and
         n.width == 0 and n.height == 1 and n.depth == 0 then
       out[#out + 1] = "◬"
