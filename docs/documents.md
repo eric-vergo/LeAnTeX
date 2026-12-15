@@ -131,7 +131,9 @@ match one character and be counted (none is). The test also reports page breaks.
 
 For each page after the first in the two held-out sets, `parity/doc-breaks.txt` gives the
 document name, one-based page, zero-based character offset and (after `|`) text before the
-probe on the first line. This offset is the start of the first piece of source content on that
+probe on the first line. A further field such as `1:7` identifies an expected copy on
+page 1, line 7 in the table of contents. Both recorders reject missing or extra copies.
+This offset is the start of the first piece of source content on that
 line. A generated heading number or theorem label can precede it. For a table it is the start
 of the first cell. It identifies the content after the break, not a TeX penalty or a location
 on the paper.

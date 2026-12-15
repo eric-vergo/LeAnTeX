@@ -12,7 +12,7 @@ def main(action, source, run, fixtures, page):
     table = Path(__file__).resolve().parents[2] / "parity/doc-breaks.txt"
     key = f"{source.stem} {page} "
     [record] = [line[len(key):] for line in table.read_text().splitlines() if line.startswith(key)]
-    number, prefix = record.split("|")
+    number, prefix, *copies = record.split("|")
     offset = int(number)
     if action == "insert":
         text = source.read_text()
@@ -23,7 +23,10 @@ def main(action, source, run, fixtures, page):
     recorded = json.loads((fixtures / (source.stem + ".json")).read_text())["pages"]
     marked = json.loads((run / "out.json").read_text())["pages"]
     line = marked[int(page) - 1]["lines"][0]["text"]
-    if line.count("◬") != 1 or "◬" in json.dumps(recorded, ensure_ascii=False):
+    locations = [f"{p}:{i}" for p, sheet in enumerate(marked, 1)
+                 for i, item in enumerate(sheet["lines"], 1)
+                 for _ in range(item["text"].count("◬"))]
+    if locations != copies + [f"{page}:1"] or "◬" in json.dumps(recorded, ensure_ascii=False):
         raise ValueError(f"{source.stem} page {page} lacks a distinct marker at {offset}")
     if " ".join(line.split("◬")[0].split()) != prefix:
         raise ValueError(f"{source.stem} marker moved on the first line")

@@ -691,13 +691,20 @@ private def fingerprint (doc : DocResult) (expose : Bool) :=
 /-- A source offset agrees only if its probe reaches the first line of the specified page,
 after the recorded prefix, with all measured lines unchanged. Pages start at one. -/
 private def atBreak (src : String) (resolve : FontResolver) (cfg : Text.Settings)
-    (doc : DocResult) (page offset : Nat) (before : String) : Bool := Id.run do
+    (doc : DocResult) (page offset : Nat) (before : String)
+    (copies : List String := []) : Bool := Id.run do
   if page < 2 || offset ≥ src.length || src.contains '◬' then return false
   let marked := (src.take offset).toString ++ "\\rule{0pt}{1sp}" ++ (src.drop offset).toString
   let .ok other := typesetDocument marked resolve cfg | return false
   let clean := fingerprint doc false
   if clean != fingerprint doc true || clean != fingerprint other false then return false
   let shown := fingerprint other true
+  let mut locations := #[]
+  for sheet in shown, p in [1:shown.size + 1] do
+    for (_, _, _, _, _, _, text) in sheet, i in [1:sheet.size + 1] do
+      for _ in [1:(text.splitOn "◬").length] do
+        locations := locations.push s!"{p}:{i}"
+  if locations.toList != copies ++ [s!"{page}:1"] then return false
   let some (_, _, _, _, _, _, text) := (shown[page - 1]?).bind (·[0]?) | return false
   let [pre, _] := text.splitOn "◬" | return false
   return norm pre == before
@@ -723,11 +730,11 @@ def sourceChecks (resolve : FontResolver) : IO (Array String) := do
       for i in [1:pages.size] do
         let key := s!"{n} {i + 1} "
         let [row] := rows.filter (·.startsWith key) | return #[s!"expected one probe for {key}"]
-        let [k, pre] := (row.drop key.length).toString.splitOn "|"
+        let k :: pre :: copies := (row.drop key.length).toString.splitOn "|"
           | return #[s!"invalid probe: {row}"]
         let some offset := k.toNat? | return #[s!"invalid offset: {row}"]
         seen := seen + 1
-        unless atBreak src resolve cfg doc (i + 1) offset pre do
+        unless atBreak src resolve cfg doc (i + 1) offset pre copies do
           fails := fails.push s!"source break unconfirmed: {row}"
   if seen != rows.length || seen == 0 then fails := fails.push "unexpected source probe count"
   let start := "\\documentclass{article}\\begin{document}"
@@ -736,6 +743,7 @@ def sourceChecks (resolve : FontResolver) : IO (Array String) := do
   let .ok doc := typesetDocument src resolve cfg | return #["probe document failed"]
   unless atBreak src resolve cfg doc 2 second.length "" &&
       !atBreak src resolve cfg doc 2 start.length "" &&
+      !atBreak src resolve cfg doc 2 second.length "" ["1:1"] &&
       !atBreak src resolve cfg doc 2 (second.length + 1) "" do
     fails := fails.push "source offsets for repeated text"
   IO.println s!"  source probes on held-out page breaks: {seen}, failures: {fails.size}"
@@ -1016,7 +1024,8 @@ def showParagraphs (name : String) : IO Unit := do
 
 /-- Check the first display, the resumed paragraph and verse baselines against LuaTeX
 shipout coordinates in scaled points. Include the two meanings of a bracket display. -/
-private def paragraphChecks (resolve : FontResolver) (cfg : Text.Settings) : Array String := Id.run do
+private def paragraphChecks (resolve : FontResolver) (cfg : Text.Settings) :
+    Array String := Id.run do
   let prose := " ".intercalate (List.replicate 12 "Some") ++ " a."
   let cases : Array (String × Bool × String × Array Int) := #[
     ("11pt", false, "\\[x=1\\] " ++ prose, #[10870456, 12482642, 45984660]),
@@ -1170,6 +1179,13 @@ def run (update : Bool := false) (show? : Option String := none) : IO (Array Str
       match (held ++ held2).find? (·.name == n) with
       | none => fails := fails.push s!"missing regression document {n}"
       | some o =>
+        let fallbackOffsets := match n with
+          | "held-13" => #[983]
+          | "held-20" => #[624]
+          | "blind-06" => #[1780]
+          | _ => #[]
+        if o.fallbacks.map (·.1) != fallbackOffsets then
+          fails := fails.push s!"{n}: unexpected formula fallbacks {o.fallbacks}"
         let known := match n with
           | "held-13" =>
             #["page 1 line 3: (7750942, 15541533) 'January 1, 2000'",
