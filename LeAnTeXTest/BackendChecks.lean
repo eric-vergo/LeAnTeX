@@ -286,6 +286,11 @@ def mathMLChecks : Array (String × Bool) :=
     ("mathml: the base of a power is the whole number",
       ["12^3", "12³", "{12}^3"].all fun src =>
         has (m src) "<msup><mrow><mn>12</mn></mrow><mrow><mn>3</mn>"),
+    ("mathml: Unicode bold letters and digits retain their alphabet",
+      has (m "𝐯=𝟏𝟐³") "<mi>𝐯</mi><mo>=</mo><msup><mrow><mn>𝟏𝟐</mn>"),
+    ("mathml: scripts on a closing fence apply to the delimited expression",
+      has (m "x(1+2)^3") "<mi>x</mi><msup><mrow><mo>(</mo><mn>1</mn><mo>+</mo><mn>2</mn>" &&
+        has (m "x)^3") "<mi>x</mi><msup><mrow><mo>)</mo>"),
     ("mathml: two scripts on a decimal",
       has (m "12.34_1^2") "<msubsup><mrow><mn>12.34</mn></mrow>"),
     ("mathml: a brace, space or sign ends the number",
