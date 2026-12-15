@@ -894,7 +894,10 @@ def endParagraph (display : Bool := false) : M Unit := do
   let s ← get
   if !s.hmode || !s.boxes.isEmpty then return
   let v ← vars
-  let empty := s.hlist.isEmpty
+  -- A vertical adjustment is itself paragraph material, even after a display.
+  let empty := s.hlist.isEmpty && !s.adjust.any fun (_, n) => match n with
+    | .glue .. => true
+    | _ => false
   let mut items := s.hlist
   if let some (.glue ..) := items.back? then items := items.pop
   items := items.push (.penalty 10000) |>.push (.glue v.parFillSkip 15)

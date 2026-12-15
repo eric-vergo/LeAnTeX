@@ -1069,6 +1069,13 @@ def run (update : Bool := false) (show? : Option String := none) : IO (Array Str
       Computer Modern metric files; set LEANTEX_TFM_DIRS)"
   if show?.isNone && !skipHeld && haveTfms then
     fails := fails ++ (← sourceChecks resolve)
+    -- Pin whole pages for empty alignment cells, title notes, gather indents,
+    -- vertical adjustments and row skips in paragraph cells.
+    for n in ["held-01", "held-04", "held-12", "held-18", "held-20", "blind-03", "blind-05"] do
+      match (held ++ held2).find? (·.name == n) with
+      | none => fails := fails.push s!"missing regression document {n}"
+      | some o =>
+        if let some d := o.diffs[0]? then fails := fails.push s!"{n}: {d}"
   if update then
     IO.FS.writeFile "parity/doc-baseline.tsv"
       (String.join (agree.toList.map (·.name ++ "\n")))

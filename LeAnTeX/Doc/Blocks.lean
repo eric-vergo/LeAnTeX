@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX.Doc.Tables
 import LeAnTeX.Doc.Graphics
@@ -110,9 +110,16 @@ def beginTheorem (at_ : Tok) (th : TheoremDef) : M Unit := do
     | some n => sp ++ (if ams then #[lb, csT "mdseries" at_] ++ textToks at_ "(" ++ n ++
         textToks at_ ")" ++ #[rb] else textToks at_ "(" ++ n ++ textToks at_ ")")
     | none => #[]
-  let head := #[lb, csT "bfseries" at_] ++ th.name ++ numT ++ noteT ++
+  let remark := ams && th.style == "remark"
+  let face := if remark then "itshape" else "bfseries"
+  let head := #[lb, csT face at_] ++ th.name ++ numT ++ noteT ++
     (if ams then textToks at_ "." else #[]) ++ #[rb]
-  beginList at_ id (trivial := true) (ams := ams)
+  -- amsthm's remark style uses half of the usual theorem skips.
+  beginList at_ (fun l =>
+    if !remark then l else
+    let g := l.topSep
+    { l with topSep := { g with width := g.width / 2, stretch := g.stretch / 2,
+                                shrink := g.shrink / 2 } }) (trivial := true) (ams := ams)
   let body := if th.style == "plain" || !ams then #[csT "itshape" at_] else #[]
   let sep := if ams then #[csT "hskip" at_] ++ textToks at_ "5pt plus 1pt minus 1pt" else #[]
   inject at_ (#[csT "item" at_, Tok.char '[' 12 p, csT "hskip" at_, csT "labelsep" at_] ++
@@ -436,7 +443,9 @@ def alignEnv (at_ : Tok) (name : String) : M Unit := do
     for h : k in [0:r.cells.size] do
       let cell := r.cells[k]
       let src := if base == "align" && k % 2 == 1 then "{}" ++ cell else cell
-      cs := cs.push (← formula at_ src true)
+      -- An empty alignment cell has a position but no formula or glyph.
+      if cell.trimAscii.isEmpty then cs := cs.push (.box 0 0 0 0 #[])
+      else cs := cs.push (← formula at_ src true)
     laid := laid.push cs
   -- the numbers
   let tf ← fontFor { v.key with family := .roman, bold := false, shape := .upright }
@@ -514,7 +523,8 @@ def alignEnv (at_ : Tok) (name : String) : M Unit := do
         return (out.push (.kern (col - x) .explicit), col)
       else if base == "gather" then
         let c := cs[0]?.getD (.box 0 0 0 0 #[])
-        let x := half (z - c.width)
+        -- The gather indent is computed by dividing the free width by two.
+        let x := (z - c.width).tdiv 2
         let t := tagNodes (x + c.width)
         (#[HNode.kern x .explicit, cellBox c] ++
           (if t.isEmpty then #[HNode.kern (z - x - c.width) .explicit] else t), z)

@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX.Doc.Blocks
 
@@ -338,8 +338,11 @@ def closeGroup (at_ : Tok) : M Unit := do
       if let some (kind, content) ← closeFrame then
         match kind with
         | .footnote =>
-          adjustV (.ins 254 content { width := cp.footnoteSep }
-            (strutDepth v.baselineSkip.width) 20000)
+          let note := VNode.ins 254 content { width := cp.footnoteSep }
+            (strutDepth v.baselineSkip.width) 20000
+          if (← docSt).inTitle then
+            modifyDoc fun d => { d with titleNotes := d.titleNotes.push note }
+          else adjustV note
         | .float idx =>
           let box := vpack content
           modifyDoc fun d => { d with floats := d.floats.modify idx fun f => { f with box } }
@@ -519,7 +522,10 @@ def docCommand (t : Tok) (name : String) : M Bool := do
       textToks t "c" ++ #[.char '}' 2 p])
   | "maketitle" => makeTitle t
   | "leantex@endtitle" =>
-    modifyDoc fun d => { d with inTitle := false, counters := d.counters.set "footnote" 0 }
+    -- A title note belongs outside the author table, after the title's final skip.
+    for note in (← docSt).titleNotes do pushV note
+    modifyDoc fun d =>
+      { d with inTitle := false, titleNotes := #[], counters := d.counters.set "footnote" 0 }
   | "leantex@supmark" =>
     let txt ← readWord t
     push (← superscriptBox txt (← vars).key.size)

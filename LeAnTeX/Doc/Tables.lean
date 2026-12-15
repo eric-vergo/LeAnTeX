@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX.Doc.Lists
 
@@ -159,7 +159,7 @@ def startCell (at_ : Tok) : M Unit := do
     inject at_ #[csT "leantex@ignorespaces" at_]
 
 /-- Ends the current cell and records its material in the row. -/
-def endCell (at_ : Tok) : M Unit := do
+def endCell (at_ : Tok) (extra : Int := 0) : M Unit := do
   let some t ← curTable | failAt at_ "internal: no table"
   if (← get).groups.size != t.depth then
     failAt at_ "Missing } inserted (a group in a table cell is not closed)"
@@ -171,7 +171,8 @@ def endCell (at_ : Tok) : M Unit := do
                                  | some (.glue ..) => s.hlist.pop
                                  | _ => s.hlist }
         push (.penalty 10000)
-        push (.rule 0 0 sd)
+        -- A positive row skip extends the strut on the last line of a paragraph cell.
+        push (.rule 0 0 (sd + max 0 extra))
       let some (_, items) ← closeFrame | failAt at_ "internal: no cell list"
       let col := cellColumn t
       let b := vpack items
@@ -238,7 +239,7 @@ def endRow (at_ : Tok) : M Unit := do
   let extra ← match ← readOptional? with
     | some ts => dimFrom at_ ts
     | none => pure 0
-  endCell at_
+  endCell at_ extra
   modifyTable fun t => { t with rows := t.rows.push (.cells t.cells extra), cells := #[],
                                 col := 0, touched := false }
   startCell at_
