@@ -335,6 +335,7 @@ def checksIn (scratch : System.FilePath) : IO (Array (String × Bool)) := do
   let math := scratch / "math"
   IO.FS.writeFile src ("\\documentclass{article}\\usepackage{amsmath}\\begin{document}" ++
     "One $x$.\\par Two $y$.\\par Three $z$. $a+b=c$.\\footnote{Note $j$.}" ++
+    "$\\@firstoftwo {v}{DISCARDED}$ and $\\@secondoftwo{DISCARDED}{t}$ " ++
     "$\\text{Hello}$ and $q%PRIVATE\n+r$. " ++
     "\\newcommand{\\mask}[1]{\\phantom{#1}}$w+\\mask{PRIVATE}$ " ++
     "\\begin{align}a&=b\\\\&=\\text{c\\&d}\\end{align}\\end{document}")
@@ -351,7 +352,8 @@ def checksIn (scratch : System.FilePath) : IO (Array (String × Bool)) := do
         "data-tex=\"\\text{Hello}\"") &&
       html.contains "aria-label=\"q+r\" data-tex-origin=\"reconstructed\"" &&
       html.contains "aria-label=\"a\" data-tex-origin=\"reconstructed\"" &&
-      html.contains "aria-label=\"Formula\"" && !html.contains "PRIVATE")
+      html.contains "aria-label=\"Formula\"" && !html.contains "PRIVATE" &&
+      !html.contains "DISCARDED")
   -- fewer pages: three, then one
   IO.FS.writeFile src (pagesDoc 3)
   let s1 ← render (#["--document"] ++ fontArgs ++ #[src.toString, out.toString])

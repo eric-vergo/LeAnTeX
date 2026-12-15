@@ -138,6 +138,53 @@ def checks (fonts : Fonts) : Array (String × Bool) :=
     ("invalid formulas produce no fragment",
       (render fonts "x^{%PRIVATE" { math := true, html := true }).toOption.isNone &&
       (render fonts "a $x%PRIVATE" { html := true }).toOption.isNone),
+    ("discarded arguments stay out of all standalone exports without changing the drawing",
+      [false, true].all fun page =>
+        let write := fun src => render fonts src { math := true, html := page }
+        let uses := fun (s : String) => (s.splitOn "\n").filter (·.contains "<use ")
+        match write "x" with
+        | .error _ => false
+        | .ok x => !(uses x).isEmpty && [
+            "\\@firstoftwo{x}{PRIVATE}", "\\@secondoftwo  {PRIVATE} {x}",
+            "\\@ifstar{x}{PRIVATE}*", "\\TextOrMath{PRIVATE}{x}",
+            "\\def\\choose{\\@firstoftwo}\\choose{x}{PRIVATE}",
+            "\\html@mathml{x}{PRIVATE}"].all fun input =>
+          match write input with
+          | .ok out => !has out "PRIVATE" && uses out == uses x &&
+            (!page || (has out "aria-label=\"Formula\"" && !has out "data-tex=\""))
+          | .error _ => false),
+    ("hidden branches, lookahead and invisible arguments preclude alternatives",
+      ["\\@ifnextchar {a}{PRIVATE}{x}b", "\\hphantom{PRIVATE}+x",
+       "\\mathchoice{x}{PRIVATE}{y}{z}"].all fun src =>
+        match render fonts src { math := true, html := true } with
+        | .ok s => has s "aria-label=\"Formula\"" && !has s "PRIVATE"
+        | .error _ => false),
+    ("a visible macro can depend on a shadowed control",
+      let s := html ("\\newcommand{\\wrap}[1]{\\mathbb{#1}}" ++
+        "\\newcommand{\\mathbb}[1]{\\phantom{#1}}$x+\\wrap{PRIVATE}$")
+      has s "aria-label=\"Formula\"" && !has s "PRIVATE" && !has s "data-tex=\""),
+    ("fragment titles and nested formulas both protect skipped arguments",
+      [false, true].all fun page =>
+        match render fonts "A $\\@firstoftwo  {x}{PRIVATE}$" { html := page } with
+        | .ok s => has s "<use " && !has s "PRIVATE"
+        | .error _ => false),
+    ("verbatim punctuation and control sequences are visible literal content",
+      ["\\verb|50%|+x", "\\verb*|50%|+x", "\\verb|\\@firstoftwo{a}{b} 50%|+x"].all
+        fun src => match render fonts src { math := true, html := true } with
+        | .ok s => has s ("<title>" ++ src ++ "</title>") &&
+          has s ("aria-label=\"" ++ src ++ "\"") && has s ("data-tex=\"" ++ src ++ "\"") &&
+          has s ("-a\">\\[" ++ src ++ "\\]")
+        | .error _ => false),
+    ("a comment after a verbatim token stays private",
+      match render fonts "\\verb|50%|%PRIVATE\n+x" { math := true, html := true } with
+      | .ok s => has s "aria-label=\"\\verb|50%|+x\"" && !has s "PRIVATE" &&
+        !has s "data-tex=\""
+      | .error _ => false),
+    ("ordinary math aliases and spacing remain literal",
+      let src := "\\limsup   \\frac{\\alpha}{\\sqrt{x}} \\neq \\operatorname{sin}(x)"
+      match render fonts src { math := true, html := true } with
+      | .ok s => has s ("data-tex=\"" ++ src ++ "\"")
+      | .error _ => false),
     ("literal bodies and normalized copy text coexist",
       let s := html "$\\text{Hello}$ and $ a   <  b $"
       has s "data-tex-origin=\"literal\" data-tex=\"\\text{Hello}\"" &&

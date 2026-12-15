@@ -59,7 +59,8 @@ def render (fonts : Fonts) (src : String) (opts : RenderOptions := {}) :
       match Text.typeset src fonts.resolver with
       | .ok d => pure (d.toDisplayList, fun (_ : Formula) => FormulaOrigin.reconstructed)
       | .error e => throw (e.pos, e.message)
-  let title := ((visibleTeX src).getD "Typeset fragment").trimAscii.toString
+  let visible := if opts.math then visibleTeX src else fragmentTitle? src
+  let title := (visible.getD "Typeset fragment").trimAscii.toString
   if opts.html then
     let em := if opts.math then opts.mathEm else 10 * 65536
     return htmlDocumentWithOrigins origin fonts.set dl { em, fontUrl := opts.fontUrl, title }

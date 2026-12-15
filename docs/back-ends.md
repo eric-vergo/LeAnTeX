@@ -114,6 +114,13 @@ Conflicting spellings, comments, custom macros, derived alignment cells and bodi
 verified offsets get `reconstructed` and no `data-tex`. Verbatim preprocessing that changes
 the input disables literal attribution for that document.
 
+The math lexer distinguishes comments, escaped percent signs and verbatim tokens such
+as `\verb|50%|`. Only visible parser handlers, symbols and selected built-in aliases are
+eligible for public TeX. Opaque commands, including conditionals that discard arguments,
+give a generic title and formula label. A custom substitution may contribute normalized
+copy text if it uses all its arguments and only simple visible controls. The check follows
+redefined controls through other substitutions.
+
 For local inspection, `Text.typesetWithSources` and `Doc.typesetDocumentWithSources` return
 a `Text.Sourced` value. Its `result` is the usual fragment or document. Its `spans` describe
 direct bodies seen during the final pass, in execution order. `run.excerpts? source` returns
