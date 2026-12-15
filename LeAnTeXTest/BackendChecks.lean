@@ -20,8 +20,8 @@ import LeAnTeXTest.ExportChecks
 * **Checks.** Named checks: the mapping of KaTeX's faces to Unicode's mathematical characters,
   the choice of size variants, colours, escaping of hostile source in titles, text and colours,
   slanted and small-capital runs.
-* **Output folder.** `leantex-render`'s exports: stale pages, failed exports and font URLs
-  (`LeAnTeXTest.ExportChecks`).
+* **Output folder.** `leantex-render`'s exports: stale pages (only those that the record of the
+  earlier export lists), failed exports and font URLs (`LeAnTeXTest.ExportChecks`).
 * **MathML style.** The style of each letter and digit in the MathML is the style the layout
   gives it (`LeAnTeXTest.MathMLStyleChecks`).
 -/

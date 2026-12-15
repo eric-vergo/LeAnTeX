@@ -172,12 +172,15 @@ def embeddedChecks (dir : System.FilePath) : IO (Array (String × Bool)) := do
     the place of the complete package and no support",
     has "New Computer Modern, version 8.1.1" && has "Antonis Tsolomitis" && has "unmodified" &&
       has "selection" && has "GUST Font License" && has "LaTeX Project Public License" &&
-      has "https://ctan.org/pkg/newcomputermodern" && has "give no support")
+      has "https://ctan.org/pkg/newcomputermodern" && has "give no support" &&
+      has archiveUrl && has archiveSha256 && archiveSha256.length == 64)
   cs := cs.push ("notice: the notice of a set names its files",
     ((noticeFor defaultFiles).splitOn "NewCM10-Book.otf, NewCM10-BookItalic.otf").length > 1)
   cs := cs.push ("notice: the license texts are those of the files",
     gustFontLicense == (← IO.FS.readFile "fonts/GUST-FONT-LICENSE.txt") &&
-      lppl == (← IO.FS.readFile "fonts/LPPL-1.3c.txt") && licenseTexts.length == 2)
+      lppl == (← IO.FS.readFile "fonts/LPPL-1.3c.txt") &&
+      packageLicense == (← IO.FS.readFile "fonts/newcomputermodern/License.txt") &&
+      licenseTexts.length == 3)
   -- SHA-256 against a program that is not this library
   if ← System.FilePath.pathExists "/usr/bin/shasum" then
     let mut same := true

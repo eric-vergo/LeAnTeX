@@ -221,11 +221,16 @@ group `100` of three leaves, the letters of `\text{ab}` are leaves of the group 
 `lake test` checks on 400 generated formulas that each symbol of the source is exactly one leaf
 and that the source ranges of the leaves do not overlap.
 
-Two settings of the parser, both off by default, serve the pieces:
+Three settings of the parser, all off by default, serve the labels and their pieces:
 
 - `Settings.htmlIds` accepts `\htmlId` and `\htmlData` without `trust`. The label settings
-  turn it on. `\htmlClass`, `\htmlStyle`, `\href`, `\url` and `\includegraphics` stay
-  refused.
+  turn it on.
+- `Settings.refuseUntrusted` makes a command that writes a link, a class, an id, a style or an
+  image into the output (`\href`, `\url`, `\includegraphics`, `\htmlClass`, `\htmlStyle`, and
+  `\htmlId` and `\htmlData` without `htmlIds`) an error when `trust` is not set, instead of its
+  name drawn in the error color. The parser checks it where it parses the command, after every
+  macro expansion, so `\def`, `\newcommand`, `\let`, a macro of the settings, a group or an
+  argument of another command does not hide the command. The label settings turn it on.
 - `Settings.nodeRanges` gives a function node and a base with scripts the source range of the
   whole construct (`\frac{a}{b}`, `x^2`). KaTeX gives these nodes no location, so the pieces
   would have no source text. Only `Label.pieces` turns it on. With it off, the parse tree is

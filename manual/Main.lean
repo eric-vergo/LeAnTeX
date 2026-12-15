@@ -59,7 +59,9 @@ def fontReadme : String :=
     the LaTeX Project Public License, version 1.3c or later (LPPL-1.3c.txt). License.txt is the \
     statement of the package about its licenses. Under the LPPL, a distribution of a part of \
     the work is a modified version: the change is this selection of files, and nothing else.\n\n\
-    The complete, unmodified package is available at {LeAnTeX.Fonts.packageUrl}.\n\
+    The complete, unmodified package is available at {LeAnTeX.Fonts.packageUrl}. Version \
+    {LeAnTeX.Fonts.packageVersion}, as CTAN published it, is kept at {LeAnTeX.Fonts.archiveUrl} \
+    (SHA-256 {LeAnTeX.Fonts.archiveSha256}).\n\
     The authors of the fonts give no support for this copy.\n"
 
 /-- Copies the HTML samples' fonts into the written site, with the license files and a
@@ -73,8 +75,6 @@ def copyFonts (out : System.FilePath) : IO Unit := do
     IO.FS.writeBinFile (dest / f) bytes
   for (name, text) in LeAnTeX.Fonts.licenseTexts do
     IO.FS.writeFile (dest / name) text
-  IO.FS.writeBinFile (dest / "License.txt")
-    (← IO.FS.readBinFile (root / "fonts" / "newcomputermodern" / "License.txt"))
   IO.FS.writeFile (dest / "README.txt") fontReadme
 
 /-- Writes the site, then the fonts its HTML samples load. -/

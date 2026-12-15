@@ -80,7 +80,9 @@ own licence text is not reproduced here, and the paths' attribution rests on KaT
 `fonts/newcomputermodern/` holds 29 font files of New Computer Modern by Antonis Tsolomitis,
 package version 8.1.1, from CTAN (<https://ctan.org/pkg/newcomputermodern>), unmodified, with
 the package's `README` and `License.txt`; `fonts/MANIFEST.tsv` lists each file's size, SHA-256
-and licence, and `fonts/README.md` says which files and why. The package's licence statement
+and licence, and `fonts/README.md` says which files and why. The archive that CTAN served for
+8.1.1, whole and unchanged, is a file of the LeAnTeX release `fonts-newcm-8.1.1`
+(<https://github.com/eric-vergo/LeAnTeX/releases/download/fonts-newcm-8.1.1/newcomputermodern.zip>), not of this repository's tree. The package's licence statement
 (`License.txt`) reads: "All fonts are distributed under the GUST license except NewCM10-Regular,
 all NewCMUncial, and all NewCM*Devanagari which are distributed with GPL3 or later plus Font
 Exception (FE) plus Distribution Exception (DE)". Only fonts under the GUST Font License are
@@ -103,8 +105,8 @@ that imports it and is given to other people gives them a selection of the packa
 `LeAnTeX.Fonts.notice` is the statement that goes with them (the package and its version, that
 the files are an unmodified selection, the license, where the complete package is, and that the
 authors of the fonts give no support), and `LeAnTeX.Fonts.licenseTexts` holds the two license
-texts. `docs/font-licence-summary.md` gives the reading of the license that this follows, and
-what is not certain in it.
+texts and the package's `License.txt`. `docs/font-licence-summary.md` gives the reading of the
+license that this follows, and what is not certain in it.
 
 ## Other corpora
 

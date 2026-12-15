@@ -208,6 +208,14 @@ structure Settings where
   (`LeAnTeX.Backend.Parts`). They give no address and no style, so a formula from an untrusted
   source can use them. -/
   htmlIds : Bool := false
+  /-- `true` if a command that writes a link, a class, an id, a style or an image into the output
+  (`\href`, `\url`, `\includegraphics`, `\htmlClass`, `\htmlStyle`, and `\htmlId` and
+  `\htmlData` unless `htmlIds` accepts them) is an error when `trust` does not trust it. KaTeX,
+  and this parser without the setting, draws the name of such a command in `errorColor`
+  instead. This is a setting of LeAnTeX, not of KaTeX. The parser checks it where it parses the
+  command, after every macro expansion, so a macro of `macros`, `\def`, `\newcommand`, `\let`
+  or a group does not get past it. -/
+  refuseUntrusted : Bool := false
   /-- `true` if the nodes of function calls and of bases with scripts have the source range of
   the whole construct, from its first token to its last (`\\frac{a}{b}`, `x^2`), a prime has the
   range of its `'`, and a token that a macro expansion makes has the range of the macro call. This is a setting

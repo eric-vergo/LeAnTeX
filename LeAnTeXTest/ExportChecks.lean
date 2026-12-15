@@ -16,6 +16,12 @@ stand-in victim inside that folder: a file or folder that the program must not c
   with more pages, every new page is there. Files of the folder that are not the exporter's own
   (`page-02.svg`, `page-2.svg.bak`, `page-x.svg`, `page-9.svgz`, `notes.txt`, a folder
   `page-7.svg`) stay.
+* **Only the exporter's pages go.** The exporter removes only the pages that its record of the
+  earlier export (`.leantex-pages`) lists: a user's `page-3.svg` in a folder without a
+  record survives an export of one page, and the program says that it left it; a page that the
+  record lists goes; with the record removed, or corrupt (a line of another form, a name that is
+  not a page, a link), no page is removed, and a file that the record names but that is not a
+  page (`notes.txt`) is never removed.
 * **Failures.** A source that does not typeset, a failure caused at each step of the
   replacement (`LEANTEX_EXPORT_FAIL`), a folder that cannot be written and a lock file left by
   another run each give exit status 1 and a plain error, and leave the earlier output as it
@@ -232,6 +238,74 @@ def linkChecks (scratch : System.FilePath) (fontArgs : Array String) :
       sameSnapshot base (← snapshot victim) && (← (o3 / ".leantex-export-0").pathExists))
   return r
 
+/-- The checks of the record of the pages that an export wrote (`.leantex-pages`): only the
+pages that it lists are removed (see the module docstring). -/
+def recordChecks (scratch : System.FilePath) (fontArgs : Array String) :
+    IO (Array (String × Bool)) := do
+  let mut r := #[]
+  let src := scratch / "record.tex"
+  let readOr : System.FilePath → IO String := fun f => do
+    if ← f.pathExists then IO.FS.readFile f else pure ""
+  let export_ : Nat → System.FilePath → IO (UInt32 × String) := fun n out => do
+    IO.FS.writeFile src (pagesDoc n)
+    renderOut (#["--document"] ++ fontArgs ++ #[src.toString, out.toString])
+  -- a user's page in a folder that no export wrote
+  let user := scratch / "user"
+  IO.FS.createDirAll user
+  IO.FS.writeFile (user / "page-3.svg") "a user's file"
+  let (u1, uErr) ← export_ 1 user
+  r := r.push ("export record: a user's page-3.svg survives an export of one page, and the \
+      program says that it left it",
+    u1 == 0 && (← readOr (user / "page-3.svg")) == "a user's file" &&
+      (uErr.splitOn "left in place").length > 1 && (uErr.splitOn "page-3.svg").length > 1)
+  -- a stale page of the earlier export goes; the record lists the pages of the new export
+  let ex := scratch / "record-out"
+  let (e1, _) ← export_ 3 ex
+  let (e2, _) ← export_ 1 ex
+  let record ← readOr (ex / ".leantex-pages")
+  r := r.push (s!"export record: the stale pages of the earlier export go, and the record lists \
+      the new pages: {← pageFiles ex}",
+    e1 == 0 && e2 == 0 && (← pageFiles ex) == #["page-1.svg"] &&
+      (record.splitOn "\n").filter (·.startsWith "page-") == ["page-1.svg"])
+  -- without the record, no page goes
+  let (_, _) ← export_ 3 ex
+  if ← (ex / ".leantex-pages").pathExists then IO.FS.removeFile (ex / ".leantex-pages")
+  let (m1, _) ← export_ 1 ex
+  r := r.push (s!"export record: without the record, no page goes: {← pageFiles ex}",
+    m1 == 0 && (← pageFiles ex) == #["page-1.svg", "page-2.svg", "page-3.svg"])
+  -- corrupt records remove nothing, and a name that is not a page is never removed
+  let mut corruptOk := true
+  for (i, body) in [(0, "leantex pages 1\npage-2.svg\npage-3.svg\n../x\n"),
+      (1, "leantex pages 1\npage-2.svg\npage-3.svg\nnotes.txt\n"),
+      (2, "something else\npage-2.svg\npage-3.svg\n"),
+      (3, "leantex pages 1\npage-02.svg\n"),
+      (4, "leantex pages 1\npage-2.svg\npage-3.svg")] do
+    let d := scratch / s!"corrupt-{i}"
+    let (_, _) ← export_ 3 d
+    IO.FS.writeFile (d / "notes.txt") "keep"
+    IO.FS.writeFile (d / "page-02.svg") "keep"
+    IO.FS.writeFile (d / ".leantex-pages") body
+    let (c, _) ← export_ 1 d
+    corruptOk := corruptOk && c == 0 &&
+      (← pageFiles d) == #["page-02.svg", "page-1.svg", "page-2.svg", "page-3.svg"] &&
+      (← (d / "notes.txt").pathExists)
+  -- a record that is a link is not read
+  let l := scratch / "record-link"
+  let (_, _) ← export_ 3 l
+  IO.FS.writeFile (scratch / "elsewhere-record") "leantex pages 1\npage-2.svg\npage-3.svg\n"
+  if ← (l / ".leantex-pages").pathExists then IO.FS.removeFile (l / ".leantex-pages")
+  let ln ← IO.Process.output { cmd := "/bin/ln", args := #["-s",
+    (scratch / "elsewhere-record").toString, (l / ".leantex-pages").toString] }
+  let (k, _) ← export_ 1 l
+  r := r.push ("export record: a corrupt record, or a record that is a link, removes no page, \
+      and a name in it that is not a page is never removed",
+    corruptOk && ln.exitCode == 0 && k == 0 &&
+      (← pageFiles l) == #["page-1.svg", "page-2.svg", "page-3.svg"])
+  -- a record that is well formed works after a corrupt one was replaced
+  r := r.push ("export record: an export writes a well-formed record after a corrupt one",
+    (← readOr (l / ".leantex-pages")) == "leantex pages 1\npage-1.svg\n")
+  return r
+
 /-- The checks, run in `scratch`. -/
 def checksIn (scratch : System.FilePath) : IO (Array (String × Bool)) := do
   let mut r := #[]
@@ -330,6 +404,7 @@ def checksIn (scratch : System.FilePath) : IO (Array (String × Bool)) := do
           !u.startsWith "/" && (resolve [] u).isSome && !(u.splitOn "://").length > 1
   r := r.push ("export: no output holds a local path, the home folder or the user name, and \
     no URL leaves the output's folder", clean)
+  r := r ++ (← recordChecks scratch fontArgs)
   r := r ++ (← failureChecks scratch fontArgs)
   r := r ++ (← linkChecks scratch fontArgs)
   return r
