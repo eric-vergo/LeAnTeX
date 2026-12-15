@@ -110,7 +110,9 @@ out. It is not drawn: the picture stays the formula's appearance.
 The writer puts adjacent digits and one decimal point in one number. In `12^3` and `12³`
 the base is 12. In `1{2}^3` the braces keep the 2 separate. The identifier in `\mathbf{v}`
 is a Unicode bold letter. The identifier in `v` is a different letter. The same distinction
-applies to digits. The writer uses the font of the layout if that font has the character.
+applies to digits. The writer keeps Unicode mathematical letters and digits in the source
+alphabet. A script on a closing parenthesis applies to the expression in parentheses.
+The same rule applies to paired brackets, braces, angle brackets, floors and ceilings.
 
 Each line break starts a table row. Each explicit equation tag keeps its text, punctuation
 and formulas. An alignment has a cell for the tag on each row if it has any tags. Automatic

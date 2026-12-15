@@ -140,11 +140,20 @@ def isOperatorChar (ch : String) : Bool :=
       (0x27F0 ≤ c.toNat && c.toNat ≤ 0x27FF) || (0x2A00 ≤ c.toNat && c.toNat ≤ 0x2AFF)
   | _ => false
 
+/-- The base of a decimal alphabet, including Unicode mathematical digits. -/
+private def digitBase (c : Char) : Option Nat :=
+  if c.isDigit then some 0x30
+  else if 0x1D7CE ≤ c.toNat && c.toNat ≤ 0x1D7FF then
+    some (c.toNat - (c.toNat - 0x1D7CE) % 10)
+  else none
+
 /-- A symbol as a token element: a digit string as `mn`, an atom of an operator class as `mo`,
 and anything else as `mi`. When a font is set, a single letter is in the characters of the
 face. -/
 def symbolToken (face : Option String) (group : Group) (text : String) : String :=
-  let ch := symbolChar text
+  -- The symbol table maps a styled input letter to its drawing slot in a separate font.
+  let wide := text.toList.head?.any fun c => 0x1D400 ≤ c.toNat && c.toNat ≤ 0x1D7FF
+  let ch := if wide then text else symbolChar text
   let face := match face with
     | some "Math-BoldItalic" =>
       if group == Group.mathord && (charMetrics ch "Math-BoldItalic" .math).isSome then face
@@ -153,7 +162,7 @@ def symbolToken (face : Option String) (group : Group) (text : String) : String 
   let face := face.filter fun f => (charMetrics ch f .math).isSome
   let value := match face with | some f => styled f ch | none => ch
   if ch.isEmpty then ""
-  else if group == .textord && ch.all (fun c => c.isDigit || c == '.') then
+  else if ch.all (fun c => (digitBase c).isSome || (group == .textord && c == '.')) then
     el "mn" "" (escape value)
   else if group.isAtom || isOperatorChar ch then el "mo" "" (escape ch)
   else
@@ -257,9 +266,10 @@ def unwrap (want : MathStyle) : Array Node → Nat → MathStyle × Array Node
   | b, _ + 1 => (want, b)
 
 /-- A math digit, with the scripts that the parser puts on the last digit. -/
-private def digit? : Node → Option String
-  | .sym .math _ .textord t | .supsub _ _ (some (.sym .math _ .textord t)) .. =>
-    if t.length == 1 && t.all Char.isDigit then some t else none
+private def digit? : Node → Option (String × Nat)
+  | .sym .math _ _ t | .supsub _ _ (some (.sym .math _ _ t)) .. => do
+    let [c] := t.toList | none
+    return (t, ← digitBase c)
   | _ => none
 
 /-- Join a run of digits and at most one decimal point. A group, command or script ends the
@@ -268,10 +278,16 @@ private def numbers (ns : Array Node) : Array Node := Id.run do
   let mut out := #[]
   let mut digits := ""
   let mut decimal := false
+  let mut alphabet := 0
   let number := fun t => Node.sym .math .absent .textord t
   for h : i in [0:ns.size] do
     let n := ns[i]
-    if let some digit := digit? n then
+    if let some (digit, base) := digit? n then
+      if alphabet != base && !digits.isEmpty && digits != "." then
+        out := out.push (number digits)
+        digits := ""
+        decimal := false
+      alphabet := base
       digits := digits ++ digit
       if let .supsub m l _ sup sub := n then
         out := out.push (.supsub m l (some (number digits)) sup sub)
@@ -279,7 +295,8 @@ private def numbers (ns : Array Node) : Array Node := Id.run do
         decimal := false
       continue
     if let .sym .math _ .textord "." := n then
-      if !decimal && (ns[i+1]?.bind digit?).isSome then
+      let next := ns[i + 1]?.bind digit?
+      if !decimal && next.any (fun d => digits.isEmpty || d.2 == alphabet) then
         decimal := true
         digits := digits.push '.'
         continue
@@ -289,6 +306,33 @@ private def numbers (ns : Array Node) : Array Node := Id.run do
       decimal := false
     out := out.push n
   if !digits.isEmpty then out := out.push (number digits)
+  return out
+
+/-- Pair a scripted closing fence with its opener in this row. An unmatched fence or
+a punctuation mark such as a factorial does not consume the preceding expression. -/
+private def scriptBases (ns : Array Node) : Array Node := Id.run do
+  let mut out : Array Node := #[]
+  let mut stack : List (String × Nat) := []
+  for n in numbers ns do
+    match n with
+    | .sym .math _ .open t =>
+      let close := match symbolChar t with
+        | "(" => ")" | "[" => "]" | "{" => "}" | "⟨" => "⟩" | "⌈" => "⌉" | "⌊" => "⌋"
+        | _ => ""
+      stack := (close, out.size) :: stack
+    | .sym .math _ .close t | .supsub _ _ (some (.sym .math _ .close t)) .. =>
+      let ch := symbolChar t
+      if ch != "!" && ch != "?" then
+        if let (expected, start) :: rest := stack then
+          stack := rest
+          if ch == expected then
+            if let .supsub m l (some x) sup sub := n then
+              let body := (out.extract start out.size).push x
+              let base := Node.ordgroup m .absent body none
+              out := (out.shrink start).push (.supsub m l (some base) sup sub)
+              continue
+    | _ => pure ()
+    out := out.push n
   return out
 
 /-- Remove braces in text, keeping formulas in their own mode. -/
@@ -314,13 +358,13 @@ private def numbered (s : String) : String := Id.run do
 private def rawRow (c : MathMLCtx) : Nat → Array Node → String
   | 0, _ => ""
   | fuel + 1, ns =>
-    let line := fun xs => String.join ((numbers xs).toList.map (nodeOf c fuel))
+    let line := fun xs => String.join ((scriptBases xs).toList.map (nodeOf c fuel))
     let br := fun n => match n with | Node.cr _ _ true _ => true | _ => false
     if !ns.any br then line ns
     else
       let (attrs, shown) := ({ c.shown with display := false }).toward c.style
       el "mtable" "" <| String.join <| (ns.toList.splitOnP br).map fun xs =>
-        let body := String.join ((numbers xs.toArray).toList.map (nodeOf { c with shown } fuel))
+        let body := String.join ((scriptBases xs.toArray).toList.map (nodeOf { c with shown } fuel))
         let cell := if attrs.isEmpty then body else el "mstyle" attrs body
         el "mtr" "" (el "mtd" "" cell)
 where

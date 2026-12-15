@@ -10,6 +10,8 @@ import {createRequire} from "node:module";
 const {chromium} = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || "playwright");
 const formulas = [
     ["12³", "MathMLSup", ["12", "3"]],
+    ["𝟏𝟐³", "MathMLSup", ["𝟏𝟐", "3"]],
+    ["x(1+2)^3", "MathMLSup", ["(", "1", "+", "2", ")", "3"]],
     ["12^3", "MathMLSup", ["12", "3"]],
     ["1{2}^3", "MathMLSup", ["2", "3"]],
     ["\\mathbf{v}=v", "MathMLIdentifier", ["𝐯"], ["𝑣"]],
