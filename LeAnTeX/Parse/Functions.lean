@@ -181,6 +181,12 @@ private def codePointText (code : Nat) : String :=
 private def jsTrim (s : String) : String :=
   String.ofList ((s.toList.dropWhile isJsSpace).reverse.dropWhile isJsSpace).reverse
 
+/-- True if `name` can be the name of an attribute: KaTeX refuses a name with a character of
+`/[\s"'>/=\x00-\x1f]/` (`invalidAttributeNameRegex`). -/
+def validAttributeName (name : String) : Bool :=
+  !name.any fun c => isJsSpace c || c == '"' || c == '\'' || c == '>' || c == '/' || c == '=' ||
+    c.val < 0x20
+
 /-- `\includegraphics`'s size values: a bare number is in `bp`. -/
 private def sizeData (str : String) : M Measurement := do
   let bare := match str.toList with
@@ -656,6 +662,7 @@ where
       | [_] => perr s!"\\htmlData key/value '{item}' missing equals sign"
       | k :: rest =>
         let key := "data-" ++ jsTrim k
+        unless validAttributeName key do perr s!"Invalid attribute name '{key}'"
         let v := "=".intercalate rest
         attrs := match attrs.findIdx? (·.1 == key) with
           | some j => attrs.setIfInBounds j (key, v)

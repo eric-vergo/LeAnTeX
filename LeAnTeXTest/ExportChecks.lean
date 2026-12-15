@@ -21,7 +21,8 @@ stand-in victim inside that folder: a file or folder that the program must not c
   record survives an export of one page, and the program says that it left it; a page that the
   record lists goes; with the record removed, or corrupt (a line of another form, a name that is
   not a page, a link), no page is removed, and a file that the record names but that is not a
-  page (`notes.txt`) is never removed.
+  page (`notes.txt`) is never removed; a listed page that is a link or a folder stays, with a
+  warning.
 * **Failures.** A source that does not typeset, a failure caused at each step of the
   replacement (`LEANTEX_EXPORT_FAIL`), a folder that cannot be written and a lock file left by
   another run each give exit status 1 and a plain error, and leave the earlier output as it
@@ -304,6 +305,23 @@ def recordChecks (scratch : System.FilePath) (fontArgs : Array String) :
   -- a record that is well formed works after a corrupt one was replaced
   r := r.push ("export record: an export writes a well-formed record after a corrupt one",
     (← readOr (l / ".leantex-pages")) == "leantex pages 1\npage-1.svg\n")
+  -- a page that the record lists but that is a link or a folder stays, with a warning
+  let odd := scratch / "record-odd"
+  let (_, _) ← export_ 3 odd
+  IO.FS.writeFile (scratch / "elsewhere-page") "kept"
+  IO.FS.removeFile (odd / "page-2.svg")
+  let ln2 ← IO.Process.output { cmd := "/bin/ln", args := #["-s",
+    (scratch / "elsewhere-page").toString, (odd / "page-2.svg").toString] }
+  IO.FS.removeFile (odd / "page-3.svg")
+  IO.FS.createDirAll (odd / "page-3.svg")
+  let (o1, oErr) ← export_ 1 odd
+  r := r.push ("export record: a listed page that is a link or a folder stays, the link's target \
+      is not touched, and the program says that it left each",
+    ln2.exitCode == 0 && o1 == 0 && (← (odd / "page-3.svg").isDir) &&
+      (← (odd / "page-2.svg").symlinkMetadata).type == .symlink &&
+      (← readOr (scratch / "elsewhere-page")) == "kept" &&
+      (oErr.splitOn "page-2.svg: warning: left in place").length > 1 &&
+      (oErr.splitOn "page-3.svg: warning: left in place").length > 1)
   return r
 
 /-- The checks, run in `scratch`. -/

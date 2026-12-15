@@ -346,6 +346,5 @@ files at the head of `main`, the fonts take 12.4 MiB of the pack, `fixtures/` 1.
 
 So a move of the test data to another repository saves 35 MB of disk in each clone and almost
 nothing of the download, and the history keeps the old files in any case (it is not
-rewritten). The test data stay in the repository in this change. The decision and the other
-choice (a second repository for the test data,
-fetched by the test target at a fixed revision) are in the pull request for the owner.
+rewritten). The test data stay in the repository. The other choice is a second repository for
+the test data, fetched by the test target at a fixed revision.
