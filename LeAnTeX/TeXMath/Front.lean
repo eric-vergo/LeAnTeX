@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX.Parse.Parser
 import LeAnTeX.TeXMath.MList
@@ -289,7 +289,7 @@ def textBox (s : String) (fam : Nat) (st : Style) : FM Node := do
   for w in words do
     if !first then out := out.push (.glue tf.space 13)
     first := false
-    let cs := (LeAnTeX.Text.texLigatures w.toList.toArray)
+    let cs := tf.info.textChars w.toList.toArray
     for h in tf.shape cs do
       match h with
       | .glyph c g gw gh gd _ => out := out.push (.glyph (← fontIndex tf) c g gw gh gd)

@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX.OpenType
 import LeAnTeX.Text.Node
@@ -19,7 +19,8 @@ default features of LaTeX):
   the baseline, none below 0). They are scaled to the size and rounded to the nearest scaled
   point.
 * **TeX ligatures** (`tlig`) come before the ligatures of the font. They are ``--`` an en
-  dash, ``---`` an em dash, `` ` `` and `'` single quotes, ``` `` ``` and `''` double quotes, `!``,
+  dash, ``---`` an em dash, `` ` `` and `'` single quotes, ``` `` ``` and `''` double quotes,
+  `"` a right double quote, `!``,
   `?`` inverted marks.
 * **Ligatures** of the `liga` feature of the font (`ff`, `fi`, `fl`, `ffi`, `ffl` in Latin
   Modern). **Kerns** between consecutive glyphs come from its `kern` feature (or `kern` table).
@@ -284,8 +285,14 @@ def texLigatures (cs : Array Char) : Array Char := Id.run do
     else if c == '?' && n == '`' then out := out.push '¿'; i := i + 2
     else if c == '`' then out := out.push '‘'; i := i + 1
     else if c == '\'' then out := out.push '’'; i := i + 1
+    else if c == '"' then out := out.push '”'; i := i + 1
     else out := out.push c; i := i + 1
   return out
+
+/-- The characters for the font to shape. Typewriter fonts keep the literal characters.
+Other fonts get TeX's ligatures and quotation marks. -/
+def FontInfo.textChars (info : FontInfo) (cs : Array Char) : Array Char :=
+  if info.mono then cs else texLigatures cs
 
 /-- A font family. -/
 inductive Family where

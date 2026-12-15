@@ -47,7 +47,7 @@ is installed, else the committed test font) and prints the display list as text
 | Hyphenation points (`Patterns.english`, minima 2 and 3) | 1,691 words, 2,686 points | every point |
 | Line breaker on TeX's own item lists (`breakParagraph`, `setLines`) | 174 paragraphs | every break, total demerits, line length and shift, natural width, glue sign, order and ratio |
 | Front end on the corpus source (`typeset`) | 174 paragraphs | every node of the horizontal list TeX's line breaker received, every line, and the paragraph box's height and depth |
-| Glyphs, ligatures, kerns and widths of boxes (font reader) | 72 boxes | every glyph and kern |
+| Glyphs, ligatures, kerns and widths of boxes (font reader) | 80 boxes | every glyph and kern |
 | Front end with New Computer Modern (`fixtures/text/paragraphs-ncm.jsonl`) | 174 paragraphs | every node, line and paragraph box, as with Latin Modern |
 
 The paragraphs cover running prose at seven widths, italic, bold, sans serif, typewriter and
@@ -98,7 +98,9 @@ parameter assignments for the line breaker's parameters, `\hsize`, `\parindent`,
 `\baselineskip`, `\leftskip`, `\rightskip`, `\parfillskip`, `\hangindent`, `\hangafter`,
 `\parshape`, and `\setlength`; the units `pt pc in bp cm mm dd cc sp em ex` and `fil`, `fill`,
 `filll`, converted as TeX converts them; `\%`, `\&`, `\#`, `\$`, `\_`, `\{`, `\}`,
-`\textbackslash`; TeX's ligatures for dashes and quotes.
+`\textbackslash`; TeX's ligatures for dashes and quotes. In proportional text, a straight
+double quote becomes a right double quote before the font applies its kerning. Monospaced
+text, including verbatim text, keeps the literal character.
 
 The defaults are LaTeX's article class at ten points: `\hsize` 345 pt, `\parindent` 15 pt,
 `\baselineskip` 12 pt, `\parskip` 0 pt plus 1 pt, `\tolerance` 200, `\pretolerance` 100,

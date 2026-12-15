@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import VersoManual
 import LeAnTeXManual.Meta
@@ -105,10 +105,10 @@ def figures : Array Figure := #[
     fields := #[⟨"hyphenation.same", "1691", .nothing, true⟩,
       ⟨"hyphenation.words", "1691", .nothing, true⟩,
       ⟨"hyphenation.points", "2686", .nothing, true⟩] },
-  { readme := "72 boxes", line := "boxes:",
-    fields := #[⟨"boxes.same", "72", .latinModern, true⟩,
-      ⟨"boxes.compared", "72", .latinModern, true⟩],
-    note := "Of the 80 recorded boxes; 8 are not compared (the README's last column says why)." },
+  { readme := "80 boxes", line := "boxes:",
+    fields := #[⟨"boxes.same", "80", .latinModern, true⟩,
+      ⟨"boxes.compared", "80", .latinModern, true⟩],
+    note := "The boxes include punctuation with and without TeX ligatures." },
   { readme := "Formula boxes: 12,166 of 12,750 the same to the sp: 12,162 of the 12,174 the \
       TeX-rule layout builds and 4 of the 576 it refuses",
     line := "formula boxes against TeX",

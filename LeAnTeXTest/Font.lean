@@ -20,8 +20,8 @@ import LeAnTeXTest.JsonParse
   (`LEANTEX_FONT_DIRS`, a colon-separated list, or `/usr/local/texlive/*/texmf-dist/fonts/
   opentype/public/{lm,lm-math}`) and skipped, with a note, when absent or different.
 * Against TeX (`fixtures/text/boxes.jsonl`): every recorded box's glyphs, their widths and the
-  kerns between them, as LuaTeX set them, follow from TeX substitutions and the reader's character map, `liga`
-  ligatures, advances and `GPOS` kerning, scaled to the box's size.
+  kerns between them, as LuaTeX set them, follow from TeX substitutions and the reader's
+  character map, `liga` ligatures, advances and `GPOS` kerning, scaled to the box's size.
 * Fuzzing (`fuzz`): mutated copies of the fonts (bytes changed, fields set to extreme values,
   files cut short) must each be read to a font or to a `FontError`, and every query on a font
   read must return.
@@ -238,7 +238,7 @@ def checkBoxes : IO (Nat × Nat × Array String) := do
     let some f := f? | skipped := skipped + 1; continue
     let text := if text.any (texLigatureChars.contains ·) then
         let info := Text.FontInfo.ofFont f file
-        if info.mono then text else String.ofList (Text.texLigatures text.toList.toArray).toList
+        String.ofList (info.textChars text.toList.toArray).toList
       else text
     if text.any (fun c => c != ' ' && f.glyph c == 0) then skipped := skipped + 1; continue
     compared := compared + 1

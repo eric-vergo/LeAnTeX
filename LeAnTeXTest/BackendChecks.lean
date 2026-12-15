@@ -251,6 +251,18 @@ def texOverlays (fs : FontSet) (src : String) (c : Char) : IO (Option Bool) := d
     -- the display list is in em of the size: items' positions and sizes are scaled alike
     return some (overlaysIn fs (TeXMath.displayListOf fams l 655360).items c)
 
+/-- Compare the glyphs of proportional and typewriter text in both formula layouts. -/
+private def formulaQuotes : IO (Option Bool) := do
+  let .ok m ← MathBoxChecks.fontSet | return none
+  let .ok fams := m.families 655360 | return some false
+  let src := "\\text{a\"b}\\texttt{c\"d}"
+  let .ok l := MathBoxChecks.texLayout m fams 10 src false | return some false
+  let .ok b := (layout src).result | return some false
+  let chars := fun (dl : DisplayList) => String.ofList (dl.items.toList.filterMap fun
+    | .glyph _ c .. => some c | _ => none)
+  return some (chars (TeXMath.displayListOf fams l 655360) == "a”bc\"d" &&
+    chars (DisplayList.ofBox b) == "a\"bc\"d")
+
 /-- The negation and private-use glyphs: `\not`'s slash is drawn over the relation after it,
 and every math symbol whose character is one of KaTeX's private-use characters is drawn with a
 glyph `privateUse` names (never with the math font's own glyph of that code point, which is a
@@ -351,6 +363,8 @@ def run (update : Bool := false) : IO (Array String) := do
   let g ← goldens fonts update
   let mut cs := checks fonts ++ privateUseChecks fonts.set ++ placementChecks fonts.set ++
     mathMLChecks ++ MathMLStyleChecks.checks
+  if let some ok ← formulaQuotes then
+    cs := cs.push ("quotes: only proportional TeX text substitutes the closing quote", ok)
   for src in ["a\\ne b", "a\\not< b"] do
     if let some ok ← texOverlays fonts.set src (Char.ofNat 0x0338) then
       cs := cs.push (s!"not: the TeX-rule layout's slash of {src} is centred on the relation", ok)

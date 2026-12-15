@@ -1041,7 +1041,8 @@ def run (update : Bool := false) (show? : Option String := none) : IO (Array Str
       md := md ++ s!"| {o.name} | {if o.diffs.isEmpty then "yes" else "no"} | \
         {o.sameLines} / {o.lines} | {first} |\n"
     IO.FS.writeFile "parity/DOC.md" md
-  fails := fails ++ (← textChecks) ++ breakChecks ++ (← quotationChecks) ++ (← realBreakChecks)
+  fails := fails ++ (← textChecks) ++ breakChecks ++ (← quotationChecks)
+  fails := fails ++ (← realBreakChecks)
   -- the report holds no control characters (they are escaped where it is written)
   if reportCell "a\u0000b\u0015|c" != "a\\u{0}b\\u{15}\\|c" then
     fails := fails.push "report: a control character is not escaped in a table cell"
