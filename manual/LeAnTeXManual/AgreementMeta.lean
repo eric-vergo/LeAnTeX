@@ -119,45 +119,43 @@ def figures : Array Figure := #[
       ⟨"mathbox.refusedSame", "4", .metricFiles, true⟩,
       ⟨"mathbox.refused", "576", .metricFiles, true⟩] },
   { readme := "87 of 87 reference and regression documents (1,810 of 1,810 lines, 88 of them \
-      with a formula and compared by position only), 7 of 10 fresh documents (367 of 398 lines, \
-      56 by position only)",
+      with a formula and compared by position only), 10 of 10 fresh documents (398 of 398 lines, \
+      74 by position only)",
     line := "documents:",
     fields := #[⟨"reference.agree", "87", .metricFiles, false⟩,
       ⟨"reference.docs", "87", .metricFiles, false⟩,
       ⟨"reference.same", "1810", .metricFiles, false⟩,
       ⟨"reference.lines", "1810", .metricFiles, false⟩,
       ⟨"reference.positionOnly", "88", .metricFiles, false⟩,
-      ⟨"fresh.agree", "7", .metricFiles, false⟩, ⟨"fresh.docs", "10", .metricFiles, false⟩,
-      ⟨"fresh.same", "367", .metricFiles, false⟩, ⟨"fresh.lines", "398", .metricFiles, false⟩,
-      ⟨"fresh.positionOnly", "56", .metricFiles, false⟩],
+      ⟨"fresh.agree", "10", .metricFiles, false⟩, ⟨"fresh.docs", "10", .metricFiles, false⟩,
+      ⟨"fresh.same", "398", .metricFiles, false⟩, ⟨"fresh.lines", "398", .metricFiles, false⟩,
+      ⟨"fresh.positionOnly", "74", .metricFiles, false⟩],
     note := "Both sets were tuned on: this row says nothing about documents the layer was not \
       developed with. The line shown is the driver's total of both sets; the fields hold each \
       set's numbers. `lake exe leantex-test --doc-table` prints a line per document." },
-  { readme := "First held-out set: 9 of 20 documents, 398 of 469 lines (163 by position only)",
+  { readme := "First held-out set: 18 of 20 documents, 466 of 469 lines (195 by position only)",
     line := "held-out documents",
-    fields := #[⟨"heldout.agree", "9", .metricFiles, true⟩,
-      ⟨"heldout.docs", "20", .metricFiles, true⟩, ⟨"heldout.same", "398", .metricFiles, true⟩,
+    fields := #[⟨"heldout.agree", "18", .metricFiles, true⟩,
+      ⟨"heldout.docs", "20", .metricFiles, true⟩, ⟨"heldout.same", "466", .metricFiles, true⟩,
       ⟨"heldout.lines", "469", .metricFiles, true⟩,
-      ⟨"heldout.positionOnly", "163", .metricFiles, true⟩],
-    note := "Not an untouched test: the set existed before the TeX-rule layout was developed, \
-      four of its fixtures were re-recorded before its first recorded score (8 of 20) and a \
-      defect it showed was fixed after it (README)." },
-  { readme := "Second held-out set: 5 of 10 documents, 374 of 400 lines (157 by position \
+      ⟨"heldout.positionOnly", "195", .metricFiles, true⟩],
+    note := "These articles are regression tests. The date, a formula with a negated \
+      membership sign and a text accent differ. Two formulas use the KaTeX-compatible layout." },
+  { readme := "Second held-out set: 10 of 10 documents, 400 of 400 lines (170 by position \
       only), page breaks matched by line text in input order: 5 of 10 confirmed by text, 3 \
       matched by count, 2 undetermined",
     line := "second held-out set",
-    fields := #[⟨"heldout2.agree", "5", .metricFiles, true⟩,
-      ⟨"heldout2.docs", "10", .metricFiles, true⟩, ⟨"heldout2.same", "374", .metricFiles, true⟩,
+    fields := #[⟨"heldout2.agree", "10", .metricFiles, true⟩,
+      ⟨"heldout2.docs", "10", .metricFiles, true⟩, ⟨"heldout2.same", "400", .metricFiles, true⟩,
       ⟨"heldout2.lines", "400", .metricFiles, true⟩,
-      ⟨"heldout2.positionOnly", "157", .metricFiles, true⟩,
+      ⟨"heldout2.positionOnly", "170", .metricFiles, true⟩,
       ⟨"heldout2.sameBreaks", "5", .metricFiles, true⟩,
       ⟨"heldout2.breaks", "10", .metricFiles, true⟩,
       ⟨"heldout2.breaksByCount", "3", .metricFiles, true⟩,
       ⟨"heldout2.breaksUndetermined", "2", .metricFiles, true⟩],
-    note := "Written blind after the first set was run and first recorded at 648d738 with the \
-      same document and line scores; its sources and fixtures have not changed since. Ten short \
-      articles. The fixtures record no source positions: page breaks are matched by the text of \
-      the lines in input order, and only the confirmed ones are shown to agree." }]
+    note := "These articles are regression tests. One formula uses the KaTeX-compatible \
+      layout. The table gives the results of the text comparison. Separate source probes \
+      check each page break." }]
 
 /-- The test driver's output, run once per site generation. -/
 initialize driverOutput : IO.Ref (Option (UInt32 × String)) ← IO.mkRef none

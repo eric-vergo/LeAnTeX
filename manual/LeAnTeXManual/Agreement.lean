@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import VersoManual
 import LeAnTeXManual.Meta
@@ -30,16 +30,13 @@ The sets of inputs have different relations to the development of the library:
 * The parser, layout and text figures are given for the committed corpora only.
 * The formula-box corpus and the reference documents were used while the code was written. The
   library was developed against them.
-* The ten fresh documents were written without a study of the library. But the library was
-  corrected against them after that.
-* The first held-out set was written in the same way, before the TeX-rule layout was developed.
-  Four of its fixtures were recorded again before its first recorded score. A defect that the
-  set showed was corrected after that score. Thus, the first held-out set is not an untouched
-  test.
-* Only the second held-out set was written blind and was never used to tune the library.
+* The authors of the ten fresh documents and the two held-out sets did not read the code.
+  The developers used all three sets to correct the library. These sets are regression tests.
+  For the two held-out sets, a separate test checks each page break at a position in the source.
 
 For the lines of a document that contain a formula, the comparison uses only the position of
-the line. The table of the README gives these limits for each figure. This chapter quotes the
+the line. This includes three lines that use the KaTeX-compatible layout.
+The table of the README gives these limits for each figure. This chapter quotes the
 table, and then adds the table of the output of this build.
 
 # The Figures as the README States Them

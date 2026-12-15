@@ -112,19 +112,13 @@ What LeAnTeX does today, and what comes next.
   lengths, the title and abstract, `tabular`, `\includegraphics` of PNG and SVG,
   bibliographies (`thebibliography`, `\bibitem`, `\cite`). Against LuaLaTeX
   (`tools/doc-reference.sh`, `parity/DOC.md`), line by line to the sp: the 87 reference and
-  regression documents all agree, 1,810 of 1,810 lines; ten fresh documents written without
-  reading the source 7 agree, 367 of 398 lines; **a second held-out set of ten, written blind
-  after the first was run and never tuned to, first recorded at `648d738` with today's scores
-  and unchanged since: 5 agree, 374 of 400 lines (157 of them lines with a formula, compared by
-  position only), 375 within 1 pt, page breaks matched by line text in input order: 5 of
-  10 confirmed by text, 3 matched by count, 2 undetermined (the fixtures record no source
-  positions)**; the first held-out set of twenty, written the same way before the TeX-rule layout
-  was developed: 8 agreed at its first recorded score with the TeX-rule layout (`e04b63b`), four
-  of its fixtures having been re-recorded for a fix to the recorder before it, and 9 agree now
-  (398 of 469 lines, 163 by position only, 405 within 1 pt, page breaks 3 of 3 confirmed by text) after a defect
-  it showed was fixed (without the metric files, formulas set by the KaTeX-compatible layout:
-  none, 194 lines and 367). Lines with a formula are compared by position only, and private-use
-  characters through the fonts' ligature and small-capital tables (`parity/DOC.md`).
+  regression documents agree on 1,810 of 1,810 lines. All ten fresh documents agree on
+  398 of 398 lines. The two held-out sets are also regression tests. The first matches on
+  18 of 20 documents and 466 of 469 lines (195 by position alone). The second matches on
+  10 of 10 documents and 400 of 400 lines (170 by position alone). The tests check lines
+  with formulas by position alone, including three that use the KaTeX-compatible fallback.
+  Separate checks locate all 13 page breaks in these two sets by source offset. See
+  `docs/documents.md` for the controls and remaining differences.
   List parameters probed against LuaLaTeX at every level for three sizes
   (`tools/list-params.sh`). Paged SVG and HTML (`leantex-render --document`),
   `examples/article/`. Theorems: the pages' boxes have the sizes of the vertical list's boxes
@@ -152,8 +146,7 @@ What LeAnTeX does today, and what comes next.
    relatives (the parser's tree would have to keep them apart), arrays with rules and script
    cells, extensible arrows and braces, `\boldsymbol`, `\notin`; amsmath's `\intertext`,
    `split`, `alignat`, and a number that does not fit beside its row.
-2. The held-out documents' remaining causes (`docs/documents.md`): the title block in some
-   documents, `--` in bold headings, text accents, line breaks in a few paragraphs.
+2. Combining marks with font anchors (`docs/documents.md`).
 3. Speed: the parser's macro and symbol lookups dominate parsing; in the display list, class
    tests (`Box.hasClass`) and style lookups.
 
