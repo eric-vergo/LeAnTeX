@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX.Backend.Svg
 
@@ -236,7 +236,8 @@ def htmlFragment (fs : FontSet) (dl : DisplayList) (opts : HtmlOptions := {}) :
     let (a, c) := styled s!"{p}-w {p}-f{fi}" style css
     css := c
     out := out.push s!"<span {a}>{escape r.text}</span>"
-  -- the formulas, each an SVG picture with its source as alternative text
+  -- Only the first part of a formula has a source. Its label names the whole formula.
+  -- Keep the copyable text out of the accessibility tree to avoid a second announcement.
   for h : k in [0:dl.formulas.size] do
     let f := dl.formulas[k]
     let some (_, lx, ly) := placed.find? fun (l, _, _) => l.start ≤ f.start && f.start < l.stop
@@ -252,11 +253,14 @@ def htmlFragment (fs : FontSet) (dl : DisplayList) (opts : HtmlOptions := {}) :
     let ftop := top + ly + sp f.y - sp f.height - pad
     let (a, c) := styled s!"{p}-m" s!"left:{bpText left}pt;top:{bpText ftop}pt" css
     css := c
+    let label := if f.source.isEmpty then "aria-hidden=\"true\""
+      else s!"aria-label=\"{escape f.source}\""
     let svg := svg.replace "<svg xmlns=\"http://www.w3.org/2000/svg\""
-      s!"<svg {a} aria-label=\"{escape f.source}\" xmlns=\"http://www.w3.org/2000/svg\""
+      s!"<svg {a} {label} xmlns=\"http://www.w3.org/2000/svg\""
     out := out.push svg
+    if f.source.isEmpty then continue
     let delim := if f.display then ("\\[", "\\]") else ("$", "$")
-    out := out.push s!"<span class=\"{escape p}-a\">{escape (delim.1 ++ f.source ++ delim.2)} \
+    out := out.push s!"<span aria-hidden=\"true\" class=\"{escape p}-a\">{escape (delim.1 ++ f.source ++ delim.2)} \
       </span>"
   -- rules and outline glyphs outside formulas, a picture per line
   for h : k in [0:others.size] do

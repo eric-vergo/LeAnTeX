@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX.Backend.Html
 import LeAnTeX.Doc.Front
@@ -87,10 +87,12 @@ def vItems (fonts : Array (FontInfo × Int)) (items : Array VNode) (g : GlueSet)
       | .hbox _ bh _ s c gl =>
         let c' := expandLeaders fonts c gl (x + s) (x + s)
         let gl' := if c'.size != c.size then ({} : GlueSet) else gl
-        acc := placeNodes fonts 64 c' gl' (x + s) (top + bh) acc.1.size acc
+        acc := placeNodes fonts 64 c' gl' (x + s) (top + bh) 0 acc
       | .vbox bw _ _ s c gl =>
         let (its, fs) := vItems fonts c gl (x + s) top bw fuel
-        acc := (acc.1 ++ its, acc.2 ++ fs)
+        let offset := acc.1.size
+        let shifted := fs.map fun f => { f with start := offset + f.start, stop := offset + f.stop }
+        acc := (acc.1 ++ its, acc.2 ++ shifted)
       | .rule rw rh rd =>
         acc := (acc.1.push (.rule ⟨x⟩ ⟨top⟩ ⟨rw.getD w⟩ ⟨rh + rd⟩ none none), acc.2)
       | _ => pure ()
@@ -102,7 +104,7 @@ def pageDisplayList (fonts : Array (FontInfo × Int)) (p : Page) : DisplayList :
   let (items, forms) := vItems fonts p.body.content p.body.glue p.bodyX p.bodyY p.body.width 64
   let (items, forms) := match p.foot with
     | some (.hbox _ _ _ _ c gl) =>
-      placeNodes fonts 64 c gl p.footX p.footY items.size (items, forms)
+      placeNodes fonts 64 c gl p.footX p.footY 0 (items, forms)
     | _ => (items, forms)
   { width := ⟨p.width⟩, height := 0, depth := ⟨p.height⟩, items, formulas := forms,
     lines := #[{ start := 0, stop := items.size, width := ⟨p.width⟩, height := 0,
