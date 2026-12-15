@@ -642,7 +642,7 @@ def Builder.step (b : Builder) (p : PageParams) : Builder := Id.run do
     let mut depth := 0
     if b.boxThere && b.fl.bot.isEmpty then
       for i in [0:b.page.size] do
-        let n := b.page[b.page.size - 1 - i]!
+        let some n := b.page[b.page.size - 1 - i]? | break
         if let .rule .. := n then break
         if n.isBox then
           depth := max 0 (min b.maxDepth n.depth)

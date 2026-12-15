@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX.Doc.Environments
 import LeAnTeX.Doc.Output
@@ -140,7 +140,8 @@ structure DocResult where
   passes : Nat
   /-- Warnings. -/
   warnings : Array String
-  /-- The records of `\leantexprobe` (`LeAnTeX.Text.Settings.probes`), in order. -/
+  /-- With `Text.Settings.probes`, explicit `\leantexprobe` records and the glyph boxes of
+  displayed TeX formulas (`MATH`), in order. -/
   probes : Array String := #[]
   /-- The formulas that the TeX-rule layout refused, although its fonts were present. The
   KaTeX-compatible layout set these formulas instead. Each entry has the offset in the source

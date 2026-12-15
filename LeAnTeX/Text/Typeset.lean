@@ -146,7 +146,7 @@ structure Settings where
   mathTfms : Std.HashMap String LeAnTeX.TeXMath.Tfm := {}
   /-- `true` if `\leantexprobe{label}` records the list parameters in force (for the
   comparison with those of LuaLaTeX, `tools/list-params.sh`). When `false`, the command is
-  undefined. -/
+  undefined. With probes on, displays also record their glyph boxes in sp. -/
   probes : Bool := false
 
 /-- A macro: its number of parameters, the default of its first parameter (for an optional
@@ -716,11 +716,21 @@ def fontFor (key : FontKey) : M TextFont := do
 def isLetter (c : Char) : Bool :=
   c.isAlpha || (c.toNat ≥ 0xC0 && c.toNat ≤ 0x24F && c.toNat != 0xD7 && c.toNat != 0xF7)
 
+/-- Split a run at the characters that admit an explicit hyphen break. -/
+private def splitAtHyphens (dashes : Std.HashSet Nat) (cs : Array Char) :
+    List (List Char) := Id.run do
+  let mut done := #[]
+  let mut cur : Array Char := #[]
+  for h : i in [0:cs.size] do
+    if cs[i] == '-' || dashes.contains i then
+      done := done.push cur.toList
+      cur := #[]
+    else cur := cur.push cs[i]
+  return (done.push cur.toList).toList
+
 /-- A run split at its explicit hyphens. -/
 def splitHyphens (cs : Array Char) : List (List Char) :=
-  let (done, cur) := cs.foldl (init := (#[], #[])) fun (done, cur) c =>
-    if c == '-' then (done.push cur.toList, #[]) else (done, cur.push c)
-  (done.push cur.toList).toList
+  splitAtHyphens {} cs
 
 /-- Sets the pending characters into the horizontal list. -/
 def flushRun : M Unit := do
@@ -731,7 +741,8 @@ def flushRun : M Unit := do
   let tf ← fontFor s.runKey
   -- a monospaced font has neither TeX's ligatures nor hyphenation (LaTeX's typewriter
   -- families load it without them and set no hyphen character)
-  let cs := tf.info.runChars (s.runKey.family == .mono) s.run
+  let (cs, dashes) := if s.runKey.family == .mono || tf.info.mono then (s.run, {})
+    else ligatureRun s.run
   -- the words LuaTeX hyphenates: runs of letters that start the list, follow a glue, a box
   -- or a rule (a strut), or follow a character that is not a letter (other than an explicit
   -- hyphen); not those right after a penalty, a kern or a discretionary
@@ -747,13 +758,14 @@ def flushRun : M Unit := do
         let mut j := i
         for _ in [i:cs.size] do
           if isLetter (cs[j]?.getD ' ') then j := j + 1 else break
-        let ok := if i == 0 then before else cs[i - 1]?.getD '-' != '-'
+        let ok := if i == 0 then before else
+          cs[i - 1]?.getD '-' != '-' && !dashes.contains (i - 1)
         if ok then words := words.push (i, j)
         i := j
       else i := i + 1
   -- explicit hyphens split the run into parts
   let mut out := #[]
-  let parts := (splitHyphens cs).toArray
+  let parts := (splitAtHyphens dashes cs).toArray
   let mut off := 0
   -- the words are in order and inside one part each, so one pass over them serves all parts
   let mut wi := 0
@@ -770,8 +782,11 @@ def flushRun : M Unit := do
           points := points.push (i - off + p)
     out := out ++ tf.shapeRun part points v.hyphenPenalty
     if k + 1 < parts.size then
-      let hy := tf.shape #['-']
-      out := out.push (.disc v.exHyphenPenalty hy #[] hy .automatic)
+      let hy := tf.shape #[cs[off + part.size]?.getD '-']
+      if dashes.contains (off + part.size) then
+        -- Keep the substituted glyph in the run. Both branches include it.
+        out := (out ++ hy).push (.disc v.exHyphenPenalty #[] #[] #[] .automatic)
+      else out := out.push (.disc v.exHyphenPenalty hy #[] hy .automatic)
     off := off + part.size + 1
   set { (← get) with hlist := (← get).hlist ++ out, run := #[] }
 
@@ -1062,6 +1077,33 @@ def mathChunk (fs : LeAnTeX.TeXMath.Families) (l : Array LeAnTeX.TeXMath.Node) (
   let whole : Formula := ⟨0, dl.items.size, 0, 0, dl.width, dl.height, dl.depth, src, display⟩
   .math b.width b.height b.depth { dl with formulas := #[whole] } size
 
+/-- Record the first glyph-bearing horizontal boxes in a TeX display. Stop descending
+when a glyph is found, as the document shipout recorder does. Coordinates are in sp. -/
+private def glyphBoxes : Nat → Bool → Array LeAnTeX.TeXMath.Node → GlueSet →
+    Int → Int → Int → Int → Int → Array String
+  | 0, _, _, _, _, _, _, _, _ => #[]
+  | fuel + 1, vertical, nodes, g, x, y, w, h, d => Id.run do
+    if !vertical && nodes.any (fun n => match n with
+      | .char .. | .glyph .. => true
+      | _ => false) then return #[s!"{x} {y} {w} {h} {d}"]
+    let sizes := LeAnTeX.TeXMath.glueSizesOf g nodes
+    let mut k := 0
+    let mut dx := x
+    let mut dy := y
+    let mut out := #[]
+    for n in nodes do
+      if let .box v bw bh bd shift bg children := n then
+        let left := if vertical then dx + shift else dx
+        let baseline := if vertical then dy + bh else dy + shift
+        out := out ++ glyphBoxes fuel v children bg left (if v then baseline - bh else baseline)
+          bw bh bd
+      let mut step := if vertical then n.vSize else n.width
+      if let .glue .. := n then
+        step := sizes.getD k 0
+        k := k + 1
+      if vertical then dy := dy + step else dx := dx + step
+    return out
+
 /-- Lays out a formula at the current size as one node by the KaTeX-compatible layout (or an
 error). -/
 def katexFormula (at_ : Tok) (src : String) (display : Bool) : M HNode := do
@@ -1088,7 +1130,13 @@ this when it builds the formula. If not, the KaTeX-compatible layout does it. -/
 def formula (at_ : Tok) (src : String) (display : Bool) : M HNode := do
   let size := (← vars).key.size
   if let some (h, fs) ← texFormula at_ src display false then
-    return mathChunk fs h size src display
+    let node := mathChunk fs h size src display
+    if display && (← read).1.probes then
+      let lines := glyphBoxes 400 false h {} 0 0 node.width node.height node.depth
+      let key := s!"{size} {node.width} {node.height} {node.depth} {src}"
+      let row := "MATH " ++ ";".intercalate lines.toList ++ "|" ++ key
+      modify fun s => { s with doc := { s.doc with probes := s.doc.probes.push row } }
+    return node
   katexFormula at_ src display
 
 /-- An inline formula added to the end of the horizontal list.

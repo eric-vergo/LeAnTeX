@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX.Doc.Commands
 
@@ -167,7 +167,10 @@ def item (at_ : Tok) : M Unit := do
   let rb := Tok.char '}' 2 p
   let dim := fun (v : Int) => textToks at_ s!"{v}sp "
   -- `description`'s `\descriptionlabel`: `\hspace\labelsep\normalfont\bfseries` and the label
-  let made := if l.labelStyle == 1 then
+  let made := if l.env == "thebibliography" && opt.isSome then
+      #[csT "hbox" at_, lb] ++ label ++ #[rb, csT "leantex@fitleft" at_, lb] ++
+        dim l.labelWidth ++ #[rb]
+    else if l.labelStyle == 1 then
       #[lb, csT "hskip" at_] ++ dim l.labelSep ++ #[csT "normalfont" at_, csT "bfseries" at_] ++
         label ++ #[rb]
     else if l.naturalLabel then #[lb] ++ label ++ #[rb]
@@ -189,8 +192,9 @@ def labelBox (at_ : Tok) : M Unit := do
   inject at_ (#[csT "hbox" at_, Tok.char '{' 1 p] ++ label ++ #[Tok.char '}' 2 p,
     csT "leantex@fitlast" at_, Tok.char '{' 1 p] ++ wTok ++ #[Tok.char '}' 2 p])
 
-/-- After the box of a label: sets the box `w` wide, flush right, unless the box is wider. -/
-def fitLast (at_ : Tok) : M Unit := do
+/-- Set the last box to at least the label width. Optional bibliography labels are flush
+left. A wider label retains its natural width. -/
+def fitLabel (at_ : Tok) (left : Bool) : M Unit := do
   let arg ← readArg at_
   let saved := (← get).input
   modify fun s => { s with input := arg.reverse }
@@ -200,9 +204,13 @@ def fitLast (at_ : Tok) : M Unit := do
   match (← get).hlist.back? with
   | some (.box bw h d sh c) =>
     if bw ≤ w then
-      let b := HNode.box w h d sh (#[HNode.glue { width := w - bw } 0] ++ c)
+      let pad := HNode.glue { width := w - bw } 0
+      let b := HNode.box w h d sh (if left then c.push pad else #[pad] ++ c)
       modify fun s => { s with hlist := s.hlist.pop.push b }
   | _ => pure ()
+
+/-- Align the last box to the right in the label width unless the box is wider. -/
+def fitLast (at_ : Tok) : M Unit := fitLabel at_ false
 
 /-- Ends a list (see the module docstring). -/
 def endList (at_ : Tok) : M Unit := do
@@ -271,7 +279,12 @@ def beginListEnv (at_ : Tok) (name : String) : M Bool := do
   | "quotation" =>
     let (em, _) ← fontUnits
     let pi := em + em / 2
-    beginList at_ fun l => { l with listParIndent := pi, itemIndent := pi,
+    -- An explicit no-indent starts the first paragraph without the label offset.
+    let first ← match ← nextNonSpace? with
+      | some (.cs "noindent" _) => pure 0
+      | some t => do unread #[t]; pure pi
+      | none => pure pi
+    beginList at_ fun l => { l with listParIndent := pi, itemIndent := first,
                                     rightMargin := l.leftMargin, parSep := { stretch := 65536 } }
     inject at_ #[csT "item" at_, csT "relax" at_, csT "leantex@ignorespaces" at_]
   | "verse" =>
@@ -339,7 +352,7 @@ next number. The text of the label is recorded for `\cite` (LaTeX's `\bibcite`).
 def bibItem (at_ : Tok) : M Unit := do
   let opt ← readOptional?
   let key ← readWord at_
-  let some l := (← docSt).lists.back?
+  let some _ := (← docSt).lists.back?
     | failAt at_ "Lonely \\item--perhaps a missing list environment"
   let p := at_.pos
   let lb := Tok.char '{' 1 p
@@ -349,9 +362,8 @@ def bibItem (at_ : Tok) : M Unit := do
     let txt ← expandText at_ ts
     modifyDoc fun d => { d with labels := d.labels.push (bibKey key, txt) }
     -- `\item[\@biblabel{label}\hfill]`: the label left in its box
-    inject at_ (#[csT "item" at_, Tok.char '[' 12 p, lb, csT "hbox" at_] ++
-      textToks at_ s!"to {l.labelWidth}sp" ++ #[lb] ++ textToks at_ "[" ++ ts ++
-      textToks at_ "]" ++ #[csT "hss" at_, rb, rb, Tok.char ']' 12 p])
+    inject at_ (#[csT "item" at_, Tok.char '[' 12 p, lb] ++ textToks at_ "[" ++ ts ++
+      textToks at_ "]" ++ #[rb, Tok.char ']' 12 p])
   | none =>
     inject at_ (#[csT "item" at_, csT "leantex@bibcite" at_, lb] ++ textToks at_ key ++
       #[rb, csT "leantex@ignorespaces" at_])

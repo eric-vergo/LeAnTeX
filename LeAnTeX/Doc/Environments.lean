@@ -561,6 +561,7 @@ def docCommand (t : Tok) (name : String) : M Bool := do
   | "multicolumn" => multicolumn t
   | "leantex@labelbox" => labelBox t
   | "leantex@fitlast" => fitLast t
+  | "leantex@fitleft" => fitLabel t true
   | "leantex@endlist" => endList t
   | "leantex@biblist" => bibList t
   | "leantex@bibcite" => bibCite t

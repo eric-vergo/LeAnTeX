@@ -122,10 +122,14 @@ def beginTheorem (at_ : Tok) (th : TheoremDef) : M Unit := do
                                 shrink := g.shrink / 2 } }) (trivial := true) (ams := ams)
   let body := if th.style == "plain" || !ams then #[csT "itshape" at_] else #[]
   let sep := if ams then #[csT "hskip" at_] ++ textToks at_ "5pt plus 1pt minus 1pt" else #[]
-  -- amsthm sets its own head separation. The list already cancels its label skip.
-  let pad := if ams then #[] else #[csT "hskip" at_, csT "labelsep" at_]
+  -- amsthm puts the head in the paragraph so its spaces participate in line breaking.
+  if ams then
+    inject at_ (#[csT "item" at_, Tok.char '[' 12 p, Tok.char ']' 12 p] ++ head ++ sep ++
+      body ++ #[csT "leantex@ignorespaces" at_])
+    return
+  let pad := #[csT "hskip" at_, csT "labelsep" at_]
   inject at_ (#[csT "item" at_, Tok.char '[' 12 p] ++ pad ++ head ++
-    #[Tok.char ']' 12 p] ++ sep ++ body)
+    #[Tok.char ']' 12 p] ++ body)
 
 /-- `proof` (with `amsthm`): an italic head, and the end mark at `\end{proof}`. -/
 def beginProof (at_ : Tok) : M Unit := do
@@ -714,7 +718,8 @@ def accent (at_ : Tok) (acc : String) : M Unit := do
   let raise := if lh != ex then lh - ex else 0
   let delta := (lw - aw) / 2
   push (.kern delta .accent)
-  push (.box aw (ah + raise) (max 0 (ad - raise)) (-raise) a)
+  -- The shift alone raises the measured height and reduces the depth.
+  push (.box aw ah ad (-raise) a)
   push (.kern (-aw - delta) .accent)
   for n in l do push n
 

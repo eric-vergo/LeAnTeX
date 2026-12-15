@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX.Doc.VList
 import LeAnTeX.Text.Source
@@ -364,7 +364,8 @@ structure DocState where
   steps : Array (String × String) := #[]
   /-- Warnings of the document layer (undefined references, unknown packages). -/
   warnings : Array String := #[]
-  /-- The records of `\leantexprobe` (`Settings.probes`). -/
+  /-- With `Text.Settings.probes`, explicit `\leantexprobe` records and the glyph boxes of
+  displayed TeX formulas (`MATH`), in order. -/
   probes : Array String := #[]
   deriving Inhabited
 
