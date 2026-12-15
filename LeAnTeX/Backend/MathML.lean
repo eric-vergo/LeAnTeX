@@ -1,9 +1,10 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX.Backend.Escape
 import LeAnTeX.Backend.Fonts
+import LeAnTeX.Layout.Delimiter
 import LeAnTeX.Layout.Options
 import LeAnTeX.Parse.Parser
 import LeAnTeX.Parse.Tables
@@ -112,7 +113,9 @@ def accentChar : String → String
 /-- The KaTeX face that a font command sets letters in, for `mathAlphanumeric`. -/
 def fontFace (font : String) : String :=
   match if font.startsWith "\\" then (font.drop 1).toString else font with
-  | "mathbf" | "boldsymbol" | "bm" | "bold" => "Main-Bold"
+  | "mathbf" | "bold" => "Main-Bold"
+  | "boldsymbol" | "bm" => "Math-BoldItalic"
+  | "mathsfit" => "SansSerif-Italic"
   | "mathbb" | "Bbb" => "AMS-Regular"
   | "mathcal" => "Caligraphic-Regular"
   | "mathscr" => "Script-Regular"
@@ -125,6 +128,7 @@ def fontFace (font : String) : String :=
 /-- A text in the mathematical alphanumeric characters of the face. A character stays
 unchanged if Unicode has no such character for it. -/
 def styled (face : String) (s : String) : String :=
+  let face := if face == "Main-Bold" then "Math-Bold" else face
   if face == "Main-Regular" || face == "Math-Italic" then s
   else String.ofList (s.toList.map fun c => (mathAlphanumeric face c).getD c)
 
@@ -137,24 +141,44 @@ def isOperatorChar (ch : String) : Bool :=
       (0x27F0 ≤ c.toNat && c.toNat ≤ 0x27FF) || (0x2A00 ≤ c.toNat && c.toNat ≤ 0x2AFF)
   | _ => false
 
+/-- The base of a decimal alphabet, including Unicode mathematical digits. -/
+private def digitBase (c : Char) : Option Nat :=
+  if c.isDigit then some 0x30
+  else if 0x1D7CE ≤ c.toNat && c.toNat ≤ 0x1D7FF then
+    some (c.toNat - (c.toNat - 0x1D7CE) % 10)
+  else none
+
 /-- A symbol as a token element: a digit string as `mn`, an atom of an operator class as `mo`,
 and anything else as `mi`. When a font is set, a single letter is in the characters of the
 face. -/
 def symbolToken (face : Option String) (group : Group) (text : String) : String :=
-  let ch := symbolChar text
+  -- The symbol table maps a styled input letter to its drawing slot in a separate font.
+  let wide := text.toList.head?.any fun c => 0x1D400 ≤ c.toNat && c.toNat ≤ 0x1D7FF
+  let ch := if wide then text else symbolChar text
+  let face := match face with
+    | some "Math-BoldItalic" =>
+      if group == Group.mathord && (charMetrics ch "Math-BoldItalic" .math).isSome then face
+      else some "Main-Bold"
+    | f => f
+  let face := face.filter fun f => (charMetrics ch f .math).isSome
+  let value := match face with | some f => styled f ch | none => ch
   if ch.isEmpty then ""
-  else if ch.all Char.isDigit || ch == "." && group == .textord then el "mn" "" (escape ch)
+  else if ch.all (fun c => (digitBase c).isSome || (group == .textord && c == '.')) then
+    el "mn" "" (escape value)
   else if group.isAtom || isOperatorChar ch then el "mo" "" (escape ch)
   else
-    let ch := match face with | some f => styled f ch | none => ch
     let attr := match face with
       | some f => if f == "Main-Regular" && ch.length == 1 then " mathvariant=\"normal\"" else ""
       | none => ""
-    el "mi" attr (escape ch)
+    el "mi" attr (escape value)
+
+/-- The glyph of a delimiter. Only in a delimiter position do comparison signs denote
+angle brackets. -/
+private def fenceChar (d : String) : String := symbolChar (normalizeDelim d)
 
 /-- A delimiter of `\left`, `\right` or `\big` as an `mo` (nothing for `.`). -/
 def fence (d : String) (attrs : String := " fence=\"true\"") : String :=
-  if d == "." || d.isEmpty then "" else el "mo" attrs (escape (symbolChar d))
+  if d == "." || d.isEmpty then "" else el "mo" attrs (escape (fenceChar d))
 
 /-- The plain text of nodes (for `\text` and `\operatorname`). -/
 def plainText : Nat → Array Node → String
@@ -246,18 +270,118 @@ def unwrap (want : MathStyle) : Array Node → Nat → MathStyle × Array Node
   | #[.ordgroup _ _ b _], fuel + 1 => unwrap want b fuel
   | b, _ + 1 => (want, b)
 
-/-- The MathML of nodes in a row. Each node is written in the style that the layout gives it:
-where the markup alone would give another style, an `mstyle` sets `displaystyle`,
-`scriptlevel` or `math-shift`. -/
-def rowOf (c : MathMLCtx) : Nat → Array Node → String
+/-- A math digit, with the scripts that the parser puts on the last digit. -/
+private def digit? : Node → Option (String × Nat)
+  | .sym .math _ _ t | .supsub _ _ (some (.sym .math _ _ t)) .. => do
+    let [c] := t.toList | none
+    return (t, ← digitBase c)
+  | _ => none
+
+/-- Join a run of digits and at most one decimal point. A group, command or script ends the
+run. The scripts of the last digit apply to the whole number. -/
+private def numbers (ns : Array Node) : Array Node := Id.run do
+  let mut out := #[]
+  let mut digits := ""
+  let mut decimal := false
+  let mut alphabet := 0
+  let number := fun t => Node.sym .math .absent .textord t
+  for h : i in [0:ns.size] do
+    let n := ns[i]
+    if let some (digit, base) := digit? n then
+      if alphabet != base && !digits.isEmpty && digits != "." then
+        out := out.push (number digits)
+        digits := ""
+        decimal := false
+      alphabet := base
+      digits := digits ++ digit
+      if let .supsub m l _ sup sub := n then
+        out := out.push (.supsub m l (some (number digits)) sup sub)
+        digits := ""
+        decimal := false
+      continue
+    if let .sym .math _ .textord "." := n then
+      let next := ns[i + 1]?.bind digit?
+      if !decimal && next.any (fun d => digits.isEmpty || d.2 == alphabet) then
+        decimal := true
+        digits := digits.push '.'
+        continue
+    if !digits.isEmpty then
+      out := out.push (number digits)
+      digits := ""
+      decimal := false
+    out := out.push n
+  if !digits.isEmpty then out := out.push (number digits)
+  return out
+
+/-- Pair a scripted closing fence with its opener in this row. An unmatched fence or
+a punctuation mark such as a factorial does not consume the preceding expression. -/
+private def scriptBases (ns : Array Node) : Array Node := Id.run do
+  let mut out : Array Node := #[]
+  let mut stack : List (String × Nat) := []
+  for n in numbers ns do
+    match n with
+    | .sym .math _ .open t | .delimsizing .math _ _ "mopen" t =>
+      let glyph := fenceChar t
+      let close := match glyph with
+        | "(" => ")" | "[" => "]" | "{" => "}" | "⟨" => "⟩" | "⌈" => "⌉" | "⌊" => "⌋"
+        | "∣" | "∥" | "|" => glyph
+        | _ => ""
+      stack := (close, out.size) :: stack
+    | .sym .math _ .close t | .supsub _ _ (some (.sym .math _ .close t)) ..
+    | .delimsizing .math _ _ "mclose" t
+    | .supsub _ _ (some (.delimsizing .math _ _ "mclose" t)) .. =>
+      let ch := fenceChar t
+      if ch != "!" && ch != "?" then
+        if let (expected, start) :: rest := stack then
+          stack := rest
+          if !expected.isEmpty && ch == expected then
+            if let .supsub m l (some x) sup sub := n then
+              let body := (out.extract start out.size).push x
+              let base := Node.ordgroup m .absent body none
+              out := (out.shrink start).push (.supsub m l (some base) sup sub)
+              continue
+    | _ => pure ()
+    out := out.push n
+  return out
+
+/-- Remove braces in text, keeping formulas in their own mode. -/
+private def textParts : Nat → Array Node → Array Node
+  | 0, _ => #[]
+  | fuel + 1, ns => ns.flatMap fun
+    | .ordgroup .text _ b _ => textParts fuel b
+    | n => #[n]
+
+/-- An internal marker for automatic numbering. Escaped source cannot contain this element. -/
+private def autoNumber := "<mtext data-auto=\"\"/>"
+
+/-- Count just the automatic tags in the complete formula, in reading order. -/
+private def numbered (s : String) : String := Id.run do
+  if !s.contains autoNumber then return s
+  let first :: rest := s.splitOn autoNumber | return s
+  let mut out := first
+  for (part, i) in rest.zipIdx do
+    out := out ++ el "mtext" "" s!"({i + 1})" ++ part
+  return out
+
+/-- Write a formula with placeholders for automatic tags. -/
+private def rawRow (c : MathMLCtx) : Nat → Array Node → String
   | 0, _ => ""
-  | fuel + 1, ns => String.join (ns.toList.map (nodeOf c fuel))
+  | fuel + 1, ns =>
+    let line := fun xs => String.join ((scriptBases xs).toList.map (nodeOf c fuel))
+    let br := fun n => match n with | Node.cr _ _ true _ => true | _ => false
+    if !ns.any br then line ns
+    else
+      let (attrs, shown) := ({ c.shown with display := false }).toward c.style
+      el "mtable" "" <| String.join <| (ns.toList.splitOnP br).map fun xs =>
+        let body := String.join ((scriptBases xs.toArray).toList.map (nodeOf { c with shown } fuel))
+        let cell := if attrs.isEmpty then body else el "mstyle" attrs body
+        el "mtr" "" (el "mtd" "" cell)
 where
   /-- One node. -/
   nodeOf (c : MathMLCtx) : Nat → Node → String
     | 0, _ => ""
     | fuel + 1, n =>
-      let row := fun (c : MathMLCtx) (b : Array Node) => rowOf c fuel b
+      let row := fun (c : MathMLCtx) (b : Array Node) => rawRow c fuel b
       -- the nodes `b`, in the layout's style `want`, where the markup gives `shown`; a style
       -- command or a size that is all of `b` sets `want` itself, so that one `mstyle` does
       let slotRow := fun (shown : ShownStyle) (want : MathStyle) (b : Array Node) =>
@@ -278,9 +402,9 @@ where
       | .styling _ _ s _ b => slotRow c.shown (MathStyle.ofName s) b
       | .sizing _ _ _ b => slotRow c.shown st.textOf b
       | .htmlmathml _ _ _ m => el "mrow" "" (row c m)
-      | .tag _ _ b t => el "mrow" "" (row c b ++ el "mtext" "" (escape ("(" ++ plainText 50 t ++
-          ")")))
+      | .tag _ _ b t => el "mrow" "" (row c b ++ row c t)
       | .text _ _ b _ =>
+        let b := textParts fuel b
         -- runs of text as `mtext`; a formula inside the text (`$…$`) as MathML
         if b.all (fun x => match x with | .sym .. => true | _ => false) then
           el "mtext" "" (escape (plainText 50 b))
@@ -296,7 +420,7 @@ where
         if b.all (fun x => match x with | .sym .. => true | _ => false) then
           el "mi" "" (escape (plainText 50 b))
         else el "mrow" "" (row c b)
-      | .font _ _ f b => el "mrow" "" (rowOf { c with face := some (fontFace f) } fuel #[b])
+      | .font _ _ f b => el "mrow" "" (rawRow { c with face := some (fontFace f) } fuel #[b])
       | .supsub _ _ base sup sub =>
         let limits := limitsIn st base
         let b := match base with
@@ -367,10 +491,17 @@ where
           el "munderover" "" (arrow ++ slot (c.shown.script (compact := c.shown.compact)) st.sub u
             ++ over)
         | none => el "mover" "" (arrow ++ over)
-      | .array _ _ _ _ _ _ _ body _ _ _ _ =>
+      | .array _ _ _ _ _ _ _ body _ _ tags left =>
         let cell := { c.shown with display := false }
-        el "mtable" "" <| String.join <| body.toList.map fun r =>
-          el "mtr" "" (String.join (r.toList.map fun x => el "mtd" "" (slot cell st x)))
+        let ts := tags.getD #[]
+        let labels := ts.any fun t => match t with | .inl b => b | .inr _ => true
+        el "mtable" "" <| String.join <| body.toList.zipIdx.map fun (r, i) =>
+          let cells := String.join (r.toList.map fun x => el "mtd" "" (slot cell st x))
+          let label := if !labels then "" else el "mtd" "" <| match ts[i]? with
+            | some (.inr t) => slotRow cell st t
+            | some (.inl true) => autoNumber
+            | _ => ""
+          el "mtr" "" (if left == some true then label ++ cells else cells ++ label)
       | .phantom _ _ b => el "mphantom" "" (row c b)
       | .vphantom _ _ b => el "mphantom" "" (row c #[b])
       | .enclose _ _ l _ _ b =>
@@ -387,6 +518,16 @@ where
       | .mathchoice _ _ d t s ss =>
         el "mrow" "" (row c (match st.size with | 0 => d | 1 => t | 2 => s | _ => ss))
       | _ => ""
+
+/-- The MathML of nodes in a row. Each node is written in the style that the layout gives it:
+where the markup alone would give another style, an `mstyle` sets `displaystyle`,
+`scriptlevel` or `math-shift`. -/
+def rowOf (c : MathMLCtx) (fuel : Nat) (ns : Array Node) : String :=
+  numbered (rawRow c fuel ns)
+
+/-- Write a single node with its scripts and equation labels. -/
+def rowOf.nodeOf (c : MathMLCtx) (fuel : Nat) (n : Node) : String :=
+  numbered (rawRow.nodeOf c fuel n)
 
 /-- A parse tree as a `<math>` element (in display mode, `display="block"`), in display or
 text style. The source is kept as its TeX annotation. -/

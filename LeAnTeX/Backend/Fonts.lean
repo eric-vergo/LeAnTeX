@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX.OpenType
 import LeAnTeX.Layout.Display
@@ -124,9 +124,12 @@ private def greek (cap small vars : Nat) (c : Char) : Option Char :=
     (variants.idxOf? c.toNat).map fun i => Char.ofNat (vars + i)
 
 /-- The Unicode mathematical character that the KaTeX face draws for `c` (see the module
-docstring). The result is `none` when the face draws `c` as itself. -/
+docstring). `Math-Bold` is the Unicode alphabet for upright bold glyphs in MathML.
+The result is `none` when the face draws `c` as itself. -/
 def mathAlphanumeric (face : String) (c : Char) : Option Char :=
   match face with
+  | "Math-Bold" => (latin "" 0x1D400 0x1D41A (some 0x1D7CE) c).orElse fun _ =>
+      greek 0x1D6A8 0x1D6C2 0x1D6DC c
   | "Math-Italic" => (latin "italic" 0x1D434 0x1D44E none c).orElse fun _ =>
       greek 0x1D6E2 0x1D6FC 0x1D716 c
   | "Math-BoldItalic" => (latin "" 0x1D468 0x1D482 none c).orElse fun _ =>

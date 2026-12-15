@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX
 import LeAnTeXTest.MathBoxChecks
@@ -251,6 +251,20 @@ def texOverlays (fs : FontSet) (src : String) (c : Char) : IO (Option Bool) := d
     -- the display list is in em of the size: items' positions and sizes are scaled alike
     return some (overlaysIn fs (TeXMath.displayListOf fams l 655360).items c)
 
+/-- Compare the glyphs of proportional and typewriter text in both formula layouts. -/
+private def formulaQuotes : IO (Option Bool) := do
+  let .ok m ← MathBoxChecks.fontSet | return none
+  let src := "\\text{a\"b}\\texttt{c\"d}"
+  let .ok b := (layout src).result | return some false
+  let chars := fun (dl : DisplayList) => String.ofList (dl.items.toList.filterMap fun
+    | .glyph _ c .. => some c | _ => none)
+  let fallback := { m with text := fun k => m.text { k with family := .roman } }
+  for fonts in [m, fallback] do
+    let .ok fams := fonts.families 655360 | return some false
+    let .ok l := MathBoxChecks.texLayout fonts fams 10 src false | return some false
+    if chars (TeXMath.displayListOf fams l 655360) != "a”bc\"d" then return some false
+  return some (chars (DisplayList.ofBox b) == "a\"bc\"d")
+
 /-- The negation and private-use glyphs: `\not`'s slash is drawn over the relation after it,
 and every math symbol whose character is one of KaTeX's private-use characters is drawn with a
 glyph `privateUse` names (never with the math font's own glyph of that code point, which is a
@@ -275,13 +289,76 @@ def privateUseChecks (fs : FontSet) : Array (String × Bool) :=
     (s!"private use: every symbol drawn with one of KaTeX's private-use characters has its \
       glyph ({pua.size} symbols; unmapped: {unmapped.map (·.1)})", unmapped.isEmpty)]
 
+/-- Every spelling of an angle delimiter must draw the same glyphs and put the same
+expression under the exponent. The annotation keeps the spelling from the source. -/
+private def anglePairs : Bool := Id.run do
+  for (l, r) in [("\\bigl", "\\bigr"), ("\\Bigl", "\\Bigr"), ("\\biggl", "\\biggr"),
+      ("\\Biggl", "\\Biggr"), ("\\left", "\\right")] do
+    let source := fun a b => l ++ a ++ " x+y" ++ r ++ b ++ "^2"
+    let body := fun (s : String) => (s.splitOn "<annotation").headD ""
+    let .ok canonical := mathML (source "\\langle" "\\rangle") | return false
+    for a in ["<", "\\lt", "⟨", "\\langle"] do
+      for b in [">", "\\gt", "⟩", "\\rangle"] do
+        let src := source a b
+        let .ok tree := mathML src | return false
+        let .ok box := (layout src).result | return false
+        let glyphs := (DisplayList.ofBox box).items.toList.filterMap fun
+          | .glyph _ c .. => some c
+          | _ => none
+        if String.ofList glyphs != "⟨x+y⟩2" || body tree != body canonical ||
+            !has tree (escape src ++ "</annotation>") then return false
+  return true
+
 /-- The MathML writer's checks: structure of scripts, fractions, roots, fences, matrices,
 fonts and text; the source as the annotation, escaped; hostile nesting bounded. -/
 def mathMLChecks : Array (String × Bool) :=
   let m := fun (src : String) => (mathML src).toOption.getD ""
+  let d := fun (src : String) => (mathML src { displayMode := true }).toOption.getD ""
   let deep := String.join (List.replicate 600 "{") ++ "x" ++ String.join (List.replicate 600 "}")
   #[("mathml: a superscript", has (m "x^2") "<msup><mrow><mi>x</mi></mrow><mrow><mn>2</mn>\
       </mrow></msup>"),
+    ("mathml: the base of a power is the whole number",
+      ["12^3", "12³", "{12}^3"].all fun src =>
+        has (m src) "<msup><mrow><mn>12</mn></mrow><mrow><mn>3</mn>"),
+    ("mathml: Unicode bold letters and digits retain their alphabet",
+      has (m "𝐯=𝟏𝟐³") "<mi>𝐯</mi><mo>=</mo><msup><mrow><mn>𝟏𝟐</mn>"),
+    ("mathml: scripts on a closing fence apply to the delimited expression",
+      has (m "x(1+2)^3") "<mi>x</mi><msup><mrow><mo>(</mo><mn>1</mn><mo>+</mo><mn>2</mn>" &&
+        has (m "x)^3") "<mi>x</mi><msup><mrow><mo>)</mo>"),
+    ("mathml: all angle delimiter spellings agree with the layout", anglePairs),
+    ("mathml: normalize the middle delimiter and an unmatched closer",
+      has (m "\\left(1\\middle>2\\right)") "<mo fence=\"true\">⟩</mo>" &&
+        has (m "x\\bigr>^2") "<mi>x</mi><msup><mrow><mo stretchy=\"false\">⟩</mo>"),
+    ("mathml: comparisons do not form a pair",
+      ["x<y>z^2", "x\\lt y\\gt z^2"].all fun src =>
+        has (m src) "<mi>x</mi><mo>&lt;</mo><mi>y</mi><mo>&gt;</mo><msup><mrow><mi>z</mi>"),
+    ("mathml: nested sized and plain fences",
+      let s := m "\\Bigl[1+(2+3)^4\\Bigr]^5"
+      has s "<msup><mrow><mo stretchy=\"false\">[</mo>" && has s "<msup><mrow><mo>(</mo>"),
+    ("mathml: vertical fences pair only with the corresponding closer",
+      has (m "\\lvert a+b\\rvert^2") "<msup><mrow><mo>∣</mo><mi>a</mi>" &&
+        has (m "\\lVert x\\rVert_2") "<msub><mrow><mo>∥</mo><mi>x</mi>" &&
+        has (m "\\lvert x\\rVert^2") "<mi>x</mi><msup><mrow><mo>∥</mo>"),
+    ("mathml: a mismatched sized closer keeps its own script",
+      has (m "\\bigl(x\\bigr]^2") "<mi>x</mi><msup><mrow><mo stretchy=\"false\">]</mo>"),
+    ("mathml: two scripts on a decimal",
+      has (m "12.34_1^2") "<msubsup><mrow><mn>12.34</mn></mrow>"),
+    ("mathml: a brace, space or sign ends the number",
+      ["1{2}^3", "1\\,2^3", "1+2^3", "1.2.3"].all fun src =>
+        !has (m src) "<mn>12" && !has (m src) "<mn>1.2.3"),
+    ("mathml: a vector, a scalar and a bold number",
+      let s := m "\\mathbf{v}=v+\\mathbf{12}"
+      has s "<mi>𝐯</mi>" && has s "<mi>v</mi>" && has s "<mn>𝟏𝟐</mn>"),
+    ("mathml: bold italic and upright Greek",
+      has (m "\\boldsymbol{\\alpha}") "<mi>𝜶</mi>" && has (m "\\mathbf{\\Gamma}") "<mi>𝚪</mi>"),
+    ("mathml: a line break separates equations", has (m "a\\\\b") "</mtr><mtr>"),
+    ("mathml: tag punctuation comes from the parser",
+      has (d "x=0\\tag{A}") "<mtext>(A)</mtext>" && has (d "x=0\\tag*{A}") "<mtext>A</mtext>"),
+    ("mathml: math in a tag", has (d "x=1\\tag{$\\frac{1}{2}$}") "<mfrac>"),
+    ("mathml: explicit and automatic row tags",
+      let s := d "\\begin{align}a&=b\\tag{A}\\\\c&=d\\\\e&=f\\notag\\\\g&=h\\end{align}"
+      has s "<mtext>(A)</mtext>" && has s "<mtext>(1)</mtext>" &&
+        has s "<mtext>(2)</mtext>" && !has s "<mtext>(3)</mtext>"),
     ("mathml: a fraction and a relation", has (m "\\frac{a}{b} < c")
       "<mfrac><mrow><mi>a</mi></mrow><mrow><mi>b</mi></mrow></mfrac><mo>&lt;</mo>"),
     ("mathml: a root with its index", has (m "\\sqrt[3]{y}") "<mroot>"),
@@ -291,6 +368,8 @@ def mathMLChecks : Array (String × Bool) :=
     ("mathml: a matrix", has (m "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}")
       "<mtable><mtr><mtd>"),
     ("mathml: a blackboard letter", has (m "\\mathbb{R}") "<mi>ℝ</mi>"),
+    ("mathml: a literal double quote in KaTeX text",
+      has (m "\\text{a\"b}") "<mtext>a&quot;b</mtext>"),
     ("mathml: text", has (m "\\text{if } x") "<mtext>if </mtext>"),
     ("mathml: the source is the annotation, escaped", has (m "a<b")
       "<annotation encoding=\"application/x-tex\">a&lt;b</annotation>"),
@@ -322,6 +401,8 @@ def run (update : Bool := false) : IO (Array String) := do
   let g ← goldens fonts update
   let mut cs := checks fonts ++ privateUseChecks fonts.set ++ placementChecks fonts.set ++
     mathMLChecks ++ MathMLStyleChecks.checks
+  if let some ok ← formulaQuotes then
+    cs := cs.push ("quotes: only proportional TeX text substitutes the closing quote", ok)
   for src in ["a\\ne b", "a\\not< b"] do
     if let some ok ← texOverlays fonts.set src (Char.ofNat 0x0338) then
       cs := cs.push (s!"not: the TeX-rule layout's slash of {src} is centred on the relation", ok)

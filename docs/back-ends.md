@@ -107,6 +107,28 @@ alphanumeric characters, the source as an `application/x-tex` annotation. Spacin
 sizes and boxes keep only their content. Text is escaped and nesting past 200 levels is left
 out. It is not drawn: the picture stays the formula's appearance.
 
+The writer puts adjacent digits and one decimal point in one number. In `12^3` and `12³`
+the base is 12. In `1{2}^3` the braces keep the 2 separate. The identifier in `\mathbf{v}`
+is a Unicode bold letter. The identifier in `v` is a different letter. The same distinction
+applies to digits. The writer keeps Unicode mathematical letters and digits in the source
+alphabet. A script on a closing parenthesis applies to the expression in parentheses.
+The same rule applies to paired brackets, braces, angle brackets, floors, ceilings and
+explicit vertical fences such as `\lvert` and `\rvert`. Sized fences such as `\bigl(` and
+`\bigr)` can nest with other pairs. If the closer has no matching opener, only the closer
+gets the script. In delimiter commands, `<` and `\lt` give the same angle bracket as
+`\langle`. The same rule applies to `>`, `\gt` and `\rangle`. Outside these commands,
+the comparison signs keep their usual meaning.
+
+Each line break starts a table row. Each explicit equation tag keeps its text, punctuation
+and formulas. An alignment has a cell for the tag on each row if it has any tags. Automatic
+numbers start at 1 for each formula, as in the default display list. Only rows with an
+automatic number advance the count. The formula API has no document counter or reference
+lookup. The annotation keeps the input except for characters that XML cannot contain.
+
+After `lake build`, run `node tools/check-mathml.mjs` with Playwright and Chromium.
+The test reads the browser accessibility tree for inline and display formulas. It checks
+the text under each role, including the rows of an alignment. Speech depends on the reader.
+
 The writer gives each part of the formula the math style that the layout gives it in the
 picture. The styles are display, text, script and scriptscript, each cramped or not. MathML
 Core sets most of these styles from the structure: scripts, fractions and roots change the style

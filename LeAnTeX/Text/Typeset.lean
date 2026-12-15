@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX.Text.Source
 import LeAnTeX.Text.Font
@@ -731,7 +731,7 @@ def flushRun : M Unit := do
   let tf ← fontFor s.runKey
   -- a monospaced font has neither TeX's ligatures nor hyphenation (LaTeX's typewriter
   -- families load it without them and set no hyphen character)
-  let cs := if tf.info.mono then s.run else texLigatures s.run
+  let cs := tf.info.runChars (s.runKey.family == .mono) s.run
   -- the words LuaTeX hyphenates: runs of letters that start the list, follow a glue, a box
   -- or a rule (a strut), or follow a character that is not a letter (other than an explicit
   -- hyphen); not those right after a penalty, a kern or a discretionary

@@ -1,8 +1,9 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX.OpenType
+import LeAnTeX.Text.Font
 import LeAnTeX.OpenType.Display
 import LeAnTeX.Json
 import LeAnTeXTest.Cases
@@ -19,8 +20,8 @@ import LeAnTeXTest.JsonParse
   (`LEANTEX_FONT_DIRS`, a colon-separated list, or `/usr/local/texlive/*/texmf-dist/fonts/
   opentype/public/{lm,lm-math}`) and skipped, with a note, when absent or different.
 * Against TeX (`fixtures/text/boxes.jsonl`): every recorded box's glyphs, their widths and the
-  kerns between them, as LuaTeX set them, follow from the reader's character map, `liga`
-  ligatures, advances and `GPOS` kerning, scaled to the box's size.
+  kerns between them, as LuaTeX set them, follow from TeX substitutions and the reader's
+  character map, `liga` ligatures, advances and `GPOS` kerning, scaled to the box's size.
 * Fuzzing (`fuzz`): mutated copies of the fonts (bytes changed, fields set to extreme values,
   files cut short) must each be read to a font or to a `FontError`, and every query on a font
   read must return.
@@ -210,8 +211,8 @@ def texLigatureChars : List Char := ['`', '\'', '"', '-']
 
 /-- Compares the boxes LuaTeX set (`fixtures/text/boxes.jsonl`, their texts from
 `corpus/text/boxes.jsonl`) with the reader's glyphs, ligatures, advances and kerns. Returns
-the number compared, the number skipped (a font not found, a character outside the font, or a
-TeX ligature character) and the failures. -/
+the number compared, the number skipped (a font not found or a character
+outside the font) and the failures. -/
 def checkBoxes : IO (Nat × Nat × Array String) := do
   let corpus ← readJsonLines "corpus/text/boxes.jsonl"
   let fixture ← readJsonLines "fixtures/text/boxes.jsonl"
@@ -227,7 +228,6 @@ def checkBoxes : IO (Nat × Nat × Array String) := do
     let fontJ := jat ((b.get? "fonts").getD .null) 0
     let file := ((fontJ.get? "file").bind Json.getStr?).getD ""
     let size := ((fontJ.get? "size").bind jint?).getD 0
-    if text.any (texLigatureChars.contains ·) then skipped := skipped + 1; continue
     let f? ← match cache.find? (·.1 == file) with
       | some (_, f) => pure (some f)
       | none => do
@@ -236,6 +236,10 @@ def checkBoxes : IO (Nat × Nat × Array String) := do
         | .ok f => cache := cache.push (file, f); pure (some f)
         | .error _ => pure none
     let some f := f? | skipped := skipped + 1; continue
+    let text := if text.any (texLigatureChars.contains ·) then
+        let info := Text.FontInfo.ofFont f file
+        String.ofList (info.textChars text.toList.toArray).toList
+      else text
     if text.any (fun c => c != ' ' && f.glyph c == 0) then skipped := skipped + 1; continue
     compared := compared + 1
     -- TeX's material word by word: glyphs (a discretionary by its unbroken text) and kerns.
