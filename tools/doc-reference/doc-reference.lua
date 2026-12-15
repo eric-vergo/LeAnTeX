@@ -81,6 +81,13 @@ local function hasGlyph(head)
   return false
 end
 
+-- LuaTeX clamps the cumulative adjustment and rounds ties away from zero.
+local function roundGlue(value)
+  value = math.min(1073741823, math.max(-1073741823, value))
+  if value < 0 then return -math.floor(-value + 0.5) end
+  return math.floor(value + 0.5)
+end
+
 -- The glue a set box gives its glue items, as TeX's hlist_out and vlist_out compute it: the
 -- stretch (or shrink) of the set order is accumulated and the running total rounded, so the
 -- rounding errors do not add up. Returns a function from a glue node to its size.
@@ -91,15 +98,25 @@ local function glueSizer(box)
     local w = g.width
     if box.glue_sign == 1 and g.stretch_order == box.glue_order then
       total = total + g.stretch
-      local now = math.floor(box.glue_set * total + 0.5)
+      local now = roundGlue(box.glue_set * total)
       w, done = w + now - done, now
     elseif box.glue_sign == 2 and g.shrink_order == box.glue_order then
       total = total - g.shrink
-      local now = math.floor(box.glue_set * total + 0.5)
+      local now = roundGlue(box.glue_set * total)
       w, done = w + now - done, now
     end
     return w
   end
+end
+
+-- Verify cumulative rounding on opposite sides of zero. Two adjustments
+-- of half a scaled point must consume one scaled point, on the first glue.
+do
+  local g = { width = 8, stretch = 1, shrink = 1, stretch_order = 0, shrink_order = 0 }
+  local shrink = glueSizer({ glue_sign = 2, glue_order = 0, glue_set = 0.5 })
+  local stretch = glueSizer({ glue_sign = 1, glue_order = 0, glue_set = 0.5 })
+  assert(shrink(g) == 7 and shrink(g) == 8, "incorrect cumulative shrink rounding")
+  assert(stretch(g) == 9 and stretch(g) == 8, "incorrect cumulative stretch rounding")
 end
 
 -- The lines and rules of a box placed with its reference point at (x, y) (y its baseline for
