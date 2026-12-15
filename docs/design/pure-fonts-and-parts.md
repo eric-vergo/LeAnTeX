@@ -291,11 +291,20 @@ of its leaves. An item without ink (a space) is not a piece.
 
 ### Matching
 
-`Label.Piece.matching a b` gives the pairs of pieces of two labels with the same id, for ids
-that are tags or source texts, largest pieces first. A tag is equal only to the same tag, and a
-source text only to the same source text with the same number. With `ignoreTags`, tags are not
-compared and the material of a tagged group is matched by its source texts. It is the base of
-a morph that keeps what two formulas have in common. How the pieces move is for the caller.
+`Label.Piece.matchPlan a b` first pairs parts that have the same explicit tag. It then
+compares source texts, starting with groups that have the most leaves. A pair reserves its
+leaves in both formulas. A group that contains a reserved part cannot move as a whole.
+
+The number in a name such as `x#2` gives the order in one formula. An edit can change
+that order. For example, when `x+x^2` changes to `x^2+x`, the power moves as one piece.
+The remaining `x` on the left matches the remaining `x` on the right. If a text has more
+than one available partner, the plan gives a warning. Use distinct `\htmlId` tags to tell
+the occurrences apart. With `ignoreTags`, the matcher skips tags and compares the texts
+inside tagged groups.
+
+`Label.Piece.matching a b` gives only the pairs in source order. For an animation, use
+the plan. Move the `pairs`, fade out the leaves in `fadeOut`, fade in the leaves in
+`fadeIn` and show `warnings` to the author. The caller draws the animation.
 
 ### Limits
 

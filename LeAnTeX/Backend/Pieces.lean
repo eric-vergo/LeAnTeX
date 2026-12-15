@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX.Backend.Label
 import LeAnTeX.Backend.Svg
@@ -1019,30 +1019,102 @@ def key? (p : Piece) (ignoreTags : Bool) : Option PieceId :=
   | .tag t => if ignoreTags then none else some (.tag t)
   | id => some id
 
-/-- The pieces that two labels have in common, as pairs of a piece of `a` and the piece of `b`
-with the same id. Only ids of the same kind are equal: a tag matches a tag with the same name,
-and a source text matches the same source text with the same number. A tag never matches a
-source text, and a position is not a reason to match. With `ignoreTags`, tags are not compared:
-the material of a tagged group is then matched by the source texts of the pieces in it. A pair
-in a group that is itself in a pair is left out, so each pair is the largest piece that
-matches. The pairs are in the order of `a`. -/
-def matching (a b : Array Piece) (ignoreTags : Bool := false) : Array (Piece × Piece) := Id.run do
-  let mut byKey : Std.HashMap PieceId Piece := {}
-  for p in b do
-    if let some k := p.key? ignoreTags then
-      if !byKey.contains k then byKey := byKey.insert k p
-  let mut matched : Array Bool := Array.replicate a.size false
-  let mut out := #[]
-  for h : i in [0:a.size] do
-    let p := a[i]
-    if (p.parent.bind (matched[·]?)).getD false then
-      matched := matched.setIfInBounds i true
-      continue
-    let some k := p.key? ignoreTags | continue
-    if let some q := byKey[k]? then
-      matched := matched.setIfInBounds i true
-      out := out.push (p, q)
+/-- The common pieces of two labels and the leaves that have no partner. A caller can show
+the warnings to the author and fade each unmatched leaf in or out. -/
+structure MatchPlan where
+  /-- Disjoint pairs, in the order of the source label. -/
+  pairs : Array (Piece × Piece)
+  /-- Leaves of the source to fade out. -/
+  fadeOut : Array Piece
+  /-- Leaves of the destination to fade in. -/
+  fadeIn : Array Piece
+  /-- Names or texts with more than one possible assignment. -/
+  warnings : Array String
+
+/-- Selected nodes of a piece tree and their proper ancestors. -/
+private structure Reserved where
+  roots : Std.HashSet Nat := {}
+  ancestors : Std.HashSet Nat := {}
+
+/-- Reserve the entire subtree at `i` and exclude every group containing it. -/
+private def reserve (ps : Array Piece) (i : Nat) (r : Reserved) : Reserved := Id.run do
+  let mut ancestors := r.ancestors
+  let mut parent := ps[i]?.bind (·.parent)
+  for _ in [0:ps.size] do
+    let some j := parent | break
+    if ancestors.contains j then break
+    ancestors := ancestors.insert j
+    parent := ps[j]?.bind (·.parent)
+  return ⟨r.roots.insert i, ancestors⟩
+
+/-- Does the subtree contain or lie inside a selected piece? -/
+private def overlaps (ps : Array Piece) (r : Reserved) (i : Nat) : Bool := Id.run do
+  if r.ancestors.contains i then return true
+  let mut cur := some i
+  for _ in [0:ps.size] do
+    let some j := cur | break
+    if r.roots.contains j then return true
+    cur := ps[j]?.bind (·.parent)
+  return false
+
+/-- Collect candidates by explicit name or source text, independent of occurrence number. -/
+private def candidates (ps : Array Piece) (ignoreTags : Bool) :
+    Std.HashMap PieceId (Array Nat) := Id.run do
+  let mut out : Std.HashMap PieceId (Array Nat) := {}
+  for h : i in [0:ps.size] do
+    let p := ps[i]
+    let some id := p.key? ignoreTags | continue
+    let key := match id with
+      | .text t _ => if !ignoreTags && p.tag.isSome then .tag (p.tag.getD "") else .text t 1
+      | k => k
+    out := out.alter key fun old => some ((old.getD #[]).push i)
   return out
+
+/-- The leaves outside all selected subtrees, in label order. -/
+private def remaining (ps : Array Piece) (r : Reserved) : Array Piece :=
+  ps.zipIdx.filterMap fun (p, i) =>
+    if p.isGroup || overlaps ps r i then none else some p
+
+/-- Match explicit names first. Then match a text only if exactly one available piece in
+each label has it. Larger subtrees take precedence. With `ignoreTags`, compare only text
+keys. A match excludes all its leaves in both labels. -/
+def matchPlan (a b : Array Piece) (ignoreTags : Bool := false) : MatchPlan := Id.run do
+  let left := candidates a ignoreTags
+  let right := candidates b ignoreTags
+  let mut keys := #[]
+  for (key, is) in left do
+    let some js := right[key]? | continue
+    let size := fun (ps : Array Piece) (idx : Array Nat) =>
+      idx.foldl (fun n i => max n (ps[i]?.map (·.leafCount) |>.getD 0)) 0
+    keys := keys.push (key, max (size a is) (size b js), is, js)
+  let tagged := fun k => k matches PieceId.tag _
+  let ordered := keys.qsort fun (k, n, is, _) (l, m, js, _) =>
+    if tagged k != tagged l then tagged k
+    else if n != m then n > m else is[0]?.getD 0 < js[0]?.getD 0
+  let mut src : Reserved := {}
+  let mut dst : Reserved := {}
+  let mut pairs := #[]
+  let mut warnings := #[]
+  for (key, _, is, js) in ordered do
+    let xs := is.filter (!overlaps a src ·)
+    let ys := js.filter (!overlaps b dst ·)
+    if xs.isEmpty || ys.isEmpty then continue
+    let (#[i], #[j]) := (xs, ys) | do
+      warnings := warnings.push s!"Ambiguous formula part {key}. Give each part a unique tag."
+      continue
+    let some p := a[i]? | continue
+    let some q := b[j]? | continue
+    src := reserve a i src
+    dst := reserve b j dst
+    pairs := pairs.push (i, p, q)
+  return {
+    pairs := (pairs.qsort (·.1 < ·.1)).map (·.2), warnings,
+    fadeOut := remaining a src, fadeIn := remaining b dst }
+
+/-- The pairs of `matchPlan` in source order. Use the plan for the unmatched leaves and
+warnings. The occurrence numbers of two matched pieces can differ. -/
+def matching (a b : Array Piece) (ignoreTags : Bool := false) : Array (Piece × Piece) :=
+  (matchPlan a b ignoreTags).pairs
 
 /-- The invariants of the pieces of a display list with `items` items, as a check:
 

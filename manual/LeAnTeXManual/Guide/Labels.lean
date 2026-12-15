@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import VersoManual
 import LeAnTeXManual.Meta
@@ -355,10 +355,13 @@ These functions find pieces:
 * {name}`LeAnTeX.Label.Piece.topLevel` gives the pieces that are in no group.
 * {name}`LeAnTeX.Label.Piece.children` and {name}`LeAnTeX.Label.Piece.leaves` give the pieces
   of a group.
-* {name}`LeAnTeX.Label.Piece.matching` gives the pieces that two labels have in common. It
-  makes pairs of the pieces with the same `id`. A tag makes a pair only with the same tag, and
-  a source text only with the same source text. A position makes no pair. A program that
-  changes one formula into a different formula keeps these pieces.
+* {name}`LeAnTeX.Label.Piece.matchPlan` makes pairs of pieces. Tags have priority. Then
+  the function compares source texts, with the largest groups first. A pair uses each leaf
+  only once. If there is more than one possible match, show the warning to the author.
+  Move the pairs. Fade out the leaves in `fadeOut` and fade in the leaves in `fadeIn`.
+* {name}`LeAnTeX.Label.Piece.matching` gives only the pairs. In `x+x^2` and `x^2+x` the
+  powers make one pair. The two other letters `x` make a pair even though their numbers
+  are different.
 
 Some pieces have names that you do not expect:
 

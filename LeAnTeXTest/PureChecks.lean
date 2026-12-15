@@ -683,6 +683,20 @@ def pieceChecks : Array (String × Bool) := Id.run do
     ("pieces: a named base takes precedence over the surrounding power",
       (pairs "$\\htmlId{base}{x}^2$" "$\\htmlId{base}{x}^2$" false).contains
         ("#base", "#base")),
+    ("pieces: ambiguous leaves fade in both labels and give a warning",
+      let plan := Label.Piece.matchPlan (piecesOf "$x+x$") (piecesOf "$x+x$")
+      plan.fadeOut.map (·.name) == #["x", "x#2"] &&
+        plan.fadeIn.map (·.name) == #["x", "x#2"] && plan.warnings.size == 1),
+    ("pieces: every leaf moves or fades exactly once in each label",
+      let a := piecesOf "$x+x^2+y$"
+      let b := piecesOf "$x^2+x+z$"
+      let plan := Label.Piece.matchPlan a b
+      let covered := fun (ps fades : Array Label.Piece) (matched : Array Label.Piece) =>
+        let actual := fades ++ matched.flatMap fun p => Label.Piece.leaves ps p.id
+        (actual.map (·.name)).qsort (· < ·) ==
+          ((ps.filter (!·.isGroup)).map (·.name)).qsort (· < ·)
+      covered a plan.fadeOut (plan.pairs.map (·.1)) &&
+        covered b plan.fadeIn (plan.pairs.map (·.2))),
     ("pieces: pieces with ids from positions do not match",
       (pairs "$\\frac{a}{b}$" "$\\frac{c}{d}$" false).isEmpty),
     ("pieces: a tag matches a tag, a text matches a text, and not the one the other",
