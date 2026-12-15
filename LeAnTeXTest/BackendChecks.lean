@@ -205,6 +205,22 @@ def checks (fonts : Fonts) : Array (String × Bool) :=
         match render fonts "A $\\@firstoftwo  {x}{PRIVATE}$" { html := page } with
         | .ok s => has s "<use " && !has s "PRIVATE"
         | .error _ => false),
+    ("a hidden semantic branch cannot add or remove a negation",
+      [("x\\in A", "x\\notin PRIVATE"), ("x\\notin A", "x\\in PRIVATE"),
+       ("\\cancel{p}", "PRIVATE")].all fun (visible, hidden) =>
+        let src := "\\html@mathml{" ++ visible ++ "}{" ++ hidden ++ "}"
+        match render fonts src { math := true, html := true } with
+        | .ok s => has s ("aria-label=\"" ++ visible ++ "\"") && !has s "PRIVATE"
+        | .error _ => false),
+    ("unrecognized slash displacement does not assert membership or its negation",
+      let src := "\\html@mathml{\\mathrel{{\\in}\\mathllap{/\\mskip2mu}}}{PRIVATE}"
+      match render fonts src { math := true, html := true } with
+      | .ok s => has s "aria-label=\"Formula\"" && !has s "PRIVATE" && !has s "data-tex=\""
+      | .error _ => false),
+    ("an unknown box color can appear only as drawing paint in an expanded formula",
+      let page := html "\\newcommand{\\sample}{\\colorbox{customshade}{a b}}$\\sample$"
+      has page "aria-label=\"Formula\"" && !has page "data-tex=\"" &&
+        !has (page.replace "fill=\"customshade\"" "") "customshade"),
     ("verbatim punctuation and control sequences are visible literal content",
       ["\\verb|50%|+x", "\\verb*|50%|+x", "\\verb|\\@firstoftwo{a}{b} 50%|+x"].all
         fun src => match render fonts src { math := true, html := true } with
@@ -524,6 +540,49 @@ def mathMLChecks : Array (String × Bool) :=
     ("mathml: an operator name with an accent under it",
       has (m "\\varinjlim_{a}") "<mi>l</mi><mi>i</mi><mi>m</mi>")]
 
+/-- The expanded alternative must draw the original formula, including overlays and nested
+SVG paths. Check the actual HTML label and copy text against the alternative being replayed. -/
+private def replayAlternatives (fonts : Fonts) (cfg : Text.Settings) :
+    Array (String × Bool) := Id.run do
+  let run := fun body =>
+    let src := "\\documentclass{article}\\usepackage{amsmath}\\begin{document}" ++
+      body ++ "\\end{document}"
+    (Doc.typesetDocument src fonts.resolver cfg).toOption
+  let draw := fun term => (run ("$" ++ term ++ "$")).map (fun d => svgPages fonts.set d)
+  let mut tests := #[]
+  let mode := if cfg.mathTfms.isEmpty then "KaTeX" else "TeX"
+  for term in ["x\\notin A", "x∉A", "x\\notni A", "x\\not\\in A", "a\\neq b", "a\\ne b",
+      "a\\not=b", "a\\not\\equiv b", "\\cancel{p}", "\\bcancel{q}", "\\xcancel{q}",
+      "\\sout{q}", "\\phase{q}", "\\angl{q}", "\\boxed{x}", "\\fbox{if true}",
+      "\\text{if and only if}", "\\text{not equal}", "\\text{a b}", "\\text{a b}^2",
+      "\\text{a \\& b}", "\\text{50\\% off}", "\\textbf{if true}", "\\text{a\\ b}",
+      "\\text{a~b}", "\\text{a \\# b \\_ c}", "\\text{A \\textbf{big cat} slept}",
+      "\\text{a \\(x\\) b}", "x\\mathllap{p}", "x\\mathrlap{p}", "x\\mathclap{p}",
+      "\\reflectbox{abc}", "\\hbox{if true}", "\\text{a\\hspace{2pt}b}",
+      "\\text{a\\,b}", "\\colorbox{red}{a b}", "\\fcolorbox{red}{blue}{a b}",
+      "\\boxed{\\frac{a}{b}}", "\\text{up \\(\\frac{x}{y}\\) down}", "x∌A",
+      "\\mathreflectbox{x}", "\\xrightarrow{v}", "\\xrightarrow[u]{v}"] do
+    let test := mode ++ " visible alternative for " ++ term
+    let some macroDoc := run ("\\newcommand{\\sample}{" ++ term ++ "}$\\sample$")
+      | tests := tests.push (test, false); continue
+    let some p := macroDoc.pages[0]? | tests := tests.push (test, false); continue
+    let some f := (pageDisplayList macroDoc.fonts p).formulas[0]?
+      | tests := tests.push (test, false); continue
+    let expected := svgPages fonts.set macroDoc
+    let label := escape f.source
+    let page := (htmlPages fonts.set macroDoc).1
+    tests := tests.push (test, !label.isEmpty && label != "Formula" && !has label "\\@" &&
+      has page ("aria-label=\"" ++ label ++ "\"") && has page ("-a\">$" ++ label ++ "$") &&
+      draw term == some expected && draw f.source == some expected)
+  for (term, changed) in [("x\\notin A", "x\\in A"), ("a\\neq b", "a=b"),
+      ("\\text{if true}", "\\text{iftrue}"), ("\\cancel{x}", "x"),
+      ("\\cancel{x}", "\\bcancel{x}"), ("\\boxed{x}", "x")] do
+    let a := draw term
+    let b := draw changed
+    tests := tests.push (mode ++ " drawing distinguishes " ++ term ++ " from " ++ changed,
+      a.isSome && b.isSome && a != b)
+  return tests
+
 /-- A formula must own its own glyphs after paragraph, box, footnote and page placement.
 Test both HTML views with inline and external styles. -/
 private def documentChecks (fonts : Fonts) : IO (Array (String × Bool)) := do
@@ -531,7 +590,9 @@ private def documentChecks (fonts : Fonts) : IO (Array (String × Bool)) := do
   let src := "\\documentclass{article}\\begin{document}One $x$.\\par Two $y$.\\par " ++
     "Three $z$.\\footnote{Note $b$.}\\par Body \\mbox{Box $c$} end $d$.\\newpage " ++
     "Other $e$. $a+b=c$.\\end{document}"
-  let mut tests := #[]
+  let mut tests := replayAlternatives fonts {}
+  if tfms.contains "cmmi10" then
+    tests := tests ++ replayAlternatives fonts { mathTfms := tfms }
   -- In the TeX-rule layout pmod supplies its own parentheses and mod. KaTeX calls pod.
   for useTeX in [false, true] do
     if useTeX && !tfms.contains "cmmi10" then continue

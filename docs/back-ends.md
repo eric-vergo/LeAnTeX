@@ -130,6 +130,18 @@ structural reading gets a generic label. Layout-specific substitutions can give 
 readings. In particular the TeX-rule layout supplies its own `\pmod` body, whereas the
 KaTeX-compatible layout expands `\pmod` through `\pod`.
 
+Reconstruction preserves relation overlays such as `\notin`, the alignment of overlapping
+boxes, cancellation and strike marks, phase and angle marks, and ordinary and mathematical
+frames. Text retains word spaces, escaped punctuation, its font command and nested math.
+The accessible spelling can differ from the input. For instance, an expanded `\neq` can
+read `\not =`. Only the drawing branch can supply the negation. A separate MathML branch
+cannot insert or remove it.
+
+An unfamiliar slash displacement in the membership overlay, a box with a color outside
+the sixteen basic CSS names, and unsupported parse nodes receive a generic alternative
+when reconstruction is needed. The drawing can still carry its explicit fill color.
+Text and formula alternatives do not describe every typographical adjustment.
+
 For local inspection, `Text.typesetWithSources` and `Doc.typesetDocumentWithSources` return
 a `Text.Sourced` value. Its `result` is the usual fragment or document. Its `spans` describe
 direct bodies seen during the final pass, in execution order. `run.excerpts? source` returns

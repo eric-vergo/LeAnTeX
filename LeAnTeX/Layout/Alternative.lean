@@ -103,19 +103,37 @@ where
       let word := fun (s : String) =>
         if s.startsWith "\\" && s.toList.getLast?.any Char.isAlpha then s ++ " " else s
       match n with
+      | .sym _ _ .spacing "\\nobreakspace" => return "~"
+      | .sym .text _ .spacing t => return if t == "\\ " || t == "~" then t else " "
       | .sym _ _ .spacing _ => return ""
+      | .sym _ _ _ "\\@not" => return "\\not "
+      -- Recognize the actual slash overlay, regardless of its input alias. Only the
+      -- drawing branch is authoritative. A different MathML branch is never inspected.
+      | .mclass _ _ "mrel" #[.ordgroup _ _ #[.sym _ _ _ "\\in"] _,
+          .lap _ _ "llap" (.ordgroup _ _ #[.sym _ _ _ "/", .kern _ _ k] _)] _ =>
+        guard (k.unit == "mu" && k.number == 1)
+        return "\\notin "
+      | .mclass _ _ "mrel" #[.lap _ _ "rlap" (.ordgroup _ _ #[.sym _ _ _ "\\@not"] _)] _ =>
+        return "\\not "
+      | .htmlmathml _ _ #[.htmlmathml _ _ #[
+          .mclass _ _ "mrel" #[.lap _ _ "rlap" (.ordgroup _ _ #[.sym _ _ _ "\\@not"] _)] _,
+          .sym _ _ .spacing "\\nobreak"] _, .sym _ _ _ "\\ni"] _ => return "\\notni "
       | .sym _ _ _ t => return word t
       | .ordgroup _ _ b _ =>
         let body ← row st fuel b
         return if body.isEmpty then "" else group body
-      | .color _ _ _ b | .mclass _ _ _ b _ | .html _ _ _ b | .hbox _ _ b
+      | .color _ _ _ b | .mclass _ _ _ b _ | .html _ _ _ b
       | .pmb _ _ _ b | .href _ _ _ b | .htmlmathml _ _ b _ => row st fuel b
+      | .hbox _ _ b => return "\\hbox" ++ group (← row .text fuel b)
+      | .kern .text _ dim => return "\\kern" ++ group (toString dim.number ++ dim.unit)
+      | .styling .text _ "text" (some true) b =>
+        return "\\(" ++ (← row .text fuel b) ++ "\\)"
       | .styling _ _ s _ b => row (MathStyle.ofName s) fuel b
       | .sizing _ _ _ b => row st.textOf fuel b
       | .tag _ _ b t => return (← row st fuel b) ++ "\\tag" ++ group (← row st fuel t)
-      | .text _ _ b _ =>
+      | .text _ _ b font =>
         let text ← row st fuel b
-        return if text.isEmpty then "" else "\\text" ++ group text
+        return if text.isEmpty then "" else font.getD "\\text" ++ group text
       | .verb _ _ b _ =>
         let c ← ['|', '!', '/'].find? fun c => !b.contains c
         return "\\verb" ++ c.toString ++ b ++ c.toString
@@ -154,8 +172,42 @@ where
           return "&".intercalate values.toList
         return "\\begin{matrix}" ++ "\\\\".intercalate rows.toList ++ "\\end{matrix}"
       | .phantom .. | .vphantom .. | .kern .. | .rule .. => return ""
-      | .enclose _ _ _ _ _ b | .smash _ _ b _ _ | .vcenter _ _ b | .raisebox _ _ _ b
-      | .lap _ _ _ b | .reflectbox _ _ b | .cdlabelparent _ _ b => row st fuel #[b]
+      | .enclose _ _ "\\fbox" _ _ (.styling .text _ "text" (some true)
+          #[.ordgroup _ _ #[.styling .text _ "text" (some true)
+            #[.styling .math _ "display" _ #[x]]] _]) =>
+        return "\\boxed" ++ (← arg .display x)
+      | .enclose _ _ label (some fill) border (.styling .text _ "text" (some true) #[x]) =>
+        -- An arbitrary name can be accepted as a color without painting anything.
+        -- Only reconstruct named colors known to represent a visible fill.
+        let colors := ["black", "silver", "gray", "white", "maroon", "red", "purple",
+          "fuchsia", "green", "lime", "olive", "yellow", "navy", "blue", "teal", "aqua"]
+        guard (colors.contains fill)
+        let body ← arg .text x
+        match label, border with
+        | "\\colorbox", none => return label ++ group fill ++ body
+        | "\\fcolorbox", some edge =>
+          guard (colors.contains edge)
+          return label ++ group edge ++ group fill ++ body
+        | _, _ => none
+      | .enclose _ _ label none none b =>
+        guard (["\\cancel", "\\bcancel", "\\xcancel", "\\phase", "\\sout", "\\angl",
+          "\\fbox"].contains label)
+        let body := match b with
+          | .styling .text _ "text" (some true) #[x] => x
+          | x => x
+        return label ++ (← arg st body)
+      | .lap _ _ align b =>
+        guard (["llap", "rlap", "clap"].contains align)
+        return "\\math" ++ align ++ (← arg st b)
+      | .reflectbox _ _ (.styling .text _ "text" (some true) #[x]) =>
+        return "\\reflectbox" ++ (← arg .text x)
+      | .reflectbox _ _ b => return "\\mathreflectbox" ++ (← arg st b)
+      | .xArrow _ _ label (some above) below =>
+        let mut arrow := label
+        if let some x := below.join then arrow := arrow ++ "[" ++ (← arg st.sub x) ++ "]"
+        return arrow ++ (← arg st.sup above)
+      | .smash _ _ b _ _ | .vcenter _ _ b | .raisebox _ _ _ b
+      | .cdlabelparent _ _ b => row st fuel #[b]
       | .mathchoice _ _ d t s ss =>
         row st fuel (match st.size with | 0 => d | 1 => t | 2 => s | _ => ss)
       | _ => none
