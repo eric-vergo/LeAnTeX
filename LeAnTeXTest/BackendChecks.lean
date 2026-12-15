@@ -151,18 +151,55 @@ def checks (fonts : Fonts) : Array (String × Bool) :=
             "\\html@mathml{x}{PRIVATE}"].all fun input =>
           match write input with
           | .ok out => !has out "PRIVATE" && uses out == uses x &&
-            (!page || (has out "aria-label=\"Formula\"" && !has out "data-tex=\""))
+            (!page || (has out "aria-label=\"x\"" && !has out "data-tex=\""))
           | .error _ => false),
     ("hidden branches, lookahead and invisible arguments preclude alternatives",
-      ["\\@ifnextchar {a}{PRIVATE}{x}b", "\\hphantom{PRIVATE}+x",
-       "\\mathchoice{x}{PRIVATE}{y}{z}"].all fun src =>
+      [("\\@ifnextchar {a}{PRIVATE}{x}b", "xb"), ("\\hphantom{PRIVATE}+x", "+x"),
+       ("\\mathchoice{x}{PRIVATE}{y}{z}", "x")].all fun (src, expected) =>
         match render fonts src { math := true, html := true } with
-        | .ok s => has s "aria-label=\"Formula\"" && !has s "PRIVATE"
+        | .ok s => has s ("aria-label=\"" ++ expected ++ "\"") && !has s "PRIVATE"
         | .error _ => false),
+    ("expanded alternatives follow the occurrence through local definitions",
+      let input := "{\\newcommand{\\op}[1]{\\frac{#1}{2}}$\\op{a+b}$}" ++
+        "{\\newcommand{\\op}[1]{#1^2}$\\op{a+b}$}"
+      let s := html input
+      ["\\frac{a+b}{2}", "a+b^{2}"].all (fun body =>
+        has s ("aria-label=\"" ++ body ++ "\"") && has s ("-a\">$" ++ body ++ "$")) &&
+        !has s "data-tex=\"" && !has s "\\op"),
+    ("shadowed helpers do not publish hidden bodies through aliases",
+      [("underbar", "underline"), ("underbar", "text"), ("pmod", "pod"),
+       ("bra", "mathinner")].all fun (alias, helper) =>
+        let input := "\\newcommand{\\" ++ helper ++ "}[1]{\\phantom{#1}}$x+\\" ++
+          alias ++ "{PRIVATE}$"
+        let s := html input
+        has s "aria-label=\"x+\"" && !has s "PRIVATE" && !has s "data-tex=\"" &&
+          !has (svg input) "PRIVATE"),
+    ("mathchoice follows inline, script and scriptscript style through groups",
+      let s := html "$\\mathchoice{PRIVATE}{a}{b}{c}^{x_{\\mathchoice{D}{T}{S}{z}}}$"
+      has s "aria-label=\"a^{x_{z}}\"" && !has s "PRIVATE" && !has s "data-tex=\""),
+    ("macro-dependent local excerpts and stock HTML use separate channels",
+      let src := "\\newcommand{\\underline}[1]{\\phantom{#1}}$x+\\underbar{PRIVATE}$"
+      match Text.typesetWithSources src fonts.resolver with
+      | .ok run =>
+        let s := htmlDocument fonts.set run.result.toDisplayList
+        run.excerpts? src == some #["x+\\underbar{PRIVATE}"] &&
+          has s "aria-label=\"x+\"" && !has s "PRIVATE"
+      | .error _ => false),
     ("a visible macro can depend on a shadowed control",
       let s := html ("\\newcommand{\\wrap}[1]{\\mathbb{#1}}" ++
         "\\newcommand{\\mathbb}[1]{\\phantom{#1}}$x+\\wrap{PRIVATE}$")
-      has s "aria-label=\"Formula\"" && !has s "PRIVATE" && !has s "data-tex=\""),
+      has s "aria-label=\"x+\"" && !has s "PRIVATE" && !has s "data-tex=\""),
+    ("label source offsets stay local when a definition hides an argument",
+      let input := "$\\def\\mask#1{\\phantom{#1}}x+\\mask{PRIVATE}$"
+      match typesetLabel fonts input with
+      | .ok label =>
+        let page := htmlDocument fonts.set label.list
+        label.pieces.any (fun p => p.name == "x" && p.source.isSome) &&
+          !has page "PRIVATE" && !has page "data-tex=\""
+      | .error _ => false),
+    ("plain variables keep literal permission beside shadowed controls",
+      let page := html "\\newcommand{\\underline}[1]{\\phantom{#1}}$V$ $x+\\underbar{PRIVATE}$"
+      has page "data-tex=\"V\"" && has page "aria-label=\"x+\"" && !has page "PRIVATE"),
     ("fragment titles and nested formulas both protect skipped arguments",
       [false, true].all fun page =>
         match render fonts "A $\\@firstoftwo  {x}{PRIVATE}$" { html := page } with
@@ -205,7 +242,7 @@ def checks (fonts : Fonts) : Array (String × Bool) :=
       (s.splitOn "data-tex-origin=\"reconstructed\"").length == 4 && !has s "data-tex=\""),
     ("a macro can hide its argument even when the invocation looks visible",
       let s := html "\\newcommand{\\mask}[1]{\\phantom{#1}}$x+\\mask{PRIVATE}$"
-      has s "aria-label=\"Formula\"" && !has s "PRIVATE" && !has s "data-tex=\""),
+      has s "aria-label=\"x+\"" && !has s "PRIVATE" && !has s "data-tex=\""),
     ("local excerpts retain comments and refuse a different revision",
       let src := "É $x%PRIVATE\n +y$."
       match Text.typesetWithSources src fonts.resolver with
@@ -495,6 +532,22 @@ private def documentChecks (fonts : Fonts) : IO (Array (String × Bool)) := do
     "Three $z$.\\footnote{Note $b$.}\\par Body \\mbox{Box $c$} end $d$.\\newpage " ++
     "Other $e$. $a+b=c$.\\end{document}"
   let mut tests := #[]
+  -- In the TeX-rule layout pmod supplies its own parentheses and mod. KaTeX calls pod.
+  for useTeX in [false, true] do
+    if useTeX && !tfms.contains "cmmi10" then continue
+    let input := "\\documentclass{article}\\usepackage{amsmath}\\begin{document}" ++
+      "\\newcommand{\\pod}[1]{\\phantom{#1}}$x+\\pmod{P}$\\end{document}"
+    let .ok run := Doc.typesetDocumentWithSources input fonts.resolver
+        { mathTfms := if useTeX then tfms else {} }
+      | return #[("pmod alias layout", false)]
+    let drawn := run.result.pages.any fun p =>
+      (pageDisplayList run.result.fonts p).items.any fun
+        | .glyph _ c .. => c == 'P' || c == '𝑃'
+        | _ => false
+    let html := (htmlPagesWithSources fonts.set run input).1
+    tests := tests.push (s!"pmod argument follows drawn glyphs, TeX layout {useTeX}",
+      drawn == useTeX && has html "aria-label=\"x+" &&
+      has html "P)\"" == drawn && !has html "data-tex=\"")
   for continuous in [false, true] do
     let exact := "\\documentclass{article}\\begin{document}A $x$ and \\(x\\). " ++
       "\\[ a  + b \\] $$u+v$$ \\begin{equation}f  +g\\end{equation}\\end{document}"

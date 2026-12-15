@@ -42,11 +42,14 @@ the start of the formula. -/
 def render (fonts : Fonts) (src : String) (opts : RenderOptions := {}) :
     Except (Nat × String) String := do
   let (dl, origin) ← if opts.math then
-      match (LeAnTeX.layout src { displayMode := true }).result with
+      let settings : LeAnTeX.Settings := { displayMode := true }
+      let (layout, tree) := LeAnTeX.layoutWithTree src settings
+      match layout.result with
       | .ok b =>
         let dl := DisplayList.ofBox b { fallbackAdvance := fonts.set.fallbackAdvance }
         pure ({ dl with formulas := #[⟨0, dl.items.size, 0, 0, dl.width, dl.height, dl.depth,
-          src, true⟩] }, fun (_ : Formula) => FormulaOrigin.literal src)
+          MathAlternative.spelling src settings (tree.getD #[]), true⟩] },
+          fun (_ : Formula) => FormulaOrigin.literal src)
       | .error (.katex e) => throw (((e.position.map (·.1)).getD 0), e.message)
       | .error (.unsupported w) => throw (0, s!"unsupported: {w}")
     else if opts.html then

@@ -5,7 +5,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (O
 import LeAnTeX.Text.Source
 import LeAnTeX.Text.Font
 import LeAnTeX.Text.Pack
-import LeAnTeX.Layout.Build
+import LeAnTeX.Layout.Alternative
 import LeAnTeX.Layout.Display
 import LeAnTeX.Doc.State
 import LeAnTeX.TeXMath.Front
@@ -1022,15 +1022,10 @@ def mathFamilies : M (Option LeAnTeX.TeXMath.Families) := do
     return some fs
   | .error _ => return none
 
-/-- A formula laid out by the TeX-rule layout at the current size, as TeX's `mlist_to_hlist`
-makes it. A displayed formula is in display style. `penalties` is for a formula in a
-paragraph. The result is the list and the families. The result is `none` when the formula is
-not built in this way: there are no metric files, or the layout refuses a construct. Sometimes
-the layout refuses a formula although the metric files are there. The cause is a construct
-that it does not build, or a formula past its work budget or nesting cap. Then the formula is
-recorded in `St.mathFallbacks` with the offset of the token `at_`. -/
-def texFormula (at_ : Tok) (src : String) (display penalties : Bool) :
-    M (Option (Array LeAnTeX.TeXMath.Node × LeAnTeX.TeXMath.Families)) := do
+/-- Keep the expanded tree from the successful layout for the alternative on its first
+chunk. A rejected TeX layout will get a fresh tree in the fallback parser. -/
+private def texFormulaTree (at_ : Tok) (src : String) (display penalties : Bool) :
+    M (Option (Array LeAnTeX.TeXMath.Node × LeAnTeX.TeXMath.Families × String)) := do
   let some fs ← mathFamilies | return none
   let (cfg, resolve) ← read
   let v ← vars
@@ -1067,8 +1062,19 @@ def texFormula (at_ : Tok) (src : String) (display penalties : Bool) :
     let l ← LeAnTeX.TeXMath.toMathList tree ctx
     LeAnTeX.TeXMath.mlistToHlist LeAnTeX.TeXMath.maxNesting l style penalties
   match (run.run env).run {} with
-  | .ok (h, _) => return some (h, fs)
+  | .ok (h, _) => return some (h, fs, MathAlternative.spelling src settings tree)
   | .error e => note e; return none
+
+/-- A formula laid out by the TeX-rule layout at the current size, as TeX's `mlist_to_hlist`
+makes it. A displayed formula is in display style. `penalties` is for a formula in a
+paragraph. The result is the list and the families. The result is `none` when the formula is
+not built in this way: there are no metric files, or the layout refuses a construct. Sometimes
+the layout refuses a formula although the metric files are there. The cause is a construct
+that it does not build, or a formula past its work budget or nesting cap. Then the formula is
+recorded in `St.mathFallbacks` with the offset of the token `at_`. -/
+def texFormula (at_ : Tok) (src : String) (display penalties : Bool) :
+    M (Option (Array LeAnTeX.TeXMath.Node × LeAnTeX.TeXMath.Families)) := do
+  return (← texFormulaTree at_ src display penalties).map fun (h, fs, _) => (h, fs)
 
 /-- A part of a formula drawn as one unbreakable node. The node holds the display list of its
 list, in em of the size, with the record of the formula. `source` is empty for a part after the
@@ -1114,7 +1120,8 @@ def katexFormula (at_ : Tok) (src : String) (display : Bool) : M HNode := do
   let (cfg, _) ← read
   let settings := { cfg.math with
     displayMode := display, macros := cfg.math.macros ++ (← mathMacros) }
-  match (LeAnTeX.layout src settings).result with
+  let (layout, tree) := LeAnTeX.layoutWithTree src settings
+  match layout.result with
   | .error e =>
     let msg := match e with
       | .katex k => k.message
@@ -1122,7 +1129,10 @@ def katexFormula (at_ : Tok) (src : String) (display : Bool) : M HNode := do
     failAt at_ s!"formula: {msg}"
   | .ok b =>
     let dl := DisplayList.ofBox b
-    -- the record of the whole formula, with its source (fields in order: items, box, source)
+    -- Label pieces reparse normalized input for character offsets and definition ranges.
+    -- Only preserve this spelling if the parser has no unseen external substitutions.
+    let src := if settings.htmlIds && settings.macros.isEmpty then src
+      else MathAlternative.spelling src settings (tree.getD #[])
     let whole : Formula := ⟨0, dl.items.size, 0, 0, dl.width, dl.height, dl.depth, src, display⟩
     let dl := { dl with formulas := #[whole] }
     let sc := fun (e : Em) => Em.roundDiv (e.raw * size) Em.unit
@@ -1132,7 +1142,7 @@ def katexFormula (at_ : Tok) (src : String) (display : Bool) : M HNode := do
 this when it builds the formula. If not, the KaTeX-compatible layout does it. -/
 def formula (at_ : Tok) (src : String) (display : Bool) : M HNode := do
   let size := (← vars).key.size
-  if let some (h, fs) ← texFormula at_ src display false then
+  if let some (h, fs, src) ← texFormulaTree at_ src display false then
     let node := mathChunk fs h size src display
     if display && (← read).1.probes then
       let lines := glyphBoxes 400 false h {} 0 0 node.width node.height node.depth
@@ -1163,9 +1173,9 @@ The space factor becomes 1000. -/
 def inlineFormula (at_ : Tok) (src : String) : M Unit := do
   let size := (← vars).key.size
   let penalties := (← get).hmode && (← get).boxes.isEmpty
-  match ← texFormula at_ src false penalties with
+  match ← texFormulaTree at_ src false penalties with
   | none => push (← katexFormula at_ src false)
-  | some (h, fs) =>
+  | some (h, fs, src) =>
     push (.kern 0 .explicit)
     let mut part : Array LeAnTeX.TeXMath.Node := #[]
     let mut first := true

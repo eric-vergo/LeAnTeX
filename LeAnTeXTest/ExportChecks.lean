@@ -352,8 +352,33 @@ def checksIn (scratch : System.FilePath) : IO (Array (String × Bool)) := do
         "data-tex=\"\\text{Hello}\"") &&
       html.contains "aria-label=\"q+r\" data-tex-origin=\"reconstructed\"" &&
       html.contains "aria-label=\"a\" data-tex-origin=\"reconstructed\"" &&
-      html.contains "aria-label=\"Formula\"" && !html.contains "PRIVATE" &&
+      html.contains "aria-label=\"w+\"" && !html.contains "PRIVATE" &&
       !html.contains "DISCARDED")
+  let body := "\\newcommand{\\half}[1]{\\frac{#1}{2}}" ++
+    "\\newcommand{\\underline}[1]{\\phantom{#1}}" ++
+    "\\newcommand{\\alias}[1]{\\underbar{#1}}" ++
+    "$x+\\underbar{PRIVATE}$ $y+\\alias{PRIVATE}$ $\\half{a+b}$"
+  IO.FS.writeFile src body
+  for page in [false, true] do
+    let file := scratch / (if page then "visible.html" else "visible.svg")
+    let args := if page then #["--html"] else #[]
+    let code ← render (fontArgs ++ args ++ #["--font-url", "fonts", src.toString, file.toString])
+    let output ← if code == 0 then IO.FS.readFile file else pure ""
+    r := r.push (s!"export: shadowed alias in fragment, HTML {page}",
+      code == 0 && !output.contains "PRIVATE" && output.contains "<use " &&
+      (!page || output.contains "aria-label=\"\\frac{a+b}{2}\""))
+  IO.FS.writeFile src ("\\documentclass{article}\\begin{document}" ++ body ++ "\\end{document}")
+  let dest := scratch / "expanded"
+  let code ← render (fontArgs ++ #["--document", "--font-url", "fonts",
+    src.toString, dest.toString])
+  for name in ["document.html", "web.html", "document.svg", "page-1.svg"] do
+    let output ← if code == 0 then IO.FS.readFile (dest / name) else pure ""
+    let labels := ["x+", "y+", "\\frac{a+b}{2}"].all fun text =>
+      output.contains ("aria-label=\"" ++ text ++ "\"") &&
+        output.contains ("-a\">$" ++ text ++ "$")
+    r := r.push (s!"export: shadowed alias in {name}",
+      code == 0 && !output.contains "PRIVATE" && output.contains "<use " &&
+      (!name.endsWith "html" || (labels && !output.contains "data-tex=\"")))
   -- fewer pages: three, then one
   IO.FS.writeFile src (pagesDoc 3)
   let s1 ← render (#["--document"] ++ fontArgs ++ #[src.toString, out.toString])

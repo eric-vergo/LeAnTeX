@@ -38,7 +38,7 @@ structure FormulaSpan where
   normalized : String
   /-- Whether the math is displayed. -/
   display : Bool
-  /-- A user-defined macro occurs in the body. -/
+  /-- A user control occurs in the body or a definition can shadow a built-in alias. -/
   custom : Bool
 
 /-- The result and the direct formula spans observed in the same run. Keep this value local.
@@ -49,7 +49,7 @@ structure Sourced (α : Type) where
   result : α
   /-- In execution order, including repeated visits. -/
   spans : Array FormulaSpan
-  /-- Macro names whose arguments cannot safely be reproduced in an alternative. -/
+  /-- Names introduced by macro definitions. Their expansion can depend on local scope. -/
   masked : Std.HashSet String
   private original : String
 
@@ -146,40 +146,14 @@ private def formulaSpan? (ts : Array Tok) (t : Tok) (before after : Nat)
   let close ← ts[j]?
   guard (a ≤ j && start ≤ close.pos)
   let body := ts.extract a j
-  let custom := body.any fun
-    | .cs n _ => macros.contains n || extra.any (·.1 == "\\" ++ n)
-    | _ => false
-  return ⟨start, close.pos, tokText body, display, custom⟩
-
-/-- The controls permitted in simple visible substitutions, provided their definitions
-are also transparent. Only these names can form edges in a chain of substitutions. -/
-private def visibleControls : List String :=
-  ["left", "right", "lVert", "rVert", "mathbb", "mathbf", "mathrm"]
-
-/-- A macro can ignore an argument, pass it to a hidden command, or call a control whose
-definition another group replaces. Keep dependencies for the transparent substitutions. -/
-private structure MacroUses where
-  masked : Std.HashSet String := {}
-  dependencies : Array (String × String) := #[]
-
-/-- Record the controls used by one macro or mask it if any argument is unaccounted for. -/
-private def MacroUses.record (uses : MacroUses) (name : String) (m : Macro) : MacroUses :=
-  let calls := m.body.filterMap fun | .cs n _ => some n | _ => none
-  if m.params ≤ 9 && (List.range m.params).all (fun i => m.body.contains (.param (i + 1))) &&
-      calls.all visibleControls.contains then
-    { uses with dependencies := calls.foldl (fun ds n => ds.push (name, n)) uses.dependencies }
-  else { uses with masked := uses.masked.insert name }
-
-/-- Mask transitive callers of shadowed controls. Each productive intermediate step has to
-reach a distinct name from the finite set of controls permitted in a substitution. -/
-private def MacroUses.close (uses : MacroUses) : Std.HashSet String := Id.run do
-  let mut masked := uses.masked
-  for _ in [0:visibleControls.length + 1] do
-    let count := masked.size
-    for (caller, target) in uses.dependencies do
-      if masked.contains target then masked := masked.insert caller
-    if masked.size == count then break
-  return masked
+  let normalized := tokText body
+  let custom := extra.any (fun m => !m.1.startsWith "\\") ||
+    (!MathAlternative.inert normalized &&
+      (macros.toArray.any (fun m => MathAlternative.shadowsControl ("\\" ++ m.1)) ||
+       extra.any (fun m => MathAlternative.shadowsControl m.1) || body.any fun
+         | .cs n _ => macros.contains n || extra.any (·.1 == "\\" ++ n)
+         | _ => false))
+  return ⟨start, close.pos, normalized, display, custom⟩
 
 /-- The first control sequence after a macro definition command is the defined name. -/
 private def definedName? (input : Array Tok) : Option String := Id.run do
@@ -196,11 +170,11 @@ private structure Trace where
 private def processCore (tokens : Array Tok) : M Trace := do
   let mut spans := #[]
   let (cfg, _) ← read
-  let mut uses : MacroUses := {}
+  let mut masked : Std.HashSet String := {}
   if !tokens.isEmpty then
     for (name, _) in cfg.math.macros do
-      uses := { uses with masked := uses.masked.insert (name.dropPrefix "\\").toString }
-    for (name, m) in (← vars).macros do uses := uses.record name m
+      masked := masked.insert (name.dropPrefix "\\").toString
+    for (name, _) in (← vars).macros do masked := masked.insert name
   let fuel := (← get).input.size + cfg.maxTokens + 2
   for _ in [0:fuel] do
     match ← next? with
@@ -211,8 +185,7 @@ private def processCore (tokens : Array Tok) : M Trace := do
         let name? := definedName? (← get).input
         step t
         if let some name := name? then
-          if let some m := (← vars).macros[name]? then
-            uses := uses.record name m
+          masked := masked.insert name
       else if tokens.isEmpty || !(t.isChar '$' 3 || t.isCs "[" || t.isCs "(" || t.isCs "begin") then
         step t
       else
@@ -232,7 +205,7 @@ private def processCore (tokens : Array Tok) : M Trace := do
     if !d.inDocument then fail "Missing \\begin{document}"
     if !d.ended then fail "Missing \\end{document}"
 
-  return ⟨spans, uses.close⟩
+  return ⟨spans, masked⟩
 
 /-- Reads and executes every token, then ends the last paragraph. -/
 def process : M Unit := discard (processCore #[])

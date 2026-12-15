@@ -88,9 +88,9 @@ smallest at least as tall as KaTeX's glyph. What does not line up:
 * A run is placed by its baseline without knowing the font's ascent: a baseline-aligned flex box
   whose first item is an empty strut two ems tall.
 * Each formula has a single accessible SVG with `role="img"`. Its `aria-label`, `<title>`
-  and visually hidden copy text use the normalized spelling. Continuation graphics and
-  duplicate copy text are hidden from assistive technology. If the formula may contain
-  invisible arguments, the label can be just "Formula", with no copy text.
+  and visually hidden copy text use the normalized spelling of direct TeX or the visible
+  mathematics reconstructed from its expanded parse tree. Continuation graphics and
+  duplicate copy text are hidden from assistive technology.
 * One style sheet, no script and no event handler; positions are `style` attributes. The page
   works under a content security policy such as `default-src 'none'; style-src 'unsafe-inline';
   font-src <the fonts' origin>`.
@@ -116,10 +116,19 @@ the input disables literal attribution for that document.
 
 The math lexer distinguishes comments, escaped percent signs and verbatim tokens such
 as `\verb|50%|`. Only visible parser handlers, symbols and selected built-in aliases are
-eligible for public TeX. Opaque commands, including conditionals that discard arguments,
-give a generic title and formula label. A custom substitution may contribute normalized
-copy text if it uses all its arguments and only simple visible controls. The check follows
-redefined controls through other substitutions.
+eligible for literal TeX. In a scope with redefined parser controls, even built-in aliases
+can discard their arguments. The writer withholds literal bodies for controls in that
+scope. A simple formula such as `$V$` can still carry a literal body.
+
+The alternative travels with the first part of each formula. When its spelling is unsafe
+or depends on custom expansion, the typesetter uses the same expanded tree that produced
+the drawing. For example, after `\newcommand{\half}[1]{\frac{#1}{2}}`, the alternative
+and copy text for `$\half{a+b}$` contain `\frac{a+b}{2}`. Scripts retain their groups.
+Only the visible branch of `\mathchoice` contributes text. Phantom contents and discarded
+arguments contribute none. A formula with no visible content or without a supported
+structural reading gets a generic label. Layout-specific substitutions can give different
+readings. In particular the TeX-rule layout supplies its own `\pmod` body, whereas the
+KaTeX-compatible layout expands `\pmod` through `\pod`.
 
 For local inspection, `Text.typesetWithSources` and `Doc.typesetDocumentWithSources` return
 a `Text.Sourced` value. Its `result` is the usual fragment or document. Its `spans` describe
@@ -268,7 +277,7 @@ checks (faces, size variants, colours, hostile source, runs, slant
 and small capitals, units, MathML and its content, documents); for 67 formulas inline and in
 display mode, the math style of each traced character in the MathML against the layout's, and
 no `mstyle` that holds only another (`LeAnTeXTest/MathMLStyleChecks.lean`, 268 checks); and `leantex-render`'s output folder, run as a
-user runs it (`LeAnTeXTest/ExportChecks.lean`, 28 checks) including literal and reconstructed
+user runs it (`LeAnTeXTest/ExportChecks.lean`, 34 checks) including literal and reconstructed
 formulas on both HTML pages, stale pages after a shorter export,
 only the pages that the record of the earlier export lists (a user's `page-3.svg` stays, a missing,
 corrupt or linked record removes nothing, a listed page that is a link or a folder stays with a

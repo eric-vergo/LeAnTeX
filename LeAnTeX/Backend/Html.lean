@@ -195,66 +195,7 @@ def hiddenSvg (defs : String) : String :=
   "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"0\" height=\"0\" aria-hidden=\"true\">" ++
     defs ++ "</svg>"
 
-/-- Visible parser handlers and symbols can contribute their TeX to an alternative.
-Expansion primitives are opaque. Admit only known visible built-in aliases, since a
-string macro can branch or skip an argument just as a native macro can. -/
-private def visibleCommand (name : String) (custom : Bool) : Bool := Id.run do
-  if Tables.nativeMacros.contains name || Tables.builtinStringMacros.contains name then
-    return ["\\dots", "\\dotso", "\\dotsc", "\\cdots", "\\ldots", "\\vdots", "\\ddots",
-      "\\limsup", "\\liminf", "\\injlim", "\\projlim", "\\argmin", "\\argmax", "\\plim",
-      "\\varlimsup", "\\varliminf", "\\varinjlim", "\\varprojlim", "\\imath", "\\jmath",
-      "\\varGamma", "\\varDelta", "\\varTheta", "\\varLambda", "\\varXi", "\\varPi",
-      "\\varSigma", "\\varUpsilon", "\\varPhi", "\\varPsi", "\\varOmega", "\\Bbbk",
-      "\\ulcorner", "\\urcorner", "\\llcorner", "\\lrcorner", "\\notni", "\\coloneqq",
-      "\\operatorname", "\\boxed", "\\substack", "\\underbar", "\\dddot", "\\ddddot",
-      "\\bra", "\\ket", "\\braket", "\\Bra", "\\Ket", "\\llap", "\\rlap", "\\clap",
-      "\\mod", "\\pod", "\\pmod", "\\bmod", "\\not", "\\ne", "\\neq", "\\notin",
-      "\\N", "\\R", "\\Z", "\\Q", "\\C", "\\Complex", "\\Reals", "\\TeX", "\\LaTeX",
-      "\\KaTeX", "\\colon", "\\iff", "\\implies", "\\impliedby", "\\to", "\\gets",
-      "\\,", "\\:", "\\;", "\\!", "\\ ", "\\quad", "\\qquad", "\\enspace",
-      "\\thinspace", "\\medspace", "\\thickspace", "\\lbrace", "\\rbrace",
-      "\\{", "\\}", "\\%", "\\&", "\\#", "\\_", "\\$"].contains name
-  if let some fn := Tables.functions[name]? then
-    return ["accent", "accentUnder", "xArrow", "mclass", "pmb", "cr", "delimsizing",
-      "leftright-right", "leftright", "middle", "text", "environment", "font", "genfrac",
-      "infix", "horizBrace", "hbox", "kern", "lap", "styling", "op", "operatorname",
-      "overline", "raisebox", "reflectbox", "rule", "sizing", "smash", "sqrt", "underline",
-      "vcenter", "color", "enclose"].contains fn.type
-  if Tables.mathSymbols.contains name || Tables.textSymbols.contains name then return true
-  -- The text front end separately checks the definitions of user macros. Never accept
-  -- unknown commands on that basis in a raw title or a literal source attribute.
-  return ["\\textsc", "\\textsl", "\\[", "\\]", "\\(", "\\)", "\\limits",
-    "\\nolimits", "\\displaystyle"].contains name || custom
-
-/-- Keep exact token spellings, including spaces consumed after a control word. Read a
-percent token ourselves so we can omit the entire comment while retaining the original
-spelling of escaped percent and verbatim tokens. Fail closed on lexer errors. -/
-private def alternativeTeX (source : String) (custom verbatim : Bool) : Option String := Id.run do
-  let mut lx := (Lexer.ofSource ⟨0, source⟩).setCatcode "%" 12
-  let mut start := 0
-  let mut out := ""
-  for _ in [0:lx.chars.size + 1] do
-    if lx.pos == lx.chars.size then
-      if start == 0 then return some source
-      return some (out ++ String.ofList (lx.chars.extract start lx.pos).toList)
-    let .ok (token, next, _) := lx.lex .ignore | return none
-    let name := token.text
-    if name == "%" || (!verbatim && lx.chars[lx.pos]? == some '%') then
-      out := out ++ String.ofList (lx.chars.extract start lx.pos).toList
-      start := next.pos
-      for i in [start:lx.chars.size] do
-        start := i + 1
-        if lx.chars[i]? == some '\n' then break
-      lx := { next with pos := start }
-    else
-      if name.startsWith "\\" then
-        let verb := name.startsWith "\\verb" && name.length ≥ 7 &&
-          !(name.toList[5]?.any Char.isAlpha)
-        if verb then
-          if !verbatim then return none
-        else if !visibleCommand name custom then return none
-      lx := next
-  return none
+open MathAlternative
 
 /-- Public TeX spelling for standalone math, or no spelling for opaque input. -/
 def visibleTeX (source : String) : Option String := alternativeTeX source false true
@@ -289,9 +230,6 @@ def formulaOrigins {α : Type} (run : Text.Sourced α) (source : String)
     let exact := !span.custom && prev == some raw && visibleTeX raw == some raw
     origins := origins.insert key (n + 1, if exact then some raw else none)
   return fun f => Id.run do
-    if !run.masked.isEmpty && (Text.tokenize f.source).any (fun
-        | .cs name _ => run.masked.contains name
-        | _ => false) then return .hidden
     let key := (f.display, f.source)
     let some (n, some raw) := origins[key]? | return .reconstructed
     if counts[key]? != some n then return .reconstructed
