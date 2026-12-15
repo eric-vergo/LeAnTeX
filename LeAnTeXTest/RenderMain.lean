@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX
 
@@ -369,15 +369,16 @@ def renderDocument (fonts : Fonts) (a : Args) (src out : String) : IO UInt32 := 
   for r in refused do IO.eprintln s!"warning: metric file refused: {r}"
   let cfg : Text.Settings := { images := fun p => images[p]?, mathTfms := tfms }
   let title := (System.FilePath.mk src).fileStem.getD "document"
-  match Doc.typesetDocument source fonts.resolver cfg,
-      Doc.typesetDocument source fonts.resolver { cfg with continuous := true } with
-  | .ok r, .ok web =>
+  match Doc.typesetDocumentWithSources source fonts.resolver cfg,
+      Doc.typesetDocumentWithSources source fonts.resolver { cfg with continuous := true } with
+  | .ok doc, .ok web =>
+    let r := doc.result
     let pages := svgPages fonts.set r title
     let combined := svgCombined fonts.set r title
     let fontUrl := a.fontUrl.getD "fonts"
-    let (html, css) := htmlPages fonts.set r
+    let (html, css) := htmlPagesWithSources fonts.set doc source
       { fontUrl, title, externalStyles := a.externalCss, styleUrl := "document.css" }
-    let (wh, wc) := htmlPages fonts.set web
+    let (wh, wc) := htmlPagesWithSources fonts.set web source
       { fontUrl, title, externalStyles := a.externalCss, styleUrl := "web.css" }
     let total := pages.foldl (· + ·.utf8ByteSize) 0 + combined.utf8ByteSize + html.utf8ByteSize +
       css.utf8ByteSize + wh.utf8ByteSize + wc.utf8ByteSize

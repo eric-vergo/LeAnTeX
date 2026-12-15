@@ -41,22 +41,28 @@ error. With `math`, the position is the KaTeX position: a UTF-16 offset in the s
 the start of the formula. -/
 def render (fonts : Fonts) (src : String) (opts : RenderOptions := {}) :
     Except (Nat × String) String := do
-  let dl ← if opts.math then
+  let (dl, origin) ← if opts.math then
       match (LeAnTeX.layout src { displayMode := true }).result with
       | .ok b =>
         let dl := DisplayList.ofBox b { fallbackAdvance := fonts.set.fallbackAdvance }
-        pure { dl with formulas := #[⟨0, dl.items.size, 0, 0, dl.width, dl.height, dl.depth,
-          src, true⟩] }
+        pure ({ dl with formulas := #[⟨0, dl.items.size, 0, 0, dl.width, dl.height, dl.depth,
+          src, true⟩] }, fun (_ : Formula) => FormulaOrigin.literal src)
       | .error (.katex e) => throw (((e.position.map (·.1)).getD 0), e.message)
       | .error (.unsupported w) => throw (0, s!"unsupported: {w}")
+    else if opts.html then
+      match Text.typesetWithSources src fonts.resolver with
+      | .ok run =>
+        let dl := run.result.toDisplayList
+        pure (dl, formulaOrigins run src #[dl])
+      | .error e => throw (e.pos, e.message)
     else
       match Text.typeset src fonts.resolver with
-      | .ok d => pure d.toDisplayList
+      | .ok d => pure (d.toDisplayList, fun (_ : Formula) => FormulaOrigin.reconstructed)
       | .error e => throw (e.pos, e.message)
   let title := ((visibleTeX src).getD "Typeset fragment").trimAscii.toString
   if opts.html then
     let em := if opts.math then opts.mathEm else 10 * 65536
-    return htmlDocument fonts.set dl { em, fontUrl := opts.fontUrl, title }
+    return htmlDocumentWithOrigins origin fonts.set dl { em, fontUrl := opts.fontUrl, title }
   else
     let em := if opts.math then opts.mathEm else 10 * 65536
     return svgDocument fonts.set dl { em, title }

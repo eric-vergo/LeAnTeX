@@ -335,6 +335,8 @@ def checksIn (scratch : System.FilePath) : IO (Array (String × Bool)) := do
   let math := scratch / "math"
   IO.FS.writeFile src ("\\documentclass{article}\\usepackage{amsmath}\\begin{document}" ++
     "One $x$.\\par Two $y$.\\par Three $z$. $a+b=c$.\\footnote{Note $j$.}" ++
+    "$\\text{Hello}$ and $q%PRIVATE\n+r$. " ++
+    "\\newcommand{\\mask}[1]{\\phantom{#1}}$w+\\mask{PRIVATE}$ " ++
     "\\begin{align}a&=b\\\\&=\\text{c\\&d}\\end{align}\\end{document}")
   let code ← render (#["--document", "--font-url", "fonts"] ++ fontArgs ++
     #[src.toString, math.toString])
@@ -344,6 +346,12 @@ def checksIn (scratch : System.FilePath) : IO (Array (String × Bool)) := do
       (html.splitOn ("aria-label=\"" ++ w ++ "\"")).length == 2
     r := r.push (s!"export: nested and split formulas in {name}", code == 0 && labels &&
       html.contains ">Three " && !html.contains "aria-label=\"\"" && !html.contains "-a\">$$ ")
+    r := r.push (s!"export: literal and reconstructed formulas in {name}",
+      html.contains ("aria-label=\"\\text {Hello}\" data-tex-origin=\"literal\" " ++
+        "data-tex=\"\\text{Hello}\"") &&
+      html.contains "aria-label=\"q+r\" data-tex-origin=\"reconstructed\"" &&
+      html.contains "aria-label=\"a\" data-tex-origin=\"reconstructed\"" &&
+      html.contains "aria-label=\"Formula\"" && !html.contains "PRIVATE")
   -- fewer pages: three, then one
   IO.FS.writeFile src (pagesDoc 3)
   let s1 ← render (#["--document"] ++ fontArgs ++ #[src.toString, out.toString])

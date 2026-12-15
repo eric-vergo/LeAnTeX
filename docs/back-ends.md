@@ -71,7 +71,8 @@ smallest at least as tall as KaTeX's glyph. What does not line up:
   file and looks the same everywhere.
 * Rules are rectangles; the display list's paths are nested `<svg>` elements with their view
   boxes; colours (`\color`) are fills when they are CSS colours.
-* `role="img"`, a `<title>` with the source and a `<desc>`.
+* `role="img"`, a `<title>` and a `<desc>`. Fragment titles omit comments. For inputs with
+  definitions or invisible arguments the renderer uses a generic title.
 * Deterministic: numbers are written from integers (three decimals of a point, two of a font
   unit).
 
@@ -86,8 +87,10 @@ smallest at least as tall as KaTeX's glyph. What does not line up:
   copying and searching work; justified and hyphenated lines keep TeX's breaks and spacing.
 * A run is placed by its baseline without knowing the font's ascent: a baseline-aligned flex box
   whose first item is an empty strut two ems tall.
-* Formulas are inline SVG pictures with `role="img"`, the source as `aria-label` and as hidden
-  text.
+* Each formula has a single accessible SVG with `role="img"`. Its `aria-label`, `<title>`
+  and visually hidden copy text use the normalized spelling. Continuation graphics and
+  duplicate copy text are hidden from assistive technology. If the formula may contain
+  invisible arguments, the label can be just "Formula", with no copy text.
 * One style sheet, no script and no event handler; positions are `style` attributes. The page
   works under a content security policy such as `default-src 'none'; style-src 'unsafe-inline';
   font-src <the fonts' origin>`.
@@ -97,7 +100,33 @@ smallest at least as tall as KaTeX's glyph. What does not line up:
   `style-src <the sheet's origin>` without `'unsafe-inline'`. Inline styles stay the default:
   one self-contained file, nothing to keep beside it.
 
+The HTML written by `render` and `leantex-render` marks the first graphic of each formula
+with `data-tex-origin`. The value `literal` means that `data-tex` holds the exact formula
+body, with its original spaces and line breaks. Read the decoded HTML attribute. The body
+excludes the delimiters. For example, `$\text{Hello}$` has the literal body `\text{Hello}`
+and the normalized label `\text {Hello}`. With `--math`, the input itself is the body.
+
+For fragments and documents the dispatcher records the original character positions of
+direct `$…$`, `$$…$$`, `\(…\)`, `\[…\]` and simple `equation`, `equation*` and `displaymath`
+bodies. The writer matches the normalized spelling, display mode and number of occurrences
+across all pages. Repeated identical spellings are safe even if a float changes their order.
+Conflicting spellings, comments, custom macros, derived alignment cells and bodies without
+verified offsets get `reconstructed` and no `data-tex`. Verbatim preprocessing that changes
+the input disables literal attribution for that document.
+
+For local inspection, `Text.typesetWithSources` and `Doc.typesetDocumentWithSources` return
+a `Text.Sourced` value. Its `result` is the usual fragment or document. Its `spans` describe
+direct bodies seen during the final pass, in execution order. `run.excerpts? source` returns
+those bodies only for the original input. Keep this map private as excerpts may include
+comments. `Backend.htmlPagesWithSources fonts run source` writes document HTML. A source
+mismatch disables literal attributes. The low-level `htmlPages` and `htmlFragment` writers
+have no source map or macro definitions. They mark alternatives as reconstructed and rely
+on the caller to supply public formula text.
+
 ## MathML
+
+The standalone MathML API retains its caller-supplied TeX in an annotation, including
+comments. Pass only input intended for publication. The HTML exports above use SVG.
 
 `mathML` (`LeAnTeX/Backend/MathML.lean`) writes a formula's parse tree as MathML Core, for a
 page that shows the formula as a picture and wants screen readers and other software to read
@@ -227,12 +256,13 @@ Proved (`LeAnTeX.Backend.Proofs`; axioms `propext`, `Classical.choice`, `Quot.so
 
 Tested (`lake test`, `LeAnTeXTest/BackendChecks.lean`): the examples' SVG and HTML byte for byte
 (`lake exe leantex-test --update-examples` rewrites them) and rendered twice; in each, every
-`<use>` has its definition and there is no script, event handler or foreign object; 50 named
-checks, 48 without the metric files (faces, size variants, colours, hostile source, runs, slant
+`<use>` has its definition and there is no script, event handler or foreign object; named
+checks (faces, size variants, colours, hostile source, runs, slant
 and small capitals, units, MathML and its content, documents); for 67 formulas inline and in
 display mode, the math style of each traced character in the MathML against the layout's, and
 no `mstyle` that holds only another (`LeAnTeXTest/MathMLStyleChecks.lean`, 268 checks); and `leantex-render`'s output folder, run as a
-user runs it (`LeAnTeXTest/ExportChecks.lean`, 24 checks): stale pages after a shorter export,
+user runs it (`LeAnTeXTest/ExportChecks.lean`, 28 checks) including literal and reconstructed
+formulas on both HTML pages, stale pages after a shorter export,
 only the pages that the record of the earlier export lists (a user's `page-3.svg` stays, a missing,
 corrupt or linked record removes nothing, a listed page that is a link or a folder stays with a
 warning),

@@ -157,19 +157,22 @@ structure HtmlDocOptions where
   styleUrl : String := "document.css"
   deriving Inhabited
 
-/-- Each page as a sheet of one HTML page. With `externalStyles`, also the generated style
-sheet (if not, an empty string). -/
-def htmlPages (fs : FontSet) (r : DocResult) (o : HtmlDocOptions := {}) : String × String :=
+/-- Render all pages with one shared index for repeated formulas and image definitions. -/
+private def htmlPagesCore (run : Option (Sourced DocResult × String))
+    (fs : FontSet) (r : DocResult) (o : HtmlDocOptions := {}) : String × String :=
   Id.run do
+  let lists := r.pages.map (pageDisplayList r.fonts)
+  let origin := match run with
+    | some (doc, src) => formulaOrigins doc src lists
+    | none => fun _ => .reconstructed
   let mut body : Array String := #[]
   let mut sheets : Array String := #[]
   let mut extra : Array String := #[]
-  for h : k in [0:r.pages.size] do
-    let p := r.pages[k]
+  for p in r.pages, dl in lists, k in [0:r.pages.size] do
     let opts : HtmlOptions :=
       { fontUrl := o.fontUrl, idPrefix := s!"ltx{k}", writeImageDefs := false,
         externalStyles := o.externalStyles }
-    let (frag, fonts, rules) := htmlFragment fs (pageDisplayList r.fonts p) opts
+    let (frag, fonts, rules) := htmlFragmentWithOrigins origin fs dl opts
     extra := extra ++ rules
     sheets := sheets.push (htmlStyleSheet fonts opts)
     body := body.push s!"<section class=\"ltx-page\" aria-label=\"Page {escape p.text}\">\
@@ -177,7 +180,7 @@ def htmlPages (fs : FontSet) (r : DocResult) (o : HtmlDocOptions := {}) : String
   let base := ".ltx-page { background: #fff; color: #000; margin: 18pt auto; \
     box-shadow: 0 0 4pt #999; width: fit-content; }\n" ++ "\n".intercalate sheets.toList
   -- every image once for the whole page, however many sheets use it
-  let defs := imageDefs (r.pages.map (pageDisplayList r.fonts)) ({} : HtmlOptions).imagePrefix
+  let defs := imageDefs lists ({} : HtmlOptions).imagePrefix
   if !defs.isEmpty then body := #[hiddenSvg defs] ++ body
   let bodyText := "\n".intercalate body.toList
   let extraText := "\n".intercalate extra.toList
@@ -188,5 +191,16 @@ def htmlPages (fs : FontSet) (r : DocResult) (o : HtmlDocOptions := {}) : String
     <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\
     <title>{escape o.title}</title>\n{head}\n</head>\n<body>\n{bodyText}\n</body>\n</html>\n"
   return (page, if o.externalStyles then base ++ "\n" ++ extraText ++ "\n" else "")
+
+/-- Each page as a sheet of one HTML page. With `externalStyles`, also the generated style
+sheet (if not, an empty string). -/
+def htmlPages (fs : FontSet) (r : DocResult) (o : HtmlDocOptions := {}) : String × String :=
+  htmlPagesCore none fs r o
+
+/-- Render pages with exact TeX for unambiguous literal formulas. A source mismatch
+disables literal attributes, preserving the same normalized alternatives as 'htmlPages'. -/
+def htmlPagesWithSources (fs : FontSet) (doc : Sourced DocResult) (source : String)
+    (o : HtmlDocOptions := {}) : String × String :=
+  htmlPagesCore (some (doc, source)) fs doc.result o
 
 end LeAnTeX.Backend

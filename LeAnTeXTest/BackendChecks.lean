@@ -138,6 +138,36 @@ def checks (fonts : Fonts) : Array (String × Bool) :=
     ("invalid formulas produce no fragment",
       (render fonts "x^{%PRIVATE" { math := true, html := true }).toOption.isNone &&
       (render fonts "a $x%PRIVATE" { html := true }).toOption.isNone),
+    ("literal bodies and normalized copy text coexist",
+      let s := html "$\\text{Hello}$ and $ a   <  b $"
+      has s "data-tex-origin=\"literal\" data-tex=\"\\text{Hello}\"" &&
+      has s "aria-label=\"\\text {Hello}\"" && has s "-a\">$\\text {Hello}$" &&
+      has s "data-tex=\" a   &lt;  b \""),
+    ("standalone literal retains Unicode, line breaks and escaped percent",
+      let input := " α  <\r\n 5\\% "
+      match render fonts input { math := true, html := true } with
+      | .ok s => has s "data-tex=\" α  &lt;&#13;\n 5\\% \""
+      | .error _ => false),
+    ("standalone comment precludes a literal",
+      match render fonts "x%PRIVATE\n+y" { math := true, html := true } with
+      | .ok s => has s "data-tex-origin=\"reconstructed\"" && !has s "data-tex=\"" &&
+        !has s "PRIVATE"
+      | .error _ => false),
+    ("ambiguous spellings and macro expansions are reconstructed",
+      let s := html "\\newcommand{\\itemmath}{$z$}$x + y$ and $x  + y$. \\itemmath"
+      (s.splitOn "data-tex-origin=\"reconstructed\"").length == 4 && !has s "data-tex=\""),
+    ("a macro can hide its argument even when the invocation looks visible",
+      let s := html "\\newcommand{\\mask}[1]{\\phantom{#1}}$x+\\mask{PRIVATE}$"
+      has s "aria-label=\"Formula\"" && !has s "PRIVATE" && !has s "data-tex=\""),
+    ("local excerpts retain comments and refuse a different revision",
+      let src := "É $x%PRIVATE\n +y$."
+      match Text.typesetWithSources src fonts.resolver with
+      | .ok run => run.excerpts? src == some #["x%PRIVATE\n +y"] &&
+        (run.excerpts? ("X" ++ (src.drop 1).toString)).isNone &&
+        !has (html src) "PRIVATE" && has (html src) "data-tex-origin=\"reconstructed\""
+      | .error _ => false),
+    ("unsupported delimiters produce no output",
+      (render fonts "a \\(x\\]" { html := true }).toOption.isNone),
     ("svg: hostile source stays text in the title",
       let s := svg ("\\texttt{" ++ "x</title><script>y</script>" ++ "}")
       !has s "<script" && has s "&lt;script&gt;"),
@@ -419,6 +449,18 @@ private def documentChecks (fonts : Fonts) : IO (Array (String × Bool)) := do
     "Other $e$. $a+b=c$.\\end{document}"
   let mut tests := #[]
   for continuous in [false, true] do
+    let exact := "\\documentclass{article}\\begin{document}A $x$ and \\(x\\). " ++
+      "\\[ a  + b \\] $$u+v$$ \\begin{equation}f  +g\\end{equation}\\end{document}"
+    let .ok doc := Doc.typesetDocumentWithSources exact fonts.resolver
+        { continuous, mathTfms := tfms }
+      | return #[("document source map", false)]
+    let html := (htmlPagesWithSources fonts.set doc exact { externalStyles := true }).1
+    let mismatch := (htmlPagesWithSources fonts.set doc (exact ++ " ")).1
+    tests := tests.push (s!"exact document bodies and revision check, continuous {continuous}",
+      doc.excerpts? exact == some #["x", "x", " a  + b ", "u+v", "f  +g"] &&
+      (html.splitOn "data-tex=\"x\"").length == 3 &&
+      [" a  + b ", "u+v", "f  +g"].all (fun v => has html ("data-tex=\"" ++ v ++ "\"")) &&
+      !has mismatch "data-tex=\"" && has mismatch "data-tex-origin=\"reconstructed\"")
     let .ok r := Doc.typesetDocument src fonts.resolver { continuous, mathTfms := tfms }
       | return #[("formula ownership document", false)]
     let mut letters := ""
