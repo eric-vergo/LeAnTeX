@@ -1035,14 +1035,17 @@ def texFormula (at_ : Tok) (src : String) (display penalties : Bool) :
   let (cfg, resolve) ← read
   let v ← vars
   let size := v.key.size
-  -- Unqualified amstext follows the enclosing text face. Explicit definitions take
-  -- precedence, and math alphabets continue to use the formula's families.
-  let face := match v.key.family with
-    | .mono => "texttt"
-    | .sans => "textsf"
-    | .roman => if v.key.bold then "textbf" else if v.key.shape == .italic then "textit" else ""
-  let inherited := if face.isEmpty then #[] else #[("\\text", "\\" ++ face)]
-  let macros := inherited ++ cfg.math.macros ++ (← mathMacros)
+  -- Keep the surrounding face distinct from math alphabets and explicit text commands.
+  -- Family 12 belongs to this invocation only. The cache is shared by all faces of a size.
+  let mut fs := fs
+  if v.key.family != .roman || v.key.bold || v.key.shape != .upright then
+    let (t, script, small) := LeAnTeX.TeXMath.mathSizes size
+    for sz in #[t, script, small], i in [0:3] do
+      if let some info := resolve { v.key with size := sz } then
+        let (next, idx) := fs.addFont (.otf ⟨info, sz, 0⟩)
+        fs := next.set (if v.key.family == .mono then 13 else 12)
+          ⟨i % 3, Nat.mod_lt _ (by omega)⟩ idx
+  let macros := cfg.math.macros ++ (← mathMacros)
   let settings := { cfg.math with displayMode := display, macros }
   let note := fun (why : String) =>
     modify fun (s : St) => { s with mathFallbacks := s.mathFallbacks.push (at_.pos, why) }

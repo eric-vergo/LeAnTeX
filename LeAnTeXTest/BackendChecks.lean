@@ -393,6 +393,70 @@ def mathMLChecks : Array (String × Bool) :=
     ("mathml: an operator name with an accent under it",
       has (m "\\varinjlim_{a}") "<mi>l</mi><mi>i</mi><mi>m</mi>")]
 
+/-- A formula must own its own glyphs after paragraph, box, footnote and page placement.
+Test both HTML views with inline and external styles. -/
+private def documentChecks (fonts : Fonts) : IO (Array (String × Bool)) := do
+  let tfms ← MathBoxChecks.mathTfms
+  let src := "\\documentclass{article}\\begin{document}One $x$.\\par Two $y$.\\par " ++
+    "Three $z$.\\footnote{Note $b$.}\\par Body \\mbox{Box $c$} end $d$.\\newpage " ++
+    "Other $e$. $a+b=c$.\\end{document}"
+  let mut tests := #[]
+  for continuous in [false, true] do
+    let .ok r := Doc.typesetDocument src fonts.resolver { continuous, mathTfms := tfms }
+      | return #[("formula ownership document", false)]
+    let mut letters := ""
+    let mut valid := true
+    let mut seen := ""
+    for p in r.pages do
+      let dl := pageDisplayList r.fonts p
+      let mut stop := 0
+      for f in dl.formulas do
+        if f.start < stop || f.start ≥ f.stop || f.stop > dl.items.size then valid := false
+        stop := f.stop
+        let glyphs := (dl.items.extract f.start f.stop).filterMap fun
+          | .glyph _ c .. => some c
+          | _ => none
+        let normal := glyphs.map fun c =>
+          if 0x1D44E ≤ c.toNat && c.toNat ≤ 0x1D467 then Char.ofNat (c.toNat - 0x1D44E + 97)
+          else c
+        let text := String.ofList normal.toList
+        seen := seen ++ text
+        if f.source.length == 1 then
+          if text != f.source then valid := false
+          letters := letters ++ f.source
+      -- Put a known formula in the footer after a nonempty body.
+      if let some line@(.hbox ..) := p.body.content.find? (fun n => match n with
+        | .hbox _ _ _ _ ns _ => ns.any fun | .math .. => true | _ => false
+        | _ => false) then
+        let footer := pageDisplayList r.fonts { p with foot := some line }
+        if footer.formulas.size ≤ dl.formulas.size ||
+            (footer.formulas.drop dl.formulas.size).any
+              (fun f => f.start < dl.items.size || f.stop > footer.items.size) then
+          valid := false
+    tests := tests.push (s!"formula glyph ownership, continuous {continuous}",
+      valid && letters == "xyzcdbe" && seen == "xyzcdbea+b=c")
+    for externalStyles in [false, true] do
+      let html := (htmlPages fonts.set r { externalStyles }).1
+      let count := fun (value : String) => (html.splitOn value).length - 1
+      let once := ["x", "y", "z", "b", "c", "d", "e", "a+b=c"].all fun label =>
+        count ("aria-label=\"" ++ label ++ "\"") == 1 &&
+        count ("-a\">$" ++ label ++ "$ ") == 1
+      tests := tests.push (s!"HTML alternatives, continuous {continuous}, CSS {externalStyles}",
+        once && has html ">Three " && !has html "aria-label=\"\"" && !has html "-a\">$$ ")
+  if tfms.contains "cmmi10" then
+    let body := "\\documentclass{article}\\usepackage{amsmath}\\begin{document}" ++
+      "{\\bfseries\\itshape Hello $\\text{Hello}$.}\\end{document}"
+    let .ok r := Doc.typesetDocument body fonts.resolver { mathTfms := tfms }
+      | return #[("bold italic formula text", false)]
+    let some p := r.pages[0]? | return #[("missing bold italic page", false)]
+    let dl := pageDisplayList r.fonts p
+    let names := dl.items.filterMap fun
+      | .glyph face 'H' .. => some face.family
+      | _ => none
+    tests := tests.push ("formula text inherits bold italic", names.size == 2 &&
+      names[0]? == names[1]? && (names[0]?.getD "").contains "BoldItalic")
+  return tests
+
 /-- Runs the back ends' checks (with `update`, rewrites the goldens); prints the summaries,
 returns the failures. -/
 def run (update : Bool := false) : IO (Array String) := do
@@ -401,6 +465,7 @@ def run (update : Bool := false) : IO (Array String) := do
   let g ← goldens fonts update
   let mut cs := checks fonts ++ privateUseChecks fonts.set ++ placementChecks fonts.set ++
     mathMLChecks ++ MathMLStyleChecks.checks
+  cs := cs ++ (← documentChecks fonts)
   if let some ok ← formulaQuotes then
     cs := cs.push ("quotes: only proportional TeX text substitutes the closing quote", ok)
   for src in ["a\\ne b", "a\\not< b"] do

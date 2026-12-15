@@ -291,8 +291,8 @@ def textBox (s : String) (fam : Nat) (st : Style) : FM Node := do
   for w in words do
     if !first then out := out.push (.glue tf.space 13)
     first := false
-    -- Family 10 carries typewriter text, even with a proportional fallback font.
-    let cs := tf.info.runChars (fam == 10) w.toList.toArray
+    -- Families 10 and 13 carry explicit and inherited typewriter text.
+    let cs := tf.info.runChars (fam == 10 || fam == 13) w.toList.toArray
     for h in tf.shape cs do
       match h with
       | .glyph c g gw gh gd _ => out := out.push (.glyph (← fontIndex tf) c g gw gh gd)
@@ -580,7 +580,10 @@ partial def convNode (n : LeAnTeX.Node) : FM (Array Noad) := do
   | .text _ _ body font =>
     let some s := (body.foldlM (init := "") fun acc x => (acc ++ ·) <$> textChars x)
       | unsupported "text that is not plain characters"
+    let fs := (← readThe Env).fams
     let fam := match font with
+      | some "\\text" => if (fs.index? 13 0).isSome then 13
+        else if (fs.index? 12 0).isSome then 12 else 0
       | some "\\textbf" => 7 | some "\\textit" => 8 | some "\\textsf" => 9
       | some "\\texttt" => 10 | _ => 0
     let ch ← paletteOf fun st => do pure #[groupAtom' (← textBox s fam st)]
