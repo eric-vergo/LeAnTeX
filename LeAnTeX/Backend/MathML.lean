@@ -4,6 +4,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (O
 -/
 import LeAnTeX.Backend.Escape
 import LeAnTeX.Backend.Fonts
+import LeAnTeX.Layout.Delimiter
 import LeAnTeX.Layout.Options
 import LeAnTeX.Parse.Parser
 import LeAnTeX.Parse.Tables
@@ -171,9 +172,13 @@ def symbolToken (face : Option String) (group : Group) (text : String) : String 
       | none => ""
     el "mi" attr (escape value)
 
+/-- The glyph of a delimiter. Only in a delimiter position do comparison signs denote
+angle brackets. -/
+private def fenceChar (d : String) : String := symbolChar (normalizeDelim d)
+
 /-- A delimiter of `\left`, `\right` or `\big` as an `mo` (nothing for `.`). -/
 def fence (d : String) (attrs : String := " fence=\"true\"") : String :=
-  if d == "." || d.isEmpty then "" else el "mo" attrs (escape (symbolChar d))
+  if d == "." || d.isEmpty then "" else el "mo" attrs (escape (fenceChar d))
 
 /-- The plain text of nodes (for `\text` and `\operatorname`). -/
 def plainText : Nat → Array Node → String
@@ -316,15 +321,16 @@ private def scriptBases (ns : Array Node) : Array Node := Id.run do
   for n in numbers ns do
     match n with
     | .sym .math _ .open t | .delimsizing .math _ _ "mopen" t =>
-      let close := match symbolChar t with
+      let glyph := fenceChar t
+      let close := match glyph with
         | "(" => ")" | "[" => "]" | "{" => "}" | "⟨" => "⟩" | "⌈" => "⌉" | "⌊" => "⌋"
-        | "∣" | "∥" | "|" => symbolChar t
+        | "∣" | "∥" | "|" => glyph
         | _ => ""
       stack := (close, out.size) :: stack
     | .sym .math _ .close t | .supsub _ _ (some (.sym .math _ .close t)) ..
     | .delimsizing .math _ _ "mclose" t
     | .supsub _ _ (some (.delimsizing .math _ _ "mclose" t)) .. =>
-      let ch := symbolChar t
+      let ch := fenceChar t
       if ch != "!" && ch != "?" then
         if let (expected, start) :: rest := stack then
           stack := rest

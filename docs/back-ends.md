@@ -115,7 +115,9 @@ alphabet. A script on a closing parenthesis applies to the expression in parenth
 The same rule applies to paired brackets, braces, angle brackets, floors, ceilings and
 explicit vertical fences such as `\lvert` and `\rvert`. Sized fences such as `\bigl(` and
 `\bigr)` can nest with other pairs. If the closer has no matching opener, only the closer
-gets the script.
+gets the script. In delimiter commands, `<` and `\lt` give the same angle bracket as
+`\langle`. The same rule applies to `>`, `\gt` and `\rangle`. Outside these commands,
+the comparison signs keep their usual meaning.
 
 Each line break starts a table row. Each explicit equation tag keeps its text, punctuation
 and formulas. An alignment has a cell for the tag on each row if it has any tags. Automatic
