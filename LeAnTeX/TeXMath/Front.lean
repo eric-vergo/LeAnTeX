@@ -289,7 +289,8 @@ def textBox (s : String) (fam : Nat) (st : Style) : FM Node := do
   for w in words do
     if !first then out := out.push (.glue tf.space 13)
     first := false
-    let cs := tf.info.textChars w.toList.toArray
+    -- Family 10 carries typewriter text, even with a proportional fallback font.
+    let cs := tf.info.runChars (fam == 10) w.toList.toArray
     for h in tf.shape cs do
       match h with
       | .glyph c g gw gh gd _ => out := out.push (.glyph (← fontIndex tf) c g gw gh gd)

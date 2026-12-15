@@ -315,17 +315,20 @@ private def scriptBases (ns : Array Node) : Array Node := Id.run do
   let mut stack : List (String × Nat) := []
   for n in numbers ns do
     match n with
-    | .sym .math _ .open t =>
+    | .sym .math _ .open t | .delimsizing .math _ _ "mopen" t =>
       let close := match symbolChar t with
         | "(" => ")" | "[" => "]" | "{" => "}" | "⟨" => "⟩" | "⌈" => "⌉" | "⌊" => "⌋"
+        | "∣" | "∥" | "|" => symbolChar t
         | _ => ""
       stack := (close, out.size) :: stack
-    | .sym .math _ .close t | .supsub _ _ (some (.sym .math _ .close t)) .. =>
+    | .sym .math _ .close t | .supsub _ _ (some (.sym .math _ .close t)) ..
+    | .delimsizing .math _ _ "mclose" t
+    | .supsub _ _ (some (.delimsizing .math _ _ "mclose" t)) .. =>
       let ch := symbolChar t
       if ch != "!" && ch != "?" then
         if let (expected, start) :: rest := stack then
           stack := rest
-          if ch == expected then
+          if !expected.isEmpty && ch == expected then
             if let .supsub m l (some x) sup sub := n then
               let body := (out.extract start out.size).push x
               let base := Node.ordgroup m .absent body none

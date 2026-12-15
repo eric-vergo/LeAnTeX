@@ -112,7 +112,10 @@ the base is 12. In `1{2}^3` the braces keep the 2 separate. The identifier in `\
 is a Unicode bold letter. The identifier in `v` is a different letter. The same distinction
 applies to digits. The writer keeps Unicode mathematical letters and digits in the source
 alphabet. A script on a closing parenthesis applies to the expression in parentheses.
-The same rule applies to paired brackets, braces, angle brackets, floors and ceilings.
+The same rule applies to paired brackets, braces, angle brackets, floors, ceilings and
+explicit vertical fences such as `\lvert` and `\rvert`. Sized fences such as `\bigl(` and
+`\bigr)` can nest with other pairs. If the closer has no matching opener, only the closer
+gets the script.
 
 Each line break starts a table row. Each explicit equation tag keeps its text, punctuation
 and formulas. An alignment has a cell for the tag on each row if it has any tags. Automatic

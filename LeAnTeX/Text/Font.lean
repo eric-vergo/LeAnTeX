@@ -289,10 +289,16 @@ def texLigatures (cs : Array Char) : Array Char := Id.run do
     else out := out.push c; i := i + 1
   return out
 
-/-- The characters for the font to shape. Typewriter fonts keep the literal characters.
-Other fonts get TeX's ligatures and quotation marks. -/
+/-- The characters for a run with the specified typewriter request. A typewriter request
+keeps literal characters even if its font is a proportional fallback. A fixed-pitch font
+also keeps literal characters. -/
+def FontInfo.runChars (info : FontInfo) (typewriter : Bool) (cs : Array Char) : Array Char :=
+  if typewriter || info.mono then cs else texLigatures cs
+
+/-- The characters for a run with no typewriter request. Fixed-pitch fonts keep literal
+characters. Other fonts get TeX's ligatures and quotation marks. -/
 def FontInfo.textChars (info : FontInfo) (cs : Array Char) : Array Char :=
-  if info.mono then cs else texLigatures cs
+  info.runChars false cs
 
 /-- A font family. -/
 inductive Family where

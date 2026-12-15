@@ -100,7 +100,9 @@ parameter assignments for the line breaker's parameters, `\hsize`, `\parindent`,
 `filll`, converted as TeX converts them; `\%`, `\&`, `\#`, `\$`, `\_`, `\{`, `\}`,
 `\textbackslash`; TeX's ligatures for dashes and quotes. In proportional text, a straight
 double quote becomes a right double quote before the font applies its kerning. Monospaced
-text, including verbatim text, keeps the literal character.
+text, including verbatim text, keeps the literal character. A typewriter request
+(`\texttt` or `\ttfamily`) keeps literal characters even when the font resolver supplies a
+proportional font. This rule also applies to `\texttt` inside a TeX formula.
 
 The defaults are LaTeX's article class at ten points: `\hsize` 345 pt, `\parindent` 15 pt,
 `\baselineskip` 12 pt, `\parskip` 0 pt plus 1 pt, `\tolerance` 200, `\pretolerance` 100,
