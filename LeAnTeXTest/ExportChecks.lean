@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX
 
@@ -332,6 +332,18 @@ def checksIn (scratch : System.FilePath) : IO (Array (String × Bool)) := do
   let src := scratch / "doc.tex"
   let out := scratch / "out"
   let fontArgs := #["--fonts", fonts]
+  let math := scratch / "math"
+  IO.FS.writeFile src ("\\documentclass{article}\\usepackage{amsmath}\\begin{document}" ++
+    "One $x$.\\par Two $y$.\\par Three $z$. $a+b=c$.\\footnote{Note $j$.}" ++
+    "\\begin{align}a&=b\\\\&=\\text{c\\&d}\\end{align}\\end{document}")
+  let code ← render (#["--document", "--font-url", "fonts"] ++ fontArgs ++
+    #[src.toString, math.toString])
+  for name in ["document.html", "web.html"] do
+    let html ← if code == 0 then IO.FS.readFile (math / name) else pure ""
+    let labels := ["x", "y", "z", "j", "a+b=c"].all fun w =>
+      (html.splitOn ("aria-label=\"" ++ w ++ "\"")).length == 2
+    r := r.push (s!"export: nested and split formulas in {name}", code == 0 && labels &&
+      html.contains ">Three " && !html.contains "aria-label=\"\"" && !html.contains "-a\">$$ ")
   -- fewer pages: three, then one
   IO.FS.writeFile src (pagesDoc 3)
   let s1 ← render (#["--document"] ++ fontArgs ++ #[src.toString, out.toString])

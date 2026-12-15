@@ -354,7 +354,7 @@ def splitAlignRows (src : String) : Array AlignRow := Id.run do
       labels := #[]
       numbered := true
       i := j
-    else if c == '&' && depth == 0 && envDepth == 0 && (i == 0 || cs[i - 1]? != some '\\') then
+    else if c == '&' && depth == 0 && envDepth == 0 then
       cells := cells.push cur
       cur := ""
       i := i + 1
