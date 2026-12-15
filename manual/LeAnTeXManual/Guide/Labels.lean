@@ -373,9 +373,11 @@ Some pieces have names that you do not expect:
 * An operator with limits has its own leaf with the name of the operator (`\sum`), in text
   style and in display style.
 
-`\htmlId` and `\htmlData` are permitted in a label, and they draw nothing. The other HTML
-commands, `\href`, `\url` and `\includegraphics` are errors in a label, also when a macro or
-a group hides them (`refuseUntrusted` in the settings of a label).
+`\htmlId` and `\htmlData` are permitted in a label, and they draw nothing. A key of
+`\htmlData` must be a name of an attribute: a key with a space, a quote, `>`, `/`, `=` or a
+control character is an error, as in KaTeX. The other HTML commands, `\href`, `\url` and
+`\includegraphics` are errors in a label, also when a macro or a group hides them
+(`refuseUntrusted` in the settings of a label).
 
 # Using Labels from Another Library
 %%%

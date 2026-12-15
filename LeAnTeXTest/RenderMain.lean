@@ -57,8 +57,9 @@ A document export writes, with its other files, the record `.leantex-pages` of t
 that it wrote: the line `leantex pages 1`, then one line `page-N.svg` for each page. The stale
 pages of an export of `n` pages are the files that the record of the earlier export lists, of a
 number greater than `n`, that are regular files (not links, not folders). A `page-N.svg` that
-the record does not list (a user's file, or a page of an export without a record) is left in
-place, and the program prints a warning that names it. A record that is not a regular file,
+the record does not list (a user's file, or a page of an export without a record), or that is a
+link or a folder, is left in place, and the program prints a warning that names it and says
+why. A record that is not a regular file,
 that is larger than 1 MiB, that does not begin with the line `leantex pages 1`, that does not
 end with a line break, or that has a line that is not `page-`, a number without leading zeros,
 `.svg`, is not read: no page is removed.
@@ -321,8 +322,9 @@ def writeExport (out : System.FilePath) (files : Array (String × ByteArray))
       let mut xs := #[]
       let mut ys := #[]
       for e in ← out.readDir do
-        if isStalePage e.fileName n && (← e.path.symlinkMetadata).type == .file then
-          if listed.contains e.fileName then xs := xs.push e.fileName
+        if isStalePage e.fileName n then
+          if (← e.path.symlinkMetadata).type == .file && listed.contains e.fileName then
+            xs := xs.push e.fileName
           else ys := ys.push e.fileName
       pure (xs, ys.qsort (· < ·))
     | none => pure (#[], #[])
@@ -398,8 +400,12 @@ def renderDocument (fonts : Fonts) (a : Args) (src out : String) : IO UInt32 := 
       IO.eprintln s!"{terminalText out}: error: {terminalText (toString e)}"
       return 1
     for name in left do
-      IO.eprintln s!"{terminalText (System.FilePath.mk out / name).toString}: warning: left in \
-        place: the record of the earlier export ({pageRecordName}) does not list it, so it is not \
+      let path := System.FilePath.mk out / name
+      let regular := ((← path.symlinkMetadata.toBaseIO).toOption.map (·.type == .file)).getD false
+      let why := if regular then
+          s!"the record of the earlier export ({pageRecordName}) does not list it"
+        else "it is a link or a folder, not a page file"
+      IO.eprintln s!"{terminalText path.toString}: warning: left in place: {why}, so it is not \
         removed as a stale page"
     for w in r.warnings do IO.eprintln s!"{terminalText src}: warning: {terminalText w}"
     IO.println s!"{terminalText src}: {r.pages.size} pages, {r.passes} passes"

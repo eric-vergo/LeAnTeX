@@ -118,6 +118,15 @@ def refusalChecks : Array (String × Bool) := Id.run do
       parses "\\def\\h{\\htmlData}\\h{a=b}{x}" { refusing with htmlIds := true } &&
       !parses "\\htmlClass{c}{x}" { refusing with htmlIds := true } &&
       labelSet "$\\htmlId{lhs}{a} = \\htmlData{role=rhs}{b}$")
+  cs := cs.push ("refusal: a key of \\htmlData is an attribute name, as KaTeX checks it: a space, \
+      a quote, >, /, = or a control character in it is an error that names it",
+    ["\\htmlData{x onclick=y}{a}", "\\htmlData{x\"=y}{a}", "\\htmlData{x>y=1}{a}",
+        "\\htmlData{a/b=1}{a}", "\\htmlData{a'b=1}{a}", "\\htmlData{a\tb=1}{a}"].all
+      (fun src => match (parse src { trust := true }).result with
+        | .error e => (e.message.splitOn "Invalid attribute name").length > 1
+        | .ok _ => false) &&
+      parses "\\htmlData{role=rhs, n-1 = 2}{a}" { trust := true } &&
+      labelSet "$\\htmlData{role=rhs}{b}$" && !labelSet "$\\htmlData{x onclick=y}{b}$")
   cs := cs.push ("refusal: the error names the command and why it is refused",
     match (parse "\\def\\h{\\href}\\h{https://example.com}{x}" refusing).result with
     | .error e => (e.message.splitOn "\\href").length > 1 &&

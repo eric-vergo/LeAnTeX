@@ -167,8 +167,8 @@ A document export writes the record `.leantex-pages` with its other files: the l
 `leantex pages 1`, then a line `page-N.svg` for each page that it wrote. The stale pages of an
 export of `n` pages are the regular files (not links or folders) that the record of the earlier
 export lists, with a number greater than `n`. A `page-N.svg` beyond the new page count that the
-record does not list (a user's file, or a page of an export that wrote no record) stays, and the
-program prints a warning that names it. A record that is not a regular file, is larger than
+record does not list (a user's file, or a page of an export that wrote no record), or that is a
+link or a folder, stays, and the program prints a warning that names it and says why. A record that is not a regular file, is larger than
 1 MiB, does not begin with `leantex pages 1`, does not end with a line break, or has a line that
 is not `page-`, a number without leading zeros, `.svg`, is not read, and no page is removed.
 
@@ -210,9 +210,10 @@ checks, 48 without the metric files (faces, size variants, colours, hostile sour
 and small capitals, units, MathML and its content, documents); for 67 formulas inline and in
 display mode, the math style of each traced character in the MathML against the layout's, and
 no `mstyle` that holds only another (`LeAnTeXTest/MathMLStyleChecks.lean`, 268 checks); and `leantex-render`'s output folder, run as a
-user runs it (`LeAnTeXTest/ExportChecks.lean`, 23 checks): stale pages after a shorter export,
+user runs it (`LeAnTeXTest/ExportChecks.lean`, 24 checks): stale pages after a shorter export,
 only the pages that the record of the earlier export lists (a user's `page-3.svg` stays, a missing,
-corrupt or linked record removes nothing),
+corrupt or linked record removes nothing, a listed page that is a link or a folder stays with a
+warning),
 more pages, files that are not the exporter's; a source that does not typeset, a failure at
 each step of the replacement, a folder that cannot be written, a lock file left behind, two
 exports at once; links at the lock file's name, at `fonts`, at a page file and at a temporary

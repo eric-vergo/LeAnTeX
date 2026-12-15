@@ -1,6 +1,6 @@
 # The font license, on one page
 
-This is a reading of the license files in `fonts/`, not legal advice; the owner confirmed it.
+This is a reading of the license files in `fonts/`, not legal advice.
 Part A is what the texts say. Part B is interpretation. Part C is what is done. Part D is what
 stays uncertain.
 
@@ -71,8 +71,7 @@ stays uncertain.
 
 ## D. Uncertain, and kept open
 
-The owner confirmed the reading of parts A to C. These points stay uncertain; the texts do not
-decide them:
+These points stay uncertain; the texts do not decide them:
 
 1. **Clause 7.** Whether a released program is a Compiled Work of the selection, so that its
    recipients must also get the selection itself. A program can write the embedded font files and

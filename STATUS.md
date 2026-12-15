@@ -95,7 +95,7 @@ What LeAnTeX does today, and what comes next.
   `leantex-render`; `examples/` (three samples as source, SVG and HTML) checked byte for byte; 50
   named checks (48 without the metric files); the MathML's math style against the layout's for
   67 formulas inline and in display mode, and no nested `mstyle` (268 checks; known MathML
-  limits: `\html@mathml` writes its MathML branch, `\underbrace{…}_{…}^{…}` keeps both notes); `leantex-render`'s output folder (23
+  limits: `\html@mathml` writes its MathML branch, `\underbrace{…}_{…}^{…}` keeps both notes); `leantex-render`'s output folder (24
   checks: stale pages, only the pages that the earlier export's record lists, failures at each step, locks, links, font URLs after a move and under a
   subpath, license files, no local path); the escaping function (no `<`, `>`, `"` or `'`; decoding gives the input back) and the glyph
   references proved, and the writers' use of it tested. Against LuaLaTeX's rendering (`tools/tex-render-compare.sh`, not part of `lake test`):
