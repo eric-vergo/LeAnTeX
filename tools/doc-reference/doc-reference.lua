@@ -1,5 +1,5 @@
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+-- Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 --
 -- TeX's answers for the document corpus (corpus/doc/*.tex), recorded inside a LuaLaTeX run that
 -- tools/doc-reference.sh starts through doc-reference.tex. For every page shipped out it records
@@ -55,6 +55,9 @@ local function textOf(head, out)
     if n.id == GLYPH then
       local comps = n.components
       if comps then textOf(comps, out) else out[#out + 1] = utf8.char(n.char) end
+    elseif n.id == RULE and os.getenv("PROBE_PAGE") and
+        n.width == 0 and n.height == 1 and n.depth == 0 then
+      out[#out + 1] = "◬"
     elseif n.id == GLUE then
       if n.width > 0 or n.stretch > 0 then out[#out + 1] = " " end
     elseif n.id == DISC then textOf(n.replace, out)

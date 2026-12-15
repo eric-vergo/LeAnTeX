@@ -620,6 +620,80 @@ def documents (set : String := "doc") : IO (Array String) := do
       if ← System.FilePath.pathExists s!"fixtures/{set}/{n}.json" then out := out.push n
   return out.qsort (· < ·)
 
+/-- Expose a one-scaled-point probe in the text of an already packed line. -/
+private def showProbe : Nat → HNode → HNode
+  | 0, n => n
+  | _ + 1, .rule 0 1 0 => .glyph '◬' 0 0 1 0 0
+  | k + 1, .box w h d s c => .box w h d s (c.map (showProbe k))
+  | _ + 1, n => n
+
+/-- Expose probes in the body, including boxes inside tables and floats. -/
+private def showBodyProbe : Nat → VNode → VNode
+  | 0, n => n
+  | _ + 1, .hbox w h d s c g => .hbox w h d s (c.map (showProbe 64)) g
+  | k + 1, .vbox w h d s c g => .vbox w h d s (c.map (showBodyProbe k)) g
+  | _ + 1, n => n
+
+/-- The line measurements and text, including the marker if the caller exposes it. -/
+private def fingerprint (doc : DocResult) (expose : Bool) :=
+  doc.pages.map fun p =>
+    let p := if !expose then p else
+      { p with body := { p.body with content := p.body.content.map (showBodyProbe 64) } }
+    p.lines.map fun l => (l.x, l.y, l.w, l.h, l.d, l.math, l.text)
+
+/-- A source offset agrees only if its probe reaches the first line of the specified page,
+after the recorded prefix, with all measured lines unchanged. Pages start at one. -/
+private def atBreak (src : String) (resolve : FontResolver) (cfg : Text.Settings)
+    (doc : DocResult) (page offset : Nat) (before : String) : Bool := Id.run do
+  if page < 2 || offset ≥ src.length || src.contains '◬' then return false
+  let marked := (src.take offset).toString ++ "\\rule{0pt}{1sp}" ++ (src.drop offset).toString
+  let .ok other := typesetDocument marked resolve cfg | return false
+  let clean := fingerprint doc false
+  if clean != fingerprint doc true || clean != fingerprint other false then return false
+  let shown := fingerprint other true
+  let some (_, _, _, _, _, _, text) := (shown[page - 1]?).bind (·[0]?) | return false
+  let [pre, _] := text.splitOn "◬" | return false
+  return norm pre == before
+
+/-- Check every reference break of the held-out sets and reject ambiguous records. -/
+def sourceChecks (resolve : FontResolver) : IO (Array String) := do
+  let rows := ((← IO.FS.readFile "parity/doc-breaks.txt").splitOn "\n").filter (· != "")
+  let png ← IO.FS.readBinFile "corpus/doc/images/square.png"
+  let cfg : Text.Settings :=
+    { images := fun p => if p == "images/square.png" then some png else none,
+      mathTfms := ← MathBoxChecks.mathTfms }
+  let mut seen := 0
+  let mut fails := #[]
+  for set in ["doc-heldout", "doc-heldout-2"] do
+    for n in ← documents set do
+      let .ok j := Json.parse (← IO.FS.readFile s!"fixtures/{set}/{n}.json")
+        | return #[s!"{n}: fixture unreadable"]
+      let some pages := (j.get? "pages").bind Json.getArr?
+        | return #[s!"{n}: no pages"]
+      if pages.size ≤ 1 then continue
+      let src ← IO.FS.readFile s!"corpus/{set}/{n}.tex"
+      let .ok doc := typesetDocument src resolve cfg | return #[s!"{n}: no document"]
+      for i in [1:pages.size] do
+        let key := s!"{n} {i + 1} "
+        let [row] := rows.filter (·.startsWith key) | return #[s!"expected one probe for {key}"]
+        let [k, pre] := (row.drop key.length).toString.splitOn "|"
+          | return #[s!"invalid probe: {row}"]
+        let some offset := k.toNat? | return #[s!"invalid offset: {row}"]
+        seen := seen + 1
+        unless atBreak src resolve cfg doc (i + 1) offset pre do
+          fails := fails.push s!"source break unconfirmed: {row}"
+  if seen != rows.length || seen == 0 then fails := fails.push "unexpected source probe count"
+  let start := "\\documentclass{article}\\begin{document}"
+  let second := start ++ "Repeated.\\newpage "
+  let src := second ++ "Repeated.\\end{document}"
+  let .ok doc := typesetDocument src resolve cfg | return #["probe document failed"]
+  unless atBreak src resolve cfg doc 2 second.length "" &&
+      !atBreak src resolve cfg doc 2 start.length "" &&
+      !atBreak src resolve cfg doc 2 (second.length + 1) "" do
+    fails := fails.push "source offsets for repeated text"
+  IO.println s!"  source probes on held-out page breaks: {seen}, failures: {fails.size}"
+  return fails
+
 /-- Mutated documents: from every corpus document, `n` sources with characters deleted,
 duplicated or replaced by TeX's special characters, or cut short (a fixed linear congruential
 generator, so every run is the same). Each must end in pages or a clean error; returns how
@@ -993,6 +1067,8 @@ def run (update : Bool := false) (show? : Option String := none) : IO (Array Str
   if skipped > 0 then
     IO.println s!"  documents with formulas: {skipped} not compared with the baseline (no \
       Computer Modern metric files; set LEANTEX_TFM_DIRS)"
+  if show?.isNone && !skipHeld && haveTfms then
+    fails := fails ++ (← sourceChecks resolve)
   if update then
     IO.FS.writeFile "parity/doc-baseline.tsv"
       (String.join (agree.toList.map (·.name ++ "\n")))

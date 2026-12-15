@@ -121,7 +121,36 @@ position only; the bibliography's keys, which the recorder does not read; the st
 counters other than the sectioning, equation, float, footnote and list counters. A private-use
 character in either text (a ligature such as `ft`, LuaLaTeX's small capitals) is replaced by
 what the fonts' own `liga` and `smcp` tables say it stands for; one they do not know would
-match one character and be counted (none is). The test also reports page breaks. Page breaks are not part
+match one character and be counted (none is). The test also reports page breaks.
+
+### Page breaks at source positions
+
+For each page after the first in the two held-out sets, `parity/doc-breaks.txt` gives the
+document name, one-based page, zero-based character offset and (after `|`) text before the
+probe on the first line. This offset is the start of the first piece of source content on that
+line. A generated heading number or theorem label can precede it. For a table it is the start
+of the first cell. It identifies the content after the break, not a TeX penalty or a location
+on the paper.
+
+For reviewed local documents only, run the two commands below. The reference tool inserts
+`\rule{0pt}{1sp}` at each offset in a temporary copy, then checks the location of the rule at
+shipout. It requires the same recorded pages, including lines, rules and vertical lists, after
+removing the marker. It does not write the fixtures in this mode.
+
+```
+PROBE_PAGE=2 bash tools/doc-reference.sh --held-out held-01 held-06 held-18
+PROBE_PAGE=2 bash tools/doc-reference.sh --held-out-2
+```
+
+With the Computer Modern metric files, `lake test` inserts the same probes in LeAnTeX and
+requires the same page, first line and preceding text. It checks that the probe changes no
+line text, formula flag, position or dimensions. The checks include identical text on different
+pages and a misplaced probe on the correct line. The probes cover all 13 breaks in the two
+sets. They do not locate every line break within a paragraph.
+
+### Matching by text
+
+Page breaks are not part
 of the agreement of a document. This measure has a limit: the fixtures of LuaLaTeX do not record
 source positions. Thus the test knows the part of the input that a line typesets only from the
 text of the line. The test matches the lines of the two outputs in the order of the input.
