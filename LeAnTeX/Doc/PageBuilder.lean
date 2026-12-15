@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX.Doc.VList
 
@@ -637,7 +637,17 @@ def Builder.step (b : Builder) (p : PageParams) : Builder := Id.run do
     -- `\vskip -\pagedepth` (LaTeX's `\newpage`): the depth of the page's last box, as far
     -- as `\maxdepth` lets it count; nothing on a page with bottom floats (as LuaLaTeX shows:
     -- the output routine that placed them gave the page back after its last box)
-    let g := VNode.glue { width := if b.boxThere && b.fl.bot.isEmpty then -b.hs.depth else 0 } 0
+    -- A skip after a list clears the accumulated page depth but preserves the depth
+    -- of its last box. A rule resets that depth.
+    let mut depth := 0
+    if b.boxThere && b.fl.bot.isEmpty then
+      for i in [0:b.page.size] do
+        let n := b.page[b.page.size - 1 - i]!
+        if let .rule .. := n then break
+        if n.isBox then
+          depth := max 0 (min b.maxDepth n.depth)
+          break
+    let g := VNode.glue { width := -depth } 0
     return { b with contrib := b.contrib.pop.push g }
   | .mark "@clearpage" =>
     if !b.page.isEmpty then return b.contribute n

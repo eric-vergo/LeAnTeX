@@ -122,8 +122,10 @@ def beginTheorem (at_ : Tok) (th : TheoremDef) : M Unit := do
                                 shrink := g.shrink / 2 } }) (trivial := true) (ams := ams)
   let body := if th.style == "plain" || !ams then #[csT "itshape" at_] else #[]
   let sep := if ams then #[csT "hskip" at_] ++ textToks at_ "5pt plus 1pt minus 1pt" else #[]
-  inject at_ (#[csT "item" at_, Tok.char '[' 12 p, csT "hskip" at_, csT "labelsep" at_] ++
-    head ++ #[Tok.char ']' 12 p] ++ sep ++ body)
+  -- amsthm sets its own head separation. The list already cancels its label skip.
+  let pad := if ams then #[] else #[csT "hskip" at_, csT "labelsep" at_]
+  inject at_ (#[csT "item" at_, Tok.char '[' 12 p] ++ pad ++ head ++
+    #[Tok.char ']' 12 p] ++ sep ++ body)
 
 /-- `proof` (with `amsthm`): an italic head, and the end mark at `\end{proof}`. -/
 def beginProof (at_ : Tok) : M Unit := do

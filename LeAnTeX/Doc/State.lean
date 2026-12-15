@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import LeAnTeX.Doc.VList
 import LeAnTeX.Text.Source
@@ -347,8 +347,6 @@ structure DocState where
   date : Option (Array Tok) := none
   /-- `\thanks` notes of the title block. -/
   thanks : Array (Array Tok) := #[]
-  /-- Insertions that follow the title block and its final vertical skip. -/
-  titleNotes : Array VNode := #[]
   /-- The page style (`plain` or `empty`), with the style of the current page if set. -/
   pageStyle : String := "plain"
   /-- `\thispagestyle`: the page anchor key and its style. -/

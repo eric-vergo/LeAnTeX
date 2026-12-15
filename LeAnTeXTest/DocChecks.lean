@@ -1071,7 +1071,8 @@ def run (update : Bool := false) (show? : Option String := none) : IO (Array Str
     fails := fails ++ (← sourceChecks resolve)
     -- Pin whole pages for empty alignment cells, title notes, gather indents,
     -- vertical adjustments and row skips in paragraph cells.
-    for n in ["held-01", "held-04", "held-12", "held-18", "held-20", "blind-03", "blind-05"] do
+    for n in ["held-01", "held-02", "held-04", "held-06", "held-12", "held-17", "held-18",
+        "held-20", "blind-03", "blind-05", "blind-09"] do
       match (held ++ held2).find? (·.name == n) with
       | none => fails := fails.push s!"missing regression document {n}"
       | some o =>

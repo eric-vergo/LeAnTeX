@@ -1020,7 +1020,14 @@ def texFormula (at_ : Tok) (src : String) (display penalties : Bool) :
   let (cfg, resolve) ← read
   let v ← vars
   let size := v.key.size
-  let macros := cfg.math.macros ++ (← mathMacros)
+  -- Unqualified amstext follows the enclosing text face. Explicit definitions take
+  -- precedence, and math alphabets continue to use the formula's families.
+  let face := match v.key.family with
+    | .mono => "texttt"
+    | .sans => "textsf"
+    | .roman => if v.key.bold then "textbf" else if v.key.shape == .italic then "textit" else ""
+  let inherited := if face.isEmpty then #[] else #[("\\text", "\\" ++ face)]
+  let macros := inherited ++ cfg.math.macros ++ (← mathMacros)
   let settings := { cfg.math with displayMode := display, macros }
   let note := fun (why : String) =>
     modify fun (s : St) => { s with mathFallbacks := s.mathFallbacks.push (at_.pos, why) }
@@ -1028,7 +1035,7 @@ def texFormula (at_ : Tok) (src : String) (display penalties : Bool) :
     | .ok t => pure (some t)
     | .error e => do note (toString e); pure none
   let some tree := tree | return none
-  let tf : Option TextFont := (resolve { size }).map fun i => { info := i, size, index := 0 }
+  let tf : Option TextFont := (resolve v.key).map fun i => { info := i, size, index := 0 }
   let bskip := v.baselineSkip.width
   let ctx : LeAnTeX.TeXMath.FrontCtx :=
     { source := src, displayMath := display, quad := size,
