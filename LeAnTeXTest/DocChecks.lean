@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX
 import LeAnTeXTest.FrontChecks
@@ -355,6 +355,16 @@ as a fixture has them (`asFixture`: no flag). -/
 def breakLinesOf (r : DocResult) (asFixture : Bool := false) : Array (Array BreakLine) :=
   r.pages.map fun p => p.lines.map fun (a : PlacedLine) =>
     { text := norm a.text, math := a.math && !asFixture, x := some a.x, y := some a.y }
+
+/-- The text font applies TeX quotation marks. Typewriter and verbatim runs stay literal. -/
+def quotationChecks : IO (Array String) := do
+  let some resolve ← FrontChecks.newComputerModern | return #["quotation: fonts missing"]
+  let src := "\\documentclass{article}\n\\begin{document}\na\"b \\texttt{c\"d} \\verb|e\"f|\n\
+    \\begin{verbatim}\ng\"h\n\\end{verbatim}\n\\end{document}\n"
+  let .ok doc := typesetDocument src resolve {} | return #["quotation: document failed"]
+  let lines := doc.pages.flatMap fun p => p.lines.map (·.text.trimAscii.toString)
+  if lines.contains "a”b c\"d e\"f" && lines.contains "g\"h" then return #[]
+  return #[s!"quotation: unexpected lines {repr lines}"]
 
 /-- The page-break comparison on real typeset documents whose breaks are known: a document of
 numbered sentences (no line repeats) against itself, where every break is confirmed, and
@@ -1031,7 +1041,7 @@ def run (update : Bool := false) (show? : Option String := none) : IO (Array Str
       md := md ++ s!"| {o.name} | {if o.diffs.isEmpty then "yes" else "no"} | \
         {o.sameLines} / {o.lines} | {first} |\n"
     IO.FS.writeFile "parity/DOC.md" md
-  fails := fails ++ (← textChecks) ++ breakChecks ++ (← realBreakChecks)
+  fails := fails ++ (← textChecks) ++ breakChecks ++ (← quotationChecks) ++ (← realBreakChecks)
   -- the report holds no control characters (they are escaped where it is written)
   if reportCell "a\u0000b\u0015|c" != "a\\u{0}b\\u{15}\\|c" then
     fails := fails.push "report: a control character is not escaped in a table cell"

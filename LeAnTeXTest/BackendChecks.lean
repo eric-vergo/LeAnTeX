@@ -318,6 +318,8 @@ def mathMLChecks : Array (String × Bool) :=
     ("mathml: a matrix", has (m "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}")
       "<mtable><mtr><mtd>"),
     ("mathml: a blackboard letter", has (m "\\mathbb{R}") "<mi>ℝ</mi>"),
+    ("mathml: a literal double quote in KaTeX text",
+      has (m "\\text{a\"b}") "<mtext>a&quot;b</mtext>"),
     ("mathml: text", has (m "\\text{if } x") "<mtext>if </mtext>"),
     ("mathml: the source is the annotation, escaped", has (m "a<b")
       "<annotation encoding=\"application/x-tex\">a&lt;b</annotation>"),
