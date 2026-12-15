@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX
 import LeAnTeXTest.MathBoxChecks
@@ -279,9 +279,31 @@ def privateUseChecks (fs : FontSet) : Array (String × Bool) :=
 fonts and text; the source as the annotation, escaped; hostile nesting bounded. -/
 def mathMLChecks : Array (String × Bool) :=
   let m := fun (src : String) => (mathML src).toOption.getD ""
+  let d := fun (src : String) => (mathML src { displayMode := true }).toOption.getD ""
   let deep := String.join (List.replicate 600 "{") ++ "x" ++ String.join (List.replicate 600 "}")
   #[("mathml: a superscript", has (m "x^2") "<msup><mrow><mi>x</mi></mrow><mrow><mn>2</mn>\
       </mrow></msup>"),
+    ("mathml: the base of a power is the whole number",
+      ["12^3", "12³", "{12}^3"].all fun src =>
+        has (m src) "<msup><mrow><mn>12</mn></mrow><mrow><mn>3</mn>"),
+    ("mathml: two scripts on a decimal",
+      has (m "12.34_1^2") "<msubsup><mrow><mn>12.34</mn></mrow>"),
+    ("mathml: a brace, space or sign ends the number",
+      ["1{2}^3", "1\\,2^3", "1+2^3", "1.2.3"].all fun src =>
+        !has (m src) "<mn>12" && !has (m src) "<mn>1.2.3"),
+    ("mathml: a vector, a scalar and a bold number",
+      let s := m "\\mathbf{v}=v+\\mathbf{12}"
+      has s "<mi>𝐯</mi>" && has s "<mi>v</mi>" && has s "<mn>𝟏𝟐</mn>"),
+    ("mathml: bold italic and upright Greek",
+      has (m "\\boldsymbol{\\alpha}") "<mi>𝜶</mi>" && has (m "\\mathbf{\\Gamma}") "<mi>𝚪</mi>"),
+    ("mathml: a line break separates equations", has (m "a\\\\b") "</mtr><mtr>"),
+    ("mathml: tag punctuation comes from the parser",
+      has (d "x=0\\tag{A}") "<mtext>(A)</mtext>" && has (d "x=0\\tag*{A}") "<mtext>A</mtext>"),
+    ("mathml: math in a tag", has (d "x=1\\tag{$\\frac{1}{2}$}") "<mfrac>"),
+    ("mathml: explicit and automatic row tags",
+      let s := d "\\begin{align}a&=b\\tag{A}\\\\c&=d\\\\e&=f\\notag\\\\g&=h\\end{align}"
+      has s "<mtext>(A)</mtext>" && has s "<mtext>(1)</mtext>" &&
+        has s "<mtext>(2)</mtext>" && !has s "<mtext>(3)</mtext>"),
     ("mathml: a fraction and a relation", has (m "\\frac{a}{b} < c")
       "<mfrac><mrow><mi>a</mi></mrow><mrow><mi>b</mi></mrow></mfrac><mo>&lt;</mo>"),
     ("mathml: a root with its index", has (m "\\sqrt[3]{y}") "<mroot>"),
