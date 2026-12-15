@@ -289,6 +289,26 @@ def privateUseChecks (fs : FontSet) : Array (String × Bool) :=
     (s!"private use: every symbol drawn with one of KaTeX's private-use characters has its \
       glyph ({pua.size} symbols; unmapped: {unmapped.map (·.1)})", unmapped.isEmpty)]
 
+/-- Every spelling of an angle delimiter must draw the same glyphs and put the same
+expression under the exponent. The annotation keeps the spelling from the source. -/
+private def anglePairs : Bool := Id.run do
+  for (l, r) in [("\\bigl", "\\bigr"), ("\\Bigl", "\\Bigr"), ("\\biggl", "\\biggr"),
+      ("\\Biggl", "\\Biggr"), ("\\left", "\\right")] do
+    let source := fun a b => l ++ a ++ " x+y" ++ r ++ b ++ "^2"
+    let body := fun (s : String) => (s.splitOn "<annotation").headD ""
+    let .ok canonical := mathML (source "\\langle" "\\rangle") | return false
+    for a in ["<", "\\lt", "⟨", "\\langle"] do
+      for b in [">", "\\gt", "⟩", "\\rangle"] do
+        let src := source a b
+        let .ok tree := mathML src | return false
+        let .ok box := (layout src).result | return false
+        let glyphs := (DisplayList.ofBox box).items.toList.filterMap fun
+          | .glyph _ c .. => some c
+          | _ => none
+        if String.ofList glyphs != "⟨x+y⟩2" || body tree != body canonical ||
+            !has tree (escape src ++ "</annotation>") then return false
+  return true
+
 /-- The MathML writer's checks: structure of scripts, fractions, roots, fences, matrices,
 fonts and text; the source as the annotation, escaped; hostile nesting bounded. -/
 def mathMLChecks : Array (String × Bool) :=
@@ -305,6 +325,13 @@ def mathMLChecks : Array (String × Bool) :=
     ("mathml: scripts on a closing fence apply to the delimited expression",
       has (m "x(1+2)^3") "<mi>x</mi><msup><mrow><mo>(</mo><mn>1</mn><mo>+</mo><mn>2</mn>" &&
         has (m "x)^3") "<mi>x</mi><msup><mrow><mo>)</mo>"),
+    ("mathml: all angle delimiter spellings agree with the layout", anglePairs),
+    ("mathml: normalize the middle delimiter and an unmatched closer",
+      has (m "\\left(1\\middle>2\\right)") "<mo fence=\"true\">⟩</mo>" &&
+        has (m "x\\bigr>^2") "<mi>x</mi><msup><mrow><mo stretchy=\"false\">⟩</mo>"),
+    ("mathml: comparisons do not form a pair",
+      ["x<y>z^2", "x\\lt y\\gt z^2"].all fun src =>
+        has (m src) "<mi>x</mi><mo>&lt;</mo><mi>y</mi><mo>&gt;</mo><msup><mrow><mi>z</mi>"),
     ("mathml: nested sized and plain fences",
       let s := m "\\Bigl[1+(2+3)^4\\Bigr]^5"
       has s "<msup><mrow><mo stretchy=\"false\">[</mo>" && has s "<msup><mrow><mo>(</mo>"),
