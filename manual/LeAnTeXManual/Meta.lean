@@ -163,10 +163,10 @@ block_extension Block.fontSets where
     let tables := tables.map (Lean.Html.setAttribute "aria-label" "Font imports and program sizes")
     pure html%{
       <div class="ltx-font-sets">
-        <div class="ltx-font-cue" id="ltx-font-cue">
+        <div class="ltx-font-cue">
           {"Scroll horizontally to see all columns."}</div>
         <div class="ltx-font-scroll" role="region" aria-label="Built-in font sets"
-          aria-describedby="ltx-font-cue" tabindex="0">{tables}</div>
+          tabindex="0">{tables}</div>
       </div>}
 
 /-- The table of built-in font sets in the Labels chapter. -/

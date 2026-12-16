@@ -35,28 +35,23 @@ function contrast(foreground, background) {
 }
 
 // A hidden cue can still be announced as the region's description. Check both channels.
-async function checkScrollCue(page, narrow) {
-    const session = await page.context().newCDPSession(page);
-    try {
-        const {nodes} = await session.send("Accessibility.getFullAXTree");
-        const exposed = nodes.filter(node => !node.ignored);
-        const region = exposed.find(node => node.role.value === "region" &&
-            node.name?.value === "Built-in font sets");
-        assert.ok(region);
-        const cue = "Scroll horizontally to see all columns.";
-        const text = exposed.filter(node => node.role.value === "StaticText" &&
-            node.name?.value === cue);
-        const description = region.description?.value;
-        console.log("Scroll cue", {narrow, count: text.length, description});
-        assert.equal(text.length, narrow ? 1 : 0);
-        if (!narrow) assert.ok(!description);
-    } finally {
-        await session.detach();
-    }
+async function checkScrollCue(session, narrow) {
+    const {nodes} = await session.send("Accessibility.getFullAXTree");
+    const exposed = nodes.filter(node => !node.ignored);
+    const region = exposed.find(node => node.role.value === "region" &&
+        node.name?.value === "Built-in font sets");
+    assert.ok(region);
+    const cue = "Scroll horizontally to see all columns.";
+    const text = exposed.filter(node => node.role.value === "StaticText" &&
+        node.name?.value === cue);
+    const description = region.description?.value;
+    console.log("Scroll cue", {narrow, count: text.length, description});
+    assert.equal(text.length, narrow ? 1 : 0);
+    if (!narrow) assert.ok(!description);
 }
 
 // Check the native table after font loading. Reach the last column without moving the page.
-async function checkFontTable(page, narrow) {
+async function checkFontTable(page, session, narrow) {
     const region = page.getByRole("region", {name: "Built-in font sets"});
     const table = page.getByRole("table", {name: "Font imports and program sizes"});
     assert.deepEqual(await table.getByRole("columnheader").allTextContents(),
@@ -65,7 +60,7 @@ async function checkFontTable(page, narrow) {
     const sizes = table.locator("td:last-child");
     assert.deepEqual(await sizes.allTextContents(),
         ["7.1 MB", "8.9 MB", "15.1 MB", "13.2 MB", "10.3 MB", "18.4 MB"]);
-    await checkScrollCue(page, narrow);
+    await checkScrollCue(session, narrow);
     const wrapper = page.locator(".ltx-font-scroll");
     assert.equal(await wrapper.locator(":scope > *").count(), 1);
     assert.equal(await wrapper.locator(":scope > table").count(), 1);
@@ -121,7 +116,7 @@ async function checkFontTable(page, narrow) {
 }
 
 // Use real controls and wait for the fonts of both the chapter and its sample frame.
-async function inspect(page, chapter, selector, theme, medium) {
+async function inspect(page, session, chapter, selector, theme, medium) {
     await page.setViewportSize({width: 1280, height: 920});
     await page.emulateMedia({media: "screen"});
     await page.goto(base + chapter + "/");
@@ -130,7 +125,7 @@ async function inspect(page, chapter, selector, theme, medium) {
     assert.equal(await choice.getAttribute("aria-checked"), "true");
     if (chapter.startsWith("Guide/Labels")) {
         await page.evaluate(() => document.fonts.ready);
-        await checkFontTable(page, false);
+        await checkFontTable(page, session, false);
     }
     await page.setViewportSize({width: medium === "print" ? 780 : 320, height: 920});
     await page.emulateMedia({media: medium});
@@ -174,7 +169,7 @@ async function inspect(page, chapter, selector, theme, medium) {
         const overflow = document.documentElement.scrollWidth - innerWidth;
         return {overflow, pairs};
     });
-    if (chapter.startsWith("Guide/Labels")) await checkFontTable(page, medium === "screen");
+    if (chapter.startsWith("Guide/Labels")) await checkFontTable(page, session, medium === "screen");
     console.log(chapter, theme, medium, state.overflow, state.pairs);
     return state.overflow === 0 && state.pairs.every(pair => contrast(...pair) >= 4.5);
 }
@@ -182,6 +177,8 @@ async function inspect(page, chapter, selector, theme, medium) {
 const browser = await chromium.launch({headless: true, executablePath: process.env.CHROMIUM});
 try {
     const page = await browser.newPage({offline: true, reducedMotion: "reduce"});
+    // Keep one session until browser shutdown. Detaching resets print emulation.
+    const session = await page.context().newCDPSession(page);
     await page.route("**/*", serve);
     const failures = [];
     for (const [chapter, selector] of [
@@ -195,7 +192,7 @@ try {
     ]) {
         const modes = [["light", "screen"], ["dark", "screen"], ["dark", "print"]];
         for (const [theme, medium] of modes) {
-            if (!await inspect(page, chapter, selector, theme, medium)) {
+            if (!await inspect(page, session, chapter, selector, theme, medium)) {
                 failures.push([chapter, theme, medium]);
             }
         }
