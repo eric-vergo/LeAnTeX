@@ -45,7 +45,10 @@ async function checkFontTable(page, narrow) {
     assert.deepEqual(await sizes.allTextContents(),
         ["7.1 MB", "8.9 MB", "15.1 MB", "13.2 MB", "10.3 MB", "18.4 MB"]);
     const wrapper = page.locator(".ltx-font-scroll");
+    assert.equal(await wrapper.locator(":scope > *").count(), 1);
+    assert.equal(await wrapper.locator(":scope > table").count(), 1);
     if (!narrow) {
+        assert.equal(await page.locator(".ltx-font-cue").isVisible(), false);
         assert.equal(await wrapper.evaluate(el => {
             el.focus();
             return document.activeElement === el;
@@ -60,7 +63,9 @@ async function checkFontTable(page, narrow) {
             const lines = new Set(Array.from(range.getClientRects(), rect => Math.round(rect.y)));
             return lines.size <= (cell.tagName === "TH" ? 2 : 1);
         })));
-    await page.locator("main a.ltx-file").first().focus();
+    // Keep the pointer away from declaration hovers while the page moves under the keyboard.
+    await page.mouse.move(4, 160);
+    await page.locator('main a.ltx-file[href$="/fonts/newcomputermodern"]').first().focus();
     for (let i = 0; i < 8 && !await region.evaluate(el => el === document.activeElement); ++i) {
         await page.keyboard.press("Tab");
     }
@@ -83,6 +88,13 @@ async function checkFontTable(page, narrow) {
             el.getBoundingClientRect().right + 1;
     }, null, {timeout: 3000});
     assert.ok(await lastVisible());
+    assert.ok(await region.evaluate(el => {
+        const cell = el.querySelector("tr:last-child td:last-child");
+        cell.scrollIntoView({block: "center", inline: "nearest"});
+        const box = cell.getBoundingClientRect();
+        const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        return document.activeElement === el && cell.contains(hit);
+    }));
     assert.equal(await page.evaluate(() => window.scrollX), 0);
 }
 
@@ -91,7 +103,9 @@ async function inspect(page, chapter, selector, theme, medium) {
     await page.setViewportSize({width: 1280, height: 920});
     await page.emulateMedia({media: "screen"});
     await page.goto(base + chapter + "/");
-    await page.locator('[data-theme-choice="' + theme + '"]').click();
+    const choice = page.locator('[data-theme-choice="' + theme + '"]');
+    await choice.click();
+    assert.equal(await choice.getAttribute("aria-checked"), "true");
     if (chapter.startsWith("Guide/Labels")) {
         await page.evaluate(() => document.fonts.ready);
         await checkFontTable(page, false);

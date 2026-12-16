@@ -153,6 +153,28 @@ print size (a point is 4/3 of a CSS pixel at print size), pages at about half. -
 def pictureScale (kind : String) : Nat :=
   if kind == "pages" then 1 else 2
 
+/- Keep the table and its links intact inside a named scroll region. The stylesheet makes
+the wrapper a scroll box only when the chapter is narrow. -/
+block_extension Block.fontSets where
+  traverse _ _ _ := pure none
+  toTeX := some fun _ go _ _ content => content.mapM go
+  toHtml := open Verso.Output.Html in some fun _ go _ _ content => do
+    let tables ← content.mapM go
+    let tables := tables.map (Lean.Html.setAttribute "aria-label" "Font imports and program sizes")
+    pure html%{
+      <div class="ltx-font-sets">
+        <div class="ltx-font-cue" id="ltx-font-cue">
+          {"Scroll horizontally to see all columns."}</div>
+        <div class="ltx-font-scroll" role="region" aria-label="Built-in font sets"
+          aria-describedby="ltx-font-cue" tabindex="0">{tables}</div>
+      </div>}
+
+/-- The table of built-in font sets in the Labels chapter. -/
+@[directive]
+def fontSets : DirectiveExpanderOf Unit
+  | (), blocks => do
+    ``(Block.other Block.fontSets #[$[$(← blocks.mapM elabBlock)],*])
+
 block_extension Block.pictures (svgs : Array String) (alts : Array String) (kind : String) where
   data := Json.arr #[Json.arr (svgs.map Json.str), Json.arr (alts.map Json.str), Json.str kind]
   traverse _ _ _ := pure none

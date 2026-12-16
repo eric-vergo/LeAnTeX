@@ -36,6 +36,7 @@ The library `LeAnTeXFonts` contains the font files of {file}`fonts/newcomputermo
 values. It has one module for each file. A program contains the bytes of a font only if it
 imports the module of that font, or a module of a set that contains the font.
 
+::::fontSets
 :::table +header
 * * Import
   * Value
@@ -66,6 +67,7 @@ imports the module of that font, or a module of a set that contains the font.
   * all the fonts above
   * 18.4 MB
 :::
+::::
 
 Each value is a `Thunk` of a result: the fonts, or an error. The program decodes, checks and
 reads the fonts when it first uses the value.
