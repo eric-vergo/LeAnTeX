@@ -160,7 +160,11 @@ block_extension Block.fontSets where
   toTeX := some fun _ go _ _ content => content.mapM go
   toHtml := open Verso.Output.Html in some fun _ go _ _ content => do
     let tables ← content.mapM go
-    let tables := tables.map (Lean.Html.setAttribute "aria-label" "Font imports and program sizes")
+    -- A block may return a sequence around the table.
+    let tables := tables.map <| Lean.Html.rewritePost fun node =>
+      match node with
+      | .element "table" _ _ => node.setAttribute "aria-label" "Font imports and program sizes"
+      | _ => node
     pure html%{
       <div class="ltx-font-sets">
         <div class="ltx-font-cue">

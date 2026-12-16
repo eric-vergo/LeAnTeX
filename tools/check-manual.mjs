@@ -53,7 +53,8 @@ async function checkScrollCue(session, narrow) {
 // Check the native table after font loading. Reach the last column without moving the page.
 async function checkFontTable(page, session, narrow) {
     const region = page.getByRole("region", {name: "Built-in font sets"});
-    const table = page.getByRole("table", {name: "Font imports and program sizes"});
+    const table = region.getByRole("table", {name: "Font imports and program sizes", exact: true});
+    assert.equal(await table.count(), 1, "Expected one named font table in its scroll region");
     assert.deepEqual(await table.getByRole("columnheader").allTextContents(),
         ["Import", "Value", "Files", "Size in a program"]);
     assert.equal(await table.getByRole("row").count(), 7);
