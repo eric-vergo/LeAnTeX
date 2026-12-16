@@ -26,7 +26,7 @@ require leantex from ".."
 require subverso from git "https://github.com/eric-vergo/subverso"
   @ "81e03c895050c0db85c1931d5b783c08bc612ae7"
 require verso from git "https://github.com/eric-vergo/verso"
-  @ "7ae88f68b900c4801d1518c0ac33e37c259e8b18"
+  @ "c1ccc32d53be7a88bd105d128f233522cb49ec5c"
 
 /-- The LeAnTeX library as a shared library, loaded while the pages are elaborated. -/
 target leantexShared : Dynlib := do
