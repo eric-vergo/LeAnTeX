@@ -20,7 +20,7 @@ namespace LeAnTeXManual
 def css : String := r#"
 .ltx-sample { margin: 1.25em 0; }
 .ltx-sample .ltx-paper {
-  background: #fff; border: 1px solid #d0d0d0; border-radius: 4px; padding: 0.75em;
+  color: #1f2328; background: #fff; border: 1px solid #d0d0d0; border-radius: 4px; padding: 0.75em;
   display: flex; flex-wrap: wrap; gap: 1em; align-items: flex-start; overflow-x: auto;
 }
 .ltx-sample.ltx-pages .ltx-paper { background: #ececec; }
@@ -36,7 +36,7 @@ def css : String := r#"
 .ltx-quote-table th, .ltx-quote-table td { border: 1px solid #ccc; padding: 0.3em 0.5em;
   vertical-align: top; text-align: left; }
 .ltx-quote-table th { background: #f2f4f7; color: #1f2328; }
-p code, li code, td code { overflow-wrap: anywhere; }
+p code, li code, td code, .ltx-src code, .ltx-licence summary code { overflow-wrap: anywhere; }
 .ltx-quote-code, .ltx-licence pre { overflow-x: auto; font-size: 0.85em; }
 .ltx-licence { margin: 0.75em 0; }
 .ltx-licence summary { cursor: pointer; }

@@ -63,7 +63,8 @@ async function inspect(page, chapter, selector, theme, medium) {
         console.log("frame", sample);
         assert.ok(sample[0] > 0 && sample[1] > 0);
         assert.ok(sample[2].length > 0);
-        for (const color of sample[2]) assert.ok(contrast(color, "rgb(255, 255, 255)") >= 4.5);
+        const backing = await target.evaluate(el => getComputedStyle(el).backgroundColor);
+        for (const color of sample[2]) assert.ok(contrast(color, backing) >= 4.5);
     }
     const state = await page.evaluate(async () => {
         await document.fonts.ready;
@@ -89,11 +90,14 @@ try {
     for (const [chapter, selector] of [
         ["API-Reference", ".section-toc a"],
         ["API-Reference/LeAnTeX___Data___HyphenEnglish", ".ltx-src a"],
+        ["API-Reference/LeAnTeX___Text___LineBreak", ".prev-next-buttons a"],
+        ["Guide/Labels___-Built-in-Fonts-and-Pieces", "table.tabular"],
         ["Licenses", ".ltx-licence summary"],
         ["Getting-Started", ".ltx-paper"],
         ["Guide/Back-Ends", "iframe.ltx-frame"],
     ]) {
-        for (const [theme, medium] of [["light", "screen"], ["dark", "screen"], ["dark", "print"]]) {
+        const modes = [["light", "screen"], ["dark", "screen"], ["dark", "print"]];
+        for (const [theme, medium] of modes) {
             if (!await inspect(page, chapter, selector, theme, medium)) {
                 failures.push([chapter, theme, medium]);
             }

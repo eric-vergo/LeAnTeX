@@ -308,6 +308,10 @@ check compares the page list and source URLs with the chapters in
 reads from Lean. Keep the chapter list and its file references in reading order when
 editing the guide. Local previews link to the default branch.
 
+After building the manual, use `node tools/check-manual.mjs manual/_out/html-multi` from
+the repository root to check narrow pages, sample fonts and print colors in offline Chromium.
+Set `PLAYWRIGHT_MODULE` and `CHROMIUM` to the Playwright package and browser paths if needed.
+
 ## Licence
 
 Apache License 2.0 (`LICENSE`). Parts are derived from KaTeX (MIT licence, `LICENSE-KaTeX`).
