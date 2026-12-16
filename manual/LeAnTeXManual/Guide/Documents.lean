@@ -42,8 +42,12 @@ warnings. The back ends draw the result in one of these forms:
 * an HTML page of sheets ({name}`LeAnTeX.Backend.htmlPages`).
 
 The command `leantex-render --document FILE OUTDIR` writes all these forms. It also copies the fonts
-that the HTML pages use into `OUTDIR/fonts/`, with their license files. Thus you can move the folder
-or put it on a server at any path. When you export a document again into the same folder, the
+that the HTML pages use into `OUTDIR/fonts/`, with their license files. You can move the folder.
+For files that agree with the manifest, the command supplies the license texts.
+For other sets, supply the three notice files for a local copy. Check the license before you
+share these files. Use `--font-url URL` to supply the fonts separately.
+
+When you export a document again into the same folder, the
 command removes the page files of the earlier export that the new export does not have. The export
 writes a record of its pages, `.leantex-pages`, into the folder. The command removes only a
 `page-N.svg` that the record of the earlier export lists. It does not remove another `page-N.svg`,

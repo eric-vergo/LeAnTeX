@@ -131,8 +131,12 @@ The repository builds five executables (four live in `LeAnTeXTest/`, `leantex-em
 | `lake exe leantex-test` (`lake test`) | The test driver; see below. |
 
 The fonts default to `fonts/newcomputermodern`, so run the programs from the repository root or
-pass `--fonts`. Exit status 1 means the source did not typeset (the error is printed with its
-position); 2 means bad usage or missing fonts.
+pass `--fonts` with another folder that uses the same file names. For HTML copies, the renderer
+checks the font bytes against the built-in manifest. It supplies the license texts for matching
+sets. A changed set needs all three notice files for a local copy (see *Documents* in
+`docs/back-ends.md`). Check the rights before sharing it. Use `--font-url` to manage those files
+yourself. Exit status 1 indicates a typesetting or export error. Status 2 means bad usage or
+missing fonts.
 
 ## Status
 
@@ -298,7 +302,15 @@ ASD-STE100 Simplified Technical English.
 
 `scripts/docs-publish.sh` builds the manual on this machine and pushes the site to the
 `gh-pages` branch, which GitHub Pages serves. There is no CI: the tests and the site build run
-locally.
+locally. Release pages show the full revision and link to that revision. The publication
+check compares the page list and source URLs with the chapters in
+`tools/check-site-revision.py` and the declaration lines that `manual/SourceInventory.lean`
+reads from Lean. Keep the chapter list and its file references in reading order when
+editing the guide. Local previews link to the default branch.
+
+After building the manual, use `node tools/check-manual.mjs manual/_out/html-multi` from
+the repository root to check narrow pages, sample fonts and print colors in offline Chromium.
+Set `PLAYWRIGHT_MODULE` and `CHROMIUM` to the Playwright package and browser paths if needed.
 
 ## Licence
 

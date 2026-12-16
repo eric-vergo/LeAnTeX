@@ -37,10 +37,12 @@ with a warning: a fragment's formulas are laid out by the KaTeX-compatible layou
 
 The output folder of `--document` is self-contained. Without `--font-url`, the font files that
 the HTML pages and style sheets use are copied into `OUTDIR/fonts/`, and the pages find them at
-the relative URL `fonts/`: the folder can be moved or served from any path. With the fonts go
-the GUST Font License (`GUST-FONT-LICENSE.txt`), the LaTeX Project Public License it refers to
+the relative URL `fonts/`: the folder can be moved or served from any path. For files that match
+the manifest the exporter supplies the GUST Font License (`GUST-FONT-LICENSE.txt`),
+the LaTeX Project Public License it refers to
 (`LPPL-1.3c.txt`), the package's statement (`License.txt`) and a `README.txt` that says what the
-files are and where the complete package is.
+files are and where the complete package is. Other fonts need the three notices from the
+font directory or its parent for a local copy. Use `--font-url` to supply fonts separately.
 
 How an export replaces the files of an earlier one, in this order:
 
@@ -73,9 +75,9 @@ file goes, stops the export with an error.
 
 A fragment's page is written the same way into its folder (without stale pages).
 
-For the tests, `LEANTEX_EXPORT_FAIL` (`write`, `backup` or `place`) makes the export fail
-after the first file of that step, and `LEANTEX_EXPORT_HOLD_MS` makes it wait that long after
-it takes the lock.
+For the tests, `LEANTEX_EXPORT_FAIL` stops the export at lock setup (`prepare`), during folder
+creation (`stage`), before the directory scan (`enumerate`), or after the first file of a step
+(`write`, `backup`, `place`). `LEANTEX_EXPORT_HOLD_MS` sets a delay after lock acquisition.
 -/
 
 open LeAnTeX LeAnTeX.Backend
@@ -201,7 +203,8 @@ def readPageRecord (out : System.FilePath) : IO (Array String) := do
 /-- The text of the `README.txt` copied with the fonts: what the files are, their license and
 where the complete package is. -/
 def fontReadme : String :=
-  "These font files are unmodified files of New Computer Modern, version 8.1.1, by Antonis
+  s!"These font files are unmodified files of New Computer Modern, version \
+    {LeAnTeX.Fonts.packageVersion}, by Antonis
 Tsolomitis. leantex-render (LeAnTeX) copied them here for the pages in the folder above.
 This is a selection of the package: only the files that the pages use. The files themselves
 are not changed and keep their names.
@@ -211,38 +214,69 @@ LaTeX Project Public License, version 1.3c or later (LPPL-1.3c.txt). License.txt
 package's own statement of its licenses. Under the LPPL, a distribution of part of the work
 is a modified version: the change is this selection of files, and nothing else.
 
-The complete, unmodified package is available at https://ctan.org/pkg/newcomputermodern.
-Version 8.1.1, as CTAN published it, is kept at
-https://github.com/eric-vergo/LeAnTeX/releases/download/fonts-newcm-8.1.1/newcomputermodern.zip
-(SHA-256 9cc2e55835ab9adac227ccf1b8ed68bc0f73845489ea3533b88a1f56bd05d79a).
+The complete, unmodified package is available at {LeAnTeX.Fonts.packageUrl}.
+Version {LeAnTeX.Fonts.packageVersion}, as CTAN published it, is kept at
+{LeAnTeX.Fonts.archiveUrl}
+(SHA-256 {LeAnTeX.Fonts.archiveSha256}).
 The authors of the fonts give no support for this copy.
 "
 
-/-- The license files that go with copied fonts, found in the font folder or the folder above
-it, and the package's statement. -/
-def fontLicenseFiles : List String := ["GUST-FONT-LICENSE.txt", "LPPL-1.3c.txt", "License.txt"]
+/-- Names of the notices for a local copy of a custom font set. -/
+def fontLicenseFiles : List String := LeAnTeX.Fonts.licenseTexts.map Prod.fst
 
-/-- The files to copy into `fonts/` for written files that load fonts from `fonts/`: the font
-files they use, the license files (from `fontDir` or its parent folder) and `README.txt`. A
-license file that is not found is a warning. -/
+/-- Read the supplied notice from the font folder or its parent. Refuse an incomplete set. -/
+private def localNotice (fontDir : System.FilePath) (name : String) : IO ByteArray := do
+  let here := fontDir / name
+  let path := if ← here.pathExists then here else (fontDir.parent.getD ".") / name
+  let bytes ← IO.FS.readBinFile path
+  if ((String.fromUTF8? bytes).getD "").trimAscii.isEmpty then
+    throw (IO.userError s!"empty or invalid notice {name}")
+  return bytes
+
+/-- The files for the relative font URLs of an export. Supply the package notices only when
+every file matches the built-in manifest. For other sets require the caller's notices and
+identify the files by name and digest without certifying their origin or license. -/
 def fontCopies (fontDir : System.FilePath) (written : Array String) :
     IO (Array (String × ByteArray)) := do
   let used := (written.flatMap (fontFilesOf · "fonts")).foldl
     (fun acc n => if acc.contains n then acc else acc.push n) #[]
   if used.isEmpty then return #[]
+  let .ok rows := LeAnTeX.Fonts.manifestRows (include_str "../fonts/MANIFEST.tsv")
+    | throw (IO.userError "invalid font manifest")
   let mut out := #[]
+  let mut stock := true
+  let mut inventory := "\nFiles copied for this export (SHA-256)\n"
   for n in used do
-    out := out.push ("fonts/" ++ n, ← IO.FS.readBinFile (fontDir / n))
+    let bytes ← IO.FS.readBinFile (fontDir / n)
+    let hash := LeAnTeX.Fonts.sha256 bytes
+    stock := stock && rows.contains (n, toString bytes.size, hash)
+    inventory := inventory ++ s!"{n} {hash}\n"
+    out := out.push ("fonts/" ++ n, bytes)
+  if stock then
+    for (n, text) in LeAnTeX.Fonts.licenseTexts do
+      out := out.push ("fonts/" ++ n, text.toUTF8)
+    return out.push ("fonts/README.txt", (fontReadme ++ inventory).toUTF8)
   for n in fontLicenseFiles do
-    let here := fontDir / n
-    let up := (fontDir.parent.getD ".") / n
-    if ← here.pathExists then out := out.push ("fonts/" ++ n, ← IO.FS.readBinFile here)
-    else if ← up.pathExists then out := out.push ("fonts/" ++ n, ← IO.FS.readBinFile up)
-    else IO.eprintln s!"leantex-render: warning: {n} not found beside the fonts; it is not copied"
-  return out.push ("fonts/README.txt", fontReadme.toUTF8)
+    let bytes ← try localNotice fontDir n catch e =>
+      throw (IO.userError s!"custom font set requires {n} or --font-url: {e}")
+    out := out.push ("fonts/" ++ n, bytes)
+  let note := "Local copy from the selected font directory. The origin and license of this " ++
+    "set are unverified. Check redistribution rights before sharing.\n" ++
+    "Supplied notices: " ++ ", ".intercalate fontLicenseFiles ++ "\n"
+  IO.eprintln "leantex-render: warning: custom fonts for local use. Check rights before sharing."
+  return out.push ("fonts/README.txt", (note ++ inventory).toUTF8)
 
 /-- The name of the lock file that an export holds in its folder while it runs. -/
 def lockName : String := ".leantex-export.lock"
+
+/-- The names used for the lock, page record and temporary directories of an export.
+Compare without case so that the check also works on case-insensitive file systems. -/
+private def reservedName (name : String) : Bool :=
+  let n := name.toLower
+  let stem := ".leantex-export-"
+  n == lockName || n == pageRecordName ||
+    (n.startsWith stem && n.length == stem.length + 24 &&
+      (n.drop stem.length).toString.all fun (c : Char) => "0123456789abcdef".contains c)
 
 /-- `true` if something (a file, a folder or a link, even a broken one) is at `p`. Links are
 not followed. -/
@@ -257,8 +291,7 @@ partial def removeTree (p : System.FilePath) : IO Unit := do
     IO.FS.removeDir p
   else IO.FS.removeFile p
 
-/-- A failure that the tests cause on purpose, after the first file of a step
-(`LEANTEX_EXPORT_FAIL` names the step: `write`, `backup` or `place`). -/
+/-- A failure that the tests cause on purpose, at the step that `LEANTEX_EXPORT_FAIL` names. -/
 def testFailure (step : String) : IO Unit := do
   if (← IO.getEnv "LEANTEX_EXPORT_FAIL") == some step then
     throw (IO.userError s!"failure caused by the test at the step {step}")
@@ -288,49 +321,56 @@ def writeExport (out : System.FilePath) (files : Array (String × ByteArray))
   let lock := out / lockName
   let stageName := ".leantex-export-" ++ String.join ((← IO.getRandomBytes 12).toList.map
     fun b => (Nat.toDigits 16 (b.toNat + 256)).drop 1 |> String.ofList)
+  let stage := out / stageName
+  -- references, so that the step that puts the earlier files back sees how far this one got
+  let backed ← IO.mkRef (#[] : Array String)
+  let placed ← IO.mkRef (#[] : Array String)
   let h ← try IO.FS.Handle.mk lock .writeNew catch e => do
     unless ← occupied lock do throw e
     throw (IO.userError s!"{lock} exists: another export into this folder is running, or one \
       stopped before it ended. If no export is running, look in the folder that the lock file \
       names (the earlier files are in its `old`, the new ones in its `new`), then remove the \
       lock file")
-  h.putStrLn stageName
-  h.flush
-  if let some ms := (← IO.getEnv "LEANTEX_EXPORT_HOLD_MS").bind String.toNat? then
-    IO.sleep ms.toUInt32
-  let stage := out / stageName
-  -- `createDir` fails if anything is at the name: the folder is this run's own
-  IO.FS.createDir stage
-  IO.FS.createDir (stage / "new")
-  IO.FS.createDir (stage / "old")
-  for d in subfolders files do
-    IO.FS.createDir (stage / "new" / d)
-    IO.FS.createDir (stage / "old" / d)
-  let release : IO Unit := do
-    if (← stage.symlinkMetadata).type == .dir then removeTree stage
-    IO.FS.removeFile lock
   try
+    testFailure "prepare"
+    h.putStrLn stageName
+    h.flush
+    if let some ms := (← IO.getEnv "LEANTEX_EXPORT_HOLD_MS").bind String.toNat? then
+      IO.sleep ms.toUInt32
+    -- `createDir` fails if anything is at the name: the folder is this run's own
+    IO.FS.createDir stage
+  catch e =>
+    -- No staging directory belongs to this export if creation failed.
+    IO.FS.removeFile lock
+    throw e
+  let release : IO Unit := do
+    try removeTree stage finally IO.FS.removeFile lock
+  let (stale, left) ← try
+    IO.FS.createDir (stage / "new")
+    testFailure "stage"
+    IO.FS.createDir (stage / "old")
+    for d in subfolders files do
+      IO.FS.createDir (stage / "new" / d)
+      IO.FS.createDir (stage / "old" / d)
     for (name, bytes) in files do
       IO.FS.writeBinFile (stage / "new" / name) bytes
       testFailure "write"
+    match pages with
+      | some n => do
+        let listed ← readPageRecord out
+        let mut xs := #[]
+        let mut ys := #[]
+        testFailure "enumerate"
+        for e in ← out.readDir do
+          if isStalePage e.fileName n then
+            if (← e.path.symlinkMetadata).type == .file && listed.contains e.fileName then
+              xs := xs.push e.fileName
+            else ys := ys.push e.fileName
+        pure (xs, ys.qsort (· < ·))
+      | none => pure (#[], #[])
   catch e =>
     release
     throw e
-  let (stale, left) ← match pages with
-    | some n => do
-      let listed ← readPageRecord out
-      let mut xs := #[]
-      let mut ys := #[]
-      for e in ← out.readDir do
-        if isStalePage e.fileName n then
-          if (← e.path.symlinkMetadata).type == .file && listed.contains e.fileName then
-            xs := xs.push e.fileName
-          else ys := ys.push e.fileName
-      pure (xs, ys.qsort (· < ·))
-    | none => pure (#[], #[])
-  -- references, so that the step that puts the earlier files back sees how far this one got
-  let backed ← IO.mkRef (#[] : Array String)
-  let placed ← IO.mkRef (#[] : Array String)
   try
     for name in files.map (·.1) ++ stale do
       if ← occupied (out / name) then
@@ -393,10 +433,10 @@ def renderDocument (fonts : Fonts) (a : Args) (src out : String) : IO UInt32 := 
       ("web.html", wh.toUTF8)]
     if a.externalCss then
       files := files ++ #[("document.css", css.toUTF8), ("web.css", wc.toUTF8)]
-    if a.fontUrl.isNone then
-      files := files ++ (← fontCopies a.fonts #[html, wh, css, wc])
     files := files.push (pageRecordName, (pageRecord pages.size).toUTF8)
-    let left ← try writeExport out files (some pages.size)
+    let left ← try
+      let copies ← if a.fontUrl.isNone then fontCopies a.fonts #[html, wh, css, wc] else pure #[]
+      writeExport out (files ++ copies) (some pages.size)
     catch e =>
       IO.eprintln s!"{terminalText out}: error: {terminalText (toString e)}"
       return 1
@@ -422,6 +462,9 @@ def main (argv : List String) : IO UInt32 := do
     | IO.eprintln "usage: leantex-render [--html] [--math] [--fonts DIR] [--font-url URL] \
         FILE OUT"
       return 2
+  if (out.splitOn "/").any reservedName then
+    IO.eprintln s!"leantex-render: reserved export path: {terminalText out}"
+    return 1
   let (fonts, missing) ← Fonts.load a.fonts
   if !missing.isEmpty then
     for m in missing do IO.eprintln s!"leantex-render: font {terminalText m}"
@@ -439,8 +482,11 @@ def main (argv : List String) : IO UInt32 := do
     let dir := path.parent.getD "."
     let dir : System.FilePath := if dir.toString.isEmpty then "." else dir
     let name := path.fileName.getD out
-    let fontFiles ← if a.html && a.fontUrl.isNone then fontCopies a.fonts #[s] else pure #[]
-    try discard <| writeExport dir (#[(name, s.toUTF8)] ++ fontFiles) none
+    try
+      let fontFiles ← if a.html && a.fontUrl.isNone then fontCopies a.fonts #[s] else pure #[]
+      if !fontFiles.isEmpty && name.toLower == "fonts" then
+        throw (IO.userError "reserved folder name for copied fonts")
+      discard <| writeExport dir (#[(name, s.toUTF8)] ++ fontFiles) none
     catch e =>
       IO.eprintln s!"{terminalText out}: error: {terminalText (toString e)}"
       return 1

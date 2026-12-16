@@ -159,14 +159,22 @@ def failureChecks (scratch : System.FilePath) (fontArgs : Array String) :
   let left := fun (o : System.FilePath) => do
     let ns ← names o
     return ns.any (fun n => n.startsWith ".leantex-export")
-  for step in ["write", "backup", "place"] do
+  for step in ["prepare", "stage", "write", "enumerate", "backup", "place"] do
+    let out := scratch / ("failure-" ++ step)
+    IO.FS.writeFile src (pagesDoc 2)
+    let initial ← render (#["--document"] ++ fontArgs ++ #[src.toString, out.toString])
+    IO.FS.writeFile src (pagesDoc 1)
     let before ← snapshot out
     let (st, err) ← renderOut (#["--document"] ++ fontArgs ++ #[src.toString, out.toString])
       #[("LEANTEX_EXPORT_FAIL", some step)]
     let after ← snapshot out
     r := r.push (s!"export: a failure at the step {step} leaves the earlier output, no lock \
-      and no temporary folder", st == 1 && sameSnapshot before after && !(← left out) &&
-        (err.splitOn "error").length > 1)
+      and no temporary folder", initial == 0 && st == 1 &&
+        sameSnapshot before after && !(← left out) && err.contains ("step " ++ step))
+    let retry ← render (#["--document"] ++ fontArgs ++ #[src.toString, out.toString])
+    r := r.push (s!"export: a retry after {step} needs no cleanup",
+      retry == 0 && !(← left out) && (← pageFiles out) == #["page-1.svg"])
+  IO.FS.writeFile src (pagesDoc 3)
   -- a folder that cannot be written: a plain error
   let ro := scratch / "readonly"
   IO.FS.createDirAll ro
@@ -324,6 +332,90 @@ def recordChecks (scratch : System.FilePath) (fontArgs : Array String) :
       (oErr.splitOn "page-3.svg: warning: left in place").length > 1)
   return r
 
+/-- A relocated font set with no license files, then a changed face with and without notices.
+Both HTML entry points must use the same rule. -/
+def copyChecks (scratch : System.FilePath) : IO (Array (String × Bool)) := do
+  let mut r := #[]
+  let root := (← IO.currentDir) / "fonts" / "newcomputermodern"
+  let fonts := scratch / "copies" / "source"
+  IO.FS.createDirAll fonts
+  for e in ← root.readDir do
+    if e.fileName.endsWith ".otf" then
+      IO.FS.writeBinFile (fonts / e.fileName) (← IO.FS.readBinFile e.path)
+  let book := "NewCM10-Book.otf"
+  let src := scratch / "copy.tex"
+  IO.FS.writeFile src "Hello."
+  let dir := scratch / "local"
+  let args := #["--fonts", fonts.toString]
+  let frag := #["--html", src.toString, (dir / "index.html").toString]
+  let stock ← render (args ++ frag)
+  let supplied ← LeAnTeX.Fonts.licenseTexts.allM fun (n, text) => do
+    let f := dir / "fonts" / n
+    unless ← f.pathExists do return false
+    return (← IO.FS.readBinFile f).data == text.toUTF8.data
+  let readme := dir / "fonts" / "README.txt"
+  let original ← IO.FS.readFile readme
+  r := r.push ("export: a relocated stock face gets the complete license texts",
+    stock == 0 && supplied && original.contains LeAnTeX.Fonts.archiveSha256)
+  let before ← snapshot dir
+  let changed := (← IO.FS.readBinFile (fonts / book)).push 0
+  IO.FS.writeBinFile (fonts / book) changed
+  let (bad, msg) ← renderOut (args ++ frag)
+  r := r.push ("export: no notices for a changed face leaves the earlier page intact",
+    bad == 1 && msg.contains "--font-url" && sameSnapshot before (← snapshot dir))
+  let external := scratch / "hosted"
+  let hosted ← render (args ++ #["--font-url", "assets", "--html", src.toString,
+    (external / "index.html").toString])
+  r := r.push ("export: an explicit URL leaves custom fonts to the caller",
+    hosted == 0 && !(← (external / "fonts").pathExists) &&
+      (← IO.FS.readFile (external / "index.html")).contains ("assets/" ++ book))
+  IO.FS.writeFile src (pagesDoc 1)
+  let doc := args ++ #["--document", src.toString, dir.toString]
+  for (n, _) in LeAnTeX.Fonts.licenseTexts do
+    IO.FS.writeFile (fonts / n) ("Supplied " ++ n)
+  let (localCode, warning) ← renderOut doc
+  let note ← IO.FS.readFile readme
+  let copies ← LeAnTeX.Fonts.licenseTexts.allM fun (n, _) => do
+    let f := dir / "fonts" / n
+    unless ← f.pathExists do return false
+    return (← IO.FS.readFile f) == "Supplied " ++ n
+  r := r.push ("export: local copies identify a changed face without stock attribution",
+    localCode == 0 && warning.contains "warning" && copies && note.contains book &&
+      note.contains (LeAnTeX.Fonts.sha256 changed) && !note.contains "unmodified" &&
+      !note.contains LeAnTeX.Fonts.packageVersion &&
+      (← IO.FS.readBinFile (dir / "fonts" / book)).data == changed.data)
+  IO.FS.writeFile (fonts / "License.txt") ""
+  let saved ← snapshot dir
+  let (status, err) ← renderOut doc
+  r := r.push ("export: an empty custom license stops a document export",
+    status == 1 && err.contains "--font-url" && sameSnapshot saved (← snapshot dir))
+  return r
+
+/-- An export cannot take the name of its own lock or a document's page record. Each failed
+attempt leaves the directory intact and a subsequent export can use it immediately. -/
+def reservedChecks (scratch : System.FilePath) (fontArgs : Array String) :
+    IO (Array (String × Bool)) := do
+  let mut r := #[]
+  let src := scratch / "targets.tex"
+  let dir := scratch / "targets"
+  IO.FS.createDirAll dir
+  IO.FS.writeFile (dir / ".leantex-pages") "keep this record"
+  for (flags, name) in [(#[], ".leantex-export.lock"), (#["--html"], ".leantex-pages"),
+      (#["--math"], ".LEANTEX-EXPORT.LOCK"), (#["--html", "--font-url", "assets"],
+        ".leantex-export-1234567890abcdef12345678"),
+      (#["--html"], "fonts"), (#["--document"], ".leantex-export.lock")] do
+    IO.FS.writeFile src (if flags.contains "--document" then pagesDoc 1 else "Hello")
+    let before ← snapshot dir
+    let ns ← names dir
+    let (code, msg) ← renderOut (fontArgs ++ flags ++ #[src.toString, (dir / name).toString])
+    let untouched := sameSnapshot before (← snapshot dir) && ns == (← names dir)
+    IO.FS.writeFile src "Hello"
+    let retry ← render (fontArgs ++ #[src.toString, (dir / "ok.svg").toString])
+    r := r.push (s!"export: reserved {name} with {flags} leaves the folder ready for retry",
+      code == 1 && msg.contains "reserved" && untouched && retry == 0 &&
+        (← (dir / "ok.svg").pathExists))
+  return r
+
 /-- The checks, run in `scratch`. -/
 def checksIn (scratch : System.FilePath) : IO (Array (String × Bool)) := do
   let mut r := #[]
@@ -469,6 +561,8 @@ def checksIn (scratch : System.FilePath) : IO (Array (String × Bool)) := do
           !u.startsWith "/" && (resolve [] u).isSome && !(u.splitOn "://").length > 1
   r := r.push ("export: no output holds a local path, the home folder or the user name, and \
     no URL leaves the output's folder", clean)
+  r := r ++ (← reservedChecks scratch fontArgs)
+  r := r ++ (← copyChecks scratch)
   r := r ++ (← recordChecks scratch fontArgs)
   r := r ++ (← failureChecks scratch fontArgs)
   r := r ++ (← linkChecks scratch fontArgs)

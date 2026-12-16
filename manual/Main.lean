@@ -1,8 +1,9 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import VersoManual
+import VersoManual.Html.Style
 import LeAnTeXManual
 import LeAnTeXManual.Style
 
@@ -18,6 +19,10 @@ are Verso's (`manualMain`; `--output DIR` writes elsewhere). This file adds the 
 * the footer: a link to the repository and the licence;
 * no KaTeX: the manual's formulas are LeAnTeX's own pictures.
 
+For a release, set `LEANTEX_MANUAL_REVISION` to the complete Git commit hash for both the
+build and the executable. The checkout must be clean at that revision. A local preview omits
+this variable and links to the default branch.
+
 The pictures were made when the pages were elaborated (`LeAnTeXManual.Meta`); writing the site
 typesets nothing.
 -/
@@ -26,8 +31,11 @@ open Verso.Genre.Manual
 
 /-- The footer of every page (raw HTML). -/
 def footer : String :=
-  s!"<footer class=\"ltx-footer\">LeAnTeX · \
-    <a href=\"{LeAnTeXManual.repositoryUrl}\">Source</a> · Apache License 2.0 · every picture \
+  let repo := LeAnTeXManual.repositoryUrl
+  let rev := LeAnTeXManualInputs.revision
+  let source := if rev == "main" then s!"<a href=\"{repo}\">Source</a>"
+    else s!"Source <a class=\"ltx-revision\" href=\"{repo}/commit/{rev}\">{rev}</a>"
+  s!"<footer class=\"ltx-footer\">LeAnTeX · {source} · Apache License 2.0 · every picture \
     in this manual was typeset by LeAnTeX when the manual was built</footer>"
 
 /-- The manual's configuration. -/
@@ -36,7 +44,8 @@ def config : RenderConfig :=
   { base with
     htmlDepth := 2
     extraContents := base.extraContents.push (.raw footer)
-    extraCss := base.extraCss.insert ⟨LeAnTeXManual.css⟩
+    extraCss := (base.extraCss.insert ⟨Verso.Genre.Manual.Html.Css.referenceStyle⟩).insert
+      ⟨LeAnTeXManual.css⟩
     sourceLink := some LeAnTeXManual.repositoryUrl
     issueLink := some (LeAnTeXManual.repositoryUrl ++ "/issues")
     sectionTocDepth := some 2
@@ -79,6 +88,16 @@ def copyFonts (out : System.FilePath) : IO Unit := do
 
 /-- Writes the site, then the fonts its HTML samples load. -/
 def main (args : List String) : IO UInt32 := do
+  let rev := LeAnTeXManualInputs.revision
+  unless (← IO.getEnv "LEANTEX_MANUAL_REVISION").getD "main" == rev do
+    throw (IO.userError "the manual executable has a different source revision")
+  if rev != "main" then
+    let root ← LeAnTeXManual.repoRoot
+    let git := fun (args : Array String) =>
+      IO.Process.run { cmd := "git", args := #["-C", root.toString] ++ args }
+    unless (← git #["rev-parse", "HEAD"]).trimAscii.toString == rev &&
+        (← git #["status", "--porcelain"]).isEmpty do
+      throw (IO.userError "a release manual requires a clean checkout at its source revision")
   let code ← manualMain (%doc LeAnTeXManual) (options := args) (config := config)
   if code == 0 then copyFonts (outputDir args)
   return code

@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import VersoManual
 import LeAnTeXManual.Meta
@@ -117,7 +117,7 @@ block_extension Block.sourceLink (path : String) (line : Nat) where
     | .arr #[.str p, l] =>
       let line : Nat := (fromJson? l).toOption.getD 0
       let anchor := if line > 0 then s!"#L{line}" else ""
-      let href := s!"{repositoryUrl}/blob/main/{p}{anchor}"
+      let href := sourceUrl p ++ anchor
       let label := if line > 0 then s!"{p}:{line}" else p
       pure html%{<div class="ltx-src">{"source: "}<a href={href}><code>{label}</code></a></div>}
     | _ => pure .empty

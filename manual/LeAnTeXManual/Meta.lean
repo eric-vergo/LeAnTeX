@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import VersoManual
 import LeAnTeX
@@ -153,6 +153,32 @@ print size (a point is 4/3 of a CSS pixel at print size), pages at about half. -
 def pictureScale (kind : String) : Nat :=
   if kind == "pages" then 1 else 2
 
+/- Keep the table and its links intact inside a named scroll region. The stylesheet makes
+the wrapper a scroll box only when the chapter is narrow. -/
+block_extension Block.fontSets where
+  traverse _ _ _ := pure none
+  toTeX := some fun _ go _ _ content => content.mapM go
+  toHtml := open Verso.Output.Html in some fun _ go _ _ content => do
+    let tables ← content.mapM go
+    -- A block may return a sequence around the table.
+    let tables := tables.map <| Lean.Html.rewritePost fun node =>
+      match node with
+      | .element "table" _ _ => node.setAttribute "aria-label" "Font imports and program sizes"
+      | _ => node
+    pure html%{
+      <div class="ltx-font-sets">
+        <div class="ltx-font-cue">
+          {"Scroll horizontally to see all columns."}</div>
+        <div class="ltx-font-scroll" role="region" aria-label="Built-in font sets"
+          tabindex="0">{tables}</div>
+      </div>}
+
+/-- The table of built-in font sets in the Labels chapter. -/
+@[directive]
+def fontSets : DirectiveExpanderOf Unit
+  | (), blocks => do
+    ``(Block.other Block.fontSets #[$[$(← blocks.mapM elabBlock)],*])
+
 block_extension Block.pictures (svgs : Array String) (alts : Array String) (kind : String) where
   data := Json.arr #[Json.arr (svgs.map Json.str), Json.arr (alts.map Json.str), Json.str kind]
   traverse _ _ _ := pure none
@@ -259,7 +285,7 @@ def pagesOf : DirectiveExpanderOf SampleArgs
 
 /-- The font files the site carries for the HTML samples (`Main.lean` copies them into the
 site's `fonts/` folder). An HTML sample that asks for another font fails the build. -/
-def siteFonts : List String := ["NewCM10-Book.otf", "NewCM10-BookItalic.otf", "NewCM10-Bold.otf"]
+def siteFonts : List String := ["NewCM10-Book.otf", "NewCM10-BookItalic.otf"]
 
 /-- Where the HTML samples find the fonts. The address is relative to the root of the site: each
 page sets its `<base>` to the root, and a frame with `srcdoc` uses the base address of its page.
@@ -320,14 +346,19 @@ def linesOf : BlockCommandOf SampleArgs
 
 /-! ## Files of the repository -/
 
-inline_extension Inline.repoFile (path : String) where
-  data := Json.str path
+/-- The repository link for a source file or directory in this edition of the manual. -/
+def sourceUrl (path : String) (folder : Bool := false) : String :=
+  let kind := if folder then "tree" else "blob"
+  s!"{repositoryUrl}/{kind}/{LeAnTeXManualInputs.revision}/{path}"
+
+inline_extension Inline.repoFile (path : String) (folder : Bool) where
+  data := Json.arr #[Json.str path, Json.bool folder]
   traverse _ _ _ := pure none
   toTeX := some fun go _ _ content => content.mapM go
   toHtml := open Verso.Output.Html in some fun _ _ data _ => do
     match data with
-    | .str p =>
-      let href := s!"{repositoryUrl}/blob/main/{p}"
+    | .arr #[.str p, .bool folder] =>
+      let href := sourceUrl p folder
       pure html%{<a class="ltx-file" href={href}><code>{Html.text p}</code></a>}
     | _ => pure .empty
 
@@ -344,7 +375,8 @@ def file : RoleExpanderOf Unit
     unless safeRepoPath path do throwError "{path}: not a path inside the repository"
     unless ← ((← repoRoot) / path).pathExists do
       throwError "{path}: no such file or folder in the repository"
-    ``(Inline.other (Inline.repoFile $(quote path)) #[Inline.code $(quote path)])
+    let folder ← ((← repoRoot) / path).isDir
+    ``(Inline.other (Inline.repoFile $(quote path) $(quote folder)) #[Inline.code $(quote path)])
 
 /-- A module name linked to its page in the API reference (tag `api-<module>`): `{api}`
 followed by the name in backticks. The module must be part of the library. -/
@@ -376,7 +408,7 @@ partial def mdText : MD4Lean.Text → String
   | .a href _ _ t =>
     let h := attrText href
     let h := if h.startsWith "https://" || h.startsWith "#" then h
-      else s!"{repositoryUrl}/blob/main/{h}"
+      else sourceUrl h
     s!"<a href=\"{esc h}\">" ++ mdTexts t ++ "</a>"
   | .img _ _ alt => mdTexts alt
   | .code s => "<code>" ++ esc (String.join s.toList) ++ "</code>"
@@ -466,7 +498,7 @@ repository, rendered when the manual is built, in a frame that names its source.
 def quoteSection : BlockCommandOf QuoteArgs
   | {file, heading} => do
     let body ← quoteHtml file heading
-    let href := s!"{repositoryUrl}/blob/main/{file}"
+    let href := sourceUrl file
     let html := s!"<div class=\"ltx-quote\"><div class=\"ltx-quote-source\">From \
       <a href=\"{esc href}\"><code>{esc file}</code></a>, section “{esc heading}”, as \
       committed</div>{body}</div>"
