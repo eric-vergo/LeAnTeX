@@ -73,9 +73,9 @@ file goes, stops the export with an error.
 
 A fragment's page is written the same way into its folder (without stale pages).
 
-For the tests, `LEANTEX_EXPORT_FAIL` (`write`, `backup` or `place`) makes the export fail
-after the first file of that step, and `LEANTEX_EXPORT_HOLD_MS` makes it wait that long after
-it takes the lock.
+For the tests, `LEANTEX_EXPORT_FAIL` stops the export at lock setup (`prepare`), during folder
+creation (`stage`), before the directory scan (`enumerate`), or after the first file of a step
+(`write`, `backup`, `place`). `LEANTEX_EXPORT_HOLD_MS` sets a delay after lock acquisition.
 -/
 
 open LeAnTeX LeAnTeX.Backend
@@ -287,52 +287,56 @@ def writeExport (out : System.FilePath) (files : Array (String × ByteArray))
   let lock := out / lockName
   let stageName := ".leantex-export-" ++ String.join ((← IO.getRandomBytes 12).toList.map
     fun b => (Nat.toDigits 16 (b.toNat + 256)).drop 1 |> String.ofList)
+  let stage := out / stageName
+  -- references, so that the step that puts the earlier files back sees how far this one got
+  let backed ← IO.mkRef (#[] : Array String)
+  let placed ← IO.mkRef (#[] : Array String)
   let h ← try IO.FS.Handle.mk lock .writeNew catch e => do
     unless ← occupied lock do throw e
     throw (IO.userError s!"{lock} exists: another export into this folder is running, or one \
       stopped before it ended. If no export is running, look in the folder that the lock file \
       names (the earlier files are in its `old`, the new ones in its `new`), then remove the \
       lock file")
-  testFailure "prepare"
-  h.putStrLn stageName
-  h.flush
-  if let some ms := (← IO.getEnv "LEANTEX_EXPORT_HOLD_MS").bind String.toNat? then
-    IO.sleep ms.toUInt32
-  let stage := out / stageName
-  -- `createDir` fails if anything is at the name: the folder is this run's own
-  IO.FS.createDir stage
-  IO.FS.createDir (stage / "new")
-  testFailure "stage"
-  IO.FS.createDir (stage / "old")
-  for d in subfolders files do
-    IO.FS.createDir (stage / "new" / d)
-    IO.FS.createDir (stage / "old" / d)
-  let release : IO Unit := do
-    if (← stage.symlinkMetadata).type == .dir then removeTree stage
-    IO.FS.removeFile lock
   try
+    testFailure "prepare"
+    h.putStrLn stageName
+    h.flush
+    if let some ms := (← IO.getEnv "LEANTEX_EXPORT_HOLD_MS").bind String.toNat? then
+      IO.sleep ms.toUInt32
+    -- `createDir` fails if anything is at the name: the folder is this run's own
+    IO.FS.createDir stage
+  catch e =>
+    -- No staging directory belongs to this export if creation failed.
+    IO.FS.removeFile lock
+    throw e
+  let release : IO Unit := do
+    try removeTree stage finally IO.FS.removeFile lock
+  let (stale, left) ← try
+    IO.FS.createDir (stage / "new")
+    testFailure "stage"
+    IO.FS.createDir (stage / "old")
+    for d in subfolders files do
+      IO.FS.createDir (stage / "new" / d)
+      IO.FS.createDir (stage / "old" / d)
     for (name, bytes) in files do
       IO.FS.writeBinFile (stage / "new" / name) bytes
       testFailure "write"
+    match pages with
+      | some n => do
+        let listed ← readPageRecord out
+        let mut xs := #[]
+        let mut ys := #[]
+        testFailure "enumerate"
+        for e in ← out.readDir do
+          if isStalePage e.fileName n then
+            if (← e.path.symlinkMetadata).type == .file && listed.contains e.fileName then
+              xs := xs.push e.fileName
+            else ys := ys.push e.fileName
+        pure (xs, ys.qsort (· < ·))
+      | none => pure (#[], #[])
   catch e =>
     release
     throw e
-  let (stale, left) ← match pages with
-    | some n => do
-      let listed ← readPageRecord out
-      let mut xs := #[]
-      let mut ys := #[]
-      testFailure "enumerate"
-      for e in ← out.readDir do
-        if isStalePage e.fileName n then
-          if (← e.path.symlinkMetadata).type == .file && listed.contains e.fileName then
-            xs := xs.push e.fileName
-          else ys := ys.push e.fileName
-      pure (xs, ys.qsort (· < ·))
-    | none => pure (#[], #[])
-  -- references, so that the step that puts the earlier files back sees how far this one got
-  let backed ← IO.mkRef (#[] : Array String)
-  let placed ← IO.mkRef (#[] : Array String)
   try
     for name in files.map (·.1) ++ stale do
       if ← occupied (out / name) then

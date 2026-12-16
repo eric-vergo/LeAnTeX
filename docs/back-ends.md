@@ -236,10 +236,11 @@ An export replaces the files of an earlier one in these steps:
    there, the export stops with an error: two exports into one folder at the same time are not
    supported.
 2. It writes all the new files into a new folder with an unpredictable name inside the output
-   folder. A failure here leaves the earlier files as they were.
+   folder. If setup, writing or the stale page scan fails, it removes its temporary folder
+   and releases the lock. The earlier files stay in place.
 3. It moves the earlier files that the new export replaces, and the stale pages (below), into
    that folder, then moves the new files into place. A failure in this step moves the earlier
-   files back.
+   files back. If recovery fails, the lock and backup folder stay for manual recovery.
 4. It removes its folder (with the earlier files) and the lock file.
 
 A document export writes the record `.leantex-pages` with its other files: the line
