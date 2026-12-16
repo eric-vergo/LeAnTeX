@@ -391,6 +391,31 @@ def copyChecks (scratch : System.FilePath) : IO (Array (String × Bool)) := do
     status == 1 && err.contains "--font-url" && sameSnapshot saved (← snapshot dir))
   return r
 
+/-- An export cannot take the name of its own lock or a document's page record. Each failed
+attempt leaves the directory intact and a subsequent export can use it immediately. -/
+def reservedChecks (scratch : System.FilePath) (fontArgs : Array String) :
+    IO (Array (String × Bool)) := do
+  let mut r := #[]
+  let src := scratch / "reserved.tex"
+  let dir := scratch / "reserved"
+  IO.FS.createDirAll dir
+  IO.FS.writeFile (dir / ".leantex-pages") "keep this record"
+  for (flags, name) in [(#[], ".leantex-export.lock"), (#["--html"], ".leantex-pages"),
+      (#["--math"], ".LEANTEX-EXPORT.LOCK"), (#["--html", "--font-url", "assets"],
+        ".leantex-export-1234567890abcdef12345678"),
+      (#["--html"], "fonts"), (#["--document"], ".leantex-export.lock")] do
+    IO.FS.writeFile src (if flags.contains "--document" then pagesDoc 1 else "Hello")
+    let before ← snapshot dir
+    let ns ← names dir
+    let (code, msg) ← renderOut (fontArgs ++ flags ++ #[src.toString, (dir / name).toString])
+    let untouched := sameSnapshot before (← snapshot dir) && ns == (← names dir)
+    IO.FS.writeFile src "Hello"
+    let retry ← render (fontArgs ++ #[src.toString, (dir / "ok.svg").toString])
+    r := r.push (s!"export: reserved {name} with {flags} leaves the folder ready for retry",
+      code == 1 && msg.contains "reserved" && untouched && retry == 0 &&
+        (← (dir / "ok.svg").pathExists))
+  return r
+
 /-- The checks, run in `scratch`. -/
 def checksIn (scratch : System.FilePath) : IO (Array (String × Bool)) := do
   let mut r := #[]
@@ -536,6 +561,7 @@ def checksIn (scratch : System.FilePath) : IO (Array (String × Bool)) := do
           !u.startsWith "/" && (resolve [] u).isSome && !(u.splitOn "://").length > 1
   r := r.push ("export: no output holds a local path, the home folder or the user name, and \
     no URL leaves the output's folder", clean)
+  r := r ++ (← reservedChecks scratch fontArgs)
   r := r ++ (← copyChecks scratch)
   r := r ++ (← recordChecks scratch fontArgs)
   r := r ++ (← failureChecks scratch fontArgs)
