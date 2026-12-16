@@ -396,8 +396,8 @@ attempt leaves the directory intact and a subsequent export can use it immediate
 def reservedChecks (scratch : System.FilePath) (fontArgs : Array String) :
     IO (Array (String × Bool)) := do
   let mut r := #[]
-  let src := scratch / "reserved.tex"
-  let dir := scratch / "reserved"
+  let src := scratch / "targets.tex"
+  let dir := scratch / "targets"
   IO.FS.createDirAll dir
   IO.FS.writeFile (dir / ".leantex-pages") "keep this record"
   for (flags, name) in [(#[], ".leantex-export.lock"), (#["--html"], ".leantex-pages"),

@@ -276,7 +276,7 @@ private def reservedName (name : String) : Bool :=
   let stem := ".leantex-export-"
   n == lockName || n == pageRecordName ||
     (n.startsWith stem && n.length == stem.length + 24 &&
-      (n.drop stem.length).toString.all fun c => "0123456789abcdef".contains c)
+      (n.drop stem.length).toString.all fun (c : Char) => "0123456789abcdef".contains c)
 
 /-- `true` if something (a file, a folder or a link, even a broken one) is at `p`. Links are
 not followed. -/
