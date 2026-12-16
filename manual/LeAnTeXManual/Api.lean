@@ -53,6 +53,7 @@ import LeAnTeXManual.Api.LeAnTeX.Fonts.Notice
 import LeAnTeXManual.Api.LeAnTeX.Fonts.Set
 import LeAnTeXManual.Api.LeAnTeX.Fonts.Sha256
 import LeAnTeXManual.Api.LeAnTeX.Json
+import LeAnTeXManual.Api.LeAnTeX.Layout.Alternative
 import LeAnTeXManual.Api.LeAnTeX.Layout.Box
 import LeAnTeXManual.Api.LeAnTeX.Layout.BoxJson
 import LeAnTeXManual.Api.LeAnTeX.Layout.Build
@@ -194,6 +195,7 @@ projections.
 * {api}`LeAnTeX.Fonts.Set`
 * {api}`LeAnTeX.Fonts.Sha256`
 * {api}`LeAnTeX.Json`
+* {api}`LeAnTeX.Layout.Alternative`
 * {api}`LeAnTeX.Layout.Box`
 * {api}`LeAnTeX.Layout.BoxJson`
 * {api}`LeAnTeX.Layout.Build`
@@ -354,6 +356,8 @@ projections.
 {include 1 LeAnTeXManual.Api.LeAnTeX.Fonts.Sha256}
 
 {include 1 LeAnTeXManual.Api.LeAnTeX.Json}
+
+{include 1 LeAnTeXManual.Api.LeAnTeX.Layout.Alternative}
 
 {include 1 LeAnTeXManual.Api.LeAnTeX.Layout.Box}
 

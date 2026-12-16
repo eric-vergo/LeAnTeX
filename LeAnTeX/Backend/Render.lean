@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX.Backend.Html
 import LeAnTeX.Backend.Setup
@@ -11,7 +11,8 @@ import LeAnTeX.Doc.Front
 # From source to SVG or HTML
 
 `render` typesets LaTeX source with the text layer, or lays it out as one formula. Then it
-writes the result with the SVG or the HTML back end. The source is the title of the picture.
+writes the result with the SVG or the HTML back end. The title omits comments and private
+definitions.
 
 ## Main definitions
 
@@ -41,22 +42,32 @@ error. With `math`, the position is the KaTeX position: a UTF-16 offset in the s
 the start of the formula. -/
 def render (fonts : Fonts) (src : String) (opts : RenderOptions := {}) :
     Except (Nat × String) String := do
-  let dl ← if opts.math then
-      match (LeAnTeX.layout src { displayMode := true }).result with
+  let (dl, origin) ← if opts.math then
+      let settings : LeAnTeX.Settings := { displayMode := true }
+      let (layout, tree) := LeAnTeX.layoutWithTree src settings
+      match layout.result with
       | .ok b =>
         let dl := DisplayList.ofBox b { fallbackAdvance := fonts.set.fallbackAdvance }
-        pure { dl with formulas := #[⟨0, dl.items.size, 0, 0, dl.width, dl.height, dl.depth,
-          src, true⟩] }
+        pure ({ dl with formulas := #[⟨0, dl.items.size, 0, 0, dl.width, dl.height, dl.depth,
+          MathAlternative.spelling src settings (tree.getD #[]), true⟩] },
+          fun (_ : Formula) => FormulaOrigin.literal src)
       | .error (.katex e) => throw (((e.position.map (·.1)).getD 0), e.message)
       | .error (.unsupported w) => throw (0, s!"unsupported: {w}")
+    else if opts.html then
+      match Text.typesetWithSources src fonts.resolver with
+      | .ok run =>
+        let dl := run.result.toDisplayList
+        pure (dl, (formulaOriginIndex run src #[dl]).lookup)
+      | .error e => throw (e.pos, e.message)
     else
       match Text.typeset src fonts.resolver with
-      | .ok d => pure d.toDisplayList
+      | .ok d => pure (d.toDisplayList, fun (_ : Formula) => FormulaOrigin.reconstructed)
       | .error e => throw (e.pos, e.message)
-  let title := src.trimAscii.toString
+  let visible := if opts.math then visibleTeX src else fragmentTitle? src
+  let title := (visible.getD "Typeset fragment").trimAscii.toString
   if opts.html then
     let em := if opts.math then opts.mathEm else 10 * 65536
-    return htmlDocument fonts.set dl { em, fontUrl := opts.fontUrl, title }
+    return htmlDocumentWithOrigins origin fonts.set dl { em, fontUrl := opts.fontUrl, title }
   else
     let em := if opts.math then opts.mathEm else 10 * 65536
     return svgDocument fonts.set dl { em, title }

@@ -1,8 +1,9 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX.Backend.Svg
+import LeAnTeX.Doc.Front
 
 /-!
 # The HTML back end
@@ -28,10 +29,10 @@ put it. Each formula is an inline SVG picture (`LeAnTeX.Backend.Svg`) with a tex
   `HtmlOptions.fontUrl` (the files of `fonts/newcomputermodern`). The page refers to no other
   resource. Slanted fonts are skewed (`transform`). Small capitals use the `smcp` feature of
   the font.
-* **Formulas** (`DisplayList.formulas`) are inline SVG pictures with `role="img"`. The source
-  is their `aria-label` and `<title>`. The source is also there as visually hidden text, thus
-  copy and search find it. One SVG picture for each line draws the rules and outline glyphs
-  outside formulas.
+* **Formulas** (`DisplayList.formulas`) have one accessible SVG picture and can have
+  continuation pictures hidden from assistive technology. The alternative and copy text
+  use normalized TeX when safe. Source-aware writers also include a verified original
+  body as `data-tex` where available. One picture per line draws other rules and outlines.
 * **Policy.** The page has no script and no event handler. It has one style sheet (`<style>`
   in the head) and positions in `style` attributes. The page works under a content security
   policy that forbids scripts and lets the page use its own styles and fonts
@@ -194,12 +195,71 @@ def hiddenSvg (defs : String) : String :=
   "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"0\" height=\"0\" aria-hidden=\"true\">" ++
     defs ++ "</svg>"
 
-/-- The display list as an HTML fragment (a `div`) and the fonts that it uses (for
-`htmlStyleSheet`). See the module docstring. With `opts.externalStyles`, the third component
-holds the style-sheet rules that replace the `style` attributes. Then each element gets its own
-class. Without `opts.externalStyles`, the third component is empty. The back end writes both
-forms from the same values. -/
-def htmlFragment (fs : FontSet) (dl : DisplayList) (opts : HtmlOptions := {}) :
+open MathAlternative
+
+/-- Public TeX spelling for standalone math, or no spelling for opaque input. -/
+def visibleTeX (source : String) : Option String := alternativeTeX source false true
+
+/-- A text fragment uses the text tokenizer's comment rules, even inside math. -/
+def fragmentTitle? (source : String) : Option String := alternativeTeX source false false
+
+/-- What may be shown in addition to the drawing of a formula. -/
+inductive FormulaOrigin where
+  /-- The verified original body. -/
+  | literal (raw : String)
+  /-- Only the normalized spelling. -/
+  | reconstructed
+  /-- No TeX, because it may include an invisible argument. -/
+  | hidden
+
+/-- One source lookup shared by every page and formula in an export. Keeping the lookup
+in a structure lets the renderer finish indexing the document before it asks about the
+first formula. A function with a final formula argument can rebuild the index per call. -/
+structure FormulaOriginIndex where
+  /-- The provenance of a formula in the indexed display lists. -/
+  lookup : Formula → FormulaOrigin
+
+/-- Compute literal spellings only where a single spelling accounts for every printed
+occurrence. Page order can differ from source order, for instance with footnotes and floats.
+If any occurrence is ambiguous, use the normalized spelling throughout that group. -/
+def formulaOriginIndex {α : Type} (run : Text.Sourced α) (source : String)
+    (lists : Array DisplayList) : FormulaOriginIndex := Id.run do
+  let bodies := (run.excerpts? source).getD #[]
+  let mut counts : Std.HashMap (Bool × String) Nat := {}
+  for dl in lists do
+    for f in dl.formulas do
+      let key := (f.display, f.source)
+      counts := counts.insert key (counts.getD key 0 + 1)
+  let mut origins : Std.HashMap (Bool × String) (Nat × Option String) := {}
+  for span in run.spans, raw in bodies do
+    let key := (span.display, span.normalized)
+    let (n, prev) := origins.getD key (0, some raw)
+    let exact := !span.custom && prev == some raw && visibleTeX raw == some raw
+    origins := origins.insert key (n + 1, if exact then some raw else none)
+  return ⟨fun f => Id.run do
+    let key := (f.display, f.source)
+    let some (n, some raw) := origins[key]? | return .reconstructed
+    if counts[key]? != some n then return .reconstructed
+    return .literal raw⟩
+
+/-- Look up the provenance of a single formula. For repeated queries bind
+`formulaOriginIndex run source lists` once and reuse its `lookup` field. -/
+def formulaOrigins {α : Type} (run : Text.Sourced α) (source : String)
+    (lists : Array DisplayList) : Formula → FormulaOrigin :=
+  (formulaOriginIndex run source lists).lookup
+
+/-- Serialize the verified body without losing a carriage return to HTML preprocessing.
+Comments, hidden arguments and characters the writer would drop preclude a literal. -/
+private def originAttributes (literal : FormulaOrigin) : String := Id.run do
+  if let .literal raw := literal then
+    if raw.toList.all xmlChar && visibleTeX raw == some raw then
+      let value := (escape raw).replace "\r" "&#13;"
+      return s!"data-tex-origin=\"literal\" data-tex=\"{value}\""
+  return "data-tex-origin=\"reconstructed\""
+
+/-- Render a fragment with a verified source lookup for the same display lists. -/
+def htmlFragmentWithOrigins (origin : Formula → FormulaOrigin)
+    (fs : FontSet) (dl : DisplayList) (opts : HtmlOptions := {}) :
     String × Array String × Array String := Id.run do
   let p := cssIdent opts.idPrefix
   let em := opts.em
@@ -236,7 +296,8 @@ def htmlFragment (fs : FontSet) (dl : DisplayList) (opts : HtmlOptions := {}) :
     let (a, c) := styled s!"{p}-w {p}-f{fi}" style css
     css := c
     out := out.push s!"<span {a}>{escape r.text}</span>"
-  -- the formulas, each an SVG picture with its source as alternative text
+  -- Only the first part of a formula has a source. Its label names the whole formula.
+  -- Keep the copyable text out of the accessibility tree to avoid a second announcement.
   for h : k in [0:dl.formulas.size] do
     let f := dl.formulas[k]
     let some (_, lx, ly) := placed.find? fun (l, _, _) => l.start ≤ f.start && f.start < l.stop
@@ -244,19 +305,30 @@ def htmlFragment (fs : FontSet) (dl : DisplayList) (opts : HtmlOptions := {}) :
     let sub : DisplayList :=
       { width := f.width, height := f.height, depth := f.depth,
         items := (dl.items.extract f.start f.stop).map (Item.shift (-f.x) (-f.y)) }
+    let provenance := origin f
+    let alternative := match provenance with
+      | .hidden => none
+      | .literal _ => visibleTeX f.source
+      | .reconstructed => alternativeTeX f.source true false
+    let title := alternative.getD "Formula"
     let pad := 2 * 65536
     let svg := svgElement fs sub
-      { em, padding := pad, title := f.source, desc := "Formula", idPrefix := s!"{p}-f{k}-",
+      { em, padding := pad, title, desc := "Formula", idPrefix := s!"{p}-f{k}-",
         imagePrefix := cssIdent opts.imagePrefix, writeImageDefs := false }
     let left := lx + sp f.x - pad
     let ftop := top + ly + sp f.y - sp f.height - pad
     let (a, c) := styled s!"{p}-m" s!"left:{bpText left}pt;top:{bpText ftop}pt" css
     css := c
+    let label := if title.isEmpty then "aria-hidden=\"true\""
+      else s!"aria-label=\"{escape title}\" {originAttributes provenance}"
     let svg := svg.replace "<svg xmlns=\"http://www.w3.org/2000/svg\""
-      s!"<svg {a} aria-label=\"{escape f.source}\" xmlns=\"http://www.w3.org/2000/svg\""
+      s!"<svg {a} {label} xmlns=\"http://www.w3.org/2000/svg\""
     out := out.push svg
+    let some tex := alternative | continue
+    if tex.isEmpty then continue
     let delim := if f.display then ("\\[", "\\]") else ("$", "$")
-    out := out.push s!"<span class=\"{escape p}-a\">{escape (delim.1 ++ f.source ++ delim.2)} \
+    out := out.push s!"<span aria-hidden=\"true\" class=\"{escape p}-a\">\
+      {escape (delim.1 ++ tex ++ delim.2)} \
       </span>"
   -- rules and outline glyphs outside formulas, a picture per line
   for h : k in [0:others.size] do
@@ -279,12 +351,26 @@ def htmlFragment (fs : FontSet) (dl : DisplayList) (opts : HtmlOptions := {}) :
   out := out.push "</div>"
   return ("\n".intercalate out.toList, fonts, css)
 
-/-- The display list as an HTML page: the fragment with its style sheet. -/
-def htmlDocument (fs : FontSet) (dl : DisplayList) (opts : HtmlOptions := {}) : String :=
-  let (body, fonts, _) := htmlFragment fs dl { opts with externalStyles := false }
+/-- The display list as an HTML fragment (a `div`) and the fonts that it uses (for
+`htmlStyleSheet`). See the module docstring. With `opts.externalStyles`, the third component
+holds the style-sheet rules that replace the `style` attributes. Then each element gets its own
+class. Without `opts.externalStyles`, the third component is empty. The back end writes both
+forms from the same values. -/
+def htmlFragment (fs : FontSet) (dl : DisplayList) (opts : HtmlOptions := {}) :
+    String × Array String × Array String :=
+  htmlFragmentWithOrigins (fun _ => .reconstructed) fs dl opts
+
+/-- Render a full HTML page with a verified source lookup for this display list. -/
+def htmlDocumentWithOrigins (origin : Formula → FormulaOrigin)
+    (fs : FontSet) (dl : DisplayList) (opts : HtmlOptions := {}) : String :=
+  let (body, fonts, _) := htmlFragmentWithOrigins origin fs dl { opts with externalStyles := false }
   s!"<!DOCTYPE html>\n<html lang=\"{escape opts.lang}\">\n<head>\n<meta charset=\"utf-8\">\n\
     <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\
     <title>{escape opts.title}</title>\n<style>\n{htmlStyleSheet fonts opts}\n</style>\n\
     </head>\n<body>\n{body}\n</body>\n</html>\n"
+
+/-- The display list as an HTML page: the fragment with its style sheet. -/
+def htmlDocument (fs : FontSet) (dl : DisplayList) (opts : HtmlOptions := {}) : String :=
+  htmlDocumentWithOrigins (fun _ => .reconstructed) fs dl opts
 
 end LeAnTeX.Backend

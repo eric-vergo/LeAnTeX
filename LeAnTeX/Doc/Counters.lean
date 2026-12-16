@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX.Doc.State
 
@@ -111,7 +111,7 @@ def NumberStyle.ofName? : String → Option NumberStyle
   | _ => none
 
 /-- `\fnsymbol`'s symbols for 1 to 9, as LaTeX prints them in text. -/
-def fnSymbols : Array String := #["*", "†", "‡", "§", "¶", "‖", "**", "††", "‡‡"]
+def fnSymbols : Array String := #["∗", "†", "‡", "§", "¶", "‖", "∗∗", "††", "‡‡"]
 
 /-- A value in a style. The result is `none` when the style has no symbol for the value
 (`\alph` outside 1–26, `\fnsymbol` outside 1–9). -/

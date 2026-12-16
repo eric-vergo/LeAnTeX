@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX
 
@@ -332,6 +332,53 @@ def checksIn (scratch : System.FilePath) : IO (Array (String × Bool)) := do
   let src := scratch / "doc.tex"
   let out := scratch / "out"
   let fontArgs := #["--fonts", fonts]
+  let math := scratch / "math"
+  IO.FS.writeFile src ("\\documentclass{article}\\usepackage{amsmath}\\begin{document}" ++
+    "One $x$.\\par Two $y$.\\par Three $z$. $a+b=c$.\\footnote{Note $j$.}" ++
+    "$\\@firstoftwo {v}{DISCARDED}$ and $\\@secondoftwo{DISCARDED}{t}$ " ++
+    "$\\text{Hello}$ and $q%PRIVATE\n+r$. " ++
+    "\\newcommand{\\mask}[1]{\\phantom{#1}}$w+\\mask{PRIVATE}$ " ++
+    "\\begin{align}a&=b\\\\&=\\text{c\\&d}\\end{align}\\end{document}")
+  let code ← render (#["--document", "--font-url", "fonts"] ++ fontArgs ++
+    #[src.toString, math.toString])
+  for name in ["document.html", "web.html"] do
+    let html ← if code == 0 then IO.FS.readFile (math / name) else pure ""
+    let labels := ["x", "y", "z", "j", "a+b=c"].all fun w =>
+      (html.splitOn ("aria-label=\"" ++ w ++ "\"")).length == 2
+    r := r.push (s!"export: nested and split formulas in {name}", code == 0 && labels &&
+      html.contains ">Three " && !html.contains "aria-label=\"\"" && !html.contains "-a\">$$ ")
+    r := r.push (s!"export: literal and reconstructed formulas in {name}",
+      html.contains ("aria-label=\"\\text {Hello}\" data-tex-origin=\"literal\" " ++
+        "data-tex=\"\\text{Hello}\"") &&
+      html.contains "aria-label=\"q+r\" data-tex-origin=\"reconstructed\"" &&
+      html.contains "aria-label=\"a\" data-tex-origin=\"reconstructed\"" &&
+      html.contains "aria-label=\"w+\"" && !html.contains "PRIVATE" &&
+      !html.contains "DISCARDED")
+  let body := "\\newcommand{\\half}[1]{\\frac{#1}{2}}" ++
+    "\\newcommand{\\underline}[1]{\\phantom{#1}}" ++
+    "\\newcommand{\\alias}[1]{\\underbar{#1}}" ++
+    "$x+\\underbar{PRIVATE}$ $y+\\alias{PRIVATE}$ $\\half{a+b}$"
+  IO.FS.writeFile src body
+  for page in [false, true] do
+    let file := scratch / (if page then "visible.html" else "visible.svg")
+    let args := if page then #["--html"] else #[]
+    let code ← render (fontArgs ++ args ++ #["--font-url", "fonts", src.toString, file.toString])
+    let output ← if code == 0 then IO.FS.readFile file else pure ""
+    r := r.push (s!"export: shadowed alias in fragment, HTML {page}",
+      code == 0 && !output.contains "PRIVATE" && output.contains "<use " &&
+      (!page || output.contains "aria-label=\"\\frac{a+b}{2}\""))
+  IO.FS.writeFile src ("\\documentclass{article}\\begin{document}" ++ body ++ "\\end{document}")
+  let dest := scratch / "expanded"
+  let code ← render (fontArgs ++ #["--document", "--font-url", "fonts",
+    src.toString, dest.toString])
+  for name in ["document.html", "web.html", "document.svg", "page-1.svg"] do
+    let output ← if code == 0 then IO.FS.readFile (dest / name) else pure ""
+    let labels := ["x+", "y+", "\\frac{a+b}{2}"].all fun text =>
+      output.contains ("aria-label=\"" ++ text ++ "\"") &&
+        output.contains ("-a\">$" ++ text ++ "$")
+    r := r.push (s!"export: shadowed alias in {name}",
+      code == 0 && !output.contains "PRIVATE" && output.contains "<use " &&
+      (!name.endsWith "html" || (labels && !output.contains "data-tex=\"")))
   -- fewer pages: three, then one
   IO.FS.writeFile src (pagesDoc 3)
   let s1 ← render (#["--document"] ++ fontArgs ++ #[src.toString, out.toString])

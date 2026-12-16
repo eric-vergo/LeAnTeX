@@ -1,0 +1,13 @@
+held-01 2 1633|3
+held-06 2 620|2.1|1:7
+held-18 2 291|2
+blind-01 2 1543|Proof.
+blind-02 2 1005|2.1|1:8
+blind-03 2 1753|3
+blind-04 2 1295|
+blind-05 2 1214|3
+blind-06 2 1347|
+blind-07 2 1412|Proposition 1.
+blind-08 2 1211|
+blind-09 2 1632|2.1|1:7
+blind-10 2 1761|3

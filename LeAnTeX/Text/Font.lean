@@ -267,16 +267,18 @@ def shapeRun (cs : Array Char) (points : Array Nat) (penalty : Int) : Array HNod
 
 end TextFont
 
-/-- TeX's ligatures for text (`tlig`): dashes from hyphens, curly quotes from straight quotes
-and grave accents, and inverted marks. -/
-def texLigatures (cs : Array Char) : Array Char := Id.run do
-  let mut out := #[]
+/-- Text ligatures and the indices of dashes formed from explicit hyphens. LuaTeX
+inserts a discretionary at those hyphens before font substitution takes place. -/
+def ligatureRun (cs : Array Char) : Array Char × Std.HashSet Nat := Id.run do
+  let mut dashes : Std.HashSet Nat := {}
+  let mut out : Array Char := #[]
   let mut i := 0
   for _ in [0:cs.size] do
     if i ≥ cs.size then break
     let c := cs[i]?.getD ' '
     let n := cs[i + 1]?.getD ' '
     let n2 := cs[i + 2]?.getD ' '
+    if c == '-' && n == '-' then dashes := dashes.insert out.size
     if c == '-' && n == '-' && n2 == '-' then out := out.push '—'; i := i + 3
     else if c == '-' && n == '-' then out := out.push '–'; i := i + 2
     else if c == '`' && n == '`' then out := out.push '“'; i := i + 2
@@ -287,7 +289,12 @@ def texLigatures (cs : Array Char) : Array Char := Id.run do
     else if c == '\'' then out := out.push '’'; i := i + 1
     else if c == '"' then out := out.push '”'; i := i + 1
     else out := out.push c; i := i + 1
-  return out
+  return (out, dashes)
+
+/-- TeX's ligatures for text (`tlig`): dashes from hyphens, curly quotes from straight quotes
+and grave accents, and inverted marks. -/
+def texLigatures (cs : Array Char) : Array Char :=
+  (ligatureRun cs).1
 
 /-- The characters for a run with the specified typewriter request. A typewriter request
 keeps literal characters even if its font is a proportional fallback. A fixed-pitch font

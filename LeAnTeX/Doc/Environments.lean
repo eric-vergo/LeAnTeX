@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX.Doc.Blocks
 
@@ -268,40 +268,8 @@ def superscriptBox (text : String) (size : Int) : M HNode := do
 /-- The depth of LaTeX's `\strutbox` at a `\baselineskip`: 0.3 of it. -/
 def strutDepth (baseline : Int) : Int := texTimes baseline 0 19661
 
-/-- `\footnote[n]{text}`:
-
-* The counter is stepped (or set).
-* The mark goes in the text after a `\nobreak`, and the space factor is kept.
-* The text becomes an insertion (LaTeX's `\@footnotetext` and the article class's
-  `\@makefntext`). The insertion has the footnote size, `\interlinepenalty` 100 and the full
-  column width. The mark is flush right in a box 1.8 em wide. A strut of `\footnotesep` is at
-  the start, and a strut with the depth of the strut is at the end. -/
-def footnote (at_ : Tok) (thanks : Bool := false) : M Unit := do
-  let opt ← if thanks then pure none else readOptional?
-  let body ← readArg at_
-  match opt with
-  | some n =>
-    let v := ((tokText n).trimAscii.toString.toInt?).getD 0
-    modifyDoc fun d => { d with counters := d.counters.set "footnote" v }
-  | none => stepCounter at_ "footnote"
-  let mark ← if thanks then do
-      let v := (← docSt).counters.value "footnote"
-      pure (if v == 1 then "∗" else (NumberStyle.fnsymbol.format? v).getD "?")
-    else theCounter at_ "footnote"
-  if thanks then
-    modifyDoc fun d => { d with steps := d.steps.modify (d.steps.size - 1) fun (n, _) =>
-      (n, mark) }
-  let size := (← vars).key.size
-  startParagraph
-  push (.penalty 10000)
-  let sf := (← get).sf
-  let mb ← superscriptBox mark size
-  -- a title's mark takes no width (LaTeX's `\rlap`)
-  push (if thanks then match mb with
-      | .box _ h d s c => .box 0 h d s c
-      | b => b
-    else mb)
-  modify fun s => { s with sf }
+/-- Insert the body of a footnote at the current point. -/
+private def footnoteText (at_ : Tok) (mark : String) (body : Array Tok) : M Unit := do
   let cp ← classP
   let some fs ← classSize "footnotesize" | failAt at_ "internal: no footnote size"
   beginGroup at_
@@ -326,6 +294,49 @@ def footnote (at_ : Tok) (thanks : Bool := false) : M Unit := do
     csT "leantex@strut" at_, lb] ++ textToks at_ s!"{cp.footnoteSep}" ++ #[rb] ++
     #[csT "leantex@ignorespaces" at_] ++ body ++
     #[csT "leantex@finalstrut" at_, rb])
+
+/-- `\footnote[n]{text}`:
+
+* The counter is stepped (or set).
+* The mark goes in the text after a `\nobreak`, and the space factor is kept.
+* The text becomes an insertion (LaTeX's `\@footnotetext` and the article class's
+  `\@makefntext`). The insertion has the footnote size, `\interlinepenalty` 100 and the full
+  column width. The mark is flush right in a box 1.8 em wide. A strut of `\footnotesep` is at
+  the start, and a strut with the depth of the strut is at the end. -/
+def footnote (at_ : Tok) (thanks : Bool := false) : M Unit := do
+  let opt ← if thanks then pure none else readOptional?
+  let body ← readArg at_
+  match opt with
+  | some n =>
+    let v := ((tokText n).trimAscii.toString.toInt?).getD 0
+    modifyDoc fun d => { d with counters := d.counters.set "footnote" v }
+  | none => stepCounter at_ "footnote"
+  let mark ← if thanks then do
+      let v := (← docSt).counters.value "footnote"
+      pure ((NumberStyle.fnsymbol.format? v).getD "?")
+    else theCounter at_ "footnote"
+  if thanks then
+    modifyDoc fun d => { d with steps := d.steps.modify (d.steps.size - 1) fun (n, _) =>
+      (n, mark) }
+  let size := (← vars).key.size
+  startParagraph
+  push (.penalty 10000)
+  let sf := (← get).sf
+  let mb ← superscriptBox mark size
+  -- a title's mark takes no width (LaTeX's `\rlap`)
+  push (if thanks then match mb with
+      | .box _ h d s c => .box 0 h d s c
+      | b => b
+    else mb)
+  modify fun s => { s with sf }
+  if thanks && (← docSt).inTitle then
+    -- Typeset the note outside the author table and after the title's final skip.
+    let lb := Tok.char '{' 1 at_.pos
+    let rb := Tok.char '}' 2 at_.pos
+    let note := #[csT "leantex@titletext" at_, lb] ++ textToks at_ mark ++ #[rb, lb] ++
+      body ++ #[rb]
+    modifyDoc fun d => { d with thanks := d.thanks.push note }
+  else footnoteText at_ mark body
 
 /-- Closes a group. A nested vertical list or a box that began with the group is finished.
 The list of a footnote becomes its insertion. -/
@@ -519,7 +530,12 @@ def docCommand (t : Tok) (name : String) : M Bool := do
       textToks t "c" ++ #[.char '}' 2 p])
   | "maketitle" => makeTitle t
   | "leantex@endtitle" =>
-    modifyDoc fun d => { d with inTitle := false, counters := d.counters.set "footnote" 0 }
+    inject t (← docSt).thanks.flatten
+    modifyDoc fun d =>
+      { d with inTitle := false, thanks := #[], counters := d.counters.set "footnote" 0 }
+  | "leantex@titletext" =>
+    let mark ← readWord t
+    footnoteText t mark (← readArg t)
   | "leantex@supmark" =>
     let txt ← readWord t
     push (← superscriptBox txt (← vars).key.size)
@@ -545,6 +561,7 @@ def docCommand (t : Tok) (name : String) : M Bool := do
   | "multicolumn" => multicolumn t
   | "leantex@labelbox" => labelBox t
   | "leantex@fitlast" => fitLast t
+  | "leantex@fitleft" => fitLabel t true
   | "leantex@endlist" => endList t
   | "leantex@biblist" => bibList t
   | "leantex@bibcite" => bibCite t
@@ -558,6 +575,8 @@ def docCommand (t : Tok) (name : String) : M Bool := do
     let _ ← readStar
     let skip ← readOptional?
     endParagraph
+    -- LaTeX's `\@centercr` cancels the next paragraph skip, including stretch and shrink.
+    pushV (.glue (negGlue (← vars).parSkip) 0)
     if let some sk := skip then
       let saved := (← get).input
       modify fun s => { s with input := sk.reverse }

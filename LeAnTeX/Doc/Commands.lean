@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX.Text.Typeset
 import LeAnTeX.Doc.Class
@@ -225,6 +225,10 @@ def label (at_ : Tok) : M Unit := do
   -- label still leaves TeX in vertical mode (LaTeX's `@inlabel`): the paragraph here holds no
   -- more than that label, and the penalties go before its `\parskip`.
   let s ← get
+  -- With a skip before a label, LaTeX ignores the spaces after the label.
+  if s.hmode && s.run.isEmpty then
+    if let some (.glue g _) := s.hlist.back? then
+      if g.width > 0 then inject at_ #[csT "leantex@ignorespaces" at_]
   let nb := #[VNode.penalty 10000, VNode.penalty 10000]
   if !s.hmode && d.noBreak then
     for n in nb do pushV n

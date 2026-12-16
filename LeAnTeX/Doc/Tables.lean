@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX.Doc.Lists
 
@@ -158,8 +158,25 @@ def startCell (at_ : Tok) : M Unit := do
     modifyVars fun v => { v with crPar := false }
     inject at_ #[csT "leantex@ignorespaces" at_]
 
+/-- A vertical list as a box of the horizontal list, `w` wide, `h` high and `d` deep. Each item
+is shifted to its place, with a kern back after it. -/
+def endCell.vboxNode (items : Array VNode) (g : GlueSet) (w h d : Int) : HNode :=
+  let tops := positions items g
+  let parts := (items.zip tops).foldl (init := #[]) fun acc (n, top) =>
+    match n with
+    | .hbox bw bh bd sh c gl =>
+      let shift := top + bh - h
+      acc.push (HNode.box (bw + sh) bh bd shift (#[HNode.kern sh .explicit] ++
+        freezeGlue c gl)) |>.push (.kern (-(bw + sh)) .explicit)
+    | .rule rw rh rd =>
+      let rw := rw.getD w
+      acc.push (HNode.box rw rh rd (top + rh - h) #[.rule rw rh rd]) |>.push
+        (.kern (-rw) .explicit)
+    | _ => acc
+  .box w h d 0 (parts.push (.kern w .explicit))
+
 /-- Ends the current cell and records its material in the row. -/
-def endCell (at_ : Tok) : M Unit := do
+private def finishCell (at_ : Tok) (extra : Int) : M Unit := do
   let some t ← curTable | failAt at_ "internal: no table"
   if (← get).groups.size != t.depth then
     failAt at_ "Missing } inserted (a group in a table cell is not closed)"
@@ -171,7 +188,8 @@ def endCell (at_ : Tok) : M Unit := do
                                  | some (.glue ..) => s.hlist.pop
                                  | _ => s.hlist }
         push (.penalty 10000)
-        push (.rule 0 0 sd)
+        -- A positive row skip extends the strut on the last line of a paragraph cell.
+        push (.rule 0 0 (sd + max 0 extra))
       let some (_, items) ← closeFrame | failAt at_ "internal: no cell list"
       let col := cellColumn t
       let b := vpack items
@@ -179,7 +197,7 @@ def endCell (at_ : Tok) : M Unit := do
       let h := match items[0]? with
         | some n => if n.isBox then n.height else 0
         | none => 0
-      let node := vboxNode items b.glue col.width h (b.height + b.depth - h)
+      let node := endCell.vboxNode items b.glue col.width h (b.height + b.depth - h)
       pure ({ content := #[node], width := col.width, height := h,
               depth := b.height + b.depth - h, span := t.span, own := t.own } : Cell)
     else do
@@ -196,23 +214,9 @@ def endCell (at_ : Tok) : M Unit := do
   let touched := t.touched || !cell.content.isEmpty
   modifyTable fun t => { t with cells := t.cells.push cell, col := t.col + t.span, span := 1,
                                 own := none, touched }
-where
-  /-- A vertical list as a box of the horizontal list, `w` wide, `h` high and `d` deep. Each item
-  is shifted to its place, with a kern back after it. -/
-  vboxNode (items : Array VNode) (g : GlueSet) (w h d : Int) : HNode :=
-    let tops := positions items g
-    let parts := (items.zip tops).foldl (init := #[]) fun acc (n, top) =>
-      match n with
-      | .hbox bw bh bd sh c gl =>
-        let shift := top + bh - h
-        acc.push (HNode.box (bw + sh) bh bd shift (#[HNode.kern sh .explicit] ++
-          freezeGlue c gl)) |>.push (.kern (-(bw + sh)) .explicit)
-      | .rule rw rh rd =>
-        let rw := rw.getD w
-        acc.push (HNode.box rw rh rd (top + rh - h) #[.rule rw rh rd]) |>.push
-          (.kern (-rw) .explicit)
-      | _ => acc
-    .box w h d 0 (parts.push (.kern w .explicit))
+
+/-- End the current cell without an extra row skip. -/
+def endCell (at_ : Tok) : M Unit := finishCell at_ 0
 
 /-- `\begin{tabular}[pos]{preamble}`: starts a table in the paragraph (see the module
 docstring). -/
@@ -238,7 +242,7 @@ def endRow (at_ : Tok) : M Unit := do
   let extra ← match ← readOptional? with
     | some ts => dimFrom at_ ts
     | none => pure 0
-  endCell at_
+  finishCell at_ extra
   modifyTable fun t => { t with rows := t.rows.push (.cells t.cells extra), cells := #[],
                                 col := 0, touched := false }
   startCell at_

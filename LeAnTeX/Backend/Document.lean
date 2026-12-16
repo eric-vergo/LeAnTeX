@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX.Backend.Html
 import LeAnTeX.Doc.Front
@@ -87,10 +87,12 @@ def vItems (fonts : Array (FontInfo × Int)) (items : Array VNode) (g : GlueSet)
       | .hbox _ bh _ s c gl =>
         let c' := expandLeaders fonts c gl (x + s) (x + s)
         let gl' := if c'.size != c.size then ({} : GlueSet) else gl
-        acc := placeNodes fonts 64 c' gl' (x + s) (top + bh) acc.1.size acc
+        acc := placeNodes fonts 64 c' gl' (x + s) (top + bh) 0 acc
       | .vbox bw _ _ s c gl =>
         let (its, fs) := vItems fonts c gl (x + s) top bw fuel
-        acc := (acc.1 ++ its, acc.2 ++ fs)
+        let offset := acc.1.size
+        let shifted := fs.map fun f => { f with start := offset + f.start, stop := offset + f.stop }
+        acc := (acc.1 ++ its, acc.2 ++ shifted)
       | .rule rw rh rd =>
         acc := (acc.1.push (.rule ⟨x⟩ ⟨top⟩ ⟨rw.getD w⟩ ⟨rh + rd⟩ none none), acc.2)
       | _ => pure ()
@@ -102,7 +104,7 @@ def pageDisplayList (fonts : Array (FontInfo × Int)) (p : Page) : DisplayList :
   let (items, forms) := vItems fonts p.body.content p.body.glue p.bodyX p.bodyY p.body.width 64
   let (items, forms) := match p.foot with
     | some (.hbox _ _ _ _ c gl) =>
-      placeNodes fonts 64 c gl p.footX p.footY items.size (items, forms)
+      placeNodes fonts 64 c gl p.footX p.footY 0 (items, forms)
     | _ => (items, forms)
   { width := ⟨p.width⟩, height := 0, depth := ⟨p.height⟩, items, formulas := forms,
     lines := #[{ start := 0, stop := items.size, width := ⟨p.width⟩, height := 0,
@@ -155,19 +157,22 @@ structure HtmlDocOptions where
   styleUrl : String := "document.css"
   deriving Inhabited
 
-/-- Each page as a sheet of one HTML page. With `externalStyles`, also the generated style
-sheet (if not, an empty string). -/
-def htmlPages (fs : FontSet) (r : DocResult) (o : HtmlDocOptions := {}) : String × String :=
+/-- Render all pages with one shared index for repeated formulas and image definitions. -/
+private def htmlPagesCore (run : Option (Sourced DocResult × String))
+    (fs : FontSet) (r : DocResult) (o : HtmlDocOptions := {}) : String × String :=
   Id.run do
+  let lists := r.pages.map (pageDisplayList r.fonts)
+  let index : FormulaOriginIndex := match run with
+    | some (doc, src) => formulaOriginIndex doc src lists
+    | none => ⟨fun _ => .reconstructed⟩
   let mut body : Array String := #[]
   let mut sheets : Array String := #[]
   let mut extra : Array String := #[]
-  for h : k in [0:r.pages.size] do
-    let p := r.pages[k]
+  for p in r.pages, dl in lists, k in [0:r.pages.size] do
     let opts : HtmlOptions :=
       { fontUrl := o.fontUrl, idPrefix := s!"ltx{k}", writeImageDefs := false,
         externalStyles := o.externalStyles }
-    let (frag, fonts, rules) := htmlFragment fs (pageDisplayList r.fonts p) opts
+    let (frag, fonts, rules) := htmlFragmentWithOrigins index.lookup fs dl opts
     extra := extra ++ rules
     sheets := sheets.push (htmlStyleSheet fonts opts)
     body := body.push s!"<section class=\"ltx-page\" aria-label=\"Page {escape p.text}\">\
@@ -175,7 +180,7 @@ def htmlPages (fs : FontSet) (r : DocResult) (o : HtmlDocOptions := {}) : String
   let base := ".ltx-page { background: #fff; color: #000; margin: 18pt auto; \
     box-shadow: 0 0 4pt #999; width: fit-content; }\n" ++ "\n".intercalate sheets.toList
   -- every image once for the whole page, however many sheets use it
-  let defs := imageDefs (r.pages.map (pageDisplayList r.fonts)) ({} : HtmlOptions).imagePrefix
+  let defs := imageDefs lists ({} : HtmlOptions).imagePrefix
   if !defs.isEmpty then body := #[hiddenSvg defs] ++ body
   let bodyText := "\n".intercalate body.toList
   let extraText := "\n".intercalate extra.toList
@@ -186,5 +191,16 @@ def htmlPages (fs : FontSet) (r : DocResult) (o : HtmlDocOptions := {}) : String
     <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\
     <title>{escape o.title}</title>\n{head}\n</head>\n<body>\n{bodyText}\n</body>\n</html>\n"
   return (page, if o.externalStyles then base ++ "\n" ++ extraText ++ "\n" else "")
+
+/-- Each page as a sheet of one HTML page. With `externalStyles`, also the generated style
+sheet (if not, an empty string). -/
+def htmlPages (fs : FontSet) (r : DocResult) (o : HtmlDocOptions := {}) : String × String :=
+  htmlPagesCore none fs r o
+
+/-- Render pages with exact TeX for unambiguous literal formulas. A source mismatch
+disables literal attributes, preserving the same normalized alternatives as 'htmlPages'. -/
+def htmlPagesWithSources (fs : FontSet) (doc : Sourced DocResult) (source : String)
+    (o : HtmlDocOptions := {}) : String × String :=
+  htmlPagesCore (some (doc, source)) fs doc.result o
 
 end LeAnTeX.Backend

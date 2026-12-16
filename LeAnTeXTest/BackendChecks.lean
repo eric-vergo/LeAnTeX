@@ -121,6 +121,153 @@ def checks (fonts : Fonts) : Array (String × Bool) :=
       "a &lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;q&quot; &#39;a&#39; b"),
     ("escape: characters XML cannot carry are dropped",
       escape (String.ofList ['a', Char.ofNat 1, 'b', Char.ofNat 0xFFFE]) == "ab"),
+    ("fragment comments stay out of titles and alternatives",
+      [false, true].all fun math => [false, true].all fun page =>
+        ["x%PRIVATE\n+y", "x%PRIVATE", "x\\\\%PRIVATE\n y", "a%PRIVATE\nb%PRIVATE\nc"].all
+          fun input => match render fonts input { math, html := page } with
+            | .ok out => !out.contains "PRIVATE"
+            | .error _ => input.contains "\\\\"),
+    ("escaped percent is visible but a comment after it is private",
+      [false, true].all fun math =>
+        match render fonts "5\\% %PRIVATE\n + 1" { math, html := true } with
+        | .ok out => out.contains "5\\%" && !out.contains "PRIVATE"
+        | .error _ => false),
+    ("hidden definitions and invisible arguments stay out of alternatives",
+      !has (html "\\newcommand{\\unused}{PRIVATE}Visible.") "PRIVATE" &&
+      !has (html "Text $x+\\phantom{PRIVATE}$") "PRIVATE"),
+    ("invalid formulas produce no fragment",
+      (render fonts "x^{%PRIVATE" { math := true, html := true }).toOption.isNone &&
+      (render fonts "a $x%PRIVATE" { html := true }).toOption.isNone),
+    ("discarded arguments stay out of all standalone exports without changing the drawing",
+      [false, true].all fun page =>
+        let write := fun src => render fonts src { math := true, html := page }
+        let uses := fun (s : String) => (s.splitOn "\n").filter (·.contains "<use ")
+        match write "x" with
+        | .error _ => false
+        | .ok x => !(uses x).isEmpty && [
+            "\\@firstoftwo{x}{PRIVATE}", "\\@secondoftwo  {PRIVATE} {x}",
+            "\\@ifstar{x}{PRIVATE}*", "\\TextOrMath{PRIVATE}{x}",
+            "\\def\\choose{\\@firstoftwo}\\choose{x}{PRIVATE}",
+            "\\html@mathml{x}{PRIVATE}"].all fun input =>
+          match write input with
+          | .ok out => !has out "PRIVATE" && uses out == uses x &&
+            (!page || (has out "aria-label=\"x\"" && !has out "data-tex=\""))
+          | .error _ => false),
+    ("hidden branches, lookahead and invisible arguments preclude alternatives",
+      [("\\@ifnextchar {a}{PRIVATE}{x}b", "xb"), ("\\hphantom{PRIVATE}+x", "+x"),
+       ("\\mathchoice{x}{PRIVATE}{y}{z}", "x")].all fun (src, expected) =>
+        match render fonts src { math := true, html := true } with
+        | .ok s => has s ("aria-label=\"" ++ expected ++ "\"") && !has s "PRIVATE"
+        | .error _ => false),
+    ("expanded alternatives follow the occurrence through local definitions",
+      let input := "{\\newcommand{\\op}[1]{\\frac{#1}{2}}$\\op{a+b}$}" ++
+        "{\\newcommand{\\op}[1]{#1^2}$\\op{a+b}$}"
+      let s := html input
+      ["\\frac{a+b}{2}", "a+b^{2}"].all (fun body =>
+        has s ("aria-label=\"" ++ body ++ "\"") && has s ("-a\">$" ++ body ++ "$")) &&
+        !has s "data-tex=\"" && !has s "\\op"),
+    ("shadowed helpers do not publish hidden bodies through aliases",
+      [("underbar", "underline"), ("underbar", "text"), ("pmod", "pod"),
+       ("bra", "mathinner")].all fun (alias, helper) =>
+        let input := "\\newcommand{\\" ++ helper ++ "}[1]{\\phantom{#1}}$x+\\" ++
+          alias ++ "{PRIVATE}$"
+        let s := html input
+        has s "aria-label=\"x+\"" && !has s "PRIVATE" && !has s "data-tex=\"" &&
+          !has (svg input) "PRIVATE"),
+    ("mathchoice follows inline, script and scriptscript style through groups",
+      let s := html "$\\mathchoice{PRIVATE}{a}{b}{c}^{x_{\\mathchoice{D}{T}{S}{z}}}$"
+      has s "aria-label=\"a^{x_{z}}\"" && !has s "PRIVATE" && !has s "data-tex=\""),
+    ("macro-dependent local excerpts and stock HTML use separate channels",
+      let src := "\\newcommand{\\underline}[1]{\\phantom{#1}}$x+\\underbar{PRIVATE}$"
+      match Text.typesetWithSources src fonts.resolver with
+      | .ok run =>
+        let s := htmlDocument fonts.set run.result.toDisplayList
+        run.excerpts? src == some #["x+\\underbar{PRIVATE}"] &&
+          has s "aria-label=\"x+\"" && !has s "PRIVATE"
+      | .error _ => false),
+    ("a visible macro can depend on a shadowed control",
+      let s := html ("\\newcommand{\\wrap}[1]{\\mathbb{#1}}" ++
+        "\\newcommand{\\mathbb}[1]{\\phantom{#1}}$x+\\wrap{PRIVATE}$")
+      has s "aria-label=\"x+\"" && !has s "PRIVATE" && !has s "data-tex=\""),
+    ("label source offsets stay local when a definition hides an argument",
+      let input := "$\\def\\mask#1{\\phantom{#1}}x+\\mask{PRIVATE}$"
+      match typesetLabel fonts input with
+      | .ok label =>
+        let page := htmlDocument fonts.set label.list
+        label.pieces.any (fun p => p.name == "x" && p.source.isSome) &&
+          !has page "PRIVATE" && !has page "data-tex=\""
+      | .error _ => false),
+    ("plain variables keep literal permission beside shadowed controls",
+      let page := html "\\newcommand{\\underline}[1]{\\phantom{#1}}$V$ $x+\\underbar{PRIVATE}$"
+      has page "data-tex=\"V\"" && has page "aria-label=\"x+\"" && !has page "PRIVATE"),
+    ("fragment titles and nested formulas both protect skipped arguments",
+      [false, true].all fun page =>
+        match render fonts "A $\\@firstoftwo  {x}{PRIVATE}$" { html := page } with
+        | .ok s => has s "<use " && !has s "PRIVATE"
+        | .error _ => false),
+    ("a hidden semantic branch cannot add or remove a negation",
+      [("x\\in A", "x\\notin PRIVATE"), ("x\\notin A", "x\\in PRIVATE"),
+       ("\\cancel{p}", "PRIVATE")].all fun (visible, hidden) =>
+        let src := "\\html@mathml{" ++ visible ++ "}{" ++ hidden ++ "}"
+        match render fonts src { math := true, html := true } with
+        | .ok s => has s ("aria-label=\"" ++ visible ++ "\"") && !has s "PRIVATE"
+        | .error _ => false),
+    ("unrecognized slash displacement does not assert membership or its negation",
+      let src := "\\html@mathml{\\mathrel{{\\in}\\mathllap{/\\mskip2mu}}}{PRIVATE}"
+      match render fonts src { math := true, html := true } with
+      | .ok s => has s "aria-label=\"Formula\"" && !has s "PRIVATE" && !has s "data-tex=\""
+      | .error _ => false),
+    ("an unknown box color can appear only as drawing paint in an expanded formula",
+      let page := html "\\newcommand{\\sample}{\\colorbox{customshade}{a b}}$\\sample$"
+      has page "aria-label=\"Formula\"" && !has page "data-tex=\"" &&
+        !has (page.replace "fill=\"customshade\"" "") "customshade"),
+    ("verbatim punctuation and control sequences are visible literal content",
+      ["\\verb|50%|+x", "\\verb*|50%|+x", "\\verb|\\@firstoftwo{a}{b} 50%|+x"].all
+        fun src => match render fonts src { math := true, html := true } with
+        | .ok s => has s ("<title>" ++ src ++ "</title>") &&
+          has s ("aria-label=\"" ++ src ++ "\"") && has s ("data-tex=\"" ++ src ++ "\"") &&
+          has s ("-a\">\\[" ++ src ++ "\\]")
+        | .error _ => false),
+    ("a comment after a verbatim token stays private",
+      match render fonts "\\verb|50%|%PRIVATE\n+x" { math := true, html := true } with
+      | .ok s => has s "aria-label=\"\\verb|50%|+x\"" && !has s "PRIVATE" &&
+        !has s "data-tex=\""
+      | .error _ => false),
+    ("ordinary math aliases and spacing remain literal",
+      let src := "\\limsup   \\frac{\\alpha}{\\sqrt{x}} \\neq \\operatorname{sin}(x)"
+      match render fonts src { math := true, html := true } with
+      | .ok s => has s ("data-tex=\"" ++ src ++ "\"")
+      | .error _ => false),
+    ("literal bodies and normalized copy text coexist",
+      let s := html "$\\text{Hello}$ and $ a   <  b $"
+      has s "data-tex-origin=\"literal\" data-tex=\"\\text{Hello}\"" &&
+      has s "aria-label=\"\\text {Hello}\"" && has s "-a\">$\\text {Hello}$" &&
+      has s "data-tex=\" a   &lt;  b \""),
+    ("standalone literal retains Unicode, line breaks and escaped percent",
+      let input := " α  <\r\n 5\\% "
+      match render fonts input { math := true, html := true } with
+      | .ok s => has s "data-tex=\" α  &lt;&#13;\n 5\\% \""
+      | .error _ => false),
+    ("standalone comment precludes a literal",
+      match render fonts "x%PRIVATE\n+y" { math := true, html := true } with
+      | .ok s => has s "data-tex-origin=\"reconstructed\"" && !has s "data-tex=\"" &&
+        !has s "PRIVATE"
+      | .error _ => false),
+    ("ambiguous spellings and macro expansions are reconstructed",
+      let s := html "\\newcommand{\\itemmath}{$z$}$x + y$ and $x  + y$. \\itemmath"
+      (s.splitOn "data-tex-origin=\"reconstructed\"").length == 4 && !has s "data-tex=\""),
+    ("a macro can hide its argument even when the invocation looks visible",
+      let s := html "\\newcommand{\\mask}[1]{\\phantom{#1}}$x+\\mask{PRIVATE}$"
+      has s "aria-label=\"x+\"" && !has s "PRIVATE" && !has s "data-tex=\""),
+    ("local excerpts retain comments and refuse a different revision",
+      let src := "É $x%PRIVATE\n +y$."
+      match Text.typesetWithSources src fonts.resolver with
+      | .ok run => run.excerpts? src == some #["x%PRIVATE\n +y"] &&
+        (run.excerpts? ("X" ++ (src.drop 1).toString)).isNone &&
+        !has (html src) "PRIVATE" && has (html src) "data-tex-origin=\"reconstructed\""
+      | .error _ => false),
+    ("unsupported delimiters produce no output",
+      (render fonts "a \\(x\\]" { html := true }).toOption.isNone),
     ("svg: hostile source stays text in the title",
       let s := svg ("\\texttt{" ++ "x</title><script>y</script>" ++ "}")
       !has s "<script" && has s "&lt;script&gt;"),
@@ -393,6 +540,153 @@ def mathMLChecks : Array (String × Bool) :=
     ("mathml: an operator name with an accent under it",
       has (m "\\varinjlim_{a}") "<mi>l</mi><mi>i</mi><mi>m</mi>")]
 
+/-- The expanded alternative must draw the original formula, including overlays and nested
+SVG paths. Check the actual HTML label and copy text against the alternative being replayed. -/
+private def replayAlternatives (fonts : Fonts) (cfg : Text.Settings) :
+    Array (String × Bool) := Id.run do
+  let run := fun body =>
+    let src := "\\documentclass{article}\\usepackage{amsmath}\\begin{document}" ++
+      body ++ "\\end{document}"
+    (Doc.typesetDocument src fonts.resolver cfg).toOption
+  let draw := fun term => (run ("$" ++ term ++ "$")).map (fun d => svgPages fonts.set d)
+  let mut tests := #[]
+  let mode := if cfg.mathTfms.isEmpty then "KaTeX" else "TeX"
+  for term in ["x\\notin A", "x∉A", "x\\notni A", "x\\not\\in A", "a\\neq b", "a\\ne b",
+      "a\\not=b", "a\\not\\equiv b", "\\cancel{p}", "\\bcancel{q}", "\\xcancel{q}",
+      "\\sout{q}", "\\phase{q}", "\\angl{q}", "\\boxed{x}", "\\fbox{if true}",
+      "\\text{if and only if}", "\\text{not equal}", "\\text{a b}", "\\text{a b}^2",
+      "\\text{a \\& b}", "\\text{50\\% off}", "\\textbf{if true}", "\\text{a\\ b}",
+      "\\text{a~b}", "\\text{a \\# b \\_ c}", "\\text{A \\textbf{big cat} slept}",
+      "\\text{a \\(x\\) b}", "x\\mathllap{p}", "x\\mathrlap{p}", "x\\mathclap{p}",
+      "\\reflectbox{abc}", "\\hbox{if true}", "\\text{a\\hspace{2pt}b}",
+      "\\text{a\\,b}", "\\colorbox{red}{a b}", "\\fcolorbox{red}{blue}{a b}",
+      "\\boxed{\\frac{a}{b}}", "\\text{up \\(\\frac{x}{y}\\) down}", "x∌A",
+      "\\mathreflectbox{x}", "\\xrightarrow{v}", "\\xrightarrow[u]{v}"] do
+    let test := mode ++ " visible alternative for " ++ term
+    let some macroDoc := run ("\\newcommand{\\sample}{" ++ term ++ "}$\\sample$")
+      | tests := tests.push (test, false); continue
+    let some p := macroDoc.pages[0]? | tests := tests.push (test, false); continue
+    let some f := (pageDisplayList macroDoc.fonts p).formulas[0]?
+      | tests := tests.push (test, false); continue
+    let expected := svgPages fonts.set macroDoc
+    let label := escape f.source
+    let page := (htmlPages fonts.set macroDoc).1
+    tests := tests.push (test, !label.isEmpty && label != "Formula" && !has label "\\@" &&
+      has page ("aria-label=\"" ++ label ++ "\"") && has page ("-a\">$" ++ label ++ "$") &&
+      draw term == some expected && draw f.source == some expected)
+  for (term, changed) in [("x\\notin A", "x\\in A"), ("a\\neq b", "a=b"),
+      ("\\text{if true}", "\\text{iftrue}"), ("\\cancel{x}", "x"),
+      ("\\cancel{x}", "\\bcancel{x}"), ("\\boxed{x}", "x")] do
+    let a := draw term
+    let b := draw changed
+    tests := tests.push (mode ++ " drawing distinguishes " ++ term ++ " from " ++ changed,
+      a.isSome && b.isSome && a != b)
+  return tests
+
+/-- A formula must own its own glyphs after paragraph, box, footnote and page placement.
+Test both HTML views with inline and external styles. -/
+private def documentChecks (fonts : Fonts) : IO (Array (String × Bool)) := do
+  let tfms ← MathBoxChecks.mathTfms
+  let src := "\\documentclass{article}\\begin{document}One $x$.\\par Two $y$.\\par " ++
+    "Three $z$.\\footnote{Note $b$.}\\par Body \\mbox{Box $c$} end $d$.\\newpage " ++
+    "Other $e$. $a+b=c$.\\end{document}"
+  let mut tests := replayAlternatives fonts {}
+  if tfms.contains "cmmi10" then
+    tests := tests ++ replayAlternatives fonts { mathTfms := tfms }
+  -- In the TeX-rule layout pmod supplies its own parentheses and mod. KaTeX calls pod.
+  for useTeX in [false, true] do
+    if useTeX && !tfms.contains "cmmi10" then continue
+    let input := "\\documentclass{article}\\usepackage{amsmath}\\begin{document}" ++
+      "\\newcommand{\\pod}[1]{\\phantom{#1}}$x+\\pmod{P}$\\end{document}"
+    let .ok run := Doc.typesetDocumentWithSources input fonts.resolver
+        { mathTfms := if useTeX then tfms else {} }
+      | return #[("pmod alias layout", false)]
+    let drawn := run.result.pages.any fun p =>
+      (pageDisplayList run.result.fonts p).items.any fun
+        | .glyph _ c .. => c == 'P' || c == '𝑃'
+        | _ => false
+    let html := (htmlPagesWithSources fonts.set run input).1
+    tests := tests.push (s!"pmod argument follows drawn glyphs, TeX layout {useTeX}",
+      drawn == useTeX && has html "aria-label=\"x+" &&
+      has html "P)\"" == drawn && !has html "data-tex=\"")
+  for continuous in [false, true] do
+    let exact := "\\documentclass{article}\\begin{document}A $x$ and \\(x\\). " ++
+      "\\[ a  + b \\] $$u+v$$ \\begin{equation}f  +g\\end{equation}\\end{document}"
+    let .ok doc := Doc.typesetDocumentWithSources exact fonts.resolver
+        { continuous, mathTfms := tfms }
+      | return #[("document source map", false)]
+    let lists := doc.result.pages.map (pageDisplayList doc.result.fonts)
+    let index := formulaOriginIndex doc exact lists
+    let labels := lists.flatMap (·.formulas)
+    let literal := fun (origin : FormulaOrigin) =>
+      match origin with
+      | .literal raw => some raw
+      | _ => none
+    tests := tests.push (s!"shared formula index, continuous {continuous}",
+      (labels.filter (fun f => literal (index.lookup f) == some "x")).size == 2 &&
+      labels.all fun f => literal (index.lookup f) == literal (formulaOrigins doc exact lists f))
+    let html := (htmlPagesWithSources fonts.set doc exact { externalStyles := true }).1
+    let mismatch := (htmlPagesWithSources fonts.set doc (exact ++ " ")).1
+    tests := tests.push (s!"exact document bodies and revision check, continuous {continuous}",
+      doc.excerpts? exact == some #["x", "x", " a  + b ", "u+v", "f  +g"] &&
+      (html.splitOn "data-tex=\"x\"").length == 3 &&
+      [" a  + b ", "u+v", "f  +g"].all (fun v => has html ("data-tex=\"" ++ v ++ "\"")) &&
+      !has mismatch "data-tex=\"" && has mismatch "data-tex-origin=\"reconstructed\"")
+    let .ok r := Doc.typesetDocument src fonts.resolver { continuous, mathTfms := tfms }
+      | return #[("formula ownership document", false)]
+    let mut letters := ""
+    let mut valid := true
+    let mut seen := ""
+    for p in r.pages do
+      let dl := pageDisplayList r.fonts p
+      let mut stop := 0
+      for f in dl.formulas do
+        if f.start < stop || f.start ≥ f.stop || f.stop > dl.items.size then valid := false
+        stop := f.stop
+        let glyphs := (dl.items.extract f.start f.stop).filterMap fun
+          | .glyph _ c .. => some c
+          | _ => none
+        let normal := glyphs.map fun c =>
+          if 0x1D44E ≤ c.toNat && c.toNat ≤ 0x1D467 then Char.ofNat (c.toNat - 0x1D44E + 97)
+          else c
+        let text := String.ofList normal.toList
+        seen := seen ++ text
+        if f.source.length == 1 then
+          if text != f.source then valid := false
+          letters := letters ++ f.source
+      -- Put a known formula in the footer after a nonempty body.
+      if let some line@(.hbox ..) := p.body.content.find? (fun n => match n with
+        | .hbox _ _ _ _ ns _ => ns.any fun | .math .. => true | _ => false
+        | _ => false) then
+        let footer := pageDisplayList r.fonts { p with foot := some line }
+        if footer.formulas.size ≤ dl.formulas.size ||
+            (footer.formulas.drop dl.formulas.size).any
+              (fun f => f.start < dl.items.size || f.stop > footer.items.size) then
+          valid := false
+    tests := tests.push (s!"formula glyph ownership, continuous {continuous}",
+      valid && letters == "xyzcdbe" && seen == "xyzcdbea+b=c")
+    for externalStyles in [false, true] do
+      let html := (htmlPages fonts.set r { externalStyles }).1
+      let count := fun (value : String) => (html.splitOn value).length - 1
+      let once := ["x", "y", "z", "b", "c", "d", "e", "a+b=c"].all fun label =>
+        count ("aria-label=\"" ++ label ++ "\"") == 1 &&
+        count ("-a\">$" ++ label ++ "$ ") == 1
+      tests := tests.push (s!"HTML alternatives, continuous {continuous}, CSS {externalStyles}",
+        once && has html ">Three " && !has html "aria-label=\"\"" && !has html "-a\">$$ ")
+  if tfms.contains "cmmi10" then
+    let body := "\\documentclass{article}\\usepackage{amsmath}\\begin{document}" ++
+      "{\\bfseries\\itshape Hello $\\text{Hello}$.}\\end{document}"
+    let .ok r := Doc.typesetDocument body fonts.resolver { mathTfms := tfms }
+      | return #[("bold italic formula text", false)]
+    let some p := r.pages[0]? | return #[("missing bold italic page", false)]
+    let dl := pageDisplayList r.fonts p
+    let names := dl.items.filterMap fun
+      | .glyph face 'H' .. => some face.family
+      | _ => none
+    tests := tests.push ("formula text inherits bold italic", names.size == 2 &&
+      names[0]? == names[1]? && (names[0]?.getD "").contains "BoldItalic")
+  return tests
+
 /-- Runs the back ends' checks (with `update`, rewrites the goldens); prints the summaries,
 returns the failures. -/
 def run (update : Bool := false) : IO (Array String) := do
@@ -401,6 +695,7 @@ def run (update : Bool := false) : IO (Array String) := do
   let g ← goldens fonts update
   let mut cs := checks fonts ++ privateUseChecks fonts.set ++ placementChecks fonts.set ++
     mathMLChecks ++ MathMLStyleChecks.checks
+  cs := cs ++ (← documentChecks fonts)
   if let some ok ← formulaQuotes then
     cs := cs.push ("quotes: only proportional TeX text substitutes the closing quote", ok)
   for src in ["a\\ne b", "a\\not< b"] do

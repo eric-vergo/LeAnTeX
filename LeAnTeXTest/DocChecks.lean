@@ -20,7 +20,7 @@ New Computer Modern and compared with LuaLaTeX's answers (`fixtures/doc/*.json`,
   formula is compared by position only);
 * **page breaks** (reported, not part of the agreement): matched by line text in input order,
   each confirmed by text, matched by count or undetermined (`pageBreaks`); the fixtures record
-  no source positions;
+  no source positions. Separate source probes are required on the two held-out sets.
 * **numbers**: the labels' texts and pages (`\newlabel` of LaTeX's auxiliary file), the table
   of contents (level, number, page) and the counter steps (counter and printed value, for the
   counters both record).
@@ -509,6 +509,57 @@ def hasFormulas (src : String) : Bool :=
     ["equation", "align", "gather", "multline", "eqnarray", "displaymath", "math"].any
       fun e => (src.splitOn ("\\begin{" ++ e)).length > 1
 
+/-- Transform leaf nodes in packed boxes without repacking the paragraph. -/
+private def mapLeaves (f : HNode → HNode) : Nat → HNode → HNode
+  | 0, n => n
+  | k + 1, .box w h d s c => .box w h d s (c.map (mapLeaves f k))
+  | _ + 1, n => f n
+
+/-- Transform leaf nodes in a shipped body, including boxes inside tables and floats. -/
+private def mapBody (f : HNode → HNode) : Nat → VNode → VNode
+  | 0, n => n
+  | _ + 1, .hbox w h d s c g => .hbox w h d s (c.map (mapLeaves f 64)) g
+  | k + 1, .vbox w h d s c g => .vbox w h d s (c.map (mapBody f k)) g
+  | _ + 1, n => n
+
+/-- A measured box in the coordinate system of the formula, in sp. -/
+private abbrev BoxPosition := Int × Int × Int × Int × Int
+
+/-- Read the TeX display probes. Reject ambiguous heights or positions for the same key. -/
+private def readBoxes (rows : Array String) :
+    Option (Std.HashMap String (Array BoxPosition)) := do
+  let mut boxes : Std.HashMap String (Array BoxPosition) := {}
+  for row in rows do
+    unless row.startsWith "MATH " do continue
+    let field := (row.drop 5).takeWhile (· != '|') |>.toString
+    let key := (row.drop (6 + field.length)).toString
+    if key.isEmpty then none
+    let mut rects := #[]
+    unless field.isEmpty do
+      for r in field.splitOn ";" do
+        let [x, y, w, h, d] ← (r.splitOn " ").mapM String.toInt? | none
+        rects := rects.push (x, y, w, h, d)
+    if let some prev := boxes[key]? then
+      unless prev == rects do none
+    boxes := boxes.insert key rects
+  return boxes
+
+/-- Expose the measured glyph boxes for line enumeration only. The layout itself draws
+each formula as one display list, including its nested accents, scripts and fractions. -/
+private def expandBoxes (boxes : Std.HashMap String (Array BoxPosition)) (n : HNode) :
+    HNode := Id.run do
+  let .math w h d dl size := n | return n
+  let some f := dl.formulas[0]? | return n
+  unless f.display do return n
+  let some rects := boxes[s!"{size} {w} {h} {d} {f.source}"]? | return n
+  if rects == #[(0, 0, w, h, d)] then return n
+  let mut out := #[]
+  for (x, y, bw, bh, bd) in rects do
+    out := out.push (HNode.kern x .explicit)
+    out := out.push (.box bw bh bd y #[.math bw bh bd dl size])
+    out := out.push (.kern (-x - bw) .explicit)
+  return .box w h d 0 out
+
 /-- Compares one document with its fixture. -/
 def compare (name : String) (resolve : FontResolver) : IO Outcome := do
   let src ← IO.FS.readFile s!"corpus/{setOf name}/{name}.tex"
@@ -522,11 +573,16 @@ def compare (name : String) (resolve : FontResolver) : IO Outcome := do
   let png ← IO.FS.readBinFile "corpus/doc/images/square.png"
   let cfg : Text.Settings :=
     { images := fun p => if p == "images/square.png" then some png else none,
-      mathTfms := ← MathBoxChecks.mathTfms }
+      mathTfms := ← MathBoxChecks.mathTfms, probes := true }
   let table ← puaTable
   match typesetDocument src resolve cfg with
   | .error e => return { name, diffs := #[s!"error: {e.message} at {e.pos}"], lines := total }
   | .ok r =>
+    let some boxes := readBoxes r.probes
+      | return { name, diffs := #["ambiguous math box probes"], lines := total }
+    let r : DocResult := { r with pages := r.pages.map fun (p : Page) =>
+      let content := p.body.content.map (mapBody (expandBoxes boxes) 64)
+      { p with body := { p.body with content } } }
     let mut o : Outcome :=
       { name, lines := total, breaks := theirs.size - 1, fallbacks := r.mathFallbacks }
     let oursB := r.pages.map fun p => p.lines.map fun (a : PlacedLine) =>
@@ -619,6 +675,79 @@ def documents (set : String := "doc") : IO (Array String) := do
       let n := e.fileName.dropEnd 4 |>.toString
       if ← System.FilePath.pathExists s!"fixtures/{set}/{n}.json" then out := out.push n
   return out.qsort (· < ·)
+
+/-- Show a marker after packing. -/
+private def showProbe : HNode → HNode
+  | .rule 0 1 0 => .glyph '◬' 0 0 1 0 0
+  | n => n
+
+/-- The line measurements and text, including the marker if the caller exposes it. -/
+private def fingerprint (doc : DocResult) (expose : Bool) :=
+  doc.pages.map fun p =>
+    let p := if !expose then p else
+      { p with body := { p.body with content := p.body.content.map (mapBody showProbe 64) } }
+    p.lines.map fun l => (l.x, l.y, l.w, l.h, l.d, l.math, l.text)
+
+/-- A source offset agrees only if its probe reaches the first line of the specified page,
+after the recorded prefix, with all measured lines unchanged. Pages start at one. -/
+private def atBreak (src : String) (resolve : FontResolver) (cfg : Text.Settings)
+    (doc : DocResult) (page offset : Nat) (before : String)
+    (copies : List String := []) : Bool := Id.run do
+  if page < 2 || offset ≥ src.length || src.contains '◬' then return false
+  let marked := (src.take offset).toString ++ "\\rule{0pt}{1sp}" ++ (src.drop offset).toString
+  let .ok other := typesetDocument marked resolve cfg | return false
+  let clean := fingerprint doc false
+  if clean != fingerprint doc true || clean != fingerprint other false then return false
+  let shown := fingerprint other true
+  let mut locations := #[]
+  for sheet in shown, p in [1:shown.size + 1] do
+    for (_, _, _, _, _, _, text) in sheet, i in [1:sheet.size + 1] do
+      for _ in [1:(text.splitOn "◬").length] do
+        locations := locations.push s!"{p}:{i}"
+  if locations.toList != copies ++ [s!"{page}:1"] then return false
+  let some (_, _, _, _, _, _, text) := (shown[page - 1]?).bind (·[0]?) | return false
+  let [pre, _] := text.splitOn "◬" | return false
+  return norm pre == before
+
+/-- Check every reference break of the held-out sets and reject ambiguous records. -/
+def sourceChecks (resolve : FontResolver) : IO (Array String) := do
+  let rows := ((← IO.FS.readFile "parity/doc-breaks.txt").splitOn "\n").filter (· != "")
+  let png ← IO.FS.readBinFile "corpus/doc/images/square.png"
+  let cfg : Text.Settings :=
+    { images := fun p => if p == "images/square.png" then some png else none,
+      mathTfms := ← MathBoxChecks.mathTfms }
+  let mut seen := 0
+  let mut fails := #[]
+  for set in ["doc-heldout", "doc-heldout-2"] do
+    for n in ← documents set do
+      let .ok j := Json.parse (← IO.FS.readFile s!"fixtures/{set}/{n}.json")
+        | return #[s!"{n}: fixture unreadable"]
+      let some pages := (j.get? "pages").bind Json.getArr?
+        | return #[s!"{n}: no pages"]
+      if pages.size ≤ 1 then continue
+      let src ← IO.FS.readFile s!"corpus/{set}/{n}.tex"
+      let .ok doc := typesetDocument src resolve cfg | return #[s!"{n}: no document"]
+      for i in [1:pages.size] do
+        let key := s!"{n} {i + 1} "
+        let [row] := rows.filter (·.startsWith key) | return #[s!"expected one probe for {key}"]
+        let k :: pre :: copies := (row.drop key.length).toString.splitOn "|"
+          | return #[s!"invalid probe: {row}"]
+        let some offset := k.toNat? | return #[s!"invalid offset: {row}"]
+        seen := seen + 1
+        unless atBreak src resolve cfg doc (i + 1) offset pre copies do
+          fails := fails.push s!"source break unconfirmed: {row}"
+  if seen != rows.length || seen == 0 then fails := fails.push "unexpected source probe count"
+  let start := "\\documentclass{article}\\begin{document}"
+  let second := start ++ "Repeated.\\newpage "
+  let src := second ++ "Repeated.\\end{document}"
+  let .ok doc := typesetDocument src resolve cfg | return #["probe document failed"]
+  unless atBreak src resolve cfg doc 2 second.length "" &&
+      !atBreak src resolve cfg doc 2 start.length "" &&
+      !atBreak src resolve cfg doc 2 second.length "" ["1:1"] &&
+      !atBreak src resolve cfg doc 2 (second.length + 1) "" do
+    fails := fails.push "source offsets for repeated text"
+  IO.println s!"  source probes on held-out page breaks: {seen}, failures: {fails.size}"
+  return fails
 
 /-- Mutated documents: from every corpus document, `n` sources with characters deleted,
 duplicated or replaced by TeX's special characters, or cut short (a fixed linear congruential
@@ -825,10 +954,7 @@ def figureLines (set : String) (t : Totals) : String :=
     ("breaks", t.breaks), ("unmapped", t.unmapped)].map fun (k, v) =>
       s!"figure {set}.{k} {v}\n")
 
-/-- The held-out documents (`corpus/doc-heldout/`, or the second set `corpus/doc-heldout-2/`),
-written without reading this library; their agreement is reported, never required. The first
-set has been run many times since it was written (see `docs/documents.md`); the second was run
-once and never tuned to. -/
+/-- Compare one of the two document sets written blind and used for regression tests. -/
 def heldOut (resolve : FontResolver) (set : String := "doc-heldout") : IO (Array Outcome) := do
   let mut outs := #[]
   for n in ← documents set do outs := outs.push (← compare n resolve)
@@ -896,6 +1022,34 @@ def showParagraphs (name : String) : IO Unit := do
     for h : k in [0:d.paragraphs.size] do
       IO.println s!"{k}: {String.join (d.paragraphs[k].toList.map hShort)}"
 
+/-- Check the first display, the resumed paragraph and verse baselines against LuaTeX
+shipout coordinates in scaled points. Include the two meanings of a bracket display. -/
+private def paragraphChecks (resolve : FontResolver) (cfg : Text.Settings) :
+    Array String := Id.run do
+  let prose := " ".intercalate (List.replicate 12 "Some") ++ " a."
+  let cases : Array (String × Bool × String × Array Int) := #[
+    ("11pt", false, "\\[x=1\\] " ++ prose, #[10870456, 12482642, 45984660]),
+    ("12pt", false, "\\begin{equation}x=1\\end{equation} Next.",
+      #[10011934, 10011934, 11388190, 46187806]),
+    ("11pt", true, "\\begin{gather*}x=1\\\\y=2\\end{gather*} Next.",
+      #[10870456, 11958354, 13570540, 45984660]),
+    ("10pt", false, "First.\\par \\[x=1\\] Next.", #[8865054, 10314055, 11755847, 46220574]),
+    ("10pt", true, "First.\\par \\[x=1\\] Next.", #[8865054, 10437918, 11617566, 46220574]),
+    ("10pt", false, "$$x=1$$ Next.", #[9651486, 10831134, 46220574]),
+    ("10pt", false, "Text.\\par\\begin{verse}First\\\\Second\\end{verse}",
+      #[8865054, 10306846, 11093278, 46220574])]
+  let mut fails := #[]
+  for (size, ams, body, expected) in cases do
+    let pre := if ams then "\\usepackage{amsmath}" else ""
+    let src := "\\documentclass[" ++ size ++ ",letterpaper]{article}" ++ pre ++
+      "\\begin{document}" ++ body ++ "\\end{document}"
+    match typesetDocument src resolve cfg with
+    | .error e => fails := fails.push s!"{body}: {e.message}"
+    | .ok r =>
+      let ys := r.pages.flatMap fun p => p.lines.map (·.y)
+      if ys != expected then fails := fails.push s!"{body}: {ys}, LuaTeX {expected}"
+  return fails
+
 /-- Runs every document; with `update` rewrites the baseline and the report. Returns the
 failures (a baselined document that no longer agrees). -/
 def run (update : Bool := false) (show? : Option String := none) : IO (Array String) := do
@@ -930,13 +1084,13 @@ def run (update : Bool := false) (show? : Option String := none) : IO (Array Str
   let held ← if show?.isNone && !skipHeld then heldOut resolve else pure #[]
   if !held.isEmpty then
     let t := totals held
-    IO.println s!"  held-out documents (reported, not required): {t.agree} of {t.docs} agree; \
+    IO.println s!"  held-out documents: {t.agree} of {t.docs} agree; \
       {linesSentence t}; formulas the TeX-rule layout refused: {fallbackSummary held}"
     IO.print (figureLines "heldout" t)
   let held2 ← if show?.isNone && !skipHeld then heldOut resolve "doc-heldout-2" else pure #[]
   if !held2.isEmpty then
     let t := totals held2
-    IO.println s!"  second held-out set (reported, not required): {t.agree} of {t.docs} agree; \
+    IO.println s!"  second held-out set: {t.agree} of {t.docs} agree; \
       {linesSentence t}; formulas the TeX-rule layout refused: {fallbackSummary held2}"
     IO.print (figureLines "heldout2" t)
   if show?.isNone then
@@ -993,6 +1147,53 @@ def run (update : Bool := false) (show? : Option String := none) : IO (Array Str
   if skipped > 0 then
     IO.println s!"  documents with formulas: {skipped} not compared with the baseline (no \
       Computer Modern metric files; set LEANTEX_TFM_DIRS)"
+  if show?.isNone && !skipHeld && haveTfms then
+    if (readBoxes #["MATH 1 2 3 4 5"]).isSome ||
+        (readBoxes #["MATH 0 0 1 1 0|x", "MATH 1 0 1 1 0|x"]).isSome ||
+        (readBoxes #["MATH 0 0 1 1 0|x", "MATH 0 0 1 1 0|x"]).isNone then
+      fails := fails.push "display glyph metadata must be well formed and unambiguous"
+    fails := fails ++ paragraphChecks resolve { mathTfms := tfms }
+    fails := fails ++ (← sourceChecks resolve)
+    let (cs, breaks) := ligatureRun "X--Y–Z---W—".toList.toArray
+    unless String.ofList cs.toList == "X–Y–Z—W—" && breaks.size == 2 &&
+        breaks.contains 1 && breaks.contains 5 do
+      fails := fails.push "distinguish explicit hyphen breaks from literal dashes"
+    let colons := "\\documentclass{article}\\usepackage{amsmath}\\begin{document}" ++
+      "$f\\colon X \\colon Y\\mkern6mu Z$\\end{document}"
+    match typeset colons resolve { mathTfms := ← MathBoxChecks.mathTfms } with
+    | .error e => fails := fails.push e.message
+    | .ok d =>
+      let yields := d.paragraphs.flatten.filterMap fun n => match n with
+        | .glue g .. => if g.width == 218448 then some g.stretch else none
+        | _ => none
+      unless yields == #[36408, 36408] do
+        fails := fails.push "amsmath colon skips stretch by one mu, explicit kern stays rigid"
+    -- Require every agreeing article and pin the three remaining line discrepancies.
+    if held.size != 20 || held2.size != 10 then
+      fails := fails.push "expected twenty and ten held-out articles"
+    for n in ["held-01", "held-02", "held-03", "held-04", "held-05", "held-06", "held-07",
+        "held-08", "held-09", "held-10", "held-11", "held-12", "held-13", "held-14",
+        "held-15", "held-16", "held-17", "held-18", "held-19", "held-20", "blind-01",
+        "blind-02", "blind-03", "blind-04", "blind-05", "blind-06", "blind-07", "blind-08",
+        "blind-09", "blind-10"] do
+      match (held ++ held2).find? (·.name == n) with
+      | none => fails := fails.push s!"missing regression document {n}"
+      | some o =>
+        let fallbackOffsets := match n with
+          | "held-13" => #[983]
+          | "held-20" => #[624]
+          | "blind-06" => #[1780]
+          | _ => #[]
+        if o.fallbacks.map (·.1) != fallbackOffsets then
+          fails := fails.push s!"{n}: unexpected formula fallbacks {o.fallbacks}"
+        let known := match n with
+          | "held-13" =>
+            #["page 1 line 3: (7750942, 15541533) 'January 1, 2000'",
+              "page 1 line 15: (18261530, 33678341) '$ \\sqrt [3]{2}\\notin "]
+          | "held-14" => #["page 1 line 5: (6767902, 13838948) 'Biânchi, Hurwitz, and ˘S"]
+          | _ => #[]
+        for d in o.diffs do
+          unless known.any (d.startsWith ·) do fails := fails.push s!"{n}: {d}"
   if update then
     IO.FS.writeFile "parity/doc-baseline.tsv"
       (String.join (agree.toList.map (·.name ++ "\n")))
@@ -1006,30 +1207,24 @@ def run (update : Bool := false) (show? : Option String := none) : IO (Array Str
       know matches one character (counted in the driver's line); the bibliography's keys are \
       not compared (the recorder reads `\\newlabel` only); the counter steps are compared for \
       the sectioning, equation, float, footnote and list counters; the contents (levels 1 to \
-      3: number, title, page) only in documents that print them. Page breaks are reported, \
-      not required: LuaLaTeX's fixtures record no source positions, so page breaks are \
+      3: number, title, page) only in documents that print them. Each held-out page break \
+      is checked separately by a source probe in `parity/doc-breaks.txt`. The table also \
+      reports a weaker measure of page breaks, \
       matched by line text in input order (lines with the same text by the longest common \
       subsequence; between two such lines, our lines with a formula with LuaLaTeX's other \
       lines, in order, when there are as many of each). A break is confirmed by text when the \
       first lines of the next pages are matched by a text that occurs once on the two pages \
       beside the break in each output; matched by count when they are paired by number only; \
       undetermined when the match rests on a repeated text. The place of the line on the page \
-      is not compared. The \
-      reference documents were written to \
-      cover the features and the layer was tuned on them; the fresh and the held-out \
-      documents were written by someone who had not read this library. The first held-out \
-      set's first recorded score with the TeX-rule layout was 8 of 20 documents (commit \
-      `e04b63b`, with the comparison of that commit); the set existed before the TeX-rule \
-      layout was developed, four of its fixtures were re-recorded after a fix to the \
-      recorder before that score, and a defect it showed was fixed after it, so it is no \
-      untouched test. The second held-out set was written blind after that and first \
-      recorded at `648d738`; its sources and fixtures have not changed since.\n\n" ++
+      is not compared in this measure. All four sets are used in regression tests. The \
+      fresh and both held-out sets were written without reading this library. See \
+      `docs/documents.md` for the measurement limits and the outstanding differences.\n\n" ++
       totalsHeader "Set"
     md := md ++ totalsRow "reference documents (tuned on)" reference ++
       totalsRow "fresh documents (written blind)" fresh ++
-      totalsRow "first held-out set (written blind; 8 / 20 when first recorded)" held ++
+      totalsRow "first held-out set (written blind)" held ++
       (if held2.isEmpty then "" else
-        totalsRow "**second held-out set (written blind, not tuned to)**" held2)
+        totalsRow "second held-out set (written blind)" held2)
     let refusedAll := fallbackSummary (outs ++ held ++ held2)
     md := md ++ s!"\nFormulas the TeX-rule layout refused although the metric files were \
       there, set by the KaTeX-compatible layout instead: {refusedAll}.\n"

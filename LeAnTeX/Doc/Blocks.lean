@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX.Doc.Tables
 import LeAnTeX.Doc.Graphics
@@ -110,13 +110,26 @@ def beginTheorem (at_ : Tok) (th : TheoremDef) : M Unit := do
     | some n => sp ++ (if ams then #[lb, csT "mdseries" at_] ++ textToks at_ "(" ++ n ++
         textToks at_ ")" ++ #[rb] else textToks at_ "(" ++ n ++ textToks at_ ")")
     | none => #[]
-  let head := #[lb, csT "bfseries" at_] ++ th.name ++ numT ++ noteT ++
+  let remark := ams && th.style == "remark"
+  let face := if remark then "itshape" else "bfseries"
+  let head := #[lb, csT face at_] ++ th.name ++ numT ++ noteT ++
     (if ams then textToks at_ "." else #[]) ++ #[rb]
-  beginList at_ id (trivial := true) (ams := ams)
+  -- amsthm's remark style uses half of the usual theorem skips.
+  beginList at_ (fun l =>
+    if !remark then l else
+    let g := l.topSep
+    { l with topSep := { g with width := g.width / 2, stretch := g.stretch / 2,
+                                shrink := g.shrink / 2 } }) (trivial := true) (ams := ams)
   let body := if th.style == "plain" || !ams then #[csT "itshape" at_] else #[]
   let sep := if ams then #[csT "hskip" at_] ++ textToks at_ "5pt plus 1pt minus 1pt" else #[]
-  inject at_ (#[csT "item" at_, Tok.char '[' 12 p, csT "hskip" at_, csT "labelsep" at_] ++
-    head ++ #[Tok.char ']' 12 p] ++ sep ++ body)
+  -- amsthm puts the head in the paragraph so its spaces participate in line breaking.
+  if ams then
+    inject at_ (#[csT "item" at_, Tok.char '[' 12 p, Tok.char ']' 12 p] ++ head ++ sep ++
+      body ++ #[csT "leantex@ignorespaces" at_])
+    return
+  let pad := #[csT "hskip" at_, csT "labelsep" at_]
+  inject at_ (#[csT "item" at_, Tok.char '[' 12 p] ++ pad ++ head ++
+    #[Tok.char ']' 12 p] ++ body)
 
 /-- `proof` (with `amsthm`): an italic head, and the end mark at `\end{proof}`. -/
 def beginProof (at_ : Tok) : M Unit := do
@@ -278,6 +291,7 @@ def equationEnv (at_ : Tok) (name : String) : M Unit := do
         let (w, _, _, h, d) := measure g
         eqno := some (.box w h d 0 g)
   -- the group the environment opened ends with it
+  if name == "displaymath" then startDisplayParagraph true
   displayFormula at_ math eqno (fullWidth := ams)
   modifyDoc fun d => { d with envs := d.envs.pop }
   endGroup at_
@@ -340,7 +354,7 @@ def splitAlignRows (src : String) : Array AlignRow := Id.run do
       labels := #[]
       numbered := true
       i := j
-    else if c == '&' && depth == 0 && envDepth == 0 && (i == 0 || cs[i - 1]? != some '\\') then
+    else if c == '&' && depth == 0 && envDepth == 0 then
       cells := cells.push cur
       cur := ""
       i := i + 1
@@ -421,6 +435,7 @@ def alignEnv (at_ : Tok) (name : String) : M Unit := do
   let base := (name.dropEnd (if name.endsWith "*" then 1 else 0)).toString
   let star := name.endsWith "*"
   let rows := splitAlignRows src
+  startDisplayParagraph false
   let wasH := (← get).hmode
   if wasH then endParagraph (display := true)
   let v ← vars
@@ -436,7 +451,9 @@ def alignEnv (at_ : Tok) (name : String) : M Unit := do
     for h : k in [0:r.cells.size] do
       let cell := r.cells[k]
       let src := if base == "align" && k % 2 == 1 then "{}" ++ cell else cell
-      cs := cs.push (← formula at_ src true)
+      -- An empty alignment cell has a position but no formula or glyph.
+      if cell.trimAscii.isEmpty then cs := cs.push (.box 0 0 0 0 #[])
+      else cs := cs.push (← formula at_ src true)
     laid := laid.push cs
   -- the numbers
   let tf ← fontFor { v.key with family := .roman, bold := false, shape := .upright }
@@ -514,7 +531,8 @@ def alignEnv (at_ : Tok) (name : String) : M Unit := do
         return (out.push (.kern (col - x) .explicit), col)
       else if base == "gather" then
         let c := cs[0]?.getD (.box 0 0 0 0 #[])
-        let x := half (z - c.width)
+        -- The gather indent is computed by dividing the free width by two.
+        let x := (z - c.width).tdiv 2
         let t := tagNodes (x + c.width)
         (#[HNode.kern x .explicit, cellBox c] ++
           (if t.isEmpty then #[HNode.kern (z - x - c.width) .explicit] else t), z)
@@ -702,7 +720,8 @@ def accent (at_ : Tok) (acc : String) : M Unit := do
   let raise := if lh != ex then lh - ex else 0
   let delta := (lw - aw) / 2
   push (.kern delta .accent)
-  push (.box aw (ah + raise) (max 0 (ad - raise)) (-raise) a)
+  -- The shift alone raises the measured height and reduces the depth.
+  push (.box aw ah ad (-raise) a)
   push (.kern (-aw - delta) .accent)
   for n in l do push n
 

@@ -55,6 +55,8 @@ TeX.
     of the parser does not make a distinction between these and an explicit `\mkern` of 3, 4 or
     5mu. Thus such a `\mkern` is read in the same way. The width is the same, and only the stretch
     is different.
+  * amsmath's `\colon` with a trailing skip of 6mu plus 1mu. The parser expands the
+    macro, so the same sequence typed explicitly gives the same skip.
   * other kerns in their units
   * `\quad` and `\qquad` as 1em and 2em of the text font, and `\ ` as its interword space
   * `~` with a `\nobreak` before it, `\nobreak` and `\allowbreak`.
@@ -289,8 +291,8 @@ def textBox (s : String) (fam : Nat) (st : Style) : FM Node := do
   for w in words do
     if !first then out := out.push (.glue tf.space 13)
     first := false
-    -- Family 10 carries typewriter text, even with a proportional fallback font.
-    let cs := tf.info.runChars (fam == 10) w.toList.toArray
+    -- Families 10 and 13 carry explicit and inherited typewriter text.
+    let cs := tf.info.runChars (fam == 10 || fam == 13) w.toList.toArray
     for h in tf.shape cs do
       match h with
       | .glyph c g gw gh gd _ => out := out.push (.glyph (← fontIndex tf) c g gw gh gd)
@@ -445,6 +447,19 @@ def isDots (n : LeAnTeX.Node) : Bool :=
       "⋯"].contains t
   | _ => false
 
+/-- Recognize the final skip of the parser's complete `\colon` expansion. In amsmath
+this space stretches by one mu. A bare `\mkern6mu` stays rigid. -/
+private def colonSkip (l : Array LeAnTeX.Node) (i : Nat) : Bool := Id.run do
+  let some (.kern _ _ k) := l[i]? | return false
+  unless i ≥ 5 && k.unit == "mu" && k.number == 6 do return false
+  let some (.ordgroup _ _ #[.sym _ _ _ ":"] _) := l[i - 1]? | return false
+  let some (.mathchoice _ _ #[.kern _ _ d] #[.kern _ _ t] #[] #[]) := l[i - 2]? | return false
+  let some (.mclass _ _ "mpunct" #[] _) := l[i - 3]? | return false
+  let some (.kern _ _ a) := l[i - 4]? | return false
+  let some (.sym _ _ .spacing "\\nobreak") := l[i - 5]? | return false
+  return a.unit == "mu" && a.number == 2 && d.unit == "mu" && d.number == -3 &&
+    t.unit == "mu" && t.number == -3
+
 mutual
 
 /-- The math list of a node. -/
@@ -565,7 +580,10 @@ partial def convNode (n : LeAnTeX.Node) : FM (Array Noad) := do
   | .text _ _ body font =>
     let some s := (body.foldlM (init := "") fun acc x => (acc ++ ·) <$> textChars x)
       | unsupported "text that is not plain characters"
+    let fs := (← readThe Env).fams
     let fam := match font with
+      | some "\\text" => if (fs.index? 13 0).isSome then 13
+        else if (fs.index? 12 0).isSome then 12 else 0
       | some "\\textbf" => 7 | some "\\textit" => 8 | some "\\textsf" => 9
       | some "\\texttt" => 10 | _ => 0
     let ch ← paletteOf fun st => do pure #[groupAtom' (← textBox s fam st)]
@@ -655,7 +673,11 @@ partial def convList (l : Array LeAnTeX.Node) : FM (Array Noad) := do
   for h : i in [0:l.size] do
     if skip then skip := false; continue
     let n := l[i]
-    out := out ++ (← convNode n)
+    if colonSkip l i then
+      charge
+      out := out.push (.glue { width := 6 * 65536, stretch := 65536 } true)
+    else
+      out := out ++ (← convNode n)
     -- after a dots command the parser's tree may hold its own thin space (`\kern3mu`) before
     -- punctuation; amsmath's decision (`FrontCtx.dots`, already applied) replaces it
     if isDots n then

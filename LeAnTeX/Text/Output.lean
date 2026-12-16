@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX.Text.Typeset
 import LeAnTeX.OpenType.Display
@@ -98,11 +98,9 @@ def placeNodes (fonts : Array (FontInfo × Int)) (fuel : Nat) (nodes : Array HNo
     | .math w h d dl size =>
       let start := base + out.size
       out := out ++ dl.items.map (scaleItem size x y)
-      let (src, disp) := match dl.formulas[0]? with
-        | some f => (f.source, f.display)
-        | none => ("", false)
-      -- fields in order: the item range, the box, the source and display flag
-      forms := forms.push ⟨start, base + out.size, ⟨x⟩, ⟨y⟩, ⟨w⟩, ⟨h⟩, ⟨d⟩, src, disp⟩
+      -- An included image uses the same box representation, without a formula.
+      if let some f := dl.formulas[0]? then
+        forms := forms.push ⟨start, base + out.size, ⟨x⟩, ⟨y⟩, ⟨w⟩, ⟨h⟩, ⟨d⟩, f.source, f.display⟩
       x := x + w
     | .disc _ _ _ r _ =>
       match fuel with

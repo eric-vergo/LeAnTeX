@@ -3,11 +3,10 @@
 LeAnTeX's document layer typesets whole LaTeX documents of the `article` class into pages by
 LaTeX's own constructions: TeX's vertical lists and page builder, LaTeX's output routine with
 its floats and footnotes, sectioning, counters, cross-references, the table of contents, lists,
-theorems, tables and figures. On documents it was not developed with, about half come out as
-LuaLaTeX's line for line (lines with a formula by their position). It is checked against
-LuaLaTeX's recorded pages line by line, to the scaled point, on 97 documents it was developed
-with and on two held-out sets it was not (see *Agreement with LuaLaTeX*: the second held-out set
-is the figure to go by).
+theorems, tables and figures. The tests compare the lines of 127 articles with
+LuaLaTeX's recorded pages to the scaled point. All four sets are regression tests. Lines with
+a formula are checked by position alone, including when the KaTeX-compatible layout supplies
+the formula. See *Agreement with LuaLaTeX* below.
 
 ```lean
 import LeAnTeX
@@ -79,6 +78,10 @@ example with the library, and its HTML loads the fonts from the repository's `fo
   `\displaywidowpenalty`, `\brokenpenalty`), displays with TeX's skips (the short ones when the
   formula starts right of `\predisplaysize`), and material made inside a line (labels,
   footnotes, floats, `\vspace`) after that line, as TeX moves it.
+  When a display opens a paragraph, the empty line before it sets the starting depth and
+  the display skips. Outside amsmath, `\[` starts this line with a box that is 60 percent
+  of the line width. Text after the display continues without a paragraph indent.
+  In verse, `\\` cancels the paragraph skip, including its stretch and shrink.
 * **The page builder** (`LeAnTeX.Doc.PageBuilder`) is TeX's (*TeX: The Program* §980–§1028):
   breakpoints, the cost from badness, penalties and insertion penalties, `\topskip`, `\maxdepth`,
   insertions with `\skip`, `\count`, `\dimen`, split by TeX's `vert_break` when they do not fit.
@@ -110,7 +113,8 @@ example with the library, and its HTML loads the fonts from the repository's `fo
 `tools/doc-reference.sh` typesets every document of `corpus/doc/` (written by
 `tools/doc-corpus.py` and by hand) with LuaLaTeX and New Computer Modern and records each page's
 lines with their positions and text, the text body's vertical list, the counter steps, the labels
-and the contents (`fixtures/doc/`). `lake test` typesets the same documents and compares
+and the contents (`fixtures/doc/`). The recorder rounds cumulative stretch and shrink
+to the nearest scaled point, with ties away from zero. `lake test` typesets the same documents and compares
 (`LeAnTeXTest/DocChecks.lean`, report `parity/DOC.md`): a document agrees when every page has
 the same lines in the same order at the same position (left edge and baseline, to the sp) with
 the same text, the same labels (their keys, texts and pages), the same counter steps and, when
@@ -121,9 +125,39 @@ position only; the bibliography's keys, which the recorder does not read; the st
 counters other than the sectioning, equation, float, footnote and list counters. A private-use
 character in either text (a ligature such as `ft`, LuaLaTeX's small capitals) is replaced by
 what the fonts' own `liga` and `smcp` tables say it stands for; one they do not know would
-match one character and be counted (none is). The test also reports page breaks. Page breaks are not part
-of the agreement of a document. This measure has a limit: the fixtures of LuaLaTeX do not record
-source positions. Thus the test knows the part of the input that a line typesets only from the
+match one character and be counted (none is). The test also reports page breaks.
+
+### Page breaks at source positions
+
+For each page after the first in the two held-out sets, `parity/doc-breaks.txt` gives the
+document name, one-based page, zero-based character offset and (after `|`) text before the
+probe on the first line. A further field such as `1:7` identifies an expected copy on
+page 1, line 7 in the table of contents. Both recorders reject missing or extra copies.
+This offset is the start of the first piece of source content on that
+line. A generated heading number or theorem label can precede it. For a table it is the start
+of the first cell. It identifies the content after the break, not a TeX penalty or a location
+on the paper.
+
+For reviewed local documents only, run the two commands below. The reference tool inserts
+`\rule{0pt}{1sp}` at each offset in a temporary copy, then checks the location of the rule at
+shipout. It requires the same recorded pages, including lines, rules and vertical lists, after
+removing the marker. It does not write the fixtures in this mode.
+
+```
+PROBE_PAGE=2 bash tools/doc-reference.sh --held-out held-01 held-06 held-18
+PROBE_PAGE=2 bash tools/doc-reference.sh --held-out-2
+```
+
+With the Computer Modern metric files, `lake test` inserts the same probes in LeAnTeX and
+requires the same page, first line and preceding text. It checks that the probe changes no
+line text, formula flag, position or dimensions. The checks include identical text on different
+pages and a misplaced probe on the correct line. The probes cover all 13 breaks in the two
+sets. They do not locate every line break within a paragraph.
+
+### Matching by text
+
+The table reports a separate measure based on line text. It does not affect the document
+score. The page fixtures alone lack source positions. Thus the test knows the part of the input that a line typesets only from the
 text of the line. The test matches the lines of the two outputs in the order of the input.
 First, it matches the lines that have the same text (the longest common subsequence). Then,
 between two such lines, it matches our lines with a formula to the other lines of LuaLaTeX, in
@@ -148,35 +182,32 @@ Four sets, which must be read together (`lake test` prints each row; `lake exe l
 | Set | Documents agreeing | Lines at the same place (to the sp) | Of them with a formula (position only) | Within 1 pt | Page breaks matched by line text: confirmed / matched by count / undetermined, of all |
 |---|---|---|---|---|---|
 | reference and regression documents: 87 written to cover the features, the math ones included, or to hold a difference that was corrected (tuned on) | 87 / 87 | 1810 / 1810 | 88 | 1810 | 12 / 0 / 8, of 20 |
-| fresh documents: 10 written without reading this library (corrected against afterwards) | 7 / 10 | 367 / 398 | 56 | 367 | 8 / 1 / 1, of 10 |
-| first held-out set: 20 written without reading this library (8 / 20 at its first recorded score with the TeX-rule layout) | 9 / 20 | 398 / 469 | 163 | 405 | 3 / 0 / 0, of 3 |
-| **second held-out set: 10 written blind after the first set was run, never tuned to** | **5 / 10** | **374 / 400** | **157** | **375** | **5 / 3 / 2, of 10** |
+| fresh documents written blind | 10 / 10 | 398 / 398 | 74 | 398 | 8 / 1 / 1, of 10 |
+| first held-out set | 18 / 20 | 466 / 469 | 195 | 467 | 3 / 0 / 0, of 3 |
+| second held-out set | 10 / 10 | 400 / 400 | 170 | 400 | 5 / 3 / 2, of 10 |
 
-The first held-out set is no untouched test. It was added at `3901e6f`, before the TeX-rule
-layout was developed. Four of its fixtures (`held-01`, `held-04`, `held-10`, `held-15`) were
-re-recorded at `712bb28` after a fix to the recorder (it had kept the counter steps amsmath
-makes while measuring), in the commit that also set amsmath's alignments row by row. Its first
-recorded score with the TeX-rule layout came after that: 8 / 20 (397 lines) at `e04b63b`, with
-the comparison of that commit (`git checkout e04b63b && lake test` prints it). One defect it
-showed (a doubled thin space after `\cdots` before punctuation) was fixed after that, at
-`496a40b`, which made a ninth document agree. The fixture of `held-13` was recorded before
-the recorder gave `\today` a fixed date and holds the day it was recorded, so that document's
-date line cannot agree (one of its two lines that differ). The second set (`corpus/doc-heldout-2/`,
-`tools/doc-reference.sh --held-out-2`) was written blind after that and first recorded at
-`648d738` with the scores it has today; its sources and fixtures have not changed since (they
-have that single commit). The same scores do not show that the pages are the same as then.
+The fresh documents and both held-out sets were written from a list of the supported
+features, without reading the implementation. All have been used to correct the library.
+These results measure known documents. They say little about a new article. The source
+probes above cover even the five breaks that the text comparison cannot confirm.
 
-The figures are with the Computer Modern metric files installed (the TeX-rule math layout,
-`docs/math-boxes.md`). Without them formulas are set by the KaTeX-compatible layout, whose
-boxes are not TeX's, and no held-out document agrees: 0 / 20 with 194 of 469 lines at the place
-and 367 within 1 pt, and 0 / 10 with 202 of 400 and 329 (`LEANTEX_TFM_DIRS=/nonexistent lake
-test` prints these).
+These figures require Computer Modern metric files (`docs/math-boxes.md`). Without them
+formulas use the KaTeX-compatible layout, which has different metrics. The test driver
+reports the missing files and skips the corresponding assertions.
 
-The held-out sets (`corpus/doc-heldout/`, `bash tools/doc-reference.sh --held-out`, and the
-second) measure the layer on documents it was not written from: short mathematical articles
-with prose, lists, theorems and proofs, inline and displayed formulas, tables, footnotes and
-references, written from a list of the supported features only. `lake test` reports them and
-requires nothing of them.
+### What the measurements cover
+
+The reference recorder reads the glyph after TeX's substitutions for dashes and quotes,
+including in bold text. This matters in `held-01`, `held-14`, `held-15`, `blind-01`, `blind-09`
+and `blind-10`. Their recorded text follows the actual glyph. The PDF page drawing streams
+for all ten pages of these six documents are byte-identical with component and glyph recording.
+
+For displayed TeX formulas, the comparison uses the first horizontal boxes containing glyphs
+in the layout tree. It stops at a glyph-bearing box as LuaLaTeX's shipout recorder does.
+The positions come from the rendered tree, including the shifts and glue in a nested fraction,
+accent or script (`blind-10`, `blind-02`, `held-15`). The drawing remains one display list.
+The probe key includes the formula source, size and dimensions. Conflicting measurements
+for one key fail the comparison. These probes establish positions, not glyph identity.
 
 `lake exe leantex-test --show-vlist NAME` prints, for each page, the first node of the text
 body's vertical list (glue, box, penalty, kern or rule) where it differs from LuaLaTeX's
@@ -237,9 +268,9 @@ the semicolon, the regression document written for it:
 
 | Cause | Documents | State |
 |---|---|---|
-| Line breaking in two paragraphs and a bibliography entry: the breaks differ from LuaLaTeX's (cause not found) | `fresh-04`, `fresh-09` | open |
-| A paragraph with an inline sum in a definition breaks one word earlier than LuaLaTeX's | `fresh-02` | open |
-| The held-out documents that differ (11 of 20 and 5 of 10): the title block in some, `--` in bold headings, text accents, the width of some displays, line breaks in a few paragraphs, a page one line longer or shorter | `parity/DOC.md` gives each one's first difference | open |
+| The date in the fixture is November 15, 2026. The engine fixes `\today` at January 1, 2000. The baselines coincide. | `held-13` line 3 | Fixed test date |
+| The display containing `\notin` starts 30,288 sp to the right at the same baseline. | `held-13` line 15 | Warned KaTeX-compatible fallback |
+| `\u{S}` uses a raised spacing breve over S. LuaLaTeX uses S and a combining breve with font anchors. The text differs at the same position. | `held-14` line 5 | Combining-mark positioning unsupported |
 | `\intertext`, `split`, `alignat`, `flalign` | — | not modelled |
 
 Formulas are set by the TeX-rule layout when the Computer Modern metric files are installed
@@ -247,6 +278,22 @@ Formulas are set by the TeX-rule layout when the Computer Modern metric files ar
 TeX; a formula that layout refuses is one box of the KaTeX-compatible layout, and the document's
 warnings count such formulas and give the offsets of the first three (`DocResult.mathFallbacks`;
 `parity/DOC.md` lists them for the corpus).
+
+Two other formulas use that fallback, `\cong` in `held-20` and `\%` in `blind-06`.
+Their lines agree in position. This result does not establish identical glyphs or spacing.
+
+### Regression coverage
+
+* `fresh-02` checks space suppression around `\label`. `fresh-04` has a bibliography label
+  wider than its nominal box. `fresh-09` begins a quotation with `\noindent`.
+* `held-01`, `held-15`, `blind-03` and `blind-05` exercise empty alignment cells. `held-12`
+  checks the integer arithmetic of a centred gather row.
+* `held-02` checks remark style. `blind-01` checks the stretch of theorem headings and
+  amsmath's `\colon`. `held-06` and `blind-09` exercise text inside math in a theorem.
+* `held-04` and `held-17` check title footnotes, symbolic marks and the final box depth.
+  `held-18` checks vertical adjustments after a display. `held-20` checks extra depth in
+  paragraph cells. `held-14` checks the break after a dash made from explicit hyphens.
+  A literal Unicode dash has no such discretionary break.
 
 ## amsmath's alignments
 

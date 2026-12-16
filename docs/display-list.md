@@ -186,8 +186,12 @@ use (their defaults leave formulas as they were):
   height, 250 for New Computer Modern's slanted shape) is a slant the back end draws onto the
   glyph; `Face.smallCaps` says the glyph is the font's small capital of the character (`smcp`).
 - `formulas` lists the formulas of the text: the range of items each drew, its box in its line
-  and its source, for back ends that draw formulas apart from the text (HTML). A formula's own
-  display list made by the text layer has one record covering it.
+  and the alternative in `Formula.source`. The first part holds normalized parser input or
+  visible TeX reconstructed after expansion. Continuations have an empty alternative.
+  Label metadata keeps normalized parser input for piece offsets when the formula has no
+  external macro definitions. For exact original bodies use `Text.Sourced.excerpts?` on
+  the local source map described in `docs/back-ends.md`. A formula’s own display list made
+  by the text layer has one record covering it.
 - `Line.x` and `Line.y` place each line: its indentation, and its baseline below the first
   line's, as TeX's interline glue puts it. A formula's lines keep 0, 0 and are stacked by the
   back end.

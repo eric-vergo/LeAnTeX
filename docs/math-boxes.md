@@ -152,11 +152,11 @@ whole node list is TeX's for 9,402: every node's kind and subtype, a character's
 and code, every dimension, glue's stretch and shrink orders, a box's glue sign, order and
 ratio (to one part in a million), as the recorder writes them (`MathBoxChecks.sameNode`).
 
-What the figure shows: for these formulas, chosen and generated in this repository and used
-while the layout was written, the boxes are LuaLaTeX's. It does not show how often a formula
-from elsewhere is built and right: in the thirty held-out documents the layout refused three
-formulas, and three of the documents that differ do so first at a displayed formula's width
-(`parity/DOC.md`).
+The figures apply to the formulas used to develop the layout. In the 30 held-out
+articles, three formulas use the KaTeX-compatible layout with a warning. The display with
+`\notin` in `held-13` starts 30,288 sp to the right of LuaLaTeX's result. The lines with
+`\cong` in `held-20` and `\%` in `blind-06` agree in position. Line positions alone cannot
+establish that two formula boxes or their glyphs are identical (`docs/documents.md`).
 
 ## Proved and tested
 

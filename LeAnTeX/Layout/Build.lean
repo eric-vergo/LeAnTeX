@@ -236,10 +236,9 @@ def renderError (input : String) (e : KError) (s : Settings) : Box :=
   { span with attrs := #[("title", "ParseError: " ++ e.message),
                          ("style", "color:" ++ s.errorColor)] }
 
-/-- Parses and lays out a formula. When `throwOnError` is off, a `ParseError` gives the box of
-`renderError`, as in KaTeX. -/
-def layout (input : String) (settings : Settings := {}) : LayoutResult :=
-  let p := parse input settings
+/-- Lay out a parse result while the caller retains its expanded tree. -/
+private def finishLayout (input : String) (settings : Settings) (p : ParseResult) :
+    LayoutResult :=
   let fail (e : BuildError) (ws : Array Warning) : LayoutResult :=
     match e with
     | .katex e@(.parse ..) =>
@@ -252,5 +251,16 @@ def layout (input : String) (settings : Settings := {}) : LayoutResult :=
     match (buildHTMLTree tree settings).run p.warnings with
     | .ok (b, ws) => { result := .ok b, warnings := ws }
     | .error e => fail e p.warnings
+
+/-- The layout and the same expanded tree used to construct it, when parsing succeeded. -/
+def layoutWithTree (input : String) (settings : Settings := {}) :
+    LayoutResult × Option (Array Node) :=
+  let p := parse input settings
+  (finishLayout input settings p, p.result.toOption)
+
+/-- Parses and lays out a formula. When `throwOnError` is off, a `ParseError` gives the box of
+`renderError`, as in KaTeX. -/
+def layout (input : String) (settings : Settings := {}) : LayoutResult :=
+  finishLayout input settings (parse input settings)
 
 end LeAnTeX

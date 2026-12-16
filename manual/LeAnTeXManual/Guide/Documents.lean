@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import VersoManual
 import LeAnTeXManual.Meta
@@ -25,8 +25,8 @@ the constructions of LaTeX:
 * the table of contents, lists, theorems, tables, figures and bibliographies.
 
 {ref "agreement"}[Agreement with TeX and KaTeX] tells how closely its pages agree with the pages
-of LuaLaTeX. It gives figures for the documents that were used in the development, and for the
-documents that were not.
+of LuaLaTeX. It gives figures for four sets of documents. The developers used all four sets to
+correct the library. The test checks only the position of a line that contains a formula.
 
 # Typesetting a Document
 %%%

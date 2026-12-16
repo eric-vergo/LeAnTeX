@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX.Layout.Box
 import LeAnTeX.Layout.Metrics
@@ -251,7 +251,10 @@ structure Formula where
   height : Em
   /-- Its depth below the baseline. -/
   depth : Em
-  /-- The TeX source of the formula. -/
+  /-- The normalized TeX for a direct formula or visible TeX reconstructed from the
+  expanded tree. Empty on continuations. Label metadata keeps the normalized parser input
+  for source offsets when all definitions are local to the formula. Use a source map
+  from the typesetter to retrieve original excerpts. -/
   source : String
   /-- `true` if the formula was set in display mode. -/
   display : Bool := false

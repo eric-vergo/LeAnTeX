@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Released under Apache 2.0 license as described in the file LICENSE.
-# Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+# Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 #
 # Records LuaLaTeX's answers for the document corpus: for every corpus/doc/<name>.tex (or the
 # names given) it typesets the document with LuaLaTeX, New Computer Modern as the fonts
@@ -41,6 +41,7 @@ elif [ "${1:-}" = --held-out-2 ]; then
   shift
 fi
 mkdir -p "$fixtures"
+# Only reviewed corpus names may form a path or be passed to TeX.
 names=("$@")
 if [ ${#names[@]} -eq 0 ]; then
   for f in "$corpus"/*.tex; do names+=("$(basename "$f" .tex)"); done
@@ -48,11 +49,16 @@ fi
 
 tools="$root/tools/doc-reference"
 for name in "${names[@]}"; do
+  [[ "$name" =~ ^[a-zA-Z0-9_-]+$ ]] || exit 2
   src="$corpus/$name.tex"
   [ -f "$src" ] || { echo "doc-reference: no document $src" >&2; exit 2; }
   run="$work/run-$name"
   mkdir -p "$run"
-  cp "$src" "$run/doc.tex"
+  if [ -n "${PROBE_PAGE:-}" ]; then
+    python3 -I "$tools/probe.py" insert "$src" "$run" "$fixtures" "$PROBE_PAGE"
+  else
+    cp "$src" "$run/doc.tex"
+  fi
   [ -d "$root/corpus/doc/images" ] && cp -R "$root/corpus/doc/images" "$run/images"
   defs="\\def\\LeanTeXTools{$tools}\\def\\LeanTeXNcm{$root/fonts/newcomputermodern}"
   defs="$defs\\AddToHook{class/article/after}{\\input{$tools/doc-reference.tex}}"
@@ -60,11 +66,15 @@ for name in "${names[@]}"; do
   stable=no
   for i in 1 2 3 4 5; do
     [ -f "$run/doc.aux" ] && cp "$run/doc.aux" "$run/prev.aux"
-    (cd "$run" && "$lualatex" --interaction=nonstopmode --halt-on-error --jobname=doc "$defs" \
+    (cd "$run" && "$lualatex" --no-shell-escape --interaction=nonstopmode --halt-on-error --jobname=doc "$defs" \
       >"$run/run.out" 2>&1) || { grep -m1 -A14 "^!" "$run/doc.log" >&2; exit 1; }
     if [ -f "$run/prev.aux" ] && cmp -s "$run/doc.aux" "$run/prev.aux"; then stable=yes; break; fi
   done
   [ "$stable" = yes ] || { echo "doc-reference: $name: references did not settle" >&2; exit 1; }
-  mv "$run/out.json" "$fixtures/$name.json"
+  if [ -n "${PROBE_PAGE:-}" ]; then
+    python3 -I "$tools/probe.py" verify "$src" "$run" "$fixtures" "$PROBE_PAGE"
+  else
+    mv "$run/out.json" "$fixtures/$name.json"
+  fi
   echo "doc-reference: $name: $i runs"
 done

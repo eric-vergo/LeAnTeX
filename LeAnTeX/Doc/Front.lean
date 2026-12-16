@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX.Doc.Environments
 import LeAnTeX.Doc.Output
@@ -26,6 +26,39 @@ layer. The entry points are:
 -/
 
 namespace LeAnTeX.Text
+
+/-- A formula body in the original input. Offsets count Unicode characters from zero and
+exclude the opening and closing delimiters. A token spelling can differ from the excerpt. -/
+structure FormulaSpan where
+  /-- First character of the body. -/
+  start : Nat
+  /-- First character after the body. -/
+  stop : Nat
+  /-- The spelling used by the layout engine. -/
+  normalized : String
+  /-- Whether the math is displayed. -/
+  display : Bool
+  /-- A user control occurs in the body or a definition can shadow a built-in alias. -/
+  custom : Bool
+
+/-- The result and the direct formula spans observed in the same run. Keep this value local.
+The input can contain comments or definitions that are absent from the printed document. -/
+structure Sourced (α : Type) where
+  private mk ::
+  /-- The normal typesetter result. -/
+  result : α
+  /-- In execution order, including repeated visits. -/
+  spans : Array FormulaSpan
+  /-- Names introduced by macro definitions. Their expansion can depend on local scope. -/
+  masked : Std.HashSet String
+  private original : String
+
+/-- Recover exact formula bodies locally, including comments. A different revision of the
+source cannot be paired with these offsets. -/
+def Sourced.excerpts? {α : Type} (s : Sourced α) (src : String) : Option (Array String) :=
+  if s.original != src then none else
+    let cs := src.toList.toArray
+    some (s.spans.map fun f => String.ofList (cs.extract f.start f.stop).toList)
 
 namespace Typeset
 
@@ -74,14 +107,94 @@ def step (t : Tok) : M Unit :=
       else addChar c
   | .param _ => fail "internal: a parameter outside a macro body"
 
-/-- Reads and executes every token, then ends the last paragraph. -/
-def process : M Unit := do
+/-- Match the tokens consumed by a formula to a contiguous interval in the original stream.
+Synthetic tokens and command expansions can change the input stack size, so also check the
+position of the opener. Only simple equation environments have a single unmodified body. -/
+private def formulaSpan? (ts : Array Tok) (t : Tok) (before after : Nat)
+    (macros : Std.HashMap String Macro) (extra : Array (String × String)) :
+    Option FormulaSpan := do
+  guard (before ≤ ts.size && before ≥ after + 2)
+  let i := ts.size - before
+  guard (ts[i]? == some t)
+  let mut j := ts.size - after - 1
+  if ts[j]?.any Tok.isSpace then j := j - 1
+  let mut a := i + 1
+  let mut start := t.pos + 2
+  let mut display := false
+  if t.isChar '$' 3 then
+    guard (ts[j]?.any (·.isChar '$' 3))
+    if ts[a]?.any (·.isChar '$' 3) then
+      display := true
+      a := a + 1
+      j := j - 1
+      guard (ts[j]?.any (·.isChar '$' 3))
+    else start := t.pos + 1
+  else if t.isCs "[" || t.isCs "(" then
+    display := t.isCs "["
+    guard (ts[j]?.any (·.isCs (if display then "]" else ")")))
+  else if t.isCs "begin" then
+    let name ← ["equation", "equation*", "displaymath"].find? fun n =>
+      tokText (ts.extract a (a + n.length + 2)) == "{" ++ n ++ "}"
+    a := a + name.length + 2
+    let brace ← ts[a - 1]?
+    start := brace.pos + 1
+    j := j - name.length - 2
+    guard (ts[j]?.any (·.isCs "end") &&
+      tokText (ts.extract (j + 1) (j + name.length + 3)) == "{" ++ name ++ "}")
+    display := true
+  else failure
+  let close ← ts[j]?
+  guard (a ≤ j && start ≤ close.pos)
+  let body := ts.extract a j
+  let normalized := tokText body
+  let custom := extra.any (fun m => !m.1.startsWith "\\") ||
+    (!MathAlternative.inert normalized &&
+      (macros.toArray.any (fun m => MathAlternative.shadowsControl ("\\" ++ m.1)) ||
+       extra.any (fun m => MathAlternative.shadowsControl m.1) || body.any fun
+         | .cs n _ => macros.contains n || extra.any (·.1 == "\\" ++ n)
+         | _ => false))
+  return ⟨start, close.pos, normalized, display, custom⟩
+
+/-- The first control sequence after a macro definition command is the defined name. -/
+private def definedName? (input : Array Tok) : Option String := Id.run do
+  for i in [0:input.size] do
+    if let some (.cs name _) := input[input.size - i - 1]? then return some name
+  return none
+
+/-- Information from one pass. Retain no macro bodies. -/
+private structure Trace where
+  spans : Array FormulaSpan
+  masked : Std.HashSet String
+
+/-- Execute the input, optionally tracking the matching tokens of the original source. -/
+private def processCore (tokens : Array Tok) : M Trace := do
+  let mut spans := #[]
   let (cfg, _) ← read
+  let mut masked : Std.HashSet String := {}
+  if !tokens.isEmpty then
+    for (name, _) in cfg.math.macros do
+      masked := masked.insert (name.dropPrefix "\\").toString
+    for (name, _) in (← vars).macros do masked := masked.insert name
   let fuel := (← get).input.size + cfg.maxTokens + 2
   for _ in [0:fuel] do
     match ← next? with
     | none => break
-    | some t => step t
+    | some t =>
+      if !tokens.isEmpty && (t.isCs "def" || t.isCs "newcommand" ||
+          t.isCs "renewcommand" || t.isCs "providecommand") then
+        let name? := definedName? (← get).input
+        step t
+        if let some name := name? then
+          masked := masked.insert name
+      else if tokens.isEmpty || !(t.isChar '$' 3 || t.isCs "[" || t.isCs "(" || t.isCs "begin") then
+        step t
+      else
+        let before := (← get).input.size + 1
+        let macros := (← vars).macros
+        step t
+        let after := (← get).input.size
+        if let some span := formulaSpan? tokens t before after macros cfg.math.macros then
+          spans := spans.push span
   if !(← get).input.isEmpty then fail "internal: the token budget ran out"
   if !(← get).boxes.isEmpty then fail "Missing } inserted (a box is not closed)"
   if !(← get).nest.isEmpty then fail "Missing } inserted (a footnote or float is not closed)"
@@ -92,7 +205,26 @@ def process : M Unit := do
     if !d.inDocument then fail "Missing \\begin{document}"
     if !d.ended then fail "Missing \\end{document}"
 
+  return ⟨spans, masked⟩
+
+/-- Reads and executes every token, then ends the last paragraph. -/
+def process : M Unit := discard (processCore #[])
+
 end Typeset
+
+open Typeset in
+/-- Typeset a fragment with optional collection of direct formula spans. -/
+private def typesetCore (collect : Bool) (src : String) (resolve : FontResolver)
+    (cfg : Settings := {}) (init : Vars := {}) : Except TypesetError (Sourced Document) := do
+  if src.length > cfg.maxSource then
+    throw { message := s!"source too long: more than {cfg.maxSource} characters" }
+  let ts := tokenize src
+  let st : St := { input := ts.reverse, groups := #[init] }
+  let (trace, s) ← ((processCore (if collect then ts else #[])).run (cfg, resolve)).run st
+  return ⟨{ fonts := s.fonts, lines := s.lines, width := s.width,
+            warnings := s.warnings ++ (fallbackWarning s.mathFallbacks).toArray
+            paragraphs := s.paragraphs, mathFallbacks := s.mathFallbacks },
+          trace.spans, trace.masked, src⟩
 
 open Typeset in
 /-- Typesets LaTeX source (see the module docstring of `LeAnTeX.Text.Typeset`). The result has
@@ -101,14 +233,14 @@ names. `init` holds the starting parameters (by default, LaTeX's ten-point artic
 result is an error if the front end does not understand the source, or if the source goes past
 a cap of `cfg`. -/
 def typeset (src : String) (resolve : FontResolver) (cfg : Settings := {})
-    (init : Vars := {}) : Except TypesetError Document := do
-  if src.length > cfg.maxSource then
-    throw { message := s!"source too long: more than {cfg.maxSource} characters" }
-  let st : St := { input := (tokenize src).reverse, groups := #[init] }
-  let ((), s) ← (process.run (cfg, resolve)).run st
-  return { fonts := s.fonts, lines := s.lines, width := s.width,
-           warnings := s.warnings ++ (fallbackWarning s.mathFallbacks).toArray
-           paragraphs := s.paragraphs, mathFallbacks := s.mathFallbacks }
+    (init : Vars := {}) : Except TypesetError Document :=
+  (typesetCore false src resolve cfg init).map Sourced.result
+
+open Typeset in
+/-- Typeset a fragment and record the direct formula bodies for a source-aware export. -/
+def typesetWithSources (src : String) (resolve : FontResolver) (cfg : Settings := {})
+    (init : Vars := {}) : Except TypesetError (Sourced Document) :=
+  typesetCore true src resolve cfg init
 
 end LeAnTeX.Text
 
@@ -140,7 +272,8 @@ structure DocResult where
   passes : Nat
   /-- Warnings. -/
   warnings : Array String
-  /-- The records of `\leantexprobe` (`LeAnTeX.Text.Settings.probes`), in order. -/
+  /-- With `Text.Settings.probes`, explicit `\leantexprobe` records and the glyph boxes of
+  displayed TeX formulas (`MATH`), in order. -/
   probes : Array String := #[]
   /-- The formulas that the TeX-rule layout refused, although its fonts were present. The
   KaTeX-compatible layout set these formulas instead. Each entry has the offset in the source
@@ -209,22 +342,34 @@ where
     let (nat, st, sh, h, dp) := measure nodes
     return .hbox width h dp 0 nodes (hpackGlue nat width st sh)
 
+/-- One pass with an optional stream for matching source offsets. -/
+private def passCore (refs : Std.HashMap String (String × String))
+    (prevToc : Array (TocEntry × String)) (ts : Array Tok) :
+    Typeset.M (Array Page × Trace) := do
+  modifyDoc fun d => { d with refs, prevToc }
+  let trace ← processCore ts
+  return (← makePages (← get).vlist, trace)
+
 /-- One pass over a document: the front end with the references and contents of the previous
 pass, then the pages. -/
 def pass (refs : Std.HashMap String (String × String)) (prevToc : Array (TocEntry × String)) :
-    Typeset.M (Array Page) := do
-  modifyDoc fun d => { d with refs, prevToc }
-  process
-  makePages (← get).vlist
+    Typeset.M (Array Page) :=
+  Prod.fst <$> passCore refs prevToc #[]
 
-/-- Typesets a whole document (see the module docstring). The result is its pages, or an
-error in one of these cases:
+/-- `true` if two passes gave the same references. -/
+def typesetDocument.sameRefs (a b : Std.HashMap String (String × String)) : Bool :=
+  a.size == b.size && a.toList.all fun (k, v) => b[k]? == some v
 
-* the front end does not understand the source
-* the source goes past a cap of `cfg`
-* the source is not a document (no `\documentclass`). -/
-def typesetDocument (src : String) (resolve : FontResolver) (cfg : LeAnTeX.Text.Settings := {})
-    (maxPasses : Nat := 4) : Except TypesetError DocResult := do
+/-- `true` if two passes gave the same contents (numbers, titles and pages). -/
+def typesetDocument.sameToc (a b : Array (TocEntry × String)) : Bool :=
+  a.size == b.size && (a.zip b).all fun ((e, p), (f, q)) =>
+      e.level == f.level && e.number == f.number && tokText e.title == tokText f.title &&
+        p == q
+
+/-- Run the document passes and keep only the final pass's source map. -/
+private def documentCore (collect : Bool) (src : String) (resolve : FontResolver)
+    (cfg : LeAnTeX.Text.Settings := {}) (maxPasses : Nat := 4) :
+    Except TypesetError (Sourced DocResult) := do
   if src.length > cfg.maxSource then
     throw { message := s!"source too long: more than {cfg.maxSource} characters" }
   let prepared ← match prepareVerbatim src with
@@ -232,11 +377,14 @@ def typesetDocument (src : String) (resolve : FontResolver) (cfg : LeAnTeX.Text.
     | .error (pos, e) => throw { message := e, pos }
   let mut refs : Std.HashMap String (String × String) := {}
   let mut prevToc : Array (TocEntry × String) := #[]
-  let mut last : Option (Array Page × St) := none
+  let mut last : Option (Array Page × St × Trace) := none
   let mut passes := 0
+  let ts := tokenize prepared
+  let track := collect && prepared == src
   for _ in [0:max 1 maxPasses] do
-    let st : St := { input := (tokenize prepared).reverse, groups := #[{}] }
-    let (pages, s) ← ((pass refs prevToc).run (cfg, resolve)).run st
+    let st : St := { input := ts.reverse, groups := #[{}] }
+    let action := passCore refs prevToc (if collect then ts else #[])
+    let ((pages, trace), s) ← (action.run (cfg, resolve)).run st
     passes := passes + 1
     if !s.doc.documentMode then
       throw { message := "Not a document: \\documentclass is missing" }
@@ -245,30 +393,39 @@ def typesetDocument (src : String) (resolve : FontResolver) (cfg : LeAnTeX.Text.
     let newRefs : Std.HashMap String (String × String) :=
       s.doc.labels.foldl (init := {}) fun m (k, t) => m.insert k (t, pageOf k)
     let newToc := s.doc.toc.map fun e => (e, pageOf e.anchor)
-    let same := sameRefs newRefs refs && sameToc newToc prevToc
-    last := some (pages, s)
+    let same := typesetDocument.sameRefs newRefs refs && typesetDocument.sameToc newToc prevToc
+    last := some (pages, s, trace)
     refs := newRefs
     prevToc := newToc
     if same then break
-  let some (pages, s) := last | throw { message := "internal: no pass ran" }
+  let some (pages, s, trace) := last | throw { message := "internal: no pass ran" }
   let pageOf := fun (key : String) =>
     ((pages.find? (·.anchors.contains key)).map (·.text)).getD "??"
-  return {
+  return ⟨{
     pages, fonts := s.fonts, passes,
     labels := s.doc.labels.map fun (k, t) => (k, t, pageOf k)
     toc := s.doc.toc.map fun e => (e.level, e.number, tokText e.title, pageOf e.anchor)
     steps := s.doc.steps, probes := s.doc.probes, mathFallbacks := s.mathFallbacks
     warnings := s.warnings ++ s.doc.warnings ++
       (s.doc.undefinedRefs.map fun k => s!"Reference '{k}' undefined") ++
-      (fallbackWarning s.mathFallbacks).toArray }
-where
-  /-- `true` if two passes gave the same references. -/
-  sameRefs (a b : Std.HashMap String (String × String)) : Bool :=
-    a.size == b.size && a.toList.all fun (k, v) => b[k]? == some v
-  /-- `true` if two passes gave the same contents (numbers, titles and pages). -/
-  sameToc (a b : Array (TocEntry × String)) : Bool :=
-    a.size == b.size && (a.zip b).all fun ((e, p), (f, q)) =>
-      e.level == f.level && e.number == f.number && tokText e.title == tokText f.title &&
-        p == q
+      (fallbackWarning s.mathFallbacks).toArray },
+      if track then trace.spans else #[], trace.masked, src⟩
+
+/-- Typesets a whole document (see the module docstring). The result is its pages, or an
+error in one of these cases:
+
+* the front end does not understand the source
+* the source goes past a cap of `cfg`
+* the source is not a document (no `\documentclass`). -/
+def typesetDocument (src : String) (resolve : FontResolver) (cfg : LeAnTeX.Text.Settings := {})
+    (maxPasses : Nat := 4) : Except TypesetError DocResult :=
+  (documentCore false src resolve cfg maxPasses).map Sourced.result
+
+/-- Typeset a document and collect direct formula spans from the final pass. If verbatim
+preprocessing rewrites the input, no offsets in that rewritten string are used. -/
+def typesetDocumentWithSources (src : String) (resolve : FontResolver)
+    (cfg : LeAnTeX.Text.Settings := {}) (maxPasses : Nat := 4) :
+    Except TypesetError (Sourced DocResult) :=
+  documentCore true src resolve cfg maxPasses
 
 end LeAnTeX.Doc
