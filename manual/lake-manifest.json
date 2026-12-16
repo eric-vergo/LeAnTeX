@@ -29,10 +29,10 @@
    "type": "git",
    "subDir": null,
    "scope": "",
-   "rev": "4729f57a9c1d99070a07e5c1eb8bbc5375ec90e2",
+   "rev": "86eab0ca0b2b793ca59b21e9b697b8a84164c378",
    "name": "verso",
    "manifestFile": "lake-manifest.json",
-   "inputRev": "4729f57a9c1d99070a07e5c1eb8bbc5375ec90e2",
+   "inputRev": "86eab0ca0b2b793ca59b21e9b697b8a84164c378",
    "inherited": false,
    "configFile": "lakefile.lean"
   },
