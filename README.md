@@ -303,10 +303,14 @@ ASD-STE100 Simplified Technical English.
 `scripts/docs-publish.sh` builds the manual on this machine and pushes the site to the
 `gh-pages` branch, which GitHub Pages serves. There is no CI: the tests and the site build run
 locally. Release pages show the full revision and link to that revision. The publication
-check compares the page list and source URLs with the chapters in
-`tools/check-site-revision.py` and the declaration lines that `manual/SourceInventory.lean`
-reads from Lean. Keep the chapter list and its file references in reading order when
-editing the guide. Local previews link to the default branch.
+check reads each tracked file and compares it with the file at that revision. It rejects
+files that Git is set to ignore in the index. The manual executable and
+`manual/SourceInventory.lean` each get the module hashes, declaration names and source
+ranges from Lean. The check compares both lists and checks the signatures and links on
+each page. It runs the release executable in a fresh output folder and compares all site
+files with that output. This runs the agreement tests again. Keep the
+chapters and file references in `tools/check-site-revision.py` in reading order when you
+edit the guide. Local previews identify the source links as links to the default branch.
 
 After building the manual, use `node tools/check-manual.mjs manual/_out/html-multi` from
 the repository root to check narrow pages, sample fonts and print colors in offline Chromium.

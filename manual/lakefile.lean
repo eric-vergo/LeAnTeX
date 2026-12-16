@@ -40,7 +40,7 @@ with). -/
 def manualInputFiles (root : System.FilePath) : IO (Array System.FilePath) := do
   let mut out : Array System.FilePath := #[]
   for f in ["README.md", "THIRD-PARTY.md", "LICENSE", "LICENSE-KaTeX", "LICENSE-KaTeX-fonts",
-      "LICENSE-vscode-lean4",
+      "LICENSE-vscode-lean4", "tools/check-manual-inputs.py",
       "lean-toolchain", "fonts/README.md", "fonts/MANIFEST.tsv", "fonts/GUST-FONT-LICENSE.txt",
       "fonts/LPPL-1.3c.txt", "fonts/newcomputermodern/License.txt", "manual/api-allow.txt"] do
     out := out.push (root / f)
@@ -56,6 +56,13 @@ it does not know that a page reads them. The file also records the source revisi
 target manualInputs : Unit := do
   let pkg ← getRootPackage
   let root := pkg.dir / ".."
+  let revision ← match ← IO.getEnv "LEANTEX_MANUAL_REVISION" with
+    | none => pure "main"
+    | some rev => do
+      discard <| IO.Process.run {
+        cmd := "python3", cwd := root,
+        args := #["-I", "tools/check-manual-inputs.py", rev] }
+      pure rev
   let files ← manualInputFiles root
   let mut h : UInt64 := 7
   for f in files do
@@ -63,15 +70,6 @@ target manualInputs : Unit := do
     h := mixHash h (hash (← IO.FS.readBinFile f))
   let dir := pkg.buildDir / "manual-inputs"
   let file := dir / "LeAnTeXManualInputs.lean"
-  let revision ← match ← IO.getEnv "LEANTEX_MANUAL_REVISION" with
-    | none => pure "main"
-    | some rev => do
-      let git := fun (args : Array String) =>
-        IO.Process.run { cmd := "git", args := #["-C", root.toString] ++ args }
-      unless rev.length == 40 && (← git #["rev-parse", "HEAD"]).trimAscii.toString == rev &&
-          (← git #["status", "--porcelain"]).isEmpty do
-        error "a release manual requires the complete revision of a clean checkout"
-      pure rev
   let text := "/-- A hash of the repository files the manual's pages read. -/\n" ++
     s!"def LeAnTeXManualInputs.hash : UInt64 := {h}\n" ++
     "/-- Source ref for links. Local previews use the default branch. -/\n" ++
