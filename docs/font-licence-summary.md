@@ -57,8 +57,11 @@ stays uncertain.
   so a program can write the files out. A program that is given to others must show the notice
   (PILean: `pilean-info --fonts` prints it with the license texts, and writes them with the font
   files into a folder).
-- **Exported pages and the manual's site**: with the font files go `GUST-FONT-LICENSE.txt`,
+- **Exported pages with fonts that match the manifest and the manual's site**: with the font files go `GUST-FONT-LICENSE.txt`,
   `LPPL-1.3c.txt`, the package's `License.txt` and a `README.txt` with the statement.
+- For other font sets the exporter can only identify the supplied files and copy the supplied
+  notices for local use. The package statement would claim an origin that the bytes do not
+  establish. See *Documents* in `back-ends.md`.
 - **Output**: nothing is written into SVG or PNG files about the fonts.
 - **The complete package of this version (clause 6(d)(2)).** CTAN serves only the newest version
   of the package. The archive that CTAN served for 8.1.1 (`newcomputermodern.zip`, 34,456,651

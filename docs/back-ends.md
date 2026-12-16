@@ -219,16 +219,25 @@ page breaks, floats where they are given: the document typeset with `Settings.co
 Images are `<image>` elements with the file as a `data:` URL; the table of contents' dotted
 leaders are drawn as LaTeX aligns them.
 
-The output folder is self-contained. Without `--font-url`, the font files that the HTML pages
+Without `--font-url`, the output folder is self-contained. The font files that the HTML pages
 and style sheets use are copied into `OUTDIR/fonts/`, and the pages load them from the relative
 URL `fonts/`: the folder works when it is moved, opened from another folder or served below a
-path such as `/LeAnTeX/`. No output file holds a local path, and no URL leaves the folder. With
-the fonts go the license files that their license asks for: the GUST Font License
+path such as `/LeAnTeX/`. The renderer compares the name, size and SHA-256 of each font it
+copies with the built-in `fonts/MANIFEST.tsv`. If every file matches, the renderer supplies
+the license files from its own build. These include the GUST Font License
 (`GUST-FONT-LICENSE.txt`), the LaTeX Project Public License 1.3c that it refers to
 (`LPPL-1.3c.txt`), the package's statement of its licenses (`License.txt`) and a `README.txt`
 that says that the folder holds unmodified files selected from New Computer Modern 8.1.1 and
 where the complete package is (`fonts/README.md` says why). A fragment's `--html` page gets its
 fonts the same way, in a folder `fonts/` beside the page.
+
+For a different set with the same font filenames, the renderer makes a local copy only if
+all three notice files named above are present as nonempty UTF-8 text. It looks for each in
+the selected font folder, then in the parent. It copies the supplied notices unchanged and
+warns that you must check the rights before sharing. It cannot confirm which license applies.
+The README identifies the copied files by name and SHA-256. Use a fresh folder for each set
+because the exporter leaves unrelated fonts in place. To supply fonts and notices yourself,
+pass `--font-url URL`. The renderer still reads the local fonts for layout.
 
 An export replaces the files of an earlier one in these steps:
 

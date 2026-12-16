@@ -351,7 +351,8 @@ def copyChecks (scratch : System.FilePath) : IO (Array (String × Bool)) := do
   let stock ← render (args ++ frag)
   let supplied ← LeAnTeX.Fonts.licenseTexts.allM fun (n, text) => do
     let f := dir / "fonts" / n
-    return (← f.pathExists) && (← IO.FS.readBinFile f).data == text.toUTF8.data
+    unless ← f.pathExists do return false
+    return (← IO.FS.readBinFile f).data == text.toUTF8.data
   let readme := dir / "fonts" / "README.txt"
   let original ← IO.FS.readFile readme
   r := r.push ("export: a relocated stock face gets the complete license texts",
@@ -376,7 +377,8 @@ def copyChecks (scratch : System.FilePath) : IO (Array (String × Bool)) := do
   let note ← IO.FS.readFile readme
   let copies ← LeAnTeX.Fonts.licenseTexts.allM fun (n, _) => do
     let f := dir / "fonts" / n
-    return (← f.pathExists) && (← IO.FS.readFile f) == "Supplied " ++ n
+    unless ← f.pathExists do return false
+    return (← IO.FS.readFile f) == "Supplied " ++ n
   r := r.push ("export: local copies identify a changed face without stock attribution",
     localCode == 0 && warning.contains "warning" && copies && note.contains book &&
       note.contains (LeAnTeX.Fonts.sha256 changed) && !note.contains "unmodified" &&
