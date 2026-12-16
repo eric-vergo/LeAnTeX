@@ -1,8 +1,9 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import VersoManual
+import VersoManual.Html.Style
 import LeAnTeXManual
 import LeAnTeXManual.Style
 
@@ -36,7 +37,8 @@ def config : RenderConfig :=
   { base with
     htmlDepth := 2
     extraContents := base.extraContents.push (.raw footer)
-    extraCss := base.extraCss.insert ⟨LeAnTeXManual.css⟩
+    extraCss := (base.extraCss.insert ⟨Verso.Genre.Manual.Html.Css.referenceStyle⟩).insert
+      ⟨LeAnTeXManual.css⟩
     sourceLink := some LeAnTeXManual.repositoryUrl
     issueLink := some (LeAnTeXManual.repositoryUrl ++ "/issues")
     sectionTocDepth := some 2
