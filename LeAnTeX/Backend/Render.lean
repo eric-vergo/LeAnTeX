@@ -11,7 +11,8 @@ import LeAnTeX.Doc.Front
 # From source to SVG or HTML
 
 `render` typesets LaTeX source with the text layer, or lays it out as one formula. Then it
-writes the result with the SVG or the HTML back end. The title omits comments and private definitions.
+writes the result with the SVG or the HTML back end. The title omits comments and private
+definitions.
 
 ## Main definitions
 

@@ -327,7 +327,8 @@ def htmlFragmentWithOrigins (origin : Formula → FormulaOrigin)
     let some tex := alternative | continue
     if tex.isEmpty then continue
     let delim := if f.display then ("\\[", "\\]") else ("$", "$")
-    out := out.push s!"<span aria-hidden=\"true\" class=\"{escape p}-a\">{escape (delim.1 ++ tex ++ delim.2)} \
+    out := out.push s!"<span aria-hidden=\"true\" class=\"{escape p}-a\">\
+      {escape (delim.1 ++ tex ++ delim.2)} \
       </span>"
   -- rules and outline glyphs outside formulas, a picture per line
   for h : k in [0:others.size] do
