@@ -21,22 +21,35 @@ class Page(HTMLParser):
         self.markers = []
         self.links = []
         self.label = None
-        self.sources = 0
+        self.in_footer = False
+        self.in_source = False
+        self.source_links = 0
 
     def handle_starttag(self, tag, attrs):
         """Record release links and the number of source references promised by the page."""
         values = dict(attrs)
         classes = (values.get("class") or "").split()
-        if "ltx-src" in classes or "ltx-file" in classes:
-            self.sources += 1
+        if tag == "footer" and "ltx-footer" in classes:
+            self.in_footer = True
+        if tag == "div" and "ltx-src" in classes:
+            self.in_source = True
+            self.source_links = 0
         if tag != "a":
             return
         href = values.get("href") or ""
+        if len([key for key, _ in attrs if key == "href"]) > 1:
+            raise ValueError("duplicate link target")
         if "ltx-revision" in classes:
+            if not self.in_footer:
+                raise ValueError("revision outside the manual footer")
             self.markers.append([href, ""])
             self.label = self.markers[-1]
         if href.startswith((REPO + "/blob/", REPO + "/tree/")):
             self.links.append(href)
+            if self.in_source:
+                self.source_links += 1
+        elif self.in_source or "ltx-file" in classes:
+            raise ValueError("missing repository link")
 
     def handle_data(self, data):
         """Keep the visible revision, including all pieces of a split text node."""
@@ -47,6 +60,12 @@ class Page(HTMLParser):
         """Finish the visible label at the end of its link."""
         if tag == "a":
             self.label = None
+        if tag == "footer":
+            self.in_footer = False
+        if tag == "div" and self.in_source:
+            if self.source_links != 1:
+                raise ValueError("expected one API source link")
+            self.in_source = False
 
 
 def check(site, rev, paths):
@@ -67,8 +86,6 @@ def check(site, rev, paths):
         page.close()
         if page.markers != [[f"{REPO}/commit/{rev}", rev]]:
             raise ValueError(f"{name}: expected one revision link to {rev}")
-        if len(page.links) < page.sources:
-            raise ValueError(f"{name}: missing source link")
         for href in page.links:
             kind, revision, path = href[len(REPO) + 1:].split("/", 2)
             path = unquote(path.split("#")[0])
