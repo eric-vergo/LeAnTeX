@@ -78,7 +78,7 @@ def publicDecls (mod : Name) : CoreM (Array (Name × Nat)) := do
   let env ← getEnv
   let some idx := env.getModuleIdx? mod | throwError "{mod} is not imported"
   let mut out := #[]
-  for (n, _) in env.constants.map₁.toList do
+  for n in env.header.moduleData[idx.toNat]!.constNames do
     unless env.getModuleIdxFor? n == some idx do continue
     if isPrivateName n || n.isInternalDetail || generated env n then continue
     if Meta.isInstanceCore env n || Meta.isInstanceCore env n.getPrefix then continue
