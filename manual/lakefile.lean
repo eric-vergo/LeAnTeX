@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import Lake
 
@@ -23,8 +23,10 @@ package «leantex-manual» where
   leanOptions := #[⟨`autoImplicit, false⟩, ⟨`weak.verso.code.warnLineLength, .ofNat 90⟩]
 
 require leantex from ".."
-require subverso from git "https://github.com/eric-vergo/subverso" @ "release/verso-v4.36.0"
-require verso from git "https://github.com/eric-vergo/verso" @ "release/v4.36.0"
+require subverso from git "https://github.com/eric-vergo/subverso"
+  @ "81e03c895050c0db85c1931d5b783c08bc612ae7"
+require verso from git "https://github.com/eric-vergo/verso"
+  @ "7ae88f68b900c4801d1518c0ac33e37c259e8b18"
 
 /-- The LeAnTeX library as a shared library, loaded while the pages are elaborated. -/
 target leantexShared : Dynlib := do
