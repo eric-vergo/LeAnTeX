@@ -78,7 +78,7 @@ def publicDecls (mod : Name) : CoreM (Array (Name × Nat)) := do
   let env ← getEnv
   let some idx := env.getModuleIdx? mod | throwError "{mod} is not imported"
   let mut out := #[]
-  for (n, _) in env.constants.map₁.toList do
+  for n in env.header.moduleData[idx.toNat]!.constNames do
     unless env.getModuleIdxFor? n == some idx do continue
     if isPrivateName n || n.isInternalDetail || generated env n then continue
     if Meta.isInstanceCore env n || Meta.isInstanceCore env n.getPrefix then continue
@@ -174,6 +174,26 @@ def apiModule : BlockCommandOf ModuleArgs
 def libraryModules (env : Environment) : Array Name :=
   (env.header.moduleNames.filter fun m => m == `LeAnTeX || (`LeAnTeX).isPrefixOf m).qsort
     (·.toString < ·.toString)
+
+/-- The revision, source hashes and declaration ranges in the order of the API pages.
+Use the same selection as the page commands, without reading any generated page or index. -/
+def sourceInventory : CoreM String := do
+  let root ← repoRoot
+  let mut rows := #[LeAnTeXManualInputs.revision]
+  for mod in libraryModules (← getEnv) do
+    let path := modulePath mod
+    let bytes ← IO.FS.readBinFile (root / path)
+    rows := rows.push (path ++ "\t" ++ LeAnTeX.Fonts.sha256 bytes)
+    for (n, line) in ← publicDecls mod do
+      let some r ← findDeclarationRanges? n | throwError "missing range for {n}"
+      rows := rows.push ("\t".intercalate ["", n.toString, toString line,
+        toString r.range.pos.column, toString r.range.endPos.line, toString r.range.endPos.column])
+  return "\n".intercalate rows.toList ++ "\n"
+
+/-- Embed the inventory at elaboration so the executable can attest to its own inputs. -/
+elab "leantex_source_inventory%" : term => do
+  if LeAnTeXManualInputs.revision == "main" then return Lean.toExpr ""
+  return Lean.toExpr (← sourceInventory)
 
 /-- `{apiIndex}`: the number of modules and public declarations of the library, after checking
 that each has a page (`LeAnTeXManual.Api.M` imported) and that the allow-list holds

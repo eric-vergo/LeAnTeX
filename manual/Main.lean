@@ -6,6 +6,7 @@ import VersoManual
 import VersoManual.Html.Style
 import LeAnTeXManual
 import LeAnTeXManual.Style
+import LeAnTeXManual.ApiMeta
 
 /-!
 # `leantex-manual`: write the manual's web site
@@ -33,7 +34,8 @@ open Verso.Genre.Manual
 def footer : String :=
   let repo := LeAnTeXManual.repositoryUrl
   let rev := LeAnTeXManualInputs.revision
-  let source := if rev == "main" then s!"<a href=\"{repo}\">Source</a>"
+  let source := if rev == "main" then
+      s!"Local preview · <a href=\"{repo}\">Source on main</a> · checkout revision unverified"
     else s!"Source <a class=\"ltx-revision\" href=\"{repo}/commit/{rev}\">{rev}</a>"
   s!"<footer class=\"ltx-footer\">LeAnTeX · {source} · Apache License 2.0 · every picture \
     in this manual was typeset by LeAnTeX when the manual was built</footer>"
@@ -86,18 +88,32 @@ def copyFonts (out : System.FilePath) : IO Unit := do
     IO.FS.writeFile (dest / name) text
   IO.FS.writeFile (dest / "README.txt") fontReadme
 
-/-- Writes the site, then the fonts its HTML samples load. -/
-def main (args : List String) : IO UInt32 := do
+/-- A release generator carries the source inventory independently of the output folder. -/
+private def builtInventory : String :=
+  leantex_source_inventory%
+
+/-- The same byte check as the build, independent of scripts in the runtime directory. -/
+private def inputCheck : String := include_str "../tools/check-manual-inputs.py"
+
+/-- Require the executable, release request and verified checkout to agree. -/
+private def checkRevision : IO Unit := do
   let rev := LeAnTeXManualInputs.revision
   unless (← IO.getEnv "LEANTEX_MANUAL_REVISION").getD "main" == rev do
     throw (IO.userError "the manual executable has a different source revision")
   if rev != "main" then
-    let root ← LeAnTeXManual.repoRoot
-    let git := fun (args : Array String) =>
-      IO.Process.run { cmd := "git", args := #["-C", root.toString] ++ args }
-    unless (← git #["rev-parse", "HEAD"]).trimAscii.toString == rev &&
-        (← git #["status", "--porcelain"]).isEmpty do
-      throw (IO.userError "a release manual requires a clean checkout at its source revision")
+    discard <| IO.Process.run {
+      cmd := "python3", cwd := ← LeAnTeXManual.repoRoot,
+      args := #["-I", "-c", inputCheck, rev] }
+
+/-- Print the compiled release inventory on request, or write the site and its fonts. -/
+def main (args : List String) : IO UInt32 := do
+  checkRevision
+  if args == ["--source-inventory"] then
+    if builtInventory.isEmpty then
+      throw (IO.userError "a local preview has no verified source inventory")
+    IO.print builtInventory
+    return 0
   let code ← manualMain (%doc LeAnTeXManual) (options := args) (config := config)
   if code == 0 then copyFonts (outputDir args)
+  checkRevision
   return code

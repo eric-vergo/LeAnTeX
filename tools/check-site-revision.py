@@ -2,14 +2,22 @@
 # Authors: Eric Vergo (Two-Circle Solutions), GPT-6.3 Astra (OpenAI)
 """Check a manual release against the clean checkout, from the repository root."""
 
+import hashlib
 from html.parser import HTMLParser
+import os
 import json
 import re
+import runpy
 from pathlib import Path
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 from urllib.parse import unquote
 
+inputs = runpy.run_path(str(Path(__file__).with_name("check-manual-inputs.py")))
+checkout = inputs["checkout"]
+regular = inputs["regular"]
+git = inputs["git"]
 REPO = "https://github.com/eric-vergo/LeAnTeX"
 
 
@@ -48,27 +56,72 @@ CHAPTERS = {
 }
 
 
+def generator(rev, *args):
+    """Run only the checkout's own built manual, never a program in the supplied site."""
+    root = Path(__file__).resolve().parents[1]
+    if root != Path.cwd():
+        raise ValueError("run the checkout's verifier from the repository root")
+    manual = root / "manual"
+    binary = regular(manual / ".lake/build/bin/leantex-manual")
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env.update(inputs["git_environment"]())
+    env["LEANTEX_MANUAL_REVISION"] = rev
+    # The agreement driver invokes Lake again in the font fixture. Use the installed
+    # toolchain directly so its child cannot select a different version via a shim.
+    pin = (root / "lean-toolchain").read_text().strip()
+    if not re.fullmatch(r"leanprover/lean4:v[0-9.]+", pin):
+        raise ValueError("expected a pinned Lean release")
+    elan = Path(env.get("ELAN_HOME", Path.home() / ".elan"))
+    installed = elan / "toolchains" / pin.replace("/", "--").replace(":", "---")
+    prefix = Path(env.get("LEAN_SYSROOT") or installed)
+    if not prefix.is_absolute() or not (prefix / "bin/lake").is_file():
+        raise ValueError("set LEAN_SYSROOT to the installed pinned toolchain")
+    env["LEAN_SYSROOT"] = str(prefix)
+    env["LAKE"] = str(prefix / "bin/lake")
+    env["PATH"] = str(prefix / "bin") + os.pathsep + os.environ.get("PATH", os.defpath)
+    version = subprocess.check_output([prefix / "bin/lean", "--version"], env=env, text=True)
+    if not version.startswith("Lean (version " + pin.split(":v")[1] + ","):
+        raise ValueError("wrong Lean toolchain for the manual")
+    return subprocess.check_output([binary, *args], cwd=manual, env=env)
+
+
 def inventory(rev, paths):
-    """Build the expected source URL suffixes without using HTML or its index."""
+    """Bind the elaborated index to the generator's own compiled declarations and source."""
     expected = {(Path(page) / "index.html").as_posix(): links for page, links in CHAPTERS.items()}
     modules = {name for kind, name in paths if kind == "blob" and
                (name == "LeAnTeX.lean" or name.startswith("LeAnTeX/") and name.endswith(".lean"))}
-    rows = Path("manual/.lake/build/manual-inputs/api-links.tsv").read_text().splitlines()
+    data = regular(Path("manual/.lake/build/manual-inputs/api-links.tsv")).read_bytes()
+    if data != generator(rev, "--source-inventory"):
+        raise ValueError("API inventory differs from the compiled manual")
+    rows = data.decode("utf-8").splitlines()
     if not rows or rows[0] != rev:
         raise ValueError("missing or stale API inventory")
+    seen = set()
+    name = None
     for row in rows[1:]:
-        name, *lines = row.split("\t")
-        if name not in modules:
-            raise ValueError(f"unexpected or duplicate module {name}")
-        modules.remove(name)
-        source = Path(name).read_text(encoding="utf-8").split("\n")
-        for line in lines:
-            if not 1 <= int(line) <= len(source) or not source[int(line) - 1].strip():
-                raise ValueError(f"invalid source line {name}:{line}")
-        slug = name[:-5].replace("/", "___")
-        expected[f"API-Reference/{slug}/index.html"] = [name] + [
-            f"{name}#L{line}" for line in lines
-        ]
+        if not row.startswith("\t"):
+            name, digest = row.split("\t")
+            if name not in modules:
+                raise ValueError(f"unexpected or duplicate module {name}")
+            modules.remove(name)
+            raw = regular(Path(name)).read_bytes()
+            if hashlib.sha256(raw).hexdigest() != digest:
+                raise ValueError(f"incorrect module content for {name}")
+            source = raw.decode("utf-8").split("\n")
+            slug = name[:-5].replace("/", "___")
+            links = [name]
+            expected[f"API-Reference/{slug}/index.html"] = links
+            continue
+        _, decl, line, col, end, stop = row.split("\t")
+        if not name or not decl or decl in seen:
+            raise ValueError(f"missing module or duplicate declaration {decl}")
+        seen.add(decl)
+        start, finish = (int(line), int(col)), (int(end), int(stop))
+        if not (1 <= start[0] <= finish[0] <= len(source) and start < finish and
+                0 <= start[1] < len(source[start[0] - 1]) and
+                0 <= finish[1] <= len(source[finish[0] - 1]) and source[start[0] - 1].strip()):
+            raise ValueError(f"invalid source range for {decl} in {name}")
+        links.append((f"{name}#L{line}", decl))
     if modules:
         raise ValueError(f"missing API modules {sorted(modules)}")
     return expected
@@ -83,6 +136,10 @@ class Page(HTMLParser):
         """Start a separate inventory for each page."""
         super().__init__()
         self.stack = []
+        self.docs = None
+        self.layout = None
+        self.token = None
+        self.pending = None
         self.markers = []
         self.footer_text = []
         self.links = []
@@ -93,7 +150,29 @@ class Page(HTMLParser):
         """Track hidden ancestors and the exact containers of release and API links."""
         values = dict(attrs)
         classes = (values.get("class") or "").split()
-        roles = set(classes) & {"ltx-footer", "ltx-revision", "ltx-src", "ltx-file"}
+        roles = set(classes) & {"ltx-footer", "ltx-revision", "ltx-src", "ltx-file", "namedocs"}
+        if len(roles) > 1 or (roles and len(attrs) != len(values)):
+            raise ValueError("ambiguous manual element")
+        if self.pending is not None:
+            if "namedocs" not in roles or tag != "div" or self.docs is not None:
+                raise ValueError("source link must immediately precede its declaration")
+            self.docs, self.pending = self.pending, None
+        elif "namedocs" in roles:
+            raise ValueError("declaration without a preceding source link")
+        if self.docs is not None:
+            if "ltx-src" in roles:
+                raise ValueError("source link inside a declaration")
+            if "signature" in classes and tag == "pre" and "namedocs" in (
+                    self.stack[-1][1] if self.stack else set()):
+                roles.add("signature")
+            if self.stack and "signature" in self.stack[-1][1] and tag == "div":
+                roles.add("layout")
+                self.layout = values.get("class")
+            if self.layout and "const" in classes:
+                roles.add("decl-token")
+                self.token = [self.layout, values.get("data-binding"), ""]
+                self.docs.append(self.token)
+                self.layout = None
         parent = self.stack[-1][1] if self.stack else set()
         suppressed = (tag in {"template", "noscript", "dialog", "details", "textarea", "head"}
                       or "hidden" in values or "inert" in values
@@ -135,11 +214,15 @@ class Page(HTMLParser):
         """Collect each link's text for comparison with the revision or source location."""
         if any("ltx-footer" in roles for _, roles, _ in self.stack):
             self.footer_text.append(data)
+        if self.token is not None:
+            self.token[2] += data
         if self.label is not None:
             self.label[1] += data
 
     def handle_endtag(self, tag):
         """A source link and its container must both be closed explicitly."""
+        if self.pending is not None:
+            raise ValueError("source link and declaration have different parents")
         if tag in self.void:
             return
         if not self.stack or self.stack[-1][0] != tag:
@@ -147,8 +230,18 @@ class Page(HTMLParser):
         _, roles, _ = self.stack.pop()
         if tag == "a":
             self.label = None
-        if "ltx-src" in roles and self.source_links != 1:
-            raise ValueError("expected one API source link")
+        if "ltx-src" in roles:
+            if self.source_links != 1:
+                raise ValueError("expected one API source link")
+            if "#L" in self.links[-1][0]:
+                self.pending = []
+                self.links[-1].append(self.pending)
+        if "decl-token" in roles:
+            self.token = None
+        if "layout" in roles:
+            self.layout = None
+        if "namedocs" in roles:
+            self.docs = None
 
     def close(self):
         """Refuse truncated HTML, including an open footer or API source container."""
@@ -159,7 +252,10 @@ class Page(HTMLParser):
 
 def check(site, rev, paths, wanted):
     """Check every indexed page, both utility pages and all source paths in the release."""
-    refs = json.loads((site / "xref.json").read_text(encoding="utf-8"))
+    if site.is_symlink() or any(p.is_symlink() for p in site.rglob("*")):
+        raise ValueError("linked manual output")
+    site = site.resolve()
+    refs = json.loads(regular(site / "xref.json").read_text(encoding="utf-8"))
     expected = {"index.html", "find/index.html", "search/index.html"}
     for domain in refs.values():
         for entries in domain["contents"].values():
@@ -173,15 +269,26 @@ def check(site, rev, paths, wanted):
     count = 0
     for name in sorted(actual):
         page = Page()
-        page.feed((site / name).read_text(encoding="utf-8"))
+        page.feed(regular(site / name).read_text(encoding="utf-8"))
         page.close()
         hashes = re.findall(r"\b[0-9a-fA-F]{7,40}\b", "".join(page.footer_text))
         if hashes != [rev] or page.markers != [[f"{REPO}/commit/{rev}", rev]]:
             raise ValueError(f"{name}: expected one revision link to {rev}")
         found = []
-        for href, label, api in page.links:
+        for href, label, api, *blocks in page.links:
             kind, revision, path = href[len(REPO) + 1:].split("/", 2)
-            found.append(path)
+            if blocks:
+                tokens = blocks[0]
+                if [t[0] for t in tokens] != ["wide-only", "narrow-only"]:
+                    raise ValueError(f"{name}: missing declaration signature")
+                decl = (tokens[0][1] or "").removeprefix("const-")
+                for _, binding, text in tokens:
+                    if binding != "const-" + decl or not re.fullmatch(
+                            re.escape(decl) + r"(?:\.\{[^{}]+\})?", text):
+                        raise ValueError(f"{name}: inconsistent declaration signature")
+                found.append((path, decl))
+            else:
+                found.append(path)
             if name.startswith("API-Reference/LeAnTeX") and not api:
                 raise ValueError(f"{name}: missing API source container")
             if api and label != path.replace("#L", ":"):
@@ -197,23 +304,45 @@ def check(site, rev, paths, wanted):
     return len(actual), count
 
 
-def git(*args):
-    """Read the local repository, with failures propagated to the caller."""
-    return subprocess.check_output(["git", *args], text=True)
+def rendered_files(root):
+    """List the rendered files excluding Git and GitHub Pages staging metadata."""
+    found = set()
+    for path in root.rglob("*"):
+        if path.is_symlink():
+            raise ValueError(f"linked manual output {path}")
+        if path.is_dir():
+            continue
+        name = path.relative_to(root).as_posix()
+        if name not in {".git", ".nojekyll"}:
+            found.add(name)
+    return found
+
+
+def compare_rendering(site, reference):
+    """Bind complete documentation, styles and scripts to the release generator's output."""
+    wanted = rendered_files(reference)
+    if rendered_files(site) != wanted:
+        raise ValueError("manual files differ from the release generator's output")
+    for name in sorted(wanted):
+        if regular(site / name).read_bytes() != regular(reference / name).read_bytes():
+            raise ValueError(f"{name}: differs from a fresh rendering by the release generator")
 
 
 def verify(site, rev):
-    """Reject any revision except the complete hash of the clean checkout."""
-    if git("rev-parse", "HEAD").strip() != rev or git("status", "--porcelain"):
-        raise ValueError("expected a clean checkout at the requested revision")
-    paths = set()
-    for line in git("ls-tree", "-rtz", rev).split("\0"):
-        if line:
-            meta, path = line.split("\t", 1)
-            paths.add((meta.split()[1], path))
-    return check(site, rev, paths, inventory(rev, paths))
+    """Independently check the input inventory and re-render in a fresh private directory."""
+    paths = checkout(rev)
+    wanted = inventory(rev, paths)
+    result = check(site, rev, paths, wanted)
+    with TemporaryDirectory() as tmp:
+        out = Path(tmp).resolve()
+        generator(rev, "--output", str(out))
+        compare_rendering(site.resolve(), out / "html-multi")
+    checkout(rev)
+    return result
 
 
 if __name__ == "__main__":
+    if len(sys.argv) != 3:
+        raise SystemExit("usage: check-site-revision.py SITE REVISION")
     pages, links = verify(Path(sys.argv[1]), sys.argv[2])
     print(f"Manual revision matches on {pages} pages with {links} source links")

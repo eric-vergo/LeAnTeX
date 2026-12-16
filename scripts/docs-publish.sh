@@ -38,23 +38,15 @@ case "${1:-}" in
   *) echo "usage: scripts/docs-publish.sh [--no-push]" >&2; exit 2 ;;
 esac
 
-root=$(git rev-parse --show-toplevel)
+root=$(CDPATH= cd "$(dirname "$0")/.." && pwd -P)
 cd "$root"
 
-if ! git diff --quiet HEAD --; then
-  echo "docs-publish: tracked files have uncommitted changes; commit them first" >&2
-  exit 1
-fi
-if [ -n "$(git ls-files --others --exclude-standard)" ]; then
-  echo "docs-publish: there are untracked files; commit, ignore or remove them first" >&2
-  exit 1
-fi
+rev=$(python3 -I tools/check-manual-inputs.py)
 git fetch --quiet origin
-if [ "$(git rev-parse HEAD)" != "$(git rev-parse refs/remotes/origin/main)" ]; then
+if [ "$rev" != "$(git rev-parse refs/remotes/origin/main)" ]; then
   echo "docs-publish: HEAD is not origin/main; push or check out origin/main first" >&2
   exit 1
 fi
-rev=$(git rev-parse HEAD)
 
 # 2. Build the site from a clean output folder.
 site="$root/manual/_out/html-multi"
