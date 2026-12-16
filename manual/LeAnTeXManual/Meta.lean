@@ -320,14 +320,19 @@ def linesOf : BlockCommandOf SampleArgs
 
 /-! ## Files of the repository -/
 
-inline_extension Inline.repoFile (path : String) where
-  data := Json.str path
+/-- The repository link for a source file or directory in this edition of the manual. -/
+def sourceUrl (path : String) (folder : Bool := false) : String :=
+  let kind := if folder then "tree" else "blob"
+  s!"{repositoryUrl}/{kind}/{LeAnTeXManualInputs.revision}/{path}"
+
+inline_extension Inline.repoFile (path : String) (folder : Bool) where
+  data := Json.arr #[Json.str path, Json.bool folder]
   traverse _ _ _ := pure none
   toTeX := some fun go _ _ content => content.mapM go
   toHtml := open Verso.Output.Html in some fun _ _ data _ => do
     match data with
-    | .str p =>
-      let href := s!"{repositoryUrl}/blob/main/{p}"
+    | .arr #[.str p, .bool folder] =>
+      let href := sourceUrl p folder
       pure html%{<a class="ltx-file" href={href}><code>{Html.text p}</code></a>}
     | _ => pure .empty
 
@@ -344,7 +349,8 @@ def file : RoleExpanderOf Unit
     unless safeRepoPath path do throwError "{path}: not a path inside the repository"
     unless ← ((← repoRoot) / path).pathExists do
       throwError "{path}: no such file or folder in the repository"
-    ``(Inline.other (Inline.repoFile $(quote path)) #[Inline.code $(quote path)])
+    let folder ← ((← repoRoot) / path).isDir
+    ``(Inline.other (Inline.repoFile $(quote path) $(quote folder)) #[Inline.code $(quote path)])
 
 /-- A module name linked to its page in the API reference (tag `api-<module>`): `{api}`
 followed by the name in backticks. The module must be part of the library. -/
@@ -376,7 +382,7 @@ partial def mdText : MD4Lean.Text → String
   | .a href _ _ t =>
     let h := attrText href
     let h := if h.startsWith "https://" || h.startsWith "#" then h
-      else s!"{repositoryUrl}/blob/main/{h}"
+      else sourceUrl h
     s!"<a href=\"{esc h}\">" ++ mdTexts t ++ "</a>"
   | .img _ _ alt => mdTexts alt
   | .code s => "<code>" ++ esc (String.join s.toList) ++ "</code>"
@@ -466,7 +472,7 @@ repository, rendered when the manual is built, in a frame that names its source.
 def quoteSection : BlockCommandOf QuoteArgs
   | {file, heading} => do
     let body ← quoteHtml file heading
-    let href := s!"{repositoryUrl}/blob/main/{file}"
+    let href := sourceUrl file
     let html := s!"<div class=\"ltx-quote\"><div class=\"ltx-quote-source\">From \
       <a href=\"{esc href}\"><code>{esc file}</code></a>, section “{esc heading}”, as \
       committed</div>{body}</div>"

@@ -52,7 +52,7 @@ def manualInputFiles (root : System.FilePath) : IO (Array System.FilePath) := do
 
 /-- Writes `LeAnTeXManualInputs.lean` below the build folder: a hash of `manualInputFiles`. The
 pages import it, so that Lake elaborates them again when one of those files changes, although
-it does not know that a page reads them. The file is rewritten only when the hash changes. -/
+it does not know that a page reads them. The file also records the source revision. -/
 target manualInputs : Unit := do
   let pkg ← getRootPackage
   let root := pkg.dir / ".."
@@ -63,8 +63,19 @@ target manualInputs : Unit := do
     h := mixHash h (hash (← IO.FS.readBinFile f))
   let dir := pkg.buildDir / "manual-inputs"
   let file := dir / "LeAnTeXManualInputs.lean"
+  let revision ← match ← IO.getEnv "LEANTEX_MANUAL_REVISION" with
+    | none => pure "main"
+    | some rev => do
+      let git := fun (args : Array String) =>
+        IO.Process.run { cmd := "git", args := #["-C", root.toString] ++ args }
+      unless rev.length == 40 && (← git #["rev-parse", "HEAD"]).trimAscii.toString == rev &&
+          (← git #["status", "--porcelain"]).isEmpty do
+        error "a release manual requires the complete revision of a clean checkout"
+      pure rev
   let text := "/-- A hash of the repository files the manual's pages read. -/\n" ++
-    s!"def LeAnTeXManualInputs.hash : UInt64 := {h}\n"
+    s!"def LeAnTeXManualInputs.hash : UInt64 := {h}\n" ++
+    "/-- Source ref for links. Local previews use the default branch. -/\n" ++
+    s!"def LeAnTeXManualInputs.revision : String := \"{revision}\"\n"
   IO.FS.createDirAll dir
   let old ← if ← file.pathExists then some <$> IO.FS.readFile file else pure none
   unless old == some text do IO.FS.writeFile file text

@@ -43,6 +43,7 @@ p code, li code, td code { overflow-wrap: anywhere; }
 .ltx-licence pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 0.75em;
   background: #f7f7f7; color: #1f2328; }
 .ltx-footer { font-size: 0.85em; color: var(--verso-muted-color); margin: 3em 0 1em; }
+.ltx-revision { overflow-wrap: anywhere; }
 .ltx-run { font-size: 0.85em; }
 @media print {
   .ltx-quote-code, .ltx-licence pre { white-space: pre-wrap; overflow-wrap: anywhere; }

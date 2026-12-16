@@ -54,12 +54,13 @@ if [ "$(git rev-parse HEAD)" != "$(git rev-parse refs/remotes/origin/main)" ]; t
   echo "docs-publish: HEAD is not origin/main; push or check out origin/main first" >&2
   exit 1
 fi
-rev=$(git rev-parse --short HEAD)
+rev=$(git rev-parse HEAD)
 
 # 2. Build the site from a clean output folder.
 site="$root/manual/_out/html-multi"
 rm -rf "$site"
-(cd manual && lake build && lake exe leantex-manual)
+(cd manual && export LEANTEX_MANUAL_REVISION="$rev" && lake build && lake exe leantex-manual)
+python3 -I tools/check-site-revision.py "$site" "$rev"
 test -f "$site/index.html"
 python3 -I tools/check-site-fonts.py "$site"
 
@@ -96,6 +97,7 @@ fi
 find "$wt" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 cp -R "$site"/. "$wt"/
 touch "$wt/.nojekyll"
+python3 -I tools/check-site-revision.py "$wt" "$rev"
 
 git -C "$wt" add -A
 if git -C "$wt" diff --cached --quiet; then
