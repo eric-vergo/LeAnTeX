@@ -2,6 +2,7 @@
 # Authors: Eric Vergo (Two-Circle Solutions), GPT-6.3 Astra (OpenAI)
 """Check the generated manual's font selection and license files. Pass html-multi."""
 
+from hashlib import sha256
 from html.parser import HTMLParser
 from pathlib import Path
 import re
@@ -43,6 +44,15 @@ class Samples(HTMLParser):
                 self.urls.add(urljoin(self.base, url))
 
 
+def check_notice(folder):
+    """Pin the entire manual selection statement, including version, archive and digest."""
+    notice = folder / "README.txt"
+    # New Computer Modern 8.1.1, CTAN package URL and the archived package with SHA-256.
+    expected = "35946d849b662c9e2503c954d12accbf6d84e2a775bd275480fe6eb8c05a476e"
+    if not notice.is_file() or sha256(notice.read_bytes()).hexdigest() != expected:
+        raise SystemExit("missing or incorrect manual font provenance in fonts/README.txt")
+
+
 def check(site):
     """Require exact URL coverage and byte identity with the repository files."""
     root = Path(__file__).resolve().parents[1] / "fonts"
@@ -55,6 +65,7 @@ def check(site):
     copies = {prefix + p.relative_to(site).as_posix() for p in site.rglob("*.otf")}
     if not urls or urls != copies:
         raise SystemExit(f"manual font URLs {sorted(urls)}, copies {sorted(copies)}")
+    check_notice(site / "fonts")
     for name in [u.rsplit("/", 1)[1] for u in urls] + [
         "GUST-FONT-LICENSE.txt", "LPPL-1.3c.txt", "License.txt"
     ]:
