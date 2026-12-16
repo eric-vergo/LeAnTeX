@@ -239,6 +239,10 @@ The README identifies the copied files by name and SHA-256. Use a fresh folder f
 because the exporter leaves unrelated fonts in place. To supply fonts and notices yourself,
 pass `--font-url URL`. The renderer still reads the local fonts for layout.
 
+An output path cannot use the lock name `.leantex-export.lock`, the page record name
+`.leantex-pages`, or a temporary folder name (`.leantex-export-` and 24 hexadecimal digits).
+A fragment that copies fonts cannot use `fonts` as its output file. These checks ignore case.
+
 An export replaces the files of an earlier one in these steps:
 
 1. It creates the lock file `.leantex-export.lock` in the folder. If the lock file is already

@@ -269,6 +269,15 @@ def fontCopies (fontDir : System.FilePath) (written : Array String) :
 /-- The name of the lock file that an export holds in its folder while it runs. -/
 def lockName : String := ".leantex-export.lock"
 
+/-- The names used for the lock, page record and temporary directories of an export.
+Compare without case so that the check also works on case-insensitive file systems. -/
+private def reservedName (name : String) : Bool :=
+  let n := name.toLower
+  let stem := ".leantex-export-"
+  n == lockName || n == pageRecordName ||
+    (n.startsWith stem && n.length == stem.length + 24 &&
+      (n.drop stem.length).toString.all fun c => "0123456789abcdef".contains c)
+
 /-- `true` if something (a file, a folder or a link, even a broken one) is at `p`. Links are
 not followed. -/
 def occupied (p : System.FilePath) : IO Bool := do
@@ -453,6 +462,9 @@ def main (argv : List String) : IO UInt32 := do
     | IO.eprintln "usage: leantex-render [--html] [--math] [--fonts DIR] [--font-url URL] \
         FILE OUT"
       return 2
+  if (out.splitOn "/").any reservedName then
+    IO.eprintln s!"leantex-render: reserved export path: {terminalText out}"
+    return 1
   let (fonts, missing) ← Fonts.load a.fonts
   if !missing.isEmpty then
     for m in missing do IO.eprintln s!"leantex-render: font {terminalText m}"
@@ -472,6 +484,8 @@ def main (argv : List String) : IO UInt32 := do
     let name := path.fileName.getD out
     try
       let fontFiles ← if a.html && a.fontUrl.isNone then fontCopies a.fonts #[s] else pure #[]
+      if !fontFiles.isEmpty && name.toLower == "fonts" then
+        throw (IO.userError "reserved folder name for copied fonts")
       discard <| writeExport dir (#[(name, s.toUTF8)] ++ fontFiles) none
     catch e =>
       IO.eprintln s!"{terminalText out}: error: {terminalText (toString e)}"
