@@ -43,7 +43,11 @@ async function inspect(page, chapter, selector, theme, medium) {
     await page.setViewportSize({width: medium === "print" ? 780 : 320, height: 920});
     await page.emulateMedia({media: medium});
     const target = page.locator(selector).first();
-    await target.scrollIntoViewIfNeeded();
+    if (medium === "print" && selector.startsWith(".prev-next-buttons")) {
+        assert.equal(await target.isVisible(), false);
+    } else {
+        await target.scrollIntoViewIfNeeded();
+    }
     if (chapter === "Licenses") await target.click();
     if (chapter === "Guide/Back-Ends") {
         const body = page.frameLocator("iframe.ltx-frame").locator("body");
