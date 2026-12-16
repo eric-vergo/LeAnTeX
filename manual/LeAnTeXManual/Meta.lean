@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import VersoManual
 import LeAnTeX
@@ -259,7 +259,7 @@ def pagesOf : DirectiveExpanderOf SampleArgs
 
 /-- The font files the site carries for the HTML samples (`Main.lean` copies them into the
 site's `fonts/` folder). An HTML sample that asks for another font fails the build. -/
-def siteFonts : List String := ["NewCM10-Book.otf", "NewCM10-BookItalic.otf", "NewCM10-Bold.otf"]
+def siteFonts : List String := ["NewCM10-Book.otf", "NewCM10-BookItalic.otf"]
 
 /-- Where the HTML samples find the fonts. The address is relative to the root of the site: each
 page sets its `<base>` to the root, and a frame with `srcdoc` uses the base address of its page.

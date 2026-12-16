@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Released under Apache 2.0 license as described in the file LICENSE.
-# Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+# Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 #
 # Builds the manual on this machine and publishes it to the `gh-pages` branch, which GitHub
 # Pages serves at https://eric-vergo.github.io/LeAnTeX/. There is no CI: this script is the
@@ -61,6 +61,7 @@ site="$root/manual/_out/html-multi"
 rm -rf "$site"
 (cd manual && lake build && lake exe leantex-manual)
 test -f "$site/index.html"
+python3 -I tools/check-site-fonts.py "$site"
 
 # 3. No address from the server's root.
 q="[\"']?"
