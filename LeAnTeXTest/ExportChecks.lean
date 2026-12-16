@@ -160,16 +160,21 @@ def failureChecks (scratch : System.FilePath) (fontArgs : Array String) :
     let ns ← names o
     return ns.any (fun n => n.startsWith ".leantex-export")
   for step in ["prepare", "stage", "write", "enumerate", "backup", "place"] do
+    let out := scratch / ("failure-" ++ step)
+    IO.FS.writeFile src (pagesDoc 2)
+    let initial ← render (#["--document"] ++ fontArgs ++ #[src.toString, out.toString])
+    IO.FS.writeFile src (pagesDoc 1)
     let before ← snapshot out
     let (st, err) ← renderOut (#["--document"] ++ fontArgs ++ #[src.toString, out.toString])
       #[("LEANTEX_EXPORT_FAIL", some step)]
     let after ← snapshot out
     r := r.push (s!"export: a failure at the step {step} leaves the earlier output, no lock \
-      and no temporary folder", st == 1 && sameSnapshot before after && !(← left out) &&
-        (err.splitOn "error").length > 1)
+      and no temporary folder", initial == 0 && st == 1 &&
+        sameSnapshot before after && !(← left out) && err.contains ("step " ++ step))
     let retry ← render (#["--document"] ++ fontArgs ++ #[src.toString, out.toString])
     r := r.push (s!"export: a retry after {step} needs no cleanup",
-      retry == 0 && !(← left out) && (← pageFiles out).size == 3)
+      retry == 0 && !(← left out) && (← pageFiles out) == #["page-1.svg"])
+  IO.FS.writeFile src (pagesDoc 3)
   -- a folder that cannot be written: a plain error
   let ro := scratch / "readonly"
   IO.FS.createDirAll ro
