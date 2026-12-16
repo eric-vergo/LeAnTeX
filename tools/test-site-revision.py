@@ -153,6 +153,28 @@ def source_checks():
         stylesheet.write_text("footer { display: none }")
         refuse(verify, site, rev)
         render(site)
+        with patch.dict(os.environ, {"GIT_EXEC_PATH": "unused", "GIT_TEMPLATE_DIR": "unused",
+                                     "GIT_CONFIG_PARAMETERS": "'color.ui=never'"}):
+            if verify(site, rev) != (4, 3):
+                raise RuntimeError("unrelated settings blocked a clean checkout")
+        source.write_text(text.replace(":= 1", ":= 3"))
+        git("add", str(source))
+        source.write_text(text)
+        refuse(verify, site, rev)
+        git("add", str(source))
+        source.chmod(0o755)
+        refuse(verify, site, rev)
+        source.chmod(0o644)
+        attributes = Path(".git/info/attributes")
+        attributes.parent.mkdir(exist_ok=True)
+        attributes.write_text("LeAnTeX.lean filter=fixture\n")
+        git("config", "--local", "filter.fixture.clean", "echo ran >.git/called; sed 's/:= 3/:= 1/'")
+        source.write_text(text.replace(":= 1", ":= 3"))
+        refuse(verify, site, rev)
+        if Path(".git/called").exists():
+            raise RuntimeError("checkout verification ran a clean filter")
+        attributes.unlink()
+        source.write_text(text)
         for flag in ("assume-unchanged", "skip-worktree"):
             git("update-index", "--" + flag, str(source))
             source.write_text(text.replace(":= 1", ":= 3"))
@@ -206,7 +228,7 @@ def redirected_checks():
                     child.get("GIT_NO_LAZY_FETCH") != "1"):
                 raise RuntimeError("unsafe Git child environment")
         for key in ["GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE",
-                    "GIT_OBJECT_DIRECTORY", "GIT_TEMPLATE_DIR"]:
+                    "GIT_OBJECT_DIRECTORY", "GIT_NAMESPACE"]:
             with patch.dict(os.environ, {key: str(outside / ".git")}):
                 refuse(source_checks)
         if initial != snapshot() or any(Path.cwd().iterdir()):
