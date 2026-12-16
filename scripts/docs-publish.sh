@@ -38,11 +38,10 @@ case "${1:-}" in
   *) echo "usage: scripts/docs-publish.sh [--no-push]" >&2; exit 2 ;;
 esac
 
-root=$(git rev-parse --show-toplevel)
+root=$(CDPATH= cd "$(dirname "$0")/.." && pwd -P)
 cd "$root"
 
-rev=$(git rev-parse HEAD)
-python3 -I tools/check-manual-inputs.py "$rev"
+rev=$(python3 -I tools/check-manual-inputs.py)
 git fetch --quiet origin
 if [ "$rev" != "$(git rev-parse refs/remotes/origin/main)" ]; then
   echo "docs-publish: HEAD is not origin/main; push or check out origin/main first" >&2

@@ -63,7 +63,25 @@ def generator(rev, *args):
         raise ValueError("run the checkout's verifier from the repository root")
     manual = root / "manual"
     binary = regular(manual / ".lake/build/bin/leantex-manual")
-    env = dict(os.environ, LEANTEX_MANUAL_REVISION=rev)
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env.update(inputs["git_environment"]())
+    env["LEANTEX_MANUAL_REVISION"] = rev
+    # The agreement driver invokes Lake again in the font fixture. Use the installed
+    # toolchain directly so its child cannot select a different version via a shim.
+    pin = (root / "lean-toolchain").read_text().strip()
+    if not re.fullmatch(r"leanprover/lean4:v[0-9.]+", pin):
+        raise ValueError("expected a pinned Lean release")
+    elan = Path(env.get("ELAN_HOME", Path.home() / ".elan"))
+    installed = elan / "toolchains" / pin.replace("/", "--").replace(":", "---")
+    prefix = Path(env.get("LEAN_SYSROOT") or installed)
+    if not prefix.is_absolute() or not (prefix / "bin/lake").is_file():
+        raise ValueError("set LEAN_SYSROOT to the installed pinned toolchain")
+    env["LEAN_SYSROOT"] = str(prefix)
+    env["LAKE"] = str(prefix / "bin/lake")
+    env["PATH"] = str(prefix / "bin") + os.pathsep + os.environ.get("PATH", os.defpath)
+    version = subprocess.check_output([prefix / "bin/lean", "--version"], env=env, text=True)
+    if not version.startswith("Lean (version " + pin.split(":v")[1] + ","):
+        raise ValueError("wrong Lean toolchain for the manual")
     return subprocess.check_output([binary, *args], cwd=manual, env=env)
 
 

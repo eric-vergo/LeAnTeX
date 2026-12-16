@@ -97,7 +97,9 @@ def source_checks():
     """Exercise the full checker in a disposable repository with a fixed generator double."""
     git = module["git"]
     verify = module["verify"]
-    git("init", "-q")
+    if any(Path.cwd().iterdir()):
+        raise ValueError("expected an empty fixture directory")
+    git("init", "--template=", "-q", ".")
     source = Path("LeAnTeX.lean")
     text = "def one := 1\ndef two := 2\n"
     source.write_text(text)
@@ -184,13 +186,42 @@ def source_checks():
         refuse(verify, site, rev)
 
 
+def redirected_checks():
+    """Even the first fixture command must leave an unrelated private repository unchanged."""
+    git = module["git"]
+    with TemporaryDirectory() as tmp:
+        outside = Path(tmp).resolve()
+        git("init", "--template=", "-q", str(outside))
+
+        def snapshot():
+            """Include all refs, objects and indexes in the safety assertion."""
+            return {p: p.read_bytes() for p in outside.rglob("*") if p.is_file()}
+
+        initial = snapshot()
+        with patch.dict(os.environ, {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "core.worktree",
+                                     "GIT_CONFIG_VALUE_0": str(outside),
+                                     "GIT_CONFIG_GLOBAL": str(outside / "config")}):
+            child = module["inputs"]["git_environment"]()
+            if (str(outside) in str(child) or child.get("GIT_ALLOW_PROTOCOL") != "" or
+                    child.get("GIT_NO_LAZY_FETCH") != "1"):
+                raise RuntimeError("unsafe Git child environment")
+        for key in ["GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE",
+                    "GIT_OBJECT_DIRECTORY", "GIT_TEMPLATE_DIR"]:
+            with patch.dict(os.environ, {key: str(outside / ".git")}):
+                refuse(source_checks)
+        if initial != snapshot() or any(Path.cwd().iterdir()):
+            raise RuntimeError("redirected fixture modified a repository")
+
+
 if __name__ == "__main__":
+    module["inputs"]["git_environment"]()
     with TemporaryDirectory() as tmp:
         exercise(Path(tmp))
     cwd = Path.cwd()
     with TemporaryDirectory() as tmp:
         try:
             os.chdir(tmp)
+            redirected_checks()
             source_checks()
         finally:
             os.chdir(cwd)
