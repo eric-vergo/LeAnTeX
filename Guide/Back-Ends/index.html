@@ -4,1919 +4,272 @@
   if (!(path.endsWith("/") || path.endsWith(".html"))) {
     window.location.replace(`${proto}//${hostName}${path}/${srch}${hsh}`);
   }
-})()</script><script>// Enable TypeScript checking.
-// @ts-check
+})()</script><base href="./../../"/><meta charset="utf-8"/><meta name="viewport" content="height=device-height, width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1"/><title>Back Ends</title><script src="toc-resize-preload.js"></script><script src="theme-preload.js"></script><link rel="stylesheet" href="book.css"/><link rel="stylesheet" href="verso-vars.css"/><script defer="defer" src="-verso-search/elasticlunr.min.js"></script><script defer="defer" src="-verso-search/fuzzysort.min.js"></script><script defer="defer" src="-verso-search/search-index.js"></script><script type="module" src="-verso-search/search-init.js"></script><link rel="stylesheet" href="-verso-search/search-box.css"/><link rel="stylesheet" href="-verso-search/search-page.css"/><link rel="stylesheet" href="-verso-search/search-highlight.css"/><link rel="stylesheet" href="-verso-search/domain-display.css"/><script src="-verso-search/search-highlight.js" defer="defer"></script><script src="toc-resize.js" defer="defer"></script><script src="theme-toggle.js" defer="defer"></script><script src="-verso-data/katex/katex.js" defer="defer"></script><script src="-verso-data/katex/math.js" defer="defer"></script><script src="-verso-data/popper.min.js"></script><script src="-verso-data/verso-highlighted-code.js"></script><script src="-verso-data/tippy.umd.min.js"></script><link rel="stylesheet" href="-verso-data/tippy-border.css"/><link rel="stylesheet" href="-verso-data/tippy.css"/><link rel="stylesheet" href="-verso-data/verso-docstring.css"/><link rel="stylesheet" href="-verso-data/verso-highlighted-code.css"/><link rel="stylesheet" href="-verso-data/verso-table.css"/><link rel="stylesheet" href="-verso-data/katex/katex.css"/><style>/*
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Eric Vergo, GPT-6.3 Astra (OpenAI)
+*/
 
-// Applies a saved table-of-contents width before the first paint.
-//
-// This is a tiny inline counterpart to toc-resize.js: it runs in the page head so that
-// returning desktop readers do not see the default width flash to their saved width.
-// It only records the width in the --verso-toc-user-width custom property; the
-// stylesheet clamps it and ignores it on mobile, and toc-resize.js then takes over the
-// interactive resizing. Keep the storage key in sync with toc-resize.js.
+/* Keep the palette independent of the order of the extra stylesheets. */
+html:root {
+    --verso-text-font-family: system-ui, sans-serif;
+    --verso-structure-font-family: var(--verso-text-font-family);
+    --verso-code-font-family: Menlo, monospace;
+    --verso-background-color: #fff;
+    --verso-text-color: #152e42;
+    --verso-muted-color: #455b71;
+    --verso-link-color: #144fb0;
+    --verso-link-visited-color: #693493;
+    --verso-surface-color: #edf3fb;
+    --verso-border-color: #bfcedb;
+    --verso-warning-indicator-color: #996000;
+    --verso-code-info-hover-bg-color: #cfe2ff;
+    --verso-structure-color: var(--verso-text-color);
+    --verso-code-color: var(--verso-text-color);
+    --verso-code-background-color: var(--verso-background-color);
+    --verso-toc-background-color: var(--verso-background-color);
+    --verso-toc-border-color: var(--verso-border-color);
+    --verso-toc-link-color: var(--verso-text-color);
+    --verso-toc-link-hover-color: var(--verso-link-color);
+    --verso-toc-triangle-color: var(--verso-muted-color);
+}
 
-(function () {
-    try {
-        const saved = localStorage.getItem("verso-toc-width");
-        // Parse to a number (as toc-resize.js does) and write that back, so a stored
-        // value with stray whitespace becomes a valid length rather than `" 420 px"`.
-        const width = saved === null ? NaN : Number(saved);
-        if (Number.isFinite(width)) {
-            document.documentElement.style.setProperty("--verso-toc-user-width", `${width}px`);
+body > header {
+    box-shadow: none;
+    border-bottom: 1px solid var(--verso-border-color);
+}
+
+header .header-title {
+    color: var(--verso-link-color);
+    font: 600 1.2rem var(--verso-structure-font-family);
+}
+
+header .header-title h1 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+main h1 {
+    font: 600 1.65rem/1.12 var(--verso-structure-font-family);
+    letter-spacing: -0.035em;
+}
+
+main h2 {
+    font: 600 1.35rem/1.22 var(--verso-structure-font-family);
+}
+
+main h3 {
+    font: 600 1.19rem/1.28 var(--verso-structure-font-family);
+}
+
+main :is(h4, h5, h6) {
+    font: 600 1.06rem/1.32 var(--verso-structure-font-family);
+}
+
+main :is(p, dt, dd) {
+    line-height: 1.48;
+    overflow-wrap: anywhere;
+}
+
+main :where(section > dl:not([class]) > dt, p a:link) {
+    color: var(--verso-link-color);
+}
+
+main :where(p a:visited) {
+    color: var(--verso-link-visited-color);
+}
+
+a:focus-visible {
+    outline: 2px solid var(--verso-link-color);
+    outline-offset: 2px;
+}
+
+main section > pre:not([class]) {
+    box-sizing: border-box;
+    max-width: 100%;
+    overflow: auto;
+    padding: 0.8em 1em;
+    background: var(--verso-surface-color);
+    border-inline-start: 3px solid var(--verso-link-color);
+}
+
+main section > dl:not([class]) > dd {
+    margin: 0 0 0.5em;
+}
+
+/* Only consecutive term/definition pairs can share rows without changing the reading order. */
+@media screen {
+    @container main (min-width: 36rem) {
+        main section > dl:not([class]):has(> dt:first-child):has(> dd:last-child):not(:has(
+            > :not(dt, dd), > dt + dt, > dd + dd, > dd > :not(p), > dd > p + p
+        )) {
+            display: grid;
+            grid-template-columns: 30% minmax(0, 1fr);
+            gap: 0.4em;
         }
-    } catch (_) {
-        // Leave the default width in place when local storage is unavailable.
     }
-})();
-</script><script>/**
- * Copyright (c) 2026 Lean FRO LLC. All rights reserved.
- * Released under Apache 2.0 license as described in the file LICENSE.
- * Author: Eric Vergo
- */
+}
 
-// Enable TypeScript checking.
-// @ts-check
-
-// Applies a saved color theme before the first paint.
-//
-// This is the inline counterpart to theme-toggle.js: it runs in the page head so that a reader
-// who chose a theme does not see the page flash in the system's theme first. A saved choice of
-// "light" or "dark" becomes the root element's data-theme attribute; without one, the stylesheet
-// follows the system's color scheme. Keep the storage key in sync with theme-toggle.js.
-
-(function () {
-    try {
-        const saved = localStorage.getItem("verso-theme");
-        if (saved === "light" || saved === "dark") {
-            document.documentElement.setAttribute("data-theme", saved);
-        }
-    } catch (_) {
-        // Follow the system's color scheme when local storage is unavailable.
+@media (prefers-reduced-motion: reduce) {
+    html:root {
+        --verso-toc-transition-time: 0s;
     }
-})();
-</script><base href="./../../"/><meta charset="utf-8"/><meta name="viewport" content="height=device-height, width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1"/><title>Back Ends</title><link rel="stylesheet" href="book.css"/><link rel="stylesheet" href="verso-vars.css"/><script defer="defer" src="-verso-search/elasticlunr.min.js"></script><script defer="defer" src="-verso-search/fuzzysort.min.js"></script><script defer="defer" src="-verso-search/searchIndex.js"></script><script defer="defer" src="-verso-search/search-config.js"></script><script type="module" src="-verso-search/search-init.js"></script><link rel="stylesheet" href="-verso-search/search-box.css"/><link rel="stylesheet" href="-verso-search/search-page.css"/><link rel="stylesheet" href="-verso-search/search-highlight.css"/><link rel="stylesheet" href="-verso-search/domain-display.css"/><script src="-verso-search/search-highlight.js" defer="defer"></script><script src="toc-resize.js" defer="defer"></script><script src="theme-toggle.js" defer="defer"></script><script src="-verso-data/katex/katex.js" defer="defer"></script><script src="-verso-data/katex/math.js" defer="defer"></script><script src="-verso-data/popper.min.js"></script><script src="-verso-data/tippy-bundle.umd.min.js"></script><link rel="stylesheet" href="-verso-data/tippy-border.css"/><link rel="stylesheet" href="-verso-data/katex/katex.css"/><style>
+}
+
+/* The standard dark palette can also match print through data-theme or system preference. */
+@media print {
+    html:root, html:root[data-theme] {
+        color-scheme: light;
+        --verso-selected-color: var(--verso-surface-color);
+        --verso-docstring-border-color: var(--verso-muted-color);
+        --verso-tooltip-color: var(--verso-text-color);
+        --verso-tooltip-bg-color: var(--verso-surface-color);
+        --verso-tooltip-border-color: var(--verso-muted-color);
+        --verso-tooltip-separator-color: var(--verso-border-color);
+        --verso-info-indicator-color: var(--verso-link-color);
+        --verso-tooltip-info-border-color: var(--verso-link-color);
+        --verso-code-warning-hover-bg-color: #fff3cd;
+        --verso-tooltip-warning-border-color: var(--verso-warning-indicator-color);
+        --verso-code-error-hover-bg-color: #f8d7da;
+        --verso-error-indicator-color: #b32020;
+        --verso-message-error-color: var(--verso-error-indicator-color);
+        --verso-tooltip-error-border-color: var(--verso-error-indicator-color);
+        --verso-tactic-state-color: var(--verso-text-color);
+        --verso-tactic-state-bg-color: var(--verso-background-color);
+        --verso-tactic-state-border-color: var(--verso-muted-color);
+        --verso-tactic-toggle-color: var(--verso-muted-color);
+        --verso-tactic-toggle-checked-color: var(--verso-text-color);
+        --verso-code-hover-bg-color: var(--verso-surface-color);
+    }
+
+    body > header, #toc, #toggle-toc-click, .prev-next-buttons, .toc-resize-handle {
+        display: none;
+    }
+
+    body .with-toc, body .with-toc > main {
+        margin: 0;
+        padding: 0;
+    }
+
+    main section > pre:not([class]),
+    main section > pre.hl.lean,
+    main section > code.hl.lean.block,
+    main section > pre code.hl.lean,
+    main section > pre:not([class]) code {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        overflow: visible;
+    }
+
+    main :is(h1, h2, h3, h4, h5, h6, dt) {
+        break-after: avoid;
+    }
+}
+
+@media screen {
+  html:root[data-theme=dark] {
+    --verso-background-color: #131d2a;
+    --verso-text-color: #f3f6ff;
+    --verso-muted-color: #b8c7db;
+    --verso-link-color: #8dc1ff;
+    --verso-link-visited-color: #d2abff;
+    --verso-surface-color: #1d3046;
+    --verso-border-color: #41556e;
+    --verso-warning-indicator-color: #ffbf54;
+    --verso-code-info-hover-bg-color: #23407a;
+  }
+}
+@media screen and (prefers-color-scheme: dark) {
+  html:root:not([data-theme=light]) {
+    --verso-background-color: #131d2a;
+    --verso-text-color: #f3f6ff;
+    --verso-muted-color: #b8c7db;
+    --verso-link-color: #8dc1ff;
+    --verso-link-visited-color: #d2abff;
+    --verso-surface-color: #1d3046;
+    --verso-border-color: #41556e;
+    --verso-warning-indicator-color: #ffbf54;
+    --verso-code-info-hover-bg-color: #23407a;
+  }
+}
+</style><style>
 .ltx-sample { margin: 1.25em 0; }
 .ltx-sample .ltx-paper {
-  background: #fff; border: 1px solid #d0d0d0; border-radius: 4px; padding: 0.75em;
+  color: #1f2328; background: #fff; border: 1px solid #d0d0d0; border-radius: 4px; padding: 0.75em;
   display: flex; flex-wrap: wrap; gap: 1em; align-items: flex-start; overflow-x: auto;
 }
 .ltx-sample.ltx-pages .ltx-paper { background: #ececec; }
 .ltx-sample.ltx-pages .ltx-picture { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25);
   max-width: min(100%, 460px); height: auto; }
 .ltx-picture { max-width: 100%; height: auto; }
-.ltx-sample figcaption { font-size: 0.9em; color: #555; margin-top: 0.4em; }
+.ltx-sample figcaption { font-size: 0.9em; color: var(--verso-muted-color); margin-top: 0.4em; }
 .ltx-frame { width: 100%; border: 1px solid #d0d0d0; border-radius: 4px; background: #fff; }
 .ltx-quote { border-left: 3px solid #b8c4d6; padding: 0.2em 0 0.2em 1em; margin: 1.25em 0; }
-.ltx-quote-source { font-size: 0.85em; color: #555; margin-bottom: 0.5em; }
+.ltx-quote-source { font-size: 0.85em; color: var(--verso-muted-color); margin-bottom: 0.5em; }
+.ltx-font-sets, .ltx-font-scroll { display: contents; }
+.ltx-font-cue { display: none; }
+@media screen {
+  @container main (max-width: 42rem) {
+    .ltx-font-sets { display: block; }
+    .ltx-font-cue { display: block; color: var(--verso-muted-color);
+      font: 0.9em var(--verso-text-font-family); }
+    .ltx-font-scroll { display: block; overflow-x: auto; margin-block: 0.5em 1em; }
+    .ltx-font-scroll:focus-visible { outline: 2px solid var(--verso-link-color);
+      outline-offset: 2px; }
+    .ltx-font-scroll table { min-width: 43rem; }
+    .ltx-font-scroll th p { overflow-wrap: normal; }
+    .ltx-font-scroll th:nth-child(3) { min-width: 12em; }
+    .ltx-font-scroll th:last-child { min-width: 6em; }
+    .ltx-font-scroll td code, .ltx-font-scroll td:last-child p { white-space: nowrap; }
+  }
+}
 .ltx-table-wrap { overflow-x: auto; }
 .ltx-quote-table { border-collapse: collapse; font-size: 0.9em; }
 .ltx-quote-table th, .ltx-quote-table td { border: 1px solid #ccc; padding: 0.3em 0.5em;
   vertical-align: top; text-align: left; }
 .ltx-quote-table th { background: #f2f4f7; color: #1f2328; }
-p code, li code, td code { overflow-wrap: anywhere; }
+p code, li code, td code, .ltx-src code, .ltx-licence summary code { overflow-wrap: anywhere; }
 .ltx-quote-code, .ltx-licence pre { overflow-x: auto; font-size: 0.85em; }
 .ltx-licence { margin: 0.75em 0; }
 .ltx-licence summary { cursor: pointer; }
-.ltx-licence pre { white-space: pre-wrap; background: #f7f7f7; padding: 0.75em; }
-.ltx-footer { font-size: 0.85em; color: #666; margin: 3em 0 1em; }
+.ltx-licence pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 0.75em;
+  background: #f7f7f7; color: #1f2328; }
+.ltx-footer { font-size: 0.85em; color: var(--verso-muted-color); margin: 3em 0 1em; }
+.ltx-revision { overflow-wrap: anywhere; }
 .ltx-run { font-size: 0.85em; }
-</style><style>
-
-.hl.lean {
-  white-space: pre;
-  font-weight: normal;
-  font-style: normal;
-  font-size: inherit;
-}
-
-.hl.lean .keyword {
-  color: var(--verso-code-keyword-color,);
-  font-weight: var(--verso-code-keyword-weight, bold);
-  font-style: var(--verso-code-keyword-style, normal);
-  font-family: var(--verso-code-keyword-font-family,);
-}
-
-.hl.lean .const {
-  color: var(--verso-code-const-color,);
-  font-weight: var(--verso-code-const-weight, normal);
-  font-style: var(--verso-code-const-style, normal);
-  font-family: var(--verso-code-const-font-family,);
-}
-
-.hl.lean .var {
-  color: var(--verso-code-var-color,);
-  font-weight: var(--verso-code-var-weight, normal);
-  font-style: var(--verso-code-var-style, italic);
-  font-family: var(--verso-code-var-font-family,);
-
-  position: relative;
-}
-
-.hl.lean .literal, .hl.lean .unknown {
-  color: var(--verso-code-color,);
-  font-weight: normal;
-  font-style: normal;
-  font-family: var(--verso-code-font-family,);
-}
-
-/* These lexically-classified token kinds default to the `.unknown` appearance. The rule follows
-   `.const` so it wins for the `anon-ctor` tokens, which also carry the `const` class. */
-.hl.lean .anon-ctor,
-.hl.lean .number,
-.hl.lean .char,
-.hl.lean .comment,
-.hl.lean .punctuation,
-.hl.lean .delim,
-.hl.lean .wildcard {
-  color: var(--verso-code-color,);
-  font-weight: normal;
-  font-style: normal;
-  font-family: var(--verso-code-font-family,);
-}
-
-.hover-container {
-  width: 0;
-  height: 0;
-  position: relative;
-  display: inline;
-}
-
-.hl.lean a {
-  color: inherit;
-  text-decoration: currentcolor underline dotted;
-}
-
-.hl.lean a:hover {
-  text-decoration: currentcolor underline solid;
-}
-
-/* Links inside tooltips show their underline only when hovered. */
-.tippy-box .hl.lean a {
-  text-decoration: none;
-}
-
-.hl.lean .hover-info {
-  white-space: normal;
-}
-
-.hl.lean .token .hover-info {
-  display: none;
-  position: absolute;
-  color: var(--verso-tooltip-color, black);
-  background-color: var(--verso-tooltip-bg-color, #e5e5e5);
-  border: 1px solid var(--verso-tooltip-border-color, black);
-  padding: 0.5rem;
-  z-index: 300;
-}
-
-.hl.lean .hover-info.messages {
-  max-height: 10rem;
-  overflow-y: auto;
-  overflow-x: hidden;
-  scrollbar-gutter: stable;
-  padding: 0 0.5rem 0 0;
-  display: block;
-}
-
-.hl.lean .hover-info code {
-  white-space: pre-wrap;
-  background: none;
-}
-
-.hl.lean .hover-info code:not(.verso-message) {
-  color: var(--verso-tooltip-color, black);
-}
-
-.hl.lean .hover-info.messages > code {
-  padding: 0.5rem;
-  display: block;
-  width: fit-content;
-}
-
-.hl.lean .hover-info.messages > code:only-child {
-  margin: 0;
-}
-
-.hl.lean .hover-info.messages > code {
-  margin: 0.1rem;
-}
-
-.hl.lean .hover-info.messages > code:not(:first-child) {
-  margin-top: 0rem;
-}
-
-.hl.lean {
-}
-
-.hl.lean.block {
-  display: block;
-}
-
-.hl.lean.inline {
-  display: inline;
-  white-space: pre-wrap;
-}
-
-.hl.lean * {
-}
-
-.hl.lean .token {
-  transition: all 0.25s; /* Slight fade for highlights */
-}
-
-@media (hover: hover) {
-  /* Hovered content nested in a collapsed tactic region keeps its plain background: the
-     region's proof state is the tooltip that appears there, and its label is what
-     highlights. `:where` keeps the exclusion out of the specificity computation. */
-  .hl.lean .token.binding-hl,
-  .hl.lean :is(.literal, .token.typed, .token[data-verso-hover]):hover:not(:where(.tactic:has(> .tactic-toggle:not(:checked)) > label *)) {
-    background-color: var(--verso-code-hover-bg-color, #eeeeee);
-    border-radius: 2px;
-    transition: none;
-  }
-
-  /* Within a hovered message span, token hover backgrounds are removed so the span's own
-     hover background shows across the whole span. The exception is a hovered documented
-     token, which keeps its background because its tooltip is the one shown. */
-  .hl.lean .has-info:hover .token.binding-hl:not(:hover),
-  .hl.lean .has-info:hover .token.binding-hl:not([data-verso-hover]),
-  .hl.lean .has-info:hover .literal:hover:not([data-verso-hover]),
-  .hl.lean .has-info:hover .token.typed:hover:not([data-verso-hover]) {
-    background-color: transparent;
-  }
-}
-
-
-.hl.lean .has-info .token:not(.tactic-state):not(.tactic-state *), .hl.lean .has-info .inter-text:not(.tactic-state):not(.tactic-state *) {
-  text-decoration-style: wavy;
-  text-decoration-line: underline;
-  text-decoration-thickness: from-font;
-  text-decoration-skip-ink: none;
-}
-
-/*
-The underline color comes from the nearest enclosing message span: each severity's span rule
-sets `--verso--region-indicator-color`, which inherits, so a region nested inside one of
-another severity keeps its own indicator color.
-*/
-.hl.lean .has-info :not(.tactic-state):not(.tactic-state *) {
-  text-decoration-color: var(--verso--region-indicator-color);
-}
-
-.hl.lean .has-info .hover-info {
-  display: none;
-  position: absolute;
-  transform: translate(0.25rem, 0.3rem);
-  color: var(--verso-tooltip-color, black);
-  border: 1px solid var(--verso-tooltip-border-color, black);
-  padding: 0.5rem;
-  z-index: 400;
-  text-align: left;
-}
-
-.hl.lean .has-info.error {
-  --verso--region-indicator-color: var(--verso-error-indicator-color, #ff0000);
-  --verso--region-hover-color: var(--verso-code-error-hover-color, currentcolor);
-  --verso--region-hover-bg-color: var(--verso-code-error-hover-bg-color, #ffb3b3);
-  color: var(--verso-code-error-color, currentcolor);
-  background-color: var(--verso-code-error-bg-color, transparent);
-}
-
-/*
-The hover highlight follows the tooltip: a message span highlights only when its own tooltip
-is the one that appears. When a hovered nested message span, a hovered documented token, or
-a hovered collapsed tactic label shows its own tooltip instead, the message span does not
-highlight. A span nested in a collapsed tactic region likewise stays plain, because hovering
-it shows the region's proof state; `:where` keeps that exclusion out of the specificity
-computation.
-
-The hover colors come from `--verso--region-hover-color` and `--verso--region-hover-bg-color`,
-which each severity's span rule sets. This keeps the hover conditions in this one rule, and
-because the properties inherit, a region nested inside one of another severity keeps its own
-hover colors.
-*/
-@media (hover: hover) {
-  .hl.lean .has-info:hover:not(:has(.has-info:hover)):not(:has([data-verso-hover]:hover)):not(:has(.tactic > label:hover + .tactic-toggle:not(:checked))):not(:where(.tactic:has(> .tactic-toggle:not(:checked)) > label *)) {
-    color: var(--verso--region-hover-color, currentcolor);
-    background-color: var(--verso--region-hover-bg-color, transparent);
-  }
-}
-
-.hl.lean .hover-info.messages > code.error {
-  background-color: var(--verso-tooltip-error-bg-color, #e5e5e5);
-  border-left: 0.2rem solid var(--verso-tooltip-error-border-color, #ffb3b3);
-}
-
-/*
-A tooltip that shows only messages of the box's own severity leaves severity styling to the
-box itself. When messages of several severities share the tooltip, or a `mixed` tooltip
-combines messages with other content (such as documentation), each message keeps its
-severity accent to distinguish them.
-*/
-.tippy-box .hl.lean.mixed > .hover-info.messages {
-  margin-bottom: 0.5rem;
-}
-
-.tippy-box[data-theme~='error'] .hl.lean:not(.mixed) .hover-info.messages:not(:has(> code.warning)):not(:has(> code.information)) > code.error {
-  background: none;
-  border: none;
-}
-
-.error .verso-message, .error .verso-message .token, .error .verso-message label {
-  color: var(--verso-message-error-color, #cc0000);
-}
-
-.error .verso-message .case-label:has(input[type="checkbox"])::before {
-  background-color: var(--verso-message-error-color, #cc0000) !important;
-}
-
-.hl.lean .has-info.warning {
-  --verso--region-indicator-color: var(--verso-warning-indicator-color, #e7a71d);
-  --verso--region-hover-color: var(--verso-code-warning-hover-color, currentcolor);
-  --verso--region-hover-bg-color: var(--verso-code-warning-hover-bg-color, #ffd580);
-  color: var(--verso-code-warning-color, currentcolor);
-  background-color: var(--verso-code-warning-bg-color, transparent);
-}
-
-.hl.lean .hover-info.messages > code.warning {
-  background-color: var(--verso-tooltip-warning-bg-color, #e5e5e5);
-  border-left: 0.2rem solid var(--verso-tooltip-warning-border-color, #ffd580);
-}
-
-.lean-output {
-  border-left: 0.2em solid transparent;
-  padding: 0 0 0 0.5em;
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
-}
-
-.lean-output.error {
-  border-color: var(--verso-output-error-color, var(--verso-error-indicator-color, #ff0000));
-}
-
-.lean-output.information {
-  border-color: var(--verso-output-info-color, var(--verso-info-indicator-color, #4777ff));
-}
-
-.lean-output.warning {
-  border-color: var(--verso-output-warning-color, var(--verso-warning-indicator-color, #e7a71d));
-}
-
-.tippy-box[data-theme~='warning'] .hl.lean:not(.mixed) .hover-info.messages:not(:has(> code.error)):not(:has(> code.information)) > code.warning {
-  background: none;
-  border: none;
-}
-
-.warning .verso-message, .warning .verso-message .token, .warning .verso-message label {
-  color: var(--verso-message-warning-color, currentcolor);
-}
-
-.warning .verso-message .case-label:has(input[type="checkbox"])::before {
-  background-color: var(--verso-message-warning-color, currentcolor) !important;
-}
-
-
-.hl.lean .has-info.information {
-  --verso--region-indicator-color: var(--verso-info-indicator-color, #4777ff);
-  --verso--region-hover-color: var(--verso-code-info-hover-color, currentcolor);
-  --verso--region-hover-bg-color: var(--verso-code-info-hover-bg-color, #4777ff);
-  color: var(--verso-code-info-color, currentcolor);
-  background-color: var(--verso-code-info-bg-color, transparent);
-}
-
-
-.hl.lean .hover-info.messages > code.information {
-  background-color: var(--verso-tooltip-info-bg-color, #e5e5e5);
-  border-left: 0.2rem solid var(--verso-tooltip-info-border-color, #4777ff);
-}
-
-.tippy-box[data-theme~='info'] .hl.lean:not(.mixed) .hover-info.messages:not(:has(> code.error)):not(:has(> code.warning)) > code.information {
-  background: none;
-  border: none;
-}
-
-.information .verso-message, .information .verso-message .token, .information .verso-message label {
-  color: var(--verso-message-info-color, currentcolor);
-}
-
-.information .verso-message .case-label:has(input[type="checkbox"])::before {
-  background-color: var(--verso-message-info-color, currentcolor) !important;
-}
-
-.hl.lean div.docstring {
-  font-family: var(--verso-text-font-family, sans-serif);
-  white-space: normal;
-  max-width: calc(min(40rem, 90vw));
-  width: max-content;
-}
-
-.hl.lean div.docstring > :last-child {
-  margin-bottom: 0;
-}
-
-.hl.lean div.docstring > :first-child {
-  margin-top: 0;
-}
-
-.hl.lean .hover-info .sep {
-  display: block;
-  width: auto;
-  margin-left: 1rem;
-  margin-right: 1rem;
-  margin-top: 0.5rem;
-  margin-bottom: 0.5rem;
-  padding: 0;
-  height: 1px;
-  border-top: 1px solid var(--verso-tooltip-separator-color, #ccc);
-}
-
-.hl.lean code {
-  font-family: var(--verso-code-font-family);
-}
-
-.hl.lean .tactic-state {
-  display: none;
-  position: relative;
-  width: fit-content;
-  border: 1px solid var(--verso-tactic-state-border-color, #888888);
-  border-radius: 0.1rem;
-  padding: 0.5rem;
-  font-family: sans-serif;
-  color: var(--verso-tactic-state-color, black);
-  background-color: var(--verso-tactic-state-bg-color, white);
-}
-
-.hl.lean.popup .tactic-state {
-  position: static;
-  display: block;
-  width: auto;
-  border: none;
-  padding: 0.5rem;
-  font-family: sans-serif;
-  background-color: var(--verso-tactic-state-bg-color, white);
-}
-
-
-.hl.lean .tactic {
-  position: relative;
-  display: inline;
-  vertical-align: top;
-  /* Without these, mobile Safari will start making font sizes inconsistent when its text size adjustment feature is triggered.*/
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
-}
-
-.hl.lean .tactic:has(> .tactic-toggle:checked) {
-  display: inline-grid;
-  grid-template-columns: 1fr;
-}
-
-.hl.lean .tactic-toggle:checked ~ .tactic-state {
-  display: inline-block;
-  vertical-align: top;
-  grid-row: 2;
-  justify-self: start;
-}
-
-.hl.lean .tactic > label {
-  position: relative;
-  grid-row: 1;
-  display: inline;
-}
-
-@media (hover: hover) {
-  /* Highlight a region on hover only when its own toggle is unchecked, and only the innermost
-     hovered region: `label:hover` bubbles to ancestor labels, so suppress the highlight on a region
-     whose label contains a more deeply nested hovered tactic label. The region's proof state is the
-     tooltip for everything else in its label, so the label keeps its highlight while any of that
-     content is hovered. */
-  .hl.lean .tactic:has(> .tactic-toggle:not(:checked)) > label:hover:not(:has(.tactic > label:hover)) {
-    background-color: var(--verso-code-hover-bg-color, #eeeeee);
-  }
-}
-
-.hl.lean .tactic-toggle {
-  position: absolute;
-  top: 0;
-  left: 0;
-  opacity: 0;
-  height: 0;
-  width: 0;
-  z-index: -10;
-}
-
-.hl.lean .tactic > label::after {
-  content: "";
-  border: 1px solid var(--verso-tactic-toggle-color, #bbbbbb);
-  /* These need to be em, not rem, to scale with the font */
-  border-radius: 1em;
-  height: 0.25em;
-  vertical-align: middle;
-  width: 0.6em;
-  margin-left: 0.1em;
-  margin-right: 0.1em;
-  display: inline-block;
-  transition: all 0.5s;
-}
-
-/*
-@media (hover: hover) {
-  .hl.lean .tactic > label:hover::after {
-    border: 1px solid #aaaaaa;
-    background-color: #aaaaaa;
-    transition: all 0.5s;
-  }
-}
-*/
-
-.hl.lean .tactic > label:has(+ .tactic-toggle:checked)::after {
-  border: 1px solid var(--verso-tactic-toggle-checked-color, #999999);
-  background-color: var(--verso-tactic-toggle-checked-color, #999999);
-  transition: all 0.5s;
-}
-
-.hl.lean .tactic-state .goal + .goal {
-  margin-top: 1.5em;
-}
-
-/*
-Some CSS frameworks customize details/summary in ways not compatible with Verso's output.
-*/
-
-.hl.lean details {
-  display: block !important;
-  margin: 0;
-}
-
-.hl.lean details summary {
-  display: list-item !important;
-  margin: 0;
-}
-
-.hl.lean details summary:focus {
-  outline: none;
-  outline-offset: none;
-  color: inherit;
-}
-
-.hl.lean ul > li {
-  margin-bottom: 0;
-}
-
-.hl.lean details summary::marker {
-  display: inline !important;
-}
-
-.hl.lean details > summary:first-of-type {
-  list-style-type: disclosure-closed;
-  list-style-position: inside;
-}
-
-.hl.lean details[open] > summary:first-of-type {
-  list-style-type: disclosure-open;
-}
-
-.hl.lean details summary::before, .hl.lean details summary::after {
-  content: "" !important;
-  background: none;
-  display: none;
-}
-
-.hl.lean .tactic-state summary {
-  /* These need to be em, not rem, to scale with the font */
-  margin-left: -0.5em;
-}
-
-.hl.lean .tactic-state details {
-  /* These need to be em, not rem, to scale with the font */
-  padding-left: 0.5em;
-}
-
-.hl.lean .case-label {
-  display: block;
-  position: relative;
-}
-
-.hl.lean .case-label input[type="checkbox"] {
-  position: absolute;
-  top: 0;
-  left: 0;
-  opacity: 0;
-  height: 0;
-  width: 0;
-  z-index: -10;
-}
-
-.hl.lean .case-label:has(input[type="checkbox"])::before {
-  display: inline-block;
-  background-color: currentcolor;
-  content: ' ';
-  transition: ease 0.2s;
-  margin-right: 0.7em;
-  clip-path: polygon(100% 0, 0 0, 50% 100%);
-  width: 0.6em;
-  height: 0.6em;
-  vertical-align: middle;
-}
-
-.hl.lean .case-label:has(input[type="checkbox"]:not(:checked))::before {
-  transform: rotate(-90deg);
-}
-
-.hl.lean .case-label:has(input[type="checkbox"]) {
-
-}
-
-.hl.lean .case-label:has(input[type="checkbox"]:checked) {
-
-}
-
-
-.hl.lean .labeled-case > :not(:first-child) {
-  max-height: 0px;
-  display: block;
-  overflow: hidden;
-  transition: max-height 0.1s ease-in;
-  /* These need to be em, not rem, to scale with the font */
-  margin-left: 0.5em;
-  margin-top: 0.1em;
-}
-
-.hl.lean .labeled-case:has(.case-label input[type="checkbox"]:checked) > :not(:first-child) {
-  max-height: 100%;
-}
-
-
-.hl.lean .goal-name::before {
-  font-style: normal;
-  content: "case ";
-}
-
-.hl.lean .goal-name {
-  font-style: italic;
-  font-family: var(--verso-code-font-family);
-  color: inherit;
-}
-
-.hl.lean .hypotheses {
-  display: table;
-}
-
-.hl.lean .hypothesis {
-  display: table-row;
-}
-
-.hl.lean .hypothesis > * {
-  display: table-cell;
-}
-
-
-.hl.lean .hypotheses .colon {
-  text-align: center;
-  /* This needs to be em, not rem, to scale with the font */
-  min-width: 1em;
-}
-
-.hl.lean .hypotheses .name {
-  text-align: right;
-}
-
-.hl.lean .hypotheses .name,
-.hl.lean .hypotheses .type,
-.hl.lean .conclusion .type {
-  font-family: var(--verso-code-font-family);
-}
-
-.tippy-box {
-  /* Without these, mobile Safari will start making font sizes inconsistent when its text size adjustment feature is triggered.*/
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
-}
-
-/*
-Tippy's stylesheet paints each arrow's fill triangle with the arrow element's `color` (its
-placement-specific `::before` rules use `border-color: initial`, which is `currentcolor`),
-and its border extension paints the outline triangle with the box's border color. Setting
-`color` on the arrow therefore matches it to the tooltip background for every placement.
-*/
-.tippy-box[data-theme~='lean'] {
-  background-color: var(--verso-tooltip-bg-color, #e5e5e5);
-  color: var(--verso-tooltip-color, black);
-  border: 1px solid var(--verso-tooltip-border-color, black);
-}
-.tippy-box[data-theme~='lean'] > .tippy-arrow {
-  color: var(--verso-tooltip-bg-color, #e5e5e5);
-}
-
-.tippy-box[data-theme~='message'][data-placement^='top'] > .tippy-arrow::before {
-  border-width: 11px 11px 0;
-}
-.tippy-box[data-theme~='message'][data-placement^='top'] > .tippy-arrow::after {
-  bottom: -11px;
-  border-width: 11px 11px 0;
-}
-.tippy-box[data-theme~='message'][data-placement^='bottom'] > .tippy-arrow::before {
-  border-width: 0 11px 11px;
-}
-.tippy-box[data-theme~='message'][data-placement^='bottom'] > .tippy-arrow::after {
-  top: -11px;
-  border-width: 0 11px 11px;
-}
-.tippy-box[data-theme~='message'][data-placement^='left'] > .tippy-arrow::before {
-  border-width: 11px 0 11px 11px;
-}
-.tippy-box[data-theme~='message'][data-placement^='left'] > .tippy-arrow::after {
-  right: -11px;
-  border-width: 11px 0 11px 11px;
-}
-
-.tippy-box[data-theme~='message'][data-placement^='right'] > .tippy-arrow::before {
-  border-width: 11px 11px 11px 0;
-}
-.tippy-box[data-theme~='message'][data-placement^='right'] > .tippy-arrow::after {
-  left: -11px;
-  border-width: 11px 11px 11px 0;
-}
-
-
-
-.tippy-box[data-theme~='warning'] {
-  background-color: var(--verso-tooltip-warning-bg-color, #e5e5e5);
-  color: var(--verso-tooltip-warning-color, black);
-  border: 3px solid var(--verso-tooltip-warning-border-color, #ffd580);
-}
-.tippy-box[data-theme~='warning'] > .tippy-arrow {
-  color: var(--verso-tooltip-warning-bg-color, #e5e5e5);
-}
-
-.tippy-box[data-theme~='error'] {
-  background-color: var(--verso-tooltip-error-bg-color, #e5e5e5);
-  color: var(--verso-tooltip-error-color, black);
-  border: 3px solid var(--verso-tooltip-error-border-color, #ffb3b3);
-}
-.tippy-box[data-theme~='error'] > .tippy-arrow {
-  color: var(--verso-tooltip-error-bg-color, #e5e5e5);
-}
-
-.tippy-box[data-theme~='info'] {
-  background-color: var(--verso-tooltip-info-bg-color, #e5e5e5);
-  color: var(--verso-tooltip-info-color, black);
-  border: 3px solid var(--verso-tooltip-info-border-color, #4777ff);
-}
-.tippy-box[data-theme~='info'] > .tippy-arrow {
-  color: var(--verso-tooltip-info-bg-color, #e5e5e5);
-}
-
-.tippy-box[data-theme~='tactic'] {
-  background-color: var(--verso-tactic-state-bg-color, white);
-  color: var(--verso-tactic-state-color, black);
-  border: 1px solid var(--verso-tactic-state-border-color, #888888);
-}
-.tippy-box[data-theme~='tactic'] > .tippy-arrow {
-  color: var(--verso-tactic-state-bg-color, white);
-}
-
-.extra-doc-links {
-  list-style-type: none;
-  margin-left: 0;
-  padding: 0;
-}
-
-.extra-doc-links > li {
-  display: inline-block;
-}
-
-.extra-doc-links > li:not(:last-child)::after {
-  content: '|';
-  display: inline-block;
-  margin: 0 0.25em;
-}
-
-.verso-message .trace {
-  display: block;
-}
-
-.verso-message .trace > summary::marker {
-  color: var(--verso-text-color, black);
-}
-
-.verso-message .trace-children {
-  margin: 0;
-  padding: 0;
-}
-
-.verso-message .trace-children > li {
-  list-style-type: none;
-  margin-left: 1.5em;
-}
-
-.verso-message .trace-children > li:not(:has(.trace)) {
-  margin-left: 0;
-}
-
-.verso-message .trace-class {
-  color: color-mix(in srgb, currentColor 70%, transparent);
-  font-weight: bold;
-  margin: 0;
-  padding: 0;
-}
-
-.verso-message .text {
-  white-space: pre-wrap;
-}
-
-</style><style>
-table.tabular {
-  margin: auto;
-  border-spacing: 1rem;
-}
-table.tabular.left-align {
-  margin-right: auto;
-  margin-left: 0;
-}
-table.tabular.center-align {
-  margin: auto;
-}
-table.tabular.right-align {
-  margin-left auto;
-  margin-right: 0;
-}
-table.tabular td, table.tabular th {
-  text-align: left;
-  vertical-align: top;
-}
-table.tabular td > p:first-child, table.tabular th > p:first-child {
-  margin-top: 0;
-}
-table.tabular td > p:last-child, table.tabular th > p:first-child {
-  margin-bottom: 0;
-}
-</style><style>
-.namedocs {
-  position: relative;
-  border: solid 1px var(--verso-docstring-border-color, #98B2C0);
-  border-radius: .5rem;
-  padding-top: var(--verso--box-padding);
-  margin-top: var(--verso--box-vertical-margin);
-  margin-bottom: var(--verso--box-vertical-margin);
-}
-
-.namedocs .text {
-  /* Causes margins on child elements to collapse inside the element, such
-     that the margins don't extend into parent with the background color.
-     The effect is that weird borders in the definition box don't happen anymore. */
-  display: flow-root;
-  /* Add a padding. this is the same as the margin applied to the first and last child.
-     The effect is that the padding looks the same size on all sides. */
-  padding: 0 var(--verso--box-padding);
-  border-top: 1px solid var(--verso-docstring-border-color, #98B2C0);
-}
-
-.namedocs .text > pre {
-  overflow-x: auto;
-}
-
-.namedocs .signature {
-  font-family: var(--verso-code-font-family);
-  margin-top: 0 !important;
-  margin-left: var(--verso--box-padding) !important;
-  margin-bottom: .75rem !important;
-}
-
-.namedocs .label {
-  display: block;
-  font-size: small;
-  font-family: var(--verso-structure-font-family);
-  position: absolute;
-  top: -0.65rem;
-  left: 1rem;
-  background: var(--verso-background-color, #fff);
-  padding: 0 .5rem .125rem;
-  border: 1px solid var(--verso-docstring-border-color, #98B2C0);
-  border-radius: 1rem;
-  color: var(--verso-muted-color, #555);
-}
-
-.namedocs .docstring-section {
-  margin-top: 1rem;
-  margin-bottom: 1rem;
-}
-
-.namedocs .docstring-section-label {
-  font-size: inherit;
-  font-weight: bold;
-  margin-top: 0;
-  margin-bottom: 1rem;
-}
-
-.namedocs > .text .constructor {
-  padding-top: 0;
-  padding-right: 0;
-  padding-bottom: 0;
-  margin-top: 0.5rem;
-  margin-bottom: 1.5rem;
-}
-
-.namedocs > .text .constructor::before {
-  content: '| ';
-  display: block;
-  font-family: var(--verso-code-font-family);
-  font-weight: bold;
-  float: left;
-  width: 0.5rem;
-  white-space: pre;
-}
-
-.namedocs > .text .constructor .name-and-type {
-  padding-left: 0.5rem;
-  float: left;
-  margin-top: 0;
-  max-width: calc(100% - 1rem);
-}
-.namedocs > .text .constructor .docs {
-  clear: both;
-  padding-left: 1rem;
-}
-
-/* These margins work together with the padding on .text */
-.namedocs .text > :first-child {
-  margin-top: var(--verso--box-padding);
-}
-.namedocs .text > :last-child {
-  margin-bottom: var(--verso--box-padding);
-}
-
-.namedocs .methods td, .namedocs .fields td {
-  vertical-align: top;
-}
-.namedocs .inheritance {
-  vertical-align: top;
-  font-size: smaller;
-  font-family: var(--verso-structure-font-family);
-}
-.namedocs .inheritance ol {
-  display: inline-block;
-  margin: 0;
-  padding: 0;
-}
-.namedocs .inheritance ol li {
-  list-style-type: none;
-  display: inline-block;
-}
-.namedocs .inheritance ol li::after {
-  content: " > "
-}
-.namedocs .inheritance ol li:last-child::after {
-  content: "";
-}
-
-.namedocs .extends {
-  display: inline;
-  margin: 0;
-  padding: 0;
-}
-
-.namedocs .extends li {
-  list-style-type: none;
-  display: inline-block;
-}
-
-.namedocs .extends li label {
-  padding-right: 1rem;
-}
-
-.namedocs .subdocs .name-and-type {
-  font-size: 1rem;
-  margin-left: 0;
-  margin-top: 0;
-  margin-right: 0;
-  margin-bottom: 0.5rem;
-}
-
-.namedocs .subdocs .docs {
-  margin-left: 1.5rem;
-  margin-top: 0;
-  margin-right: 0;
-  margin-bottom: 0.5rem;
-}
-
-.namedocs:has(input[data-parent-idx]) [data-inherited-from] {
-  transition-property: opacity, display;
-  transition-duration: 0.4s;
-  transition-behavior: allow-discrete;
-  @starting-style { opacity: 0 !important; }
-}
-
-#this-page-items .tactic-name { font-weight: bold; }
-.namedocs:has(input[data-parent-idx="0"]) [data-inherited-from="0"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="0"]:checked) [data-inherited-from="0"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="0"]:checked):has(.inheritance[data-inherited-from="0"]:hover) [data-inherited-from]:not([data-inherited-from="0"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="1"]) [data-inherited-from="1"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="1"]:checked) [data-inherited-from="1"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="1"]:checked):has(.inheritance[data-inherited-from="1"]:hover) [data-inherited-from]:not([data-inherited-from="1"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="2"]) [data-inherited-from="2"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="2"]:checked) [data-inherited-from="2"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="2"]:checked):has(.inheritance[data-inherited-from="2"]:hover) [data-inherited-from]:not([data-inherited-from="2"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="3"]) [data-inherited-from="3"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="3"]:checked) [data-inherited-from="3"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="3"]:checked):has(.inheritance[data-inherited-from="3"]:hover) [data-inherited-from]:not([data-inherited-from="3"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="4"]) [data-inherited-from="4"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="4"]:checked) [data-inherited-from="4"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="4"]:checked):has(.inheritance[data-inherited-from="4"]:hover) [data-inherited-from]:not([data-inherited-from="4"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="5"]) [data-inherited-from="5"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="5"]:checked) [data-inherited-from="5"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="5"]:checked):has(.inheritance[data-inherited-from="5"]:hover) [data-inherited-from]:not([data-inherited-from="5"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="6"]) [data-inherited-from="6"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="6"]:checked) [data-inherited-from="6"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="6"]:checked):has(.inheritance[data-inherited-from="6"]:hover) [data-inherited-from]:not([data-inherited-from="6"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="7"]) [data-inherited-from="7"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="7"]:checked) [data-inherited-from="7"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="7"]:checked):has(.inheritance[data-inherited-from="7"]:hover) [data-inherited-from]:not([data-inherited-from="7"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="8"]) [data-inherited-from="8"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="8"]:checked) [data-inherited-from="8"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="8"]:checked):has(.inheritance[data-inherited-from="8"]:hover) [data-inherited-from]:not([data-inherited-from="8"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="9"]) [data-inherited-from="9"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="9"]:checked) [data-inherited-from="9"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="9"]:checked):has(.inheritance[data-inherited-from="9"]:hover) [data-inherited-from]:not([data-inherited-from="9"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="10"]) [data-inherited-from="10"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="10"]:checked) [data-inherited-from="10"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="10"]:checked):has(.inheritance[data-inherited-from="10"]:hover) [data-inherited-from]:not([data-inherited-from="10"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="11"]) [data-inherited-from="11"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="11"]:checked) [data-inherited-from="11"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="11"]:checked):has(.inheritance[data-inherited-from="11"]:hover) [data-inherited-from]:not([data-inherited-from="11"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="12"]) [data-inherited-from="12"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="12"]:checked) [data-inherited-from="12"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="12"]:checked):has(.inheritance[data-inherited-from="12"]:hover) [data-inherited-from]:not([data-inherited-from="12"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="13"]) [data-inherited-from="13"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="13"]:checked) [data-inherited-from="13"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="13"]:checked):has(.inheritance[data-inherited-from="13"]:hover) [data-inherited-from]:not([data-inherited-from="13"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="14"]) [data-inherited-from="14"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="14"]:checked) [data-inherited-from="14"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="14"]:checked):has(.inheritance[data-inherited-from="14"]:hover) [data-inherited-from]:not([data-inherited-from="14"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="15"]) [data-inherited-from="15"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="15"]:checked) [data-inherited-from="15"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="15"]:checked):has(.inheritance[data-inherited-from="15"]:hover) [data-inherited-from]:not([data-inherited-from="15"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="16"]) [data-inherited-from="16"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="16"]:checked) [data-inherited-from="16"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="16"]:checked):has(.inheritance[data-inherited-from="16"]:hover) [data-inherited-from]:not([data-inherited-from="16"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="17"]) [data-inherited-from="17"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="17"]:checked) [data-inherited-from="17"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="17"]:checked):has(.inheritance[data-inherited-from="17"]:hover) [data-inherited-from]:not([data-inherited-from="17"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="18"]) [data-inherited-from="18"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="18"]:checked) [data-inherited-from="18"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="18"]:checked):has(.inheritance[data-inherited-from="18"]:hover) [data-inherited-from]:not([data-inherited-from="18"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="19"]) [data-inherited-from="19"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="19"]:checked) [data-inherited-from="19"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="19"]:checked):has(.inheritance[data-inherited-from="19"]:hover) [data-inherited-from]:not([data-inherited-from="19"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="20"]) [data-inherited-from="20"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="20"]:checked) [data-inherited-from="20"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="20"]:checked):has(.inheritance[data-inherited-from="20"]:hover) [data-inherited-from]:not([data-inherited-from="20"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="21"]) [data-inherited-from="21"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="21"]:checked) [data-inherited-from="21"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="21"]:checked):has(.inheritance[data-inherited-from="21"]:hover) [data-inherited-from]:not([data-inherited-from="21"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="22"]) [data-inherited-from="22"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="22"]:checked) [data-inherited-from="22"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="22"]:checked):has(.inheritance[data-inherited-from="22"]:hover) [data-inherited-from]:not([data-inherited-from="22"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="23"]) [data-inherited-from="23"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="23"]:checked) [data-inherited-from="23"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="23"]:checked):has(.inheritance[data-inherited-from="23"]:hover) [data-inherited-from]:not([data-inherited-from="23"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="24"]) [data-inherited-from="24"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="24"]:checked) [data-inherited-from="24"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="24"]:checked):has(.inheritance[data-inherited-from="24"]:hover) [data-inherited-from]:not([data-inherited-from="24"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="25"]) [data-inherited-from="25"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="25"]:checked) [data-inherited-from="25"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="25"]:checked):has(.inheritance[data-inherited-from="25"]:hover) [data-inherited-from]:not([data-inherited-from="25"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="26"]) [data-inherited-from="26"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="26"]:checked) [data-inherited-from="26"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="26"]:checked):has(.inheritance[data-inherited-from="26"]:hover) [data-inherited-from]:not([data-inherited-from="26"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="27"]) [data-inherited-from="27"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="27"]:checked) [data-inherited-from="27"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="27"]:checked):has(.inheritance[data-inherited-from="27"]:hover) [data-inherited-from]:not([data-inherited-from="27"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="28"]) [data-inherited-from="28"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="28"]:checked) [data-inherited-from="28"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="28"]:checked):has(.inheritance[data-inherited-from="28"]:hover) [data-inherited-from]:not([data-inherited-from="28"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="29"]) [data-inherited-from="29"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="29"]:checked) [data-inherited-from="29"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="29"]:checked):has(.inheritance[data-inherited-from="29"]:hover) [data-inherited-from]:not([data-inherited-from="29"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="30"]) [data-inherited-from="30"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="30"]:checked) [data-inherited-from="30"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="30"]:checked):has(.inheritance[data-inherited-from="30"]:hover) [data-inherited-from]:not([data-inherited-from="30"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="31"]) [data-inherited-from="31"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="31"]:checked) [data-inherited-from="31"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="31"]:checked):has(.inheritance[data-inherited-from="31"]:hover) [data-inherited-from]:not([data-inherited-from="31"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="32"]) [data-inherited-from="32"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="32"]:checked) [data-inherited-from="32"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="32"]:checked):has(.inheritance[data-inherited-from="32"]:hover) [data-inherited-from]:not([data-inherited-from="32"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="33"]) [data-inherited-from="33"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="33"]:checked) [data-inherited-from="33"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="33"]:checked):has(.inheritance[data-inherited-from="33"]:hover) [data-inherited-from]:not([data-inherited-from="33"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="34"]) [data-inherited-from="34"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="34"]:checked) [data-inherited-from="34"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="34"]:checked):has(.inheritance[data-inherited-from="34"]:hover) [data-inherited-from]:not([data-inherited-from="34"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="35"]) [data-inherited-from="35"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="35"]:checked) [data-inherited-from="35"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="35"]:checked):has(.inheritance[data-inherited-from="35"]:hover) [data-inherited-from]:not([data-inherited-from="35"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="36"]) [data-inherited-from="36"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="36"]:checked) [data-inherited-from="36"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="36"]:checked):has(.inheritance[data-inherited-from="36"]:hover) [data-inherited-from]:not([data-inherited-from="36"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="37"]) [data-inherited-from="37"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="37"]:checked) [data-inherited-from="37"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="37"]:checked):has(.inheritance[data-inherited-from="37"]:hover) [data-inherited-from]:not([data-inherited-from="37"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="38"]) [data-inherited-from="38"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="38"]:checked) [data-inherited-from="38"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="38"]:checked):has(.inheritance[data-inherited-from="38"]:hover) [data-inherited-from]:not([data-inherited-from="38"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="39"]) [data-inherited-from="39"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="39"]:checked) [data-inherited-from="39"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="39"]:checked):has(.inheritance[data-inherited-from="39"]:hover) [data-inherited-from]:not([data-inherited-from="39"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="40"]) [data-inherited-from="40"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="40"]:checked) [data-inherited-from="40"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="40"]:checked):has(.inheritance[data-inherited-from="40"]:hover) [data-inherited-from]:not([data-inherited-from="40"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="41"]) [data-inherited-from="41"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="41"]:checked) [data-inherited-from="41"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="41"]:checked):has(.inheritance[data-inherited-from="41"]:hover) [data-inherited-from]:not([data-inherited-from="41"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="42"]) [data-inherited-from="42"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="42"]:checked) [data-inherited-from="42"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="42"]:checked):has(.inheritance[data-inherited-from="42"]:hover) [data-inherited-from]:not([data-inherited-from="42"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="43"]) [data-inherited-from="43"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="43"]:checked) [data-inherited-from="43"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="43"]:checked):has(.inheritance[data-inherited-from="43"]:hover) [data-inherited-from]:not([data-inherited-from="43"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="44"]) [data-inherited-from="44"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="44"]:checked) [data-inherited-from="44"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="44"]:checked):has(.inheritance[data-inherited-from="44"]:hover) [data-inherited-from]:not([data-inherited-from="44"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="45"]) [data-inherited-from="45"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="45"]:checked) [data-inherited-from="45"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="45"]:checked):has(.inheritance[data-inherited-from="45"]:hover) [data-inherited-from]:not([data-inherited-from="45"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="46"]) [data-inherited-from="46"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="46"]:checked) [data-inherited-from="46"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="46"]:checked):has(.inheritance[data-inherited-from="46"]:hover) [data-inherited-from]:not([data-inherited-from="46"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="47"]) [data-inherited-from="47"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="47"]:checked) [data-inherited-from="47"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="47"]:checked):has(.inheritance[data-inherited-from="47"]:hover) [data-inherited-from]:not([data-inherited-from="47"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="48"]) [data-inherited-from="48"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="48"]:checked) [data-inherited-from="48"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="48"]:checked):has(.inheritance[data-inherited-from="48"]:hover) [data-inherited-from]:not([data-inherited-from="48"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="49"]) [data-inherited-from="49"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="49"]:checked) [data-inherited-from="49"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="49"]:checked):has(.inheritance[data-inherited-from="49"]:hover) [data-inherited-from]:not([data-inherited-from="49"]) {
-  opacity: 0.5;
-}
-</style><script>
-window.onload = async () => {
-
-    // Don't show hovers inside of closed tactic states
-    function blockedByTactic(elem) {
-      let parent = elem.parentNode;
-      while (parent && "classList" in parent) {
-        if (parent.classList.contains("tactic")) {
-          const toggle = parent.querySelector(":scope > input.tactic-toggle");
-          if (toggle) {
-            return !toggle.checked;
-          }
-        }
-        parent = parent.parentNode;
-      }
-      return false;
-    }
-
-    // The innermost element under the pointer, used to show only the most specific hover
-    let hoverTarget = null;
-    document.addEventListener('mouseover', (e) => { hoverTarget = e.target; }, true);
-
-    // Visible tippy references; a tooltip is blocked while an unrelated one is visible
-    const visibleTippies = new Set();
-    function blockedByTippy(elem) {
-      for (const ref of visibleTippies) {
-        if (!ref.contains(elem) && !elem.contains(ref)) return true;
-      }
-      return false;
-    }
-
-    // Whether the element's tooltip would have content to show. Content nested in a
-    // collapsed tactic region is covered by the region's proof-state tooltip, whether or
-    // not a tippy instance is currently attached to it.
-    function showsContent(el) {
-      if (!el._tippy) return false;
-      if (el.classList.contains('tactic')) {
-        const toggle = el.querySelector(':scope > input.tactic-toggle');
-        return !!toggle && !toggle.checked;
-      }
-      return (!!el.querySelector('.hover-info') || 'versoHover' in el.dataset) &&
-        !blockedByTactic(el);
-    }
-
-    // The nearest enclosing element whose tooltip has content
-    function innermostShowable(el) {
-      while (el && el.nodeType === Node.ELEMENT_NODE) {
-        if (showsContent(el)) return el;
-        el = el.parentElement;
-      }
-      return null;
-    }
-
-    // Binding highlights via event delegation with cached lookups
-    const bindingCache = new Map(); // context+binding -> [token elements]
-    let highlightedTokens = [];
-    function getBindingTokens(context, binding) {
-      const key = context + "\0" + binding;
-      let tokens = bindingCache.get(key);
-      if (!tokens) {
-        tokens = [];
-        for (const example of document.querySelectorAll(".hl.lean")) {
-          if (example.dataset.leanContext == context) {
-            for (const tok of example.querySelectorAll(".token[data-binding=\"" + CSS.escape(binding) + "\"]")) {
-              tokens.push(tok);
-            }
-          }
-        }
-        bindingCache.set(key, tokens);
-      }
-      return tokens;
-    }
-    for (const container of document.querySelectorAll(".hl.lean")) {
-      container.addEventListener("mouseover", (event) => {
-        const c = event.target.closest(".token");
-        if (!c || !c.dataset.binding || c.dataset.binding === "" || !container.contains(c)) return;
-        if (blockedByTactic(c)) return;
-        const tokens = getBindingTokens(container.dataset.leanContext, c.dataset.binding);
-        for (const tok of tokens) {
-          tok.classList.add("binding-hl");
-        }
-        highlightedTokens = tokens;
-      });
-      container.addEventListener("mouseout", (event) => {
-        const c = event.target.closest(".token");
-        if (!c || !container.contains(c)) return;
-        for (const tok of highlightedTokens) {
-          tok.classList.remove("binding-hl");
-        }
-        highlightedTokens = [];
-      });
-    }
-    // Add hovers
-    const versoDocData = await (fetch("-verso-docs.json").then((resp) => resp.json()));
-
-    function hideParentTooltips(element) {
-      let parent = element.parentElement;
-      while (parent) {
-        const tippyInstance = parent._tippy;
-        if (tippyInstance) {
-          tippyInstance.hide();
-        }
-        parent = parent.parentElement;
-      }
-    }
-
-    function hideDescendantTooltips(element) {
-      for (const ref of visibleTippies) {
-        if (ref !== element && element.contains(ref)) {
-          ref._tippy.hide();
-        }
-      }
-    }
-
-    // Renders the documentation for a hover ID from the doc table
-    function docHoverContent(hoverId) {
-      const info = document.createElement('span');
-      info.className = 'hover-info';
-      info.style.display = 'block';
-      const data = versoDocData[hoverId];
-      if (data) {
-        /* Verso generated the HTML from the Markdown at site build time. */
-        const parsed = new DOMParser().parseFromString(data, 'text/html');
-        info.append(...parsed.body.childNodes);
-        if (typeof versoRenderMath === 'function') versoRenderMath(info);
-      } else {
-        info.textContent = 'Failed to load doc ID: ' + hoverId;
-      }
-      return info;
-    }
-
-
-
-
-    const defaultTippyProps = {
-      /* DEBUG -- remove the space: * /
-      onHide(any) { return false; },
-      trigger: "click",
-      // */
-      /* theme: "lean", */
-      maxWidth: "none",
-      appendTo: () => document.body,
-      interactive: true,
-      delay: [100, null],
-      /* ignoreAttributes: true, */
-      followCursor: 'initial',
-      onShow(inst) {
-        const ref = inst.reference;
-        if (ref.className == 'tactic') {
-          const toggle = ref.querySelector(":scope > input.tactic-toggle");
-          if (toggle && toggle.checked) {
-            return false;
-          }
-        } else if (ref.querySelector(".hover-info") || "versoHover" in ref.dataset) {
-          if (blockedByTactic(ref)) { return false };
-        } else { // Nothing to show here!
-          return false;
-        }
-        // Show only the most specific hover under the pointer
-        if (hoverTarget && ref.contains(hoverTarget) && innermostShowable(hoverTarget) !== ref) {
-          return false;
-        }
-        hideParentTooltips(ref);
-        hideDescendantTooltips(ref);
-        if (blockedByTippy(ref)) { return false; }
-      },
-      onShown(inst) { visibleTippies.add(inst.reference); },
-      onHidden(inst) { visibleTippies.delete(inst.reference); },
-      content (tgt) {
-        const content = document.createElement("span");
-        if (tgt.className == 'tactic') {
-          const state = tgt.querySelector(":scope > .tactic-state").cloneNode(true);
-          state.style.display = "block";
-          content.appendChild(state);
-          content.style.display = "block";
-          content.className = "hl lean popup";
-        } else {
-          content.className = "hl lean";
-          content.style.display = "block";
-          content.style.maxHeight = "300px";
-          content.style.overflowY = "auto";
-          content.style.overflowX = "hidden";
-          // Messages come from the inline hover-info; documentation comes from the doc
-          // table. An element with both (a message span sharing a documented token's
-          // extent) shows both in one tooltip.
-          const hoverId = tgt.dataset.versoHover;
-          const hoverInfo = tgt.querySelector(".hover-info");
-          if (hoverInfo) {
-            content.appendChild(hoverInfo.cloneNode(true));
-          }
-          if (hoverId) {
-            // TODO stop doing an implicit conversion from string to number here
-            content.appendChild(docHoverContent(hoverId));
-          }
-          if (hoverInfo && hoverId) {
-            content.classList.add('mixed');
-          }
-          const extraLinks = tgt.dataset['versoLinks'] || tgt.parentElement.dataset['versoLinks'];
-          if (extraLinks) {
-            try {
-              const extras = JSON.parse(extraLinks);
-              const links = document.createElement('ul');
-              links.className = 'extra-doc-links';
-              extras.forEach((l) => {
-                const li = document.createElement('li');
-                const a = document.createElement('a');
-                a.href = l['href'];
-                a.title = l.long;
-                a.textContent = l.short;
-                li.appendChild(a);
-                links.appendChild(li);
-              });
-              content.appendChild(links);
-            } catch (error) {
-              console.error(error);
-            }
-          }
-        }
-        return content;
-      }
-    };
-
-
-    document.querySelectorAll('.hl.lean .const.token, .hl.lean .keyword.token, .hl.lean .literal.token, .hl.lean .option.token, .hl.lean .var.token, .hl.lean .typed.token, .hl.lean .level-var, .hl.lean .level-const, .hl.lean .level-op, .hl.lean .sort').forEach(element => {
-      element.setAttribute('data-tippy-theme', 'lean');
-    });
-    document.querySelectorAll('.hl.lean .has-info.warning').forEach(element => {
-      element.setAttribute('data-tippy-theme', 'warning message');
-    });
-    document.querySelectorAll('.hl.lean .has-info.information').forEach(element => {
-      element.setAttribute('data-tippy-theme', 'info message');
-    });
-    document.querySelectorAll('.hl.lean .has-info.error').forEach(element => {
-      element.setAttribute('data-tippy-theme', 'error message');
-    });
-    document.querySelectorAll('.hl.lean .tactic').forEach(element => {
-      element.setAttribute('data-tippy-theme', 'tactic');
-    });
-    // Skip tokens inside closed tactics — they interfere with tactic tippys
-    const closedTactics = new Set();
-    document.querySelectorAll('.hl.lean .tactic').forEach(tactic => {
-      const toggle = tactic.querySelector(':scope > input.tactic-toggle');
-      if (toggle && !toggle.checked) closedTactics.add(tactic);
-    });
-    function isInsideClosedTactic(el) {
-      const tactic = el.closest('.tactic');
-      return tactic && tactic !== el && closedTactics.has(tactic);
-    }
-
-    const tokenSelector = '.hl.lean .const.token, .hl.lean .keyword.token, .hl.lean .literal.token, .hl.lean .option.token, .hl.lean .var.token, .hl.lean .typed.token, .hl.lean .has-info, .hl.lean .tactic, .hl.lean .level-var, .hl.lean .level-const, .hl.lean .level-op, .hl.lean .sort';
-    tippy(Array.from(document.querySelectorAll(tokenSelector)).filter(el => !isInsideClosedTactic(el)), defaultTippyProps);
-
-    // Create/destroy token tippys when tactic checkbox toggles
-    const tacticTippySelector = '.const.token, .keyword.token, .literal.token, .option.token, .var.token, .typed.token, .has-info, .level-var, .level-const, .level-op, .sort';
-    document.querySelectorAll('.hl.lean .tactic').forEach(tactic => {
-      const toggle = tactic.querySelector(':scope > input.tactic-toggle');
-      if (toggle) toggle.addEventListener('change', () => {
-        if (toggle.checked) {
-          closedTactics.delete(tactic);
-          tactic.querySelectorAll(tacticTippySelector).forEach(el => {
-            if (!el._tippy) {
-              tippy(el, defaultTippyProps);
-            }
-          });
-        } else {
-          closedTactics.add(tactic);
-          tactic.querySelectorAll(tacticTippySelector).forEach(el => {
-            if (el._tippy) el._tippy.destroy();
-          });
-        }
-        // The toggle changes which element's tooltip belongs to the pointer's position,
-        // but the pointer stays put, so no hover event announces the change. Show the
-        // right tooltip once the click that flipped the toggle has hidden the old one.
-        setTimeout(() => {
-          if (hoverTarget && hoverTarget.isConnected) {
-            const showable = innermostShowable(hoverTarget);
-            if (showable && showable._tippy) showable._tippy.show();
-          }
-        }, 0);
-      });
-  });
-}
-</script></head><body><header><div class="header-logo-wrapper"></div><div class="header-title-wrapper"><a href class="header-title"><h1>LeAnTeX</h1></a></div></header><label for="toggle-toc" id="toggle-toc-click"><span class="line line1"></span><span class="line line2"></span><span class="line line3"></span></label><div class="with-toc"><div class="toc-backdrop" onclick="document.getElementById('toggle-toc-click')?.click()"></div><nav id="toc"><input type="checkbox" id="toggle-toc"/><div class="first"><a href class="toc-title"><h1>LeAnTeX</h1></a><div class="split-tocs"><div class="split-toc book"><div class="title"><label for="--verso-manual-toc-----bookRoot" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-----bookRoot"/></label><span class>Table of Contents</span></div><table><tr class="numbered"><td class="num">1.</td><td><a href="Getting-Started/#getting-started">Getting Started</a></td></tr><tr class="current numbered"><td class="num">2.</td><td><a href="Guide/#guide">Guide</a></td></tr><tr class="numbered"><td class="num">3.</td><td><a href="Agreement-with-TeX-and-KaTeX/#agreement">Agreement with TeX and KaTeX</a></td></tr><tr class="numbered"><td class="num">4.</td><td><a href="What-Is-Proved/#proofs">What Is Proved</a></td></tr><tr class="numbered"><td class="num">5.</td><td><a href="API-Reference/#api-reference">API Reference</a></td></tr><tr class="numbered"><td class="num">6.</td><td><a href="Licenses/#licences">Licenses</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-guide" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-guide" checked="checked"/></label><span class="number">2.</span> <span class><a href="Guide/#guide">Guide</a></span></div><table><tr class="numbered"><td class="num">2.1.</td><td><a href="Guide/Math/#math">Math</a></td></tr><tr class="numbered"><td class="num">2.2.</td><td><a href="Guide/Text-and-Line-Breaking/#text">Text and Line Breaking</a></td></tr><tr class="numbered"><td class="num">2.3.</td><td><a href="Guide/Documents/#documents">Documents</a></td></tr><tr class="numbered"><td class="num">2.4.</td><td><a href="Guide/Fonts-and-Metrics/#fonts">Fonts and Metrics</a></td></tr><tr class="current numbered"><td class="num">2.5.</td><td><a href="Guide/Back-Ends/#back-ends">Back Ends</a></td></tr><tr class="numbered"><td class="num">2.6.</td><td><a href="Guide/Macros/#macros">Macros</a></td></tr><tr class="numbered"><td class="num">2.7.</td><td><a href="Guide/Untrusted-Input/#untrusted">Untrusted Input</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-back-ends" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-back-ends" checked="checked"/></label><span class="number">2.5.</span> <span class="current"><a href="Guide/Back-Ends/#back-ends">Back Ends</a></span></div><table><tr class="numbered"><td class="num">2.5.1.</td><td><a href="Guide/Back-Ends/#back-ends-svg">SVG</a></td></tr><tr class="numbered"><td class="num">2.5.2.</td><td><a href="Guide/Back-Ends/#back-ends-html">HTML</a></td></tr><tr class="numbered"><td class="num">2.5.3.</td><td><a href="Guide/Back-Ends/#back-ends-faces">Drawing KaTeX's Faces with New Computer Modern</a></td></tr><tr class="numbered"><td class="num">2.5.4.</td><td><a href="Guide/Back-Ends/#back-ends-mathml">MathML</a></td></tr><tr class="numbered"><td class="num">2.5.5.</td><td><a href="Guide/Back-Ends/#back-ends-not">What the Back Ends Do Not Do</a></td></tr></table></div></div></div><div class="last"><ul id="meta-links"><li><a href="https://github.com/eric-vergo/LeAnTeX">Source Code</a></li><li><a href="https://github.com/eric-vergo/LeAnTeX/issues">Report Issues</a></li></ul><div class="theme-toggle" role="radiogroup" aria-label="Color theme" data-verso-theme-toggle hidden="hidden"><button type="button" role="radio" aria-checked="false" data-theme-choice="light" title="Light theme">☀ Light</button><button type="button" role="radio" aria-checked="false" data-theme-choice="dark" title="Dark theme">☾ Dark</button><button type="button" role="radio" aria-checked="false" data-theme-choice="auto" title="Follow the system's color scheme">Auto</button></div></div></nav><div class="toc-resize-handle"></div><main><div class="content-wrapper"><nav class="prev-next-buttons"><a class="local-button active" href="Guide/Fonts-and-Metrics/#fonts" rel="prev" title="2.4. Fonts and Metrics"><span class="arrow">←</span><span class="where">2.4. Fonts and Metrics</span></a><a class="local-button active" href="Guide/Macros/#macros" rel="next" title="2.6. Macros"><span class="where">2.6. Macros</span><span class="arrow">→</span></a></nav><section><h1 id="back-ends">2.5. Back Ends<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=back-ends" title="Permalink">🔗</a></span></h1><p>Each layer makes a display list (<code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Layout___Display/#LeAnTeX___DisplayList___mk" title="Documentation for LeAnTeX.DisplayList"><span class="const token" data-binding="const-LeAnTeX.DisplayList" data-verso-hover="163">LeAnTeX.DisplayList</span></a></code>). The display list has glyphs,
+@media print {
+  .ltx-quote-code, .ltx-licence pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .ltx-quote-code, .ltx-licence pre, .ltx-table-wrap, .ltx-sample .ltx-paper { overflow: visible; }
+  .ltx-quote-table { overflow-wrap: anywhere; }
+  .ltx-picture { break-inside: avoid; }
+}
+</style></head><body><header><div class="header-logo-wrapper"></div><div class="header-title-wrapper"><a href class="header-title"><h1>LeAnTeX</h1></a></div></header><input type="checkbox" id="toggle-toc" aria-label="Table of contents" aria-controls="toc"/><label for="toggle-toc" id="toggle-toc-click"><span class="line line1"></span><span class="line line2"></span><span class="line line3"></span></label><div class="with-toc"><div class="toc-backdrop"></div><nav id="toc"><div class="first"><a href class="toc-title"><h1>LeAnTeX</h1></a><div class="split-tocs"><div class="split-toc book"><div class="title"><label for="--verso-manual-toc-----bookRoot" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-----bookRoot" aria-labelledby="--verso-manual-title-----bookRoot"/></label><span id="--verso-manual-title-----bookRoot" class>Table of Contents</span></div><table><tr class="numbered"><td class="num">1.</td><td><a href="Getting-Started/#getting-started">Getting Started</a></td></tr><tr class="current numbered"><td class="num">2.</td><td><a href="Guide/#guide">Guide</a></td></tr><tr class="numbered"><td class="num">3.</td><td><a href="Agreement-with-TeX-and-KaTeX/#agreement">Agreement with TeX and KaTeX</a></td></tr><tr class="numbered"><td class="num">4.</td><td><a href="What-Is-Proved/#proofs">What Is Proved</a></td></tr><tr class="numbered"><td class="num">5.</td><td><a href="API-Reference/#api-reference">API Reference</a></td></tr><tr class="numbered"><td class="num">6.</td><td><a href="Licenses/#licences">Licenses</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-guide" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-guide" aria-labelledby="--verso-manual-title-guide" checked="checked"/></label><span class="number">2.</span> <span id="--verso-manual-title-guide" class><a href="Guide/#guide">Guide</a></span></div><table><tr class="numbered"><td class="num">2.1.</td><td><a href="Guide/Math/#math">Math</a></td></tr><tr class="numbered"><td class="num">2.2.</td><td><a href="Guide/Text-and-Line-Breaking/#text">Text and Line Breaking</a></td></tr><tr class="numbered"><td class="num">2.3.</td><td><a href="Guide/Documents/#documents">Documents</a></td></tr><tr class="numbered"><td class="num">2.4.</td><td><a href="Guide/Fonts-and-Metrics/#fonts">Fonts and Metrics</a></td></tr><tr class="numbered"><td class="num">2.5.</td><td><a href="Guide/Labels___-Built-in-Fonts-and-Pieces/#labels">Labels, Built-in Fonts and Pieces</a></td></tr><tr class="current numbered"><td class="num">2.6.</td><td><a href="Guide/Back-Ends/#back-ends">Back Ends</a></td></tr><tr class="numbered"><td class="num">2.7.</td><td><a href="Guide/Macros/#macros">Macros</a></td></tr><tr class="numbered"><td class="num">2.8.</td><td><a href="Guide/Untrusted-Input/#untrusted">Untrusted Input</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-back-ends" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-back-ends" aria-labelledby="--verso-manual-title-back-ends" checked="checked"/></label><span class="number">2.6.</span> <span id="--verso-manual-title-back-ends" class="current"><a href="Guide/Back-Ends/#back-ends">Back Ends</a></span></div><table><tr class="numbered"><td class="num">2.6.1.</td><td><a href="Guide/Back-Ends/#back-ends-svg">SVG</a></td></tr><tr class="numbered"><td class="num">2.6.2.</td><td><a href="Guide/Back-Ends/#back-ends-html">HTML</a></td></tr><tr class="numbered"><td class="num">2.6.3.</td><td><a href="Guide/Back-Ends/#back-ends-faces">Drawing KaTeX's Faces with New Computer Modern</a></td></tr><tr class="numbered"><td class="num">2.6.4.</td><td><a href="Guide/Back-Ends/#back-ends-mathml">MathML</a></td></tr><tr class="numbered"><td class="num">2.6.5.</td><td><a href="Guide/Back-Ends/#back-ends-not">What the Back Ends Do Not Do</a></td></tr></table></div></div></div><div class="last"><ul id="meta-links"><li><a href="https://github.com/eric-vergo/LeAnTeX">Source Code</a></li><li><a href="https://github.com/eric-vergo/LeAnTeX/issues">Report Issues</a></li></ul><div class="theme-toggle" role="radiogroup" aria-label="Color theme" data-verso-theme-toggle hidden="hidden"><button type="button" role="radio" aria-checked="false" data-theme-choice="light" title="Light theme">☀ Light</button><button type="button" role="radio" aria-checked="false" data-theme-choice="dark" title="Dark theme">☾ Dark</button><button type="button" role="radio" aria-checked="false" data-theme-choice="auto" title="Follow the system's color scheme">Auto</button></div></div></nav><div class="toc-resize-handle"></div><main><div class="content-wrapper"><nav class="prev-next-buttons"><a class="local-button active" href="Guide/Labels___-Built-in-Fonts-and-Pieces/#labels" rel="prev" title="2.5. Labels, Built-in Fonts and Pieces"><span class="arrow">←</span><span class="where">2.5. Labels, Built-in Fonts and Pieces</span></a><a class="local-button active" href="Guide/Macros/#macros" rel="next" title="2.7. Macros"><span class="where">2.7. Macros</span><span class="arrow">→</span></a></nav><section><h1 id="back-ends">2.6. Back Ends<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=back-ends&amp;canonical=1" title="Permalink">🔗</a></span></h1><p>Each layer makes a display list (<code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Layout___Display/#LeAnTeX___DisplayList___mk" title="Documentation for LeAnTeX.DisplayList"><span class="const token" data-binding="const-LeAnTeX.DisplayList" data-verso-hover="218">LeAnTeX.DisplayList</span></a></code>). The display list has glyphs,
 rules, paths and images at their positions, in TeX scaled points. It does not assume a method
 to draw them. Two back ends draw the display list, and a third back end writes the structure of
-a formula:</p><ul><li><p><strong>SVG</strong> (<code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Backend___Svg/#LeAnTeX___Backend___svgDocument" title="Documentation for LeAnTeX.Backend.svgDocument"><span class="const token" data-binding="const-LeAnTeX.Backend.svgDocument" data-verso-hover="164">LeAnTeX.Backend.svgDocument</span></a></code>) draws glyphs as outlines. It defines each glyph
+a formula:</p><ul><li><p><strong>SVG</strong> (<code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Backend___Svg/#LeAnTeX___Backend___svgDocument" title="Documentation for LeAnTeX.Backend.svgDocument"><span class="const token" data-binding="const-LeAnTeX.Backend.svgDocument" data-verso-hover="219">LeAnTeX.Backend.svgDocument</span></a></code>) draws glyphs as outlines. It defines each glyph
 one time in the picture and places it by reference. The picture does not use a font file and
-looks the same on all systems.</p></li><li><p><strong>HTML</strong> (<code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Backend___Html/#LeAnTeX___Backend___htmlDocument" title="Documentation for LeAnTeX.Backend.htmlDocument"><span class="const token" data-binding="const-LeAnTeX.Backend.htmlDocument" data-verso-hover="165">LeAnTeX.Backend.htmlDocument</span></a></code>) writes text as text. The browser sets the text
-in the web fonts at the positions of TeX. Formulas are inline SVG.</p></li><li><p><strong>MathML</strong> (<code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Backend___MathML/#LeAnTeX___Backend___mathML" title="Documentation for LeAnTeX.Backend.mathML"><span class="const token" data-binding="const-LeAnTeX.Backend.mathML" data-verso-hover="166">LeAnTeX.Backend.mathML</span></a></code>) writes the parse tree of a formula as MathML Core,
-for screen readers next to a picture. It does not draw.</p></li></ul><p><code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Backend___Render/#LeAnTeX___Backend___render" title="Documentation for LeAnTeX.Backend.render"><span class="const token" data-binding="const-LeAnTeX.Backend.render" data-verso-hover="167">LeAnTeX.Backend.render</span></a></code> runs the layers and a back end in one call. The program
+looks the same on all systems.</p></li><li><p><strong>HTML</strong> (<code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Backend___Html/#LeAnTeX___Backend___htmlDocument" title="Documentation for LeAnTeX.Backend.htmlDocument"><span class="const token" data-binding="const-LeAnTeX.Backend.htmlDocument" data-verso-hover="220">LeAnTeX.Backend.htmlDocument</span></a></code>) writes text as text. The browser sets the text
+in the web fonts at the positions of TeX. Formulas are inline SVG.</p></li><li><p><strong>MathML</strong> (<code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Backend___MathML/#LeAnTeX___Backend___mathML" title="Documentation for LeAnTeX.Backend.mathML"><span class="const token" data-binding="const-LeAnTeX.Backend.mathML" data-verso-hover="221">LeAnTeX.Backend.mathML</span></a></code>) writes the parse tree of a formula as MathML Core,
+for screen readers next to a picture. It does not draw.</p></li></ul><p><code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Backend___Render/#LeAnTeX___Backend___render" title="Documentation for LeAnTeX.Backend.render"><span class="const token" data-binding="const-LeAnTeX.Backend.render" data-verso-hover="222">LeAnTeX.Backend.render</span></a></code> runs the layers and a back end in one call. The program
 <code>leantex-render</code> does the same from the command line:</p><pre>lake exe leantex-render FILE.tex OUT.svg                 # SVG
 lake exe leantex-render --html FILE.tex OUT.html         # HTML
 lake exe leantex-render --math FORMULA.tex OUT.svg       # one formula in display mode
 lake exe leantex-render --document FILE.tex OUTDIR       # a whole document
-</pre><section><h2 id="back-ends-svg">2.5.1. SVG<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=back-ends-svg" title="Permalink">🔗</a></span></h2><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/main/docs/back-ends.md"><code>docs/back-ends.md</code></a>, section “SVG”, as committed</div><ul><li><p>One user unit is one of TeX&#39;s points; the picture&#39;s <code>width</code> and <code>height</code> are in CSS points
+</pre><section><h2 id="back-ends-svg">2.6.1. SVG<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=back-ends-svg&amp;canonical=1" title="Permalink">🔗</a></span></h2><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/dc3e47008bddeac29c3dcaf9d9ecf6baccf9189f/docs/back-ends.md"><code>docs/back-ends.md</code></a>, section “SVG”, as committed</div><ul><li><p>One user unit is one of TeX&#39;s points; the picture&#39;s <code>width</code> and <code>height</code> are in CSS points
 (1/72 inch), so it has TeX&#39;s size.</p>
 </li><li><p>Each glyph used is one <code>&lt;path&gt;</code> in <code>&lt;defs&gt;</code> (its outline in font units) and each occurrence a
 <code>&lt;use&gt;</code> with a transformation: size, position, slant, mirroring. The picture refers to no font
 file and looks the same everywhere.</p>
 </li><li><p>Rules are rectangles; the display list&#39;s paths are nested <code>&lt;svg&gt;</code> elements with their view
 boxes; colours (<code>\color</code>) are fills when they are CSS colours.</p>
-</li><li><p><code>role=&quot;img&quot;</code>, a <code>&lt;title&gt;</code> with the source and a <code>&lt;desc&gt;</code>.</p>
+</li><li><p><code>role=&quot;img&quot;</code>, a <code>&lt;title&gt;</code> and a <code>&lt;desc&gt;</code>. Fragment titles omit comments. For inputs with
+definitions or invisible arguments the renderer uses a generic title.</p>
 </li><li><p>Deterministic: numbers are written from integers (three decimals of a point, two of a font
 unit).</p>
 </li></ul>
-</div></section><section><h2 id="back-ends-html">2.5.2. HTML<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=back-ends-html" title="Permalink">🔗</a></span></h2><p>This example writes a paragraph as an HTML page. The frame below shows the page that <code>render</code>
+</div></section><section><h2 id="back-ends-html">2.6.2. HTML<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=back-ends-html&amp;canonical=1" title="Permalink">🔗</a></span></h2><p>This example writes a paragraph as an HTML page. The frame below shows the page that <code>render</code>
 wrote. The frame runs no script. You can select and search the text of the page:</p><code class="hl lean block" data-lean-context="examples"><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.open-1918" data-verso-hover="0">open</span><span class="inter-text"> </span><span class="unknown token" data-binding>LeAnTeX.Backend</span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.in-1918">in</span><span class="inter-text">
-</span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.definition-1942">def</span><span class="inter-text"> </span><span class="const token" data-binding="const-mixedHtml" data-verso-hover="168" id="mixedHtml">mixedHtml</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-1956">(</span><span class="var token" data-binding="var-_uniq.2" data-verso-hover="2">fonts</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-1956">:</span><span class="inter-text"> </span><a href="API-Reference/LeAnTeX___Backend___Setup/#LeAnTeX___Backend___Fonts___mk" title="Documentation for LeAnTeX.Backend.Fonts"><span class="const token" data-binding="const-LeAnTeX.Backend.Fonts" data-verso-hover="3">Fonts</span></a><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-1956">)</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.typeSpec-1972">:</span><span class="inter-text"> </span><span class="const token" data-binding="const-Except" data-verso-hover="4">Except</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-1981">(</span><span class="const token" data-binding="const-Nat" data-verso-hover="5">Nat</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_×_»-1982">×</span><span class="inter-text"> </span><span class="const token" data-binding="const-String" data-verso-hover="6">String</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.paren-1981">)</span><span class="inter-text"> </span><span class="const token" data-binding="const-String" data-verso-hover="6">String</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Command.declValSimple-2004">:=</span><span class="inter-text">
-  </span><a href="API-Reference/LeAnTeX___Backend___Render/#LeAnTeX___Backend___render" title="Documentation for LeAnTeX.Backend.render"><span class="const token" data-binding="const-LeAnTeX.Backend.render" data-verso-hover="7">render</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.2" data-verso-hover="2">fonts</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="169">r#"Text is text in the HTML back end: \emph{this sentence}
+</span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.definition-1942">def</span><span class="inter-text"> </span><span class="const token" data-binding="const-mixedHtml" data-verso-hover="223" id="mixedHtml">mixedHtml</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-1956">(</span><span class="var token" data-binding="var-_uniq.2" data-verso-hover="2">fonts</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-1956">:</span><span class="inter-text"> </span><a href="API-Reference/LeAnTeX___Backend___Setup/#LeAnTeX___Backend___Fonts___mk" title="Documentation for LeAnTeX.Backend.Fonts"><span class="const token" data-binding="const-LeAnTeX.Backend.Fonts" data-verso-hover="3">Fonts</span></a><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-1956">)</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.typeSpec-1972">:</span><span class="inter-text"> </span><span class="const token" data-binding="const-Except" data-verso-hover="4">Except</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-1981">(</span><span class="const token" data-binding="const-Nat" data-verso-hover="5">Nat</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_×_»-1982">×</span><span class="inter-text"> </span><span class="const token" data-binding="const-String" data-verso-hover="6">String</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.paren-1981">)</span><span class="inter-text"> </span><span class="const token" data-binding="const-String" data-verso-hover="6">String</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Command.declValSimple-2004">:=</span><span class="inter-text">
+  </span><a href="API-Reference/LeAnTeX___Backend___Render/#LeAnTeX___Backend___render" title="Documentation for LeAnTeX.Backend.render"><span class="const token" data-binding="const-LeAnTeX.Backend.render" data-verso-hover="7">render</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.2" data-verso-hover="2">fonts</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="224">r#"Text is text in the HTML back end: \emph{this sentence}
 can be selected, copied and searched, while a formula such as
 $\int_0^1 x^2\,dx = \frac{1}{3}$ is an inline SVG picture whose
 alternative text is its source."#</span><span class="inter-text">
@@ -1976,7 +329,7 @@ alternative text is its source.</title>
 <span class=&quot;ltx-w ltx-f0&quot; style=&quot;left:99.975pt;top:31.851pt;font-size:9.963pt&quot;>is </span>
 <span class=&quot;ltx-w ltx-f0&quot; style=&quot;left:109.988pt;top:31.851pt;font-size:9.963pt&quot;>its </span>
 <span class=&quot;ltx-w ltx-f0&quot; style=&quot;left:123.875pt;top:31.851pt;font-size:9.963pt&quot;>source.</span>
-<svg class=&quot;ltx-m&quot; style=&quot;left:173.9pt;top:7.851pt&quot; aria-label=&quot;\int _0^1 x^2\,dx = \frac {1}{3}&quot; xmlns=&quot;http://www.w3.org/2000/svg&quot; xmlns:xlink=&quot;http://www.w3.org/1999/xlink&quot; width=&quot;57.657pt&quot; height=&quot;17.582pt&quot; viewBox=&quot;-2 -12.09 57.873 17.648&quot; role=&quot;img&quot;>
+<svg class=&quot;ltx-m&quot; style=&quot;left:173.9pt;top:7.851pt&quot; aria-label=&quot;\int _0^1 x^2\,dx = \frac {1}{3}&quot; data-tex-origin=&quot;literal&quot; data-tex=&quot;\int_0^1 x^2\,dx = \frac{1}{3}&quot; xmlns=&quot;http://www.w3.org/2000/svg&quot; xmlns:xlink=&quot;http://www.w3.org/1999/xlink&quot; width=&quot;57.657pt&quot; height=&quot;17.582pt&quot; viewBox=&quot;-2 -12.09 57.873 17.648&quot; role=&quot;img&quot;>
 <title>\int _0^1 x^2\,dx = \frac {1}{3}</title><desc>Formula</desc>
 <defs>
 <path id=&quot;ltx-f0-0-1018&quot; d=&quot;M497 -805C421 -805 370 -747 344 -630C340 -613 335 -578 328 -526L315 -425C301 -313 292 -230 288 -175L269 72C262 169 246 276 168 276C147 276 129 271 114 261C135 255 146 241 146 219C146 192 128 173 101 173C71 173 56 189 56 220C56 273 111 306 168 306C249 306 305 246 335 127C356 43 375 -107 391 -324L410 -571C414 -628 421 -673 430 -705C443 -747 452 -775 498 -775C519 -775 537 -770 551 -760C530 -754 519 -740 519 -718C519 -691 537 -672 564 -672C594 -672 609 -688 609 -719C609 -772 554 -805 497 -805Z&quot;/>
@@ -2000,7 +353,7 @@ alternative text is its source.</title>
 <rect x=&quot;49.173&quot; y=&quot;-2.7&quot; width=&quot;3.5&quot; height=&quot;0.4&quot;/>
 <use xlink:href=&quot;#ltx-f0-0-18&quot; transform=&quot;matrix(0.007 0 0 0.007 49.173 -3.94)&quot;/>
 </svg>
-<span class=&quot;ltx-a&quot;>$\int _0^1 x^2\,dx = \frac {1}{3}$ </span>
+<span aria-hidden=&quot;true&quot; class=&quot;ltx-a&quot;>$\int _0^1 x^2\,dx = \frac {1}{3}$ </span>
 </div>
 </body>
 </html>
@@ -2017,14 +370,19 @@ alternative text is its source.&lt;/title&gt;
 &lt;style&gt;
 @font-face { font-family: "LeAnTeX NewCM10-Book"; src: url("fonts/NewCM10-Book.otf") format("opentype"); }
 @font-face { font-family: "LeAnTeX NewCM10-BookItalic"; src: url("fonts/NewCM10-BookItalic.otf") format("opentype"); }
-… (72 more lines)</pre><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/main/docs/back-ends.md"><code>docs/back-ends.md</code></a>, section “HTML”, as committed</div><ul><li><p>The text is text: runs of glyphs (a word, or the part of a word in one font) in <code>span</code>s at
+… (72 more lines)</pre><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/dc3e47008bddeac29c3dcaf9d9ecf6baccf9189f/docs/back-ends.md"><code>docs/back-ends.md</code></a>, section “HTML”, as committed</div><ul><li><p>The text is text: runs of glyphs (a word, or the part of a word in one font) in <code>span</code>s at
 TeX&#39;s positions, set by the browser in the same fonts (<code>@font-face</code> rules that load the files
-of <code>fonts/newcomputermodern</code> from <code>--font-url</code>). Interword spaces are kept in the text, so
+of <code>fonts/newcomputermodern</code> from <code>--font-url</code>. Without <code>--font-url</code>, <code>leantex-render</code> copies
+the font files that the page uses, and their license files, into a folder <code>fonts/</code> beside the
+page).
+Interword spaces are kept in the text, so
 copying and searching work; justified and hyphenated lines keep TeX&#39;s breaks and spacing.</p>
 </li><li><p>A run is placed by its baseline without knowing the font&#39;s ascent: a baseline-aligned flex box
 whose first item is an empty strut two ems tall.</p>
-</li><li><p>Formulas are inline SVG pictures with <code>role=&quot;img&quot;</code>, the source as <code>aria-label</code> and as hidden
-text.</p>
+</li><li><p>Each formula has a single accessible SVG with <code>role=&quot;img&quot;</code>. Its <code>aria-label</code>, <code>&lt;title&gt;</code>
+and visually hidden copy text use the normalized spelling of direct TeX or the visible
+mathematics reconstructed from its expanded parse tree. Continuation graphics and
+duplicate copy text are hidden from assistive technology.</p>
 </li><li><p>One style sheet, no script and no event handler; positions are <code>style</code> attributes. The page
 works under a content security policy such as <code>default-src &#39;none&#39;; style-src &#39;unsafe-inline&#39;; font-src &lt;the fonts&#39; origin&gt;</code>.</p>
 </li><li><p>For a stricter policy, a document&#39;s pages can take every position from a generated style
@@ -2033,7 +391,51 @@ each element gets a class of its own and the page links <code>document.css</code
 <code>style-src &lt;the sheet&#39;s origin&gt;</code> without <code>&#39;unsafe-inline&#39;</code>. Inline styles stay the default:
 one self-contained file, nothing to keep beside it.</p>
 </li></ul>
-</div></section><section><h2 id="back-ends-faces">2.5.3. Drawing KaTeX's Faces with New Computer Modern<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=back-ends-faces" title="Permalink">🔗</a></span></h2><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/main/docs/back-ends.md"><code>docs/back-ends.md</code></a>, section “Fonts”, as committed</div><div class="ltx-table-wrap"><table class="ltx-quote-table"><thead><tr><th>What</th><th>Files</th></tr></thead><tbody><tr><td>Text (<code>\rmfamily</code>, the default)</td><td><code>NewCM10-Book</code>, <code>NewCM10-BookItalic</code>, <code>NewCM10-Bold</code>, <code>NewCM10-BoldItalic</code>; <code>NewCM08-Book</code> and <code>NewCM08-BookItalic</code> up to 8 points</td></tr><tr><td>Sans serif</td><td><code>NewCMSans10-Book</code>, <code>-BookOblique</code>, <code>-Bold</code>, <code>-BoldOblique</code>; the 8-point designs up to 8 points</td></tr><tr><td>Typewriter</td><td><code>NewCMMono10-Book</code>, <code>-BookItalic</code>, <code>-Bold</code>, <code>-BoldOblique</code></td></tr><tr><td>Slanted, small capitals</td><td>the upright font slanted by 0.25; its <code>smcp</code> feature</td></tr><tr><td>Math</td><td><code>NewCMMath-Book</code> (and <code>NewCMMath-Bold</code> for bold upright)</td></tr></tbody></table></div>
+<p>The HTML written by <code>render</code> and <code>leantex-render</code> marks the first graphic of each formula
+with <code>data-tex-origin</code>. The value <code>literal</code> means that <code>data-tex</code> holds the exact formula
+body, with its original spaces and line breaks. Read the decoded HTML attribute. The body
+excludes the delimiters. For example, <code>$\text{Hello}$</code> has the literal body <code>\text{Hello}</code>
+and the normalized label <code>\text {Hello}</code>. With <code>--math</code>, the input itself is the body.</p>
+<p>For fragments and documents the dispatcher records the original character positions of
+direct <code>$…$</code>, <code>$$…$$</code>, <code>\(…\)</code>, <code>\[…\]</code> and simple <code>equation</code>, <code>equation*</code> and <code>displaymath</code>
+bodies. The writer matches the normalized spelling, display mode and number of occurrences
+across all pages. Repeated identical spellings are safe even if a float changes their order.
+Conflicting spellings, comments, custom macros, derived alignment cells and bodies without
+verified offsets get <code>reconstructed</code> and no <code>data-tex</code>. Verbatim preprocessing that changes
+the input disables literal attribution for that document.</p>
+<p>The math lexer distinguishes comments, escaped percent signs and verbatim tokens such
+as <code>\verb|50%|</code>. Only visible parser handlers, symbols and selected built-in aliases are
+eligible for literal TeX. In a scope with redefined parser controls, even built-in aliases
+can discard their arguments. The writer withholds literal bodies for controls in that
+scope. A simple formula such as <code>$V$</code> can still carry a literal body.</p>
+<p>The alternative travels with the first part of each formula. When its spelling is unsafe
+or depends on custom expansion, the typesetter uses the same expanded tree that produced
+the drawing. For example, after <code>\newcommand{\half}[1]{\frac{#1}{2}}</code>, the alternative
+and copy text for <code>$\half{a+b}$</code> contain <code>\frac{a+b}{2}</code>. Scripts retain their groups.
+Only the visible branch of <code>\mathchoice</code> contributes text. Phantom contents and discarded
+arguments contribute none. A formula with no visible content or without a supported
+structural reading gets a generic label. Layout-specific substitutions can give different
+readings. In particular the TeX-rule layout supplies its own <code>\pmod</code> body, whereas the
+KaTeX-compatible layout expands <code>\pmod</code> through <code>\pod</code>.</p>
+<p>Reconstruction preserves relation overlays such as <code>\notin</code>, the alignment of overlapping
+boxes, cancellation and strike marks, phase and angle marks, and ordinary and mathematical
+frames. Text retains word spaces, escaped punctuation, its font command and nested math.
+The accessible spelling can differ from the input. For instance, an expanded <code>\neq</code> can
+read <code>\not =</code>. Only the drawing branch can supply the negation. A separate MathML branch
+cannot insert or remove it.</p>
+<p>An unfamiliar slash displacement in the membership overlay, a box with a color outside
+the sixteen basic CSS names, and unsupported parse nodes receive a generic alternative
+when reconstruction is needed. The drawing can still carry its explicit fill color.
+Text and formula alternatives do not describe every typographical adjustment.</p>
+<p>For local inspection, <code>Text.typesetWithSources</code> and <code>Doc.typesetDocumentWithSources</code> return
+a <code>Text.Sourced</code> value. Its <code>result</code> is the usual fragment or document. Its <code>spans</code> describe
+direct bodies seen during the final pass, in execution order. <code>run.excerpts? source</code> returns
+those bodies only for the original input. Keep this map private as excerpts may include
+comments. <code>Backend.htmlPagesWithSources fonts run source</code> writes document HTML. A source
+mismatch disables literal attributes. The low-level <code>htmlPages</code> and <code>htmlFragment</code> writers
+have no source map or macro definitions. They mark alternatives as reconstructed and rely
+on the caller to supply public formula text.</p>
+</div></section><section><h2 id="back-ends-faces">2.6.3. Drawing KaTeX's Faces with New Computer Modern<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=back-ends-faces&amp;canonical=1" title="Permalink">🔗</a></span></h2><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/dc3e47008bddeac29c3dcaf9d9ecf6baccf9189f/docs/back-ends.md"><code>docs/back-ends.md</code></a>, section “Fonts”, as committed</div><div class="ltx-table-wrap"><table class="ltx-quote-table"><thead><tr><th>What</th><th>Files</th></tr></thead><tbody><tr><td>Text (<code>\rmfamily</code>, the default)</td><td><code>NewCM10-Book</code>, <code>NewCM10-BookItalic</code>, <code>NewCM10-Bold</code>, <code>NewCM10-BoldItalic</code>; <code>NewCM08-Book</code> and <code>NewCM08-BookItalic</code> up to 8 points</td></tr><tr><td>Sans serif</td><td><code>NewCMSans10-Book</code>, <code>-BookOblique</code>, <code>-Bold</code>, <code>-BoldOblique</code>; the 8-point designs up to 8 points</td></tr><tr><td>Typewriter</td><td><code>NewCMMono10-Book</code>, <code>-BookItalic</code>, <code>-Bold</code>, <code>-BoldOblique</code></td></tr><tr><td>Slanted, small capitals</td><td>the upright font slanted by 0.25; its <code>smcp</code> feature</td></tr><tr><td>Math</td><td><code>NewCMMath-Book</code> (and <code>NewCMMath-Bold</code> for bold upright)</td></tr></tbody></table></div>
 <p>The text layer chooses the file for a font as the package&#39;s own <code>fontspec</code> files do
 (<code>LeAnTeX.Text.newComputerModernFace</code>). With these fonts, the text layer gives LuaLaTeX&#39;s
 horizontal lists, lines and paragraph boxes for all 174 paragraphs of the text corpus, as it
@@ -2058,17 +460,59 @@ are drawn as KaTeX gives them, not from the math font&#39;s glyph assemblies.</p
 </li><li><p>Text inside formulas (<code>\text</code>) uses the math layout&#39;s text faces, drawn with the math font&#39;s
 upright letters, not with the text layer&#39;s fonts.</p>
 </li></ul>
-</div></section><section><h2 id="back-ends-mathml">2.5.4. MathML<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=back-ends-mathml" title="Permalink">🔗</a></span></h2><code class="hl lean block" data-lean-context="examples"><span class="has-info information" data-verso-hover="11"><span class="hover-container"><span class="hover-info messages"><code class="verso-message information"><span class="text"></span><span class="highlighted"><span class="inter-text"></span><span class="literal string token" data-binding data-verso-hover="170">"&lt;math xmlns=\"http://www.w3.org/1998/Math/MathML\"&gt;&lt;semantics&gt;&lt;mrow&gt;&lt;msup&gt;&lt;mrow&gt;&lt;mi&gt;x&lt;/mi&gt;&lt;/mrow&gt;&lt;mrow&gt;&lt;mn&gt;2&lt;/mn&gt;&lt;/mrow&gt;&lt;/msup&gt;&lt;/mrow&gt;&lt;annotation encoding=\"application/x-tex\"&gt;x^2&lt;/annotation&gt;&lt;/semantics&gt;&lt;/math&gt;"</span><span class="inter-text"></span></span></code></span></span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.eval-2752">#eval</span></span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.match-2758" data-verso-hover="13">match</span><span class="inter-text"> </span><a href="API-Reference/LeAnTeX___Backend___MathML/#LeAnTeX___Backend___mathML" title="Documentation for LeAnTeX.Backend.mathML"><span class="const token" data-binding="const-LeAnTeX.Backend.mathML" data-verso-hover="166">LeAnTeX.Backend.mathML</span></a><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="171">"x^2"</span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.match-2758" data-verso-hover="13">with</span><span class="inter-text">
+</div></section><section><h2 id="back-ends-mathml">2.6.4. MathML<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=back-ends-mathml&amp;canonical=1" title="Permalink">🔗</a></span></h2><code class="hl lean block" data-lean-context="examples"><span class="has-info information" data-verso-hover="11"><span class="hover-container"><span class="hover-info messages"><code class="verso-message information"><span class="text"></span><span class="highlighted"><span class="inter-text"></span><span class="literal string token" data-binding data-verso-hover="225">"&lt;math xmlns=\"http://www.w3.org/1998/Math/MathML\"&gt;&lt;semantics&gt;&lt;mrow&gt;&lt;msup&gt;&lt;mrow&gt;&lt;mi&gt;x&lt;/mi&gt;&lt;/mrow&gt;&lt;mrow&gt;&lt;mn&gt;2&lt;/mn&gt;&lt;/mrow&gt;&lt;/msup&gt;&lt;/mrow&gt;&lt;annotation encoding=\"application/x-tex\"&gt;x^2&lt;/annotation&gt;&lt;/semantics&gt;&lt;/math&gt;"</span><span class="inter-text"></span></span></code></span></span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.eval-2752">#eval</span></span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.match-2758" data-verso-hover="13">match</span><span class="inter-text"> </span><a href="API-Reference/LeAnTeX___Backend___MathML/#LeAnTeX___Backend___mathML" title="Documentation for LeAnTeX.Backend.mathML"><span class="const token" data-binding="const-LeAnTeX.Backend.mathML" data-verso-hover="221">LeAnTeX.Backend.mathML</span></a><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="226">"x^2"</span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.match-2758" data-verso-hover="13">with</span><span class="inter-text">
   </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-2800">|</span><span class="inter-text"> </span><span class="const token" data-binding="const-Except.ok" data-verso-hover="17">.ok</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.17" data-verso-hover="56">m</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-2800">=&gt;</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.17" data-verso-hover="56">m</span><span class="inter-text">
   </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-2800">|</span><span class="inter-text"> </span><span class="const token" data-binding="const-Except.error" data-verso-hover="20">.error</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.32" data-verso-hover="56">e</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-2800">=&gt;</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.32" data-verso-hover="56">e</span><span class="inter-text">
-</span><span class="unknown token" data-binding></span></code><pre class="hl lean lean-output information"><span class="verso-message"><span class="text"></span><span class="text"></span><span class="highlighted"><span class="literal string token" data-binding data-verso-hover="170">"&lt;math xmlns=\"http://www.w3.org/1998/Math/MathML\"&gt;&lt;semantics&gt;&lt;mrow&gt;&lt;msup&gt;&lt;mrow&gt;&lt;mi&gt;x&lt;/mi&gt;&lt;/mrow&gt;&lt;mrow&gt;&lt;mn&gt;2&lt;/mn&gt;&lt;/mrow&gt;&lt;/msup&gt;&lt;/mrow&gt;&lt;annotation encoding=\"application/x-tex\"&gt;x^2&lt;/annotation&gt;&lt;/semantics&gt;&lt;/math&gt;"</span></span></span></pre><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/main/docs/back-ends.md"><code>docs/back-ends.md</code></a>, section “MathML”, as committed</div><p><code>mathML</code> (<code>LeAnTeX/Backend/MathML.lean</code>) writes a formula&#39;s parse tree as MathML Core, for a
+</span><span class="unknown token" data-binding></span></code><pre class="hl lean lean-output information"><span class="verso-message"><span class="text"></span><span class="text"></span><span class="highlighted"><span class="literal string token" data-binding data-verso-hover="225">"&lt;math xmlns=\"http://www.w3.org/1998/Math/MathML\"&gt;&lt;semantics&gt;&lt;mrow&gt;&lt;msup&gt;&lt;mrow&gt;&lt;mi&gt;x&lt;/mi&gt;&lt;/mrow&gt;&lt;mrow&gt;&lt;mn&gt;2&lt;/mn&gt;&lt;/mrow&gt;&lt;/msup&gt;&lt;/mrow&gt;&lt;annotation encoding=\"application/x-tex\"&gt;x^2&lt;/annotation&gt;&lt;/semantics&gt;&lt;/math&gt;"</span></span></span></pre><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/dc3e47008bddeac29c3dcaf9d9ecf6baccf9189f/docs/back-ends.md"><code>docs/back-ends.md</code></a>, section “MathML”, as committed</div><p>The standalone MathML API retains its caller-supplied TeX in an annotation, including
+comments. Pass only input intended for publication. The HTML exports above use SVG.</p>
+<p><code>mathML</code> (<code>LeAnTeX/Backend/MathML.lean</code>) writes a formula&#39;s parse tree as MathML Core, for a
 page that shows the formula as a picture and wants screen readers and other software to read
 it: identifiers, numbers and operators with their characters, fractions, roots, scripts and
 limits, fences, accents, braces, matrices, text, font changes as Unicode&#39;s mathematical
 alphanumeric characters, the source as an <code>application/x-tex</code> annotation. Spacing, colours,
 sizes and boxes keep only their content. Text is escaped and nesting past 200 levels is left
 out. It is not drawn: the picture stays the formula&#39;s appearance.</p>
-</div></section><section><h2 id="back-ends-not">2.5.5. What the Back Ends Do Not Do<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=back-ends-not" title="Permalink">🔗</a></span></h2><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/main/docs/back-ends.md"><code>docs/back-ends.md</code></a>, section “Not implemented”, as committed</div><ul><li><p>No PDF: pages are SVG pictures and HTML sheets (<em>Documents</em>, above).</p>
+<p>The writer puts adjacent digits and one decimal point in one number. In <code>12^3</code> and <code>12³</code>
+the base is 12. In <code>1{2}^3</code> the braces keep the 2 separate. The identifier in <code>\mathbf{v}</code>
+is a Unicode bold letter. The identifier in <code>v</code> is a different letter. The same distinction
+applies to digits. The writer keeps Unicode mathematical letters and digits in the source
+alphabet. A script on a closing parenthesis applies to the expression in parentheses.
+The same rule applies to paired brackets, braces, angle brackets, floors, ceilings and
+explicit vertical fences such as <code>\lvert</code> and <code>\rvert</code>. Sized fences such as <code>\bigl(</code> and
+<code>\bigr)</code> can nest with other pairs. If the closer has no matching opener, only the closer
+gets the script. In delimiter commands, <code>&lt;</code> and <code>\lt</code> give the same angle bracket as
+<code>\langle</code>. The same rule applies to <code>&gt;</code>, <code>\gt</code> and <code>\rangle</code>. Outside these commands,
+the comparison signs keep their usual meaning.</p>
+<p>Each line break starts a table row. Each explicit equation tag keeps its text, punctuation
+and formulas. An alignment has a cell for the tag on each row if it has any tags. Automatic
+numbers start at 1 for each formula, as in the default display list. Only rows with an
+automatic number advance the count. The formula API has no document counter or reference
+lookup. The annotation keeps the input except for characters that XML cannot contain.</p>
+<p>After <code>lake build</code>, run <code>node tools/check-mathml.mjs</code> with Playwright and Chromium.
+The test reads the browser accessibility tree for inline and display formulas. It checks
+the text under each role, including the rows of an alignment. Speech depends on the reader.</p>
+<p>The writer gives each part of the formula the math style that the layout gives it in the
+picture. The styles are display, text, script and scriptscript, each cramped or not. MathML
+Core sets most of these styles from the structure: scripts, fractions and roots change the style
+as TeX does. In some positions, the style of TeX is different: after a style command such as
+<code>\displaystyle</code>, in <code>\dfrac</code> and <code>\tfrac</code>, in a lower limit, the index of a root, the base of a
+brace and a table cell. In these positions, the writer adds an <code>mstyle</code> with <code>displaystyle</code>,
+<code>scriptlevel</code> or <code>math-shift</code>. The layout stops at scriptscript, but MathML Core makes each
+script level after level 2 smaller. Thus the writer sets <code>scriptlevel=&quot;2&quot;</code> where the markup goes
+deeper. <code>\mathchoice</code> uses the branch of the style. The scripts of a large operator are limits
+(<code>munderover</code>) only where the layout puts them above and below the operator. The note of
+<code>\overbrace</code> goes above the brace, and the note of <code>\underbrace</code> goes below it. The writer
+writes a formula in <code>\text</code> as MathML between the runs of text. Stretchy arrows and braces are
+their characters (from <code>stretchy.ts</code> of KaTeX).</p>
+<p>A test reads the MathML as a MathML Core renderer reads it. For formulas with all changes of
+style, inline and in display mode, it compares the style of each letter, digit, Greek letter,
+letter of a math alphabet and mathematical operator with the style in the layout. It also makes
+sure that no <code>mstyle</code> contains only one other <code>mstyle</code>.</p>
+<p>Known limits: <code>\html@mathml</code> writes its MathML branch, but the picture shows its HTML branch, as
+in KaTeX. <code>\underbrace{…}_{…}^{…}</code> keeps the two notes, but the layout shows only one. A
+<code>\middle</code> delimiter is an <code>mo</code>. The test does not compare its style, because the layout draws it
+as a delimiter.</p>
+</div></section><section><h2 id="back-ends-not">2.6.5. What the Back Ends Do Not Do<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=back-ends-not&amp;canonical=1" title="Permalink">🔗</a></span></h2><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/dc3e47008bddeac29c3dcaf9d9ecf6baccf9189f/docs/back-ends.md"><code>docs/back-ends.md</code></a>, section “Not implemented”, as committed</div><ul><li><p>No PDF: pages are SVG pictures and HTML sheets (<em>Documents</em>, above).</p>
 </li><li><p>In HTML, text inside formulas is not selectable as text (the formula&#39;s source is); <code>\rule</code>s and
 glyphs drawn as outlines outside formulas are one SVG picture per line.</p>
 </li><li><p>Fonts other than New Computer Modern for drawing formulas need a <code>FontSet</code> of their own; the
@@ -2076,4 +520,4 @@ text layer takes any fonts through its resolver.</p>
 </li><li><p><code>leantex-render</code> takes about 1.6 s of processor time for a small sample (one core of an
 Apple M2 Ultra), most of it reading the fonts.</p>
 </li></ul>
-</div></section></section><footer class="ltx-footer">LeAnTeX · <a href="https://github.com/eric-vergo/LeAnTeX">Source</a> · Apache License 2.0 · every picture in this manual was typeset by LeAnTeX when the manual was built</footer><nav class="prev-next-buttons"><a class="local-button active" href="Guide/Fonts-and-Metrics/#fonts" rel="prev" title="2.4. Fonts and Metrics"><span class="arrow">←</span><span class="where">2.4. Fonts and Metrics</span></a><a class="local-button active" href="Guide/Macros/#macros" rel="next" title="2.6. Macros"><span class="where">2.6. Macros</span><span class="arrow">→</span></a></nav></div></main></div></body></html>
+</div></section></section><footer class="ltx-footer">LeAnTeX · Source <a class="ltx-revision" href="https://github.com/eric-vergo/LeAnTeX/commit/dc3e47008bddeac29c3dcaf9d9ecf6baccf9189f">dc3e47008bddeac29c3dcaf9d9ecf6baccf9189f</a> · Apache License 2.0 · every picture in this manual was typeset by LeAnTeX when the manual was built</footer><nav class="prev-next-buttons"><a class="local-button active" href="Guide/Labels___-Built-in-Fonts-and-Pieces/#labels" rel="prev" title="2.5. Labels, Built-in Fonts and Pieces"><span class="arrow">←</span><span class="where">2.5. Labels, Built-in Fonts and Pieces</span></a><a class="local-button active" href="Guide/Macros/#macros" rel="next" title="2.7. Macros"><span class="where">2.7. Macros</span><span class="arrow">→</span></a></nav></div></main></div></body></html>

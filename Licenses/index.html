@@ -4,1898 +4,250 @@
   if (!(path.endsWith("/") || path.endsWith(".html"))) {
     window.location.replace(`${proto}//${hostName}${path}/${srch}${hsh}`);
   }
-})()</script><script>// Enable TypeScript checking.
-// @ts-check
+})()</script><base href="./../"/><meta charset="utf-8"/><meta name="viewport" content="height=device-height, width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1"/><title>Licenses</title><script src="toc-resize-preload.js"></script><script src="theme-preload.js"></script><link rel="stylesheet" href="book.css"/><link rel="stylesheet" href="verso-vars.css"/><script defer="defer" src="-verso-search/elasticlunr.min.js"></script><script defer="defer" src="-verso-search/fuzzysort.min.js"></script><script defer="defer" src="-verso-search/search-index.js"></script><script type="module" src="-verso-search/search-init.js"></script><link rel="stylesheet" href="-verso-search/search-box.css"/><link rel="stylesheet" href="-verso-search/search-page.css"/><link rel="stylesheet" href="-verso-search/search-highlight.css"/><link rel="stylesheet" href="-verso-search/domain-display.css"/><script src="-verso-search/search-highlight.js" defer="defer"></script><script src="toc-resize.js" defer="defer"></script><script src="theme-toggle.js" defer="defer"></script><script src="-verso-data/katex/katex.js" defer="defer"></script><script src="-verso-data/katex/math.js" defer="defer"></script><script src="-verso-data/popper.min.js"></script><script src="-verso-data/verso-highlighted-code.js"></script><script src="-verso-data/tippy.umd.min.js"></script><link rel="stylesheet" href="-verso-data/tippy-border.css"/><link rel="stylesheet" href="-verso-data/tippy.css"/><link rel="stylesheet" href="-verso-data/verso-docstring.css"/><link rel="stylesheet" href="-verso-data/verso-highlighted-code.css"/><link rel="stylesheet" href="-verso-data/verso-table.css"/><link rel="stylesheet" href="-verso-data/katex/katex.css"/><style>/*
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Eric Vergo, GPT-6.3 Astra (OpenAI)
+*/
 
-// Applies a saved table-of-contents width before the first paint.
-//
-// This is a tiny inline counterpart to toc-resize.js: it runs in the page head so that
-// returning desktop readers do not see the default width flash to their saved width.
-// It only records the width in the --verso-toc-user-width custom property; the
-// stylesheet clamps it and ignores it on mobile, and toc-resize.js then takes over the
-// interactive resizing. Keep the storage key in sync with toc-resize.js.
+/* Keep the palette independent of the order of the extra stylesheets. */
+html:root {
+    --verso-text-font-family: system-ui, sans-serif;
+    --verso-structure-font-family: var(--verso-text-font-family);
+    --verso-code-font-family: Menlo, monospace;
+    --verso-background-color: #fff;
+    --verso-text-color: #152e42;
+    --verso-muted-color: #455b71;
+    --verso-link-color: #144fb0;
+    --verso-link-visited-color: #693493;
+    --verso-surface-color: #edf3fb;
+    --verso-border-color: #bfcedb;
+    --verso-warning-indicator-color: #996000;
+    --verso-code-info-hover-bg-color: #cfe2ff;
+    --verso-structure-color: var(--verso-text-color);
+    --verso-code-color: var(--verso-text-color);
+    --verso-code-background-color: var(--verso-background-color);
+    --verso-toc-background-color: var(--verso-background-color);
+    --verso-toc-border-color: var(--verso-border-color);
+    --verso-toc-link-color: var(--verso-text-color);
+    --verso-toc-link-hover-color: var(--verso-link-color);
+    --verso-toc-triangle-color: var(--verso-muted-color);
+}
 
-(function () {
-    try {
-        const saved = localStorage.getItem("verso-toc-width");
-        // Parse to a number (as toc-resize.js does) and write that back, so a stored
-        // value with stray whitespace becomes a valid length rather than `" 420 px"`.
-        const width = saved === null ? NaN : Number(saved);
-        if (Number.isFinite(width)) {
-            document.documentElement.style.setProperty("--verso-toc-user-width", `${width}px`);
+body > header {
+    box-shadow: none;
+    border-bottom: 1px solid var(--verso-border-color);
+}
+
+header .header-title {
+    color: var(--verso-link-color);
+    font: 600 1.2rem var(--verso-structure-font-family);
+}
+
+header .header-title h1 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+main h1 {
+    font: 600 1.65rem/1.12 var(--verso-structure-font-family);
+    letter-spacing: -0.035em;
+}
+
+main h2 {
+    font: 600 1.35rem/1.22 var(--verso-structure-font-family);
+}
+
+main h3 {
+    font: 600 1.19rem/1.28 var(--verso-structure-font-family);
+}
+
+main :is(h4, h5, h6) {
+    font: 600 1.06rem/1.32 var(--verso-structure-font-family);
+}
+
+main :is(p, dt, dd) {
+    line-height: 1.48;
+    overflow-wrap: anywhere;
+}
+
+main :where(section > dl:not([class]) > dt, p a:link) {
+    color: var(--verso-link-color);
+}
+
+main :where(p a:visited) {
+    color: var(--verso-link-visited-color);
+}
+
+a:focus-visible {
+    outline: 2px solid var(--verso-link-color);
+    outline-offset: 2px;
+}
+
+main section > pre:not([class]) {
+    box-sizing: border-box;
+    max-width: 100%;
+    overflow: auto;
+    padding: 0.8em 1em;
+    background: var(--verso-surface-color);
+    border-inline-start: 3px solid var(--verso-link-color);
+}
+
+main section > dl:not([class]) > dd {
+    margin: 0 0 0.5em;
+}
+
+/* Only consecutive term/definition pairs can share rows without changing the reading order. */
+@media screen {
+    @container main (min-width: 36rem) {
+        main section > dl:not([class]):has(> dt:first-child):has(> dd:last-child):not(:has(
+            > :not(dt, dd), > dt + dt, > dd + dd, > dd > :not(p), > dd > p + p
+        )) {
+            display: grid;
+            grid-template-columns: 30% minmax(0, 1fr);
+            gap: 0.4em;
         }
-    } catch (_) {
-        // Leave the default width in place when local storage is unavailable.
     }
-})();
-</script><script>/**
- * Copyright (c) 2026 Lean FRO LLC. All rights reserved.
- * Released under Apache 2.0 license as described in the file LICENSE.
- * Author: Eric Vergo
- */
+}
 
-// Enable TypeScript checking.
-// @ts-check
-
-// Applies a saved color theme before the first paint.
-//
-// This is the inline counterpart to theme-toggle.js: it runs in the page head so that a reader
-// who chose a theme does not see the page flash in the system's theme first. A saved choice of
-// "light" or "dark" becomes the root element's data-theme attribute; without one, the stylesheet
-// follows the system's color scheme. Keep the storage key in sync with theme-toggle.js.
-
-(function () {
-    try {
-        const saved = localStorage.getItem("verso-theme");
-        if (saved === "light" || saved === "dark") {
-            document.documentElement.setAttribute("data-theme", saved);
-        }
-    } catch (_) {
-        // Follow the system's color scheme when local storage is unavailable.
+@media (prefers-reduced-motion: reduce) {
+    html:root {
+        --verso-toc-transition-time: 0s;
     }
-})();
-</script><base href="./../"/><meta charset="utf-8"/><meta name="viewport" content="height=device-height, width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1"/><title>Licenses</title><link rel="stylesheet" href="book.css"/><link rel="stylesheet" href="verso-vars.css"/><script defer="defer" src="-verso-search/elasticlunr.min.js"></script><script defer="defer" src="-verso-search/fuzzysort.min.js"></script><script defer="defer" src="-verso-search/searchIndex.js"></script><script defer="defer" src="-verso-search/search-config.js"></script><script type="module" src="-verso-search/search-init.js"></script><link rel="stylesheet" href="-verso-search/search-box.css"/><link rel="stylesheet" href="-verso-search/search-page.css"/><link rel="stylesheet" href="-verso-search/search-highlight.css"/><link rel="stylesheet" href="-verso-search/domain-display.css"/><script src="-verso-search/search-highlight.js" defer="defer"></script><script src="toc-resize.js" defer="defer"></script><script src="theme-toggle.js" defer="defer"></script><script src="-verso-data/katex/katex.js" defer="defer"></script><script src="-verso-data/katex/math.js" defer="defer"></script><script src="-verso-data/popper.min.js"></script><script src="-verso-data/tippy-bundle.umd.min.js"></script><link rel="stylesheet" href="-verso-data/tippy-border.css"/><link rel="stylesheet" href="-verso-data/katex/katex.css"/><style>
+}
+
+/* The standard dark palette can also match print through data-theme or system preference. */
+@media print {
+    html:root, html:root[data-theme] {
+        color-scheme: light;
+        --verso-selected-color: var(--verso-surface-color);
+        --verso-docstring-border-color: var(--verso-muted-color);
+        --verso-tooltip-color: var(--verso-text-color);
+        --verso-tooltip-bg-color: var(--verso-surface-color);
+        --verso-tooltip-border-color: var(--verso-muted-color);
+        --verso-tooltip-separator-color: var(--verso-border-color);
+        --verso-info-indicator-color: var(--verso-link-color);
+        --verso-tooltip-info-border-color: var(--verso-link-color);
+        --verso-code-warning-hover-bg-color: #fff3cd;
+        --verso-tooltip-warning-border-color: var(--verso-warning-indicator-color);
+        --verso-code-error-hover-bg-color: #f8d7da;
+        --verso-error-indicator-color: #b32020;
+        --verso-message-error-color: var(--verso-error-indicator-color);
+        --verso-tooltip-error-border-color: var(--verso-error-indicator-color);
+        --verso-tactic-state-color: var(--verso-text-color);
+        --verso-tactic-state-bg-color: var(--verso-background-color);
+        --verso-tactic-state-border-color: var(--verso-muted-color);
+        --verso-tactic-toggle-color: var(--verso-muted-color);
+        --verso-tactic-toggle-checked-color: var(--verso-text-color);
+        --verso-code-hover-bg-color: var(--verso-surface-color);
+    }
+
+    body > header, #toc, #toggle-toc-click, .prev-next-buttons, .toc-resize-handle {
+        display: none;
+    }
+
+    body .with-toc, body .with-toc > main {
+        margin: 0;
+        padding: 0;
+    }
+
+    main section > pre:not([class]),
+    main section > pre.hl.lean,
+    main section > code.hl.lean.block,
+    main section > pre code.hl.lean,
+    main section > pre:not([class]) code {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        overflow: visible;
+    }
+
+    main :is(h1, h2, h3, h4, h5, h6, dt) {
+        break-after: avoid;
+    }
+}
+
+@media screen {
+  html:root[data-theme=dark] {
+    --verso-background-color: #131d2a;
+    --verso-text-color: #f3f6ff;
+    --verso-muted-color: #b8c7db;
+    --verso-link-color: #8dc1ff;
+    --verso-link-visited-color: #d2abff;
+    --verso-surface-color: #1d3046;
+    --verso-border-color: #41556e;
+    --verso-warning-indicator-color: #ffbf54;
+    --verso-code-info-hover-bg-color: #23407a;
+  }
+}
+@media screen and (prefers-color-scheme: dark) {
+  html:root:not([data-theme=light]) {
+    --verso-background-color: #131d2a;
+    --verso-text-color: #f3f6ff;
+    --verso-muted-color: #b8c7db;
+    --verso-link-color: #8dc1ff;
+    --verso-link-visited-color: #d2abff;
+    --verso-surface-color: #1d3046;
+    --verso-border-color: #41556e;
+    --verso-warning-indicator-color: #ffbf54;
+    --verso-code-info-hover-bg-color: #23407a;
+  }
+}
+</style><style>
 .ltx-sample { margin: 1.25em 0; }
 .ltx-sample .ltx-paper {
-  background: #fff; border: 1px solid #d0d0d0; border-radius: 4px; padding: 0.75em;
+  color: #1f2328; background: #fff; border: 1px solid #d0d0d0; border-radius: 4px; padding: 0.75em;
   display: flex; flex-wrap: wrap; gap: 1em; align-items: flex-start; overflow-x: auto;
 }
 .ltx-sample.ltx-pages .ltx-paper { background: #ececec; }
 .ltx-sample.ltx-pages .ltx-picture { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25);
   max-width: min(100%, 460px); height: auto; }
 .ltx-picture { max-width: 100%; height: auto; }
-.ltx-sample figcaption { font-size: 0.9em; color: #555; margin-top: 0.4em; }
+.ltx-sample figcaption { font-size: 0.9em; color: var(--verso-muted-color); margin-top: 0.4em; }
 .ltx-frame { width: 100%; border: 1px solid #d0d0d0; border-radius: 4px; background: #fff; }
 .ltx-quote { border-left: 3px solid #b8c4d6; padding: 0.2em 0 0.2em 1em; margin: 1.25em 0; }
-.ltx-quote-source { font-size: 0.85em; color: #555; margin-bottom: 0.5em; }
+.ltx-quote-source { font-size: 0.85em; color: var(--verso-muted-color); margin-bottom: 0.5em; }
+.ltx-font-sets, .ltx-font-scroll { display: contents; }
+.ltx-font-cue { display: none; }
+@media screen {
+  @container main (max-width: 42rem) {
+    .ltx-font-sets { display: block; }
+    .ltx-font-cue { display: block; color: var(--verso-muted-color);
+      font: 0.9em var(--verso-text-font-family); }
+    .ltx-font-scroll { display: block; overflow-x: auto; margin-block: 0.5em 1em; }
+    .ltx-font-scroll:focus-visible { outline: 2px solid var(--verso-link-color);
+      outline-offset: 2px; }
+    .ltx-font-scroll table { min-width: 43rem; }
+    .ltx-font-scroll th p { overflow-wrap: normal; }
+    .ltx-font-scroll th:nth-child(3) { min-width: 12em; }
+    .ltx-font-scroll th:last-child { min-width: 6em; }
+    .ltx-font-scroll td code, .ltx-font-scroll td:last-child p { white-space: nowrap; }
+  }
+}
 .ltx-table-wrap { overflow-x: auto; }
 .ltx-quote-table { border-collapse: collapse; font-size: 0.9em; }
 .ltx-quote-table th, .ltx-quote-table td { border: 1px solid #ccc; padding: 0.3em 0.5em;
   vertical-align: top; text-align: left; }
 .ltx-quote-table th { background: #f2f4f7; color: #1f2328; }
-p code, li code, td code { overflow-wrap: anywhere; }
+p code, li code, td code, .ltx-src code, .ltx-licence summary code { overflow-wrap: anywhere; }
 .ltx-quote-code, .ltx-licence pre { overflow-x: auto; font-size: 0.85em; }
 .ltx-licence { margin: 0.75em 0; }
 .ltx-licence summary { cursor: pointer; }
-.ltx-licence pre { white-space: pre-wrap; background: #f7f7f7; padding: 0.75em; }
-.ltx-footer { font-size: 0.85em; color: #666; margin: 3em 0 1em; }
+.ltx-licence pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 0.75em;
+  background: #f7f7f7; color: #1f2328; }
+.ltx-footer { font-size: 0.85em; color: var(--verso-muted-color); margin: 3em 0 1em; }
+.ltx-revision { overflow-wrap: anywhere; }
 .ltx-run { font-size: 0.85em; }
-</style><style>
-
-.hl.lean {
-  white-space: pre;
-  font-weight: normal;
-  font-style: normal;
-  font-size: inherit;
-}
-
-.hl.lean .keyword {
-  color: var(--verso-code-keyword-color,);
-  font-weight: var(--verso-code-keyword-weight, bold);
-  font-style: var(--verso-code-keyword-style, normal);
-  font-family: var(--verso-code-keyword-font-family,);
-}
-
-.hl.lean .const {
-  color: var(--verso-code-const-color,);
-  font-weight: var(--verso-code-const-weight, normal);
-  font-style: var(--verso-code-const-style, normal);
-  font-family: var(--verso-code-const-font-family,);
-}
-
-.hl.lean .var {
-  color: var(--verso-code-var-color,);
-  font-weight: var(--verso-code-var-weight, normal);
-  font-style: var(--verso-code-var-style, italic);
-  font-family: var(--verso-code-var-font-family,);
-
-  position: relative;
-}
-
-.hl.lean .literal, .hl.lean .unknown {
-  color: var(--verso-code-color,);
-  font-weight: normal;
-  font-style: normal;
-  font-family: var(--verso-code-font-family,);
-}
-
-/* These lexically-classified token kinds default to the `.unknown` appearance. The rule follows
-   `.const` so it wins for the `anon-ctor` tokens, which also carry the `const` class. */
-.hl.lean .anon-ctor,
-.hl.lean .number,
-.hl.lean .char,
-.hl.lean .comment,
-.hl.lean .punctuation,
-.hl.lean .delim,
-.hl.lean .wildcard {
-  color: var(--verso-code-color,);
-  font-weight: normal;
-  font-style: normal;
-  font-family: var(--verso-code-font-family,);
-}
-
-.hover-container {
-  width: 0;
-  height: 0;
-  position: relative;
-  display: inline;
-}
-
-.hl.lean a {
-  color: inherit;
-  text-decoration: currentcolor underline dotted;
-}
-
-.hl.lean a:hover {
-  text-decoration: currentcolor underline solid;
-}
-
-/* Links inside tooltips show their underline only when hovered. */
-.tippy-box .hl.lean a {
-  text-decoration: none;
-}
-
-.hl.lean .hover-info {
-  white-space: normal;
-}
-
-.hl.lean .token .hover-info {
-  display: none;
-  position: absolute;
-  color: var(--verso-tooltip-color, black);
-  background-color: var(--verso-tooltip-bg-color, #e5e5e5);
-  border: 1px solid var(--verso-tooltip-border-color, black);
-  padding: 0.5rem;
-  z-index: 300;
-}
-
-.hl.lean .hover-info.messages {
-  max-height: 10rem;
-  overflow-y: auto;
-  overflow-x: hidden;
-  scrollbar-gutter: stable;
-  padding: 0 0.5rem 0 0;
-  display: block;
-}
-
-.hl.lean .hover-info code {
-  white-space: pre-wrap;
-  background: none;
-}
-
-.hl.lean .hover-info code:not(.verso-message) {
-  color: var(--verso-tooltip-color, black);
-}
-
-.hl.lean .hover-info.messages > code {
-  padding: 0.5rem;
-  display: block;
-  width: fit-content;
-}
-
-.hl.lean .hover-info.messages > code:only-child {
-  margin: 0;
-}
-
-.hl.lean .hover-info.messages > code {
-  margin: 0.1rem;
-}
-
-.hl.lean .hover-info.messages > code:not(:first-child) {
-  margin-top: 0rem;
-}
-
-.hl.lean {
-}
-
-.hl.lean.block {
-  display: block;
-}
-
-.hl.lean.inline {
-  display: inline;
-  white-space: pre-wrap;
-}
-
-.hl.lean * {
-}
-
-.hl.lean .token {
-  transition: all 0.25s; /* Slight fade for highlights */
-}
-
-@media (hover: hover) {
-  /* Hovered content nested in a collapsed tactic region keeps its plain background: the
-     region's proof state is the tooltip that appears there, and its label is what
-     highlights. `:where` keeps the exclusion out of the specificity computation. */
-  .hl.lean .token.binding-hl,
-  .hl.lean :is(.literal, .token.typed, .token[data-verso-hover]):hover:not(:where(.tactic:has(> .tactic-toggle:not(:checked)) > label *)) {
-    background-color: var(--verso-code-hover-bg-color, #eeeeee);
-    border-radius: 2px;
-    transition: none;
-  }
-
-  /* Within a hovered message span, token hover backgrounds are removed so the span's own
-     hover background shows across the whole span. The exception is a hovered documented
-     token, which keeps its background because its tooltip is the one shown. */
-  .hl.lean .has-info:hover .token.binding-hl:not(:hover),
-  .hl.lean .has-info:hover .token.binding-hl:not([data-verso-hover]),
-  .hl.lean .has-info:hover .literal:hover:not([data-verso-hover]),
-  .hl.lean .has-info:hover .token.typed:hover:not([data-verso-hover]) {
-    background-color: transparent;
-  }
-}
-
-
-.hl.lean .has-info .token:not(.tactic-state):not(.tactic-state *), .hl.lean .has-info .inter-text:not(.tactic-state):not(.tactic-state *) {
-  text-decoration-style: wavy;
-  text-decoration-line: underline;
-  text-decoration-thickness: from-font;
-  text-decoration-skip-ink: none;
-}
-
-/*
-The underline color comes from the nearest enclosing message span: each severity's span rule
-sets `--verso--region-indicator-color`, which inherits, so a region nested inside one of
-another severity keeps its own indicator color.
-*/
-.hl.lean .has-info :not(.tactic-state):not(.tactic-state *) {
-  text-decoration-color: var(--verso--region-indicator-color);
-}
-
-.hl.lean .has-info .hover-info {
-  display: none;
-  position: absolute;
-  transform: translate(0.25rem, 0.3rem);
-  color: var(--verso-tooltip-color, black);
-  border: 1px solid var(--verso-tooltip-border-color, black);
-  padding: 0.5rem;
-  z-index: 400;
-  text-align: left;
-}
-
-.hl.lean .has-info.error {
-  --verso--region-indicator-color: var(--verso-error-indicator-color, #ff0000);
-  --verso--region-hover-color: var(--verso-code-error-hover-color, currentcolor);
-  --verso--region-hover-bg-color: var(--verso-code-error-hover-bg-color, #ffb3b3);
-  color: var(--verso-code-error-color, currentcolor);
-  background-color: var(--verso-code-error-bg-color, transparent);
-}
-
-/*
-The hover highlight follows the tooltip: a message span highlights only when its own tooltip
-is the one that appears. When a hovered nested message span, a hovered documented token, or
-a hovered collapsed tactic label shows its own tooltip instead, the message span does not
-highlight. A span nested in a collapsed tactic region likewise stays plain, because hovering
-it shows the region's proof state; `:where` keeps that exclusion out of the specificity
-computation.
-
-The hover colors come from `--verso--region-hover-color` and `--verso--region-hover-bg-color`,
-which each severity's span rule sets. This keeps the hover conditions in this one rule, and
-because the properties inherit, a region nested inside one of another severity keeps its own
-hover colors.
-*/
-@media (hover: hover) {
-  .hl.lean .has-info:hover:not(:has(.has-info:hover)):not(:has([data-verso-hover]:hover)):not(:has(.tactic > label:hover + .tactic-toggle:not(:checked))):not(:where(.tactic:has(> .tactic-toggle:not(:checked)) > label *)) {
-    color: var(--verso--region-hover-color, currentcolor);
-    background-color: var(--verso--region-hover-bg-color, transparent);
-  }
-}
-
-.hl.lean .hover-info.messages > code.error {
-  background-color: var(--verso-tooltip-error-bg-color, #e5e5e5);
-  border-left: 0.2rem solid var(--verso-tooltip-error-border-color, #ffb3b3);
-}
-
-/*
-A tooltip that shows only messages of the box's own severity leaves severity styling to the
-box itself. When messages of several severities share the tooltip, or a `mixed` tooltip
-combines messages with other content (such as documentation), each message keeps its
-severity accent to distinguish them.
-*/
-.tippy-box .hl.lean.mixed > .hover-info.messages {
-  margin-bottom: 0.5rem;
-}
-
-.tippy-box[data-theme~='error'] .hl.lean:not(.mixed) .hover-info.messages:not(:has(> code.warning)):not(:has(> code.information)) > code.error {
-  background: none;
-  border: none;
-}
-
-.error .verso-message, .error .verso-message .token, .error .verso-message label {
-  color: var(--verso-message-error-color, #cc0000);
-}
-
-.error .verso-message .case-label:has(input[type="checkbox"])::before {
-  background-color: var(--verso-message-error-color, #cc0000) !important;
-}
-
-.hl.lean .has-info.warning {
-  --verso--region-indicator-color: var(--verso-warning-indicator-color, #e7a71d);
-  --verso--region-hover-color: var(--verso-code-warning-hover-color, currentcolor);
-  --verso--region-hover-bg-color: var(--verso-code-warning-hover-bg-color, #ffd580);
-  color: var(--verso-code-warning-color, currentcolor);
-  background-color: var(--verso-code-warning-bg-color, transparent);
-}
-
-.hl.lean .hover-info.messages > code.warning {
-  background-color: var(--verso-tooltip-warning-bg-color, #e5e5e5);
-  border-left: 0.2rem solid var(--verso-tooltip-warning-border-color, #ffd580);
-}
-
-.lean-output {
-  border-left: 0.2em solid transparent;
-  padding: 0 0 0 0.5em;
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
-}
-
-.lean-output.error {
-  border-color: var(--verso-output-error-color, var(--verso-error-indicator-color, #ff0000));
-}
-
-.lean-output.information {
-  border-color: var(--verso-output-info-color, var(--verso-info-indicator-color, #4777ff));
-}
-
-.lean-output.warning {
-  border-color: var(--verso-output-warning-color, var(--verso-warning-indicator-color, #e7a71d));
-}
-
-.tippy-box[data-theme~='warning'] .hl.lean:not(.mixed) .hover-info.messages:not(:has(> code.error)):not(:has(> code.information)) > code.warning {
-  background: none;
-  border: none;
-}
-
-.warning .verso-message, .warning .verso-message .token, .warning .verso-message label {
-  color: var(--verso-message-warning-color, currentcolor);
-}
-
-.warning .verso-message .case-label:has(input[type="checkbox"])::before {
-  background-color: var(--verso-message-warning-color, currentcolor) !important;
-}
-
-
-.hl.lean .has-info.information {
-  --verso--region-indicator-color: var(--verso-info-indicator-color, #4777ff);
-  --verso--region-hover-color: var(--verso-code-info-hover-color, currentcolor);
-  --verso--region-hover-bg-color: var(--verso-code-info-hover-bg-color, #4777ff);
-  color: var(--verso-code-info-color, currentcolor);
-  background-color: var(--verso-code-info-bg-color, transparent);
-}
-
-
-.hl.lean .hover-info.messages > code.information {
-  background-color: var(--verso-tooltip-info-bg-color, #e5e5e5);
-  border-left: 0.2rem solid var(--verso-tooltip-info-border-color, #4777ff);
-}
-
-.tippy-box[data-theme~='info'] .hl.lean:not(.mixed) .hover-info.messages:not(:has(> code.error)):not(:has(> code.warning)) > code.information {
-  background: none;
-  border: none;
-}
-
-.information .verso-message, .information .verso-message .token, .information .verso-message label {
-  color: var(--verso-message-info-color, currentcolor);
-}
-
-.information .verso-message .case-label:has(input[type="checkbox"])::before {
-  background-color: var(--verso-message-info-color, currentcolor) !important;
-}
-
-.hl.lean div.docstring {
-  font-family: var(--verso-text-font-family, sans-serif);
-  white-space: normal;
-  max-width: calc(min(40rem, 90vw));
-  width: max-content;
-}
-
-.hl.lean div.docstring > :last-child {
-  margin-bottom: 0;
-}
-
-.hl.lean div.docstring > :first-child {
-  margin-top: 0;
-}
-
-.hl.lean .hover-info .sep {
-  display: block;
-  width: auto;
-  margin-left: 1rem;
-  margin-right: 1rem;
-  margin-top: 0.5rem;
-  margin-bottom: 0.5rem;
-  padding: 0;
-  height: 1px;
-  border-top: 1px solid var(--verso-tooltip-separator-color, #ccc);
-}
-
-.hl.lean code {
-  font-family: var(--verso-code-font-family);
-}
-
-.hl.lean .tactic-state {
-  display: none;
-  position: relative;
-  width: fit-content;
-  border: 1px solid var(--verso-tactic-state-border-color, #888888);
-  border-radius: 0.1rem;
-  padding: 0.5rem;
-  font-family: sans-serif;
-  color: var(--verso-tactic-state-color, black);
-  background-color: var(--verso-tactic-state-bg-color, white);
-}
-
-.hl.lean.popup .tactic-state {
-  position: static;
-  display: block;
-  width: auto;
-  border: none;
-  padding: 0.5rem;
-  font-family: sans-serif;
-  background-color: var(--verso-tactic-state-bg-color, white);
-}
-
-
-.hl.lean .tactic {
-  position: relative;
-  display: inline;
-  vertical-align: top;
-  /* Without these, mobile Safari will start making font sizes inconsistent when its text size adjustment feature is triggered.*/
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
-}
-
-.hl.lean .tactic:has(> .tactic-toggle:checked) {
-  display: inline-grid;
-  grid-template-columns: 1fr;
-}
-
-.hl.lean .tactic-toggle:checked ~ .tactic-state {
-  display: inline-block;
-  vertical-align: top;
-  grid-row: 2;
-  justify-self: start;
-}
-
-.hl.lean .tactic > label {
-  position: relative;
-  grid-row: 1;
-  display: inline;
-}
-
-@media (hover: hover) {
-  /* Highlight a region on hover only when its own toggle is unchecked, and only the innermost
-     hovered region: `label:hover` bubbles to ancestor labels, so suppress the highlight on a region
-     whose label contains a more deeply nested hovered tactic label. The region's proof state is the
-     tooltip for everything else in its label, so the label keeps its highlight while any of that
-     content is hovered. */
-  .hl.lean .tactic:has(> .tactic-toggle:not(:checked)) > label:hover:not(:has(.tactic > label:hover)) {
-    background-color: var(--verso-code-hover-bg-color, #eeeeee);
-  }
-}
-
-.hl.lean .tactic-toggle {
-  position: absolute;
-  top: 0;
-  left: 0;
-  opacity: 0;
-  height: 0;
-  width: 0;
-  z-index: -10;
-}
-
-.hl.lean .tactic > label::after {
-  content: "";
-  border: 1px solid var(--verso-tactic-toggle-color, #bbbbbb);
-  /* These need to be em, not rem, to scale with the font */
-  border-radius: 1em;
-  height: 0.25em;
-  vertical-align: middle;
-  width: 0.6em;
-  margin-left: 0.1em;
-  margin-right: 0.1em;
-  display: inline-block;
-  transition: all 0.5s;
-}
-
-/*
-@media (hover: hover) {
-  .hl.lean .tactic > label:hover::after {
-    border: 1px solid #aaaaaa;
-    background-color: #aaaaaa;
-    transition: all 0.5s;
-  }
-}
-*/
-
-.hl.lean .tactic > label:has(+ .tactic-toggle:checked)::after {
-  border: 1px solid var(--verso-tactic-toggle-checked-color, #999999);
-  background-color: var(--verso-tactic-toggle-checked-color, #999999);
-  transition: all 0.5s;
-}
-
-.hl.lean .tactic-state .goal + .goal {
-  margin-top: 1.5em;
-}
-
-/*
-Some CSS frameworks customize details/summary in ways not compatible with Verso's output.
-*/
-
-.hl.lean details {
-  display: block !important;
-  margin: 0;
-}
-
-.hl.lean details summary {
-  display: list-item !important;
-  margin: 0;
-}
-
-.hl.lean details summary:focus {
-  outline: none;
-  outline-offset: none;
-  color: inherit;
-}
-
-.hl.lean ul > li {
-  margin-bottom: 0;
-}
-
-.hl.lean details summary::marker {
-  display: inline !important;
-}
-
-.hl.lean details > summary:first-of-type {
-  list-style-type: disclosure-closed;
-  list-style-position: inside;
-}
-
-.hl.lean details[open] > summary:first-of-type {
-  list-style-type: disclosure-open;
-}
-
-.hl.lean details summary::before, .hl.lean details summary::after {
-  content: "" !important;
-  background: none;
-  display: none;
-}
-
-.hl.lean .tactic-state summary {
-  /* These need to be em, not rem, to scale with the font */
-  margin-left: -0.5em;
-}
-
-.hl.lean .tactic-state details {
-  /* These need to be em, not rem, to scale with the font */
-  padding-left: 0.5em;
-}
-
-.hl.lean .case-label {
-  display: block;
-  position: relative;
-}
-
-.hl.lean .case-label input[type="checkbox"] {
-  position: absolute;
-  top: 0;
-  left: 0;
-  opacity: 0;
-  height: 0;
-  width: 0;
-  z-index: -10;
-}
-
-.hl.lean .case-label:has(input[type="checkbox"])::before {
-  display: inline-block;
-  background-color: currentcolor;
-  content: ' ';
-  transition: ease 0.2s;
-  margin-right: 0.7em;
-  clip-path: polygon(100% 0, 0 0, 50% 100%);
-  width: 0.6em;
-  height: 0.6em;
-  vertical-align: middle;
-}
-
-.hl.lean .case-label:has(input[type="checkbox"]:not(:checked))::before {
-  transform: rotate(-90deg);
-}
-
-.hl.lean .case-label:has(input[type="checkbox"]) {
-
-}
-
-.hl.lean .case-label:has(input[type="checkbox"]:checked) {
-
-}
-
-
-.hl.lean .labeled-case > :not(:first-child) {
-  max-height: 0px;
-  display: block;
-  overflow: hidden;
-  transition: max-height 0.1s ease-in;
-  /* These need to be em, not rem, to scale with the font */
-  margin-left: 0.5em;
-  margin-top: 0.1em;
-}
-
-.hl.lean .labeled-case:has(.case-label input[type="checkbox"]:checked) > :not(:first-child) {
-  max-height: 100%;
-}
-
-
-.hl.lean .goal-name::before {
-  font-style: normal;
-  content: "case ";
-}
-
-.hl.lean .goal-name {
-  font-style: italic;
-  font-family: var(--verso-code-font-family);
-  color: inherit;
-}
-
-.hl.lean .hypotheses {
-  display: table;
-}
-
-.hl.lean .hypothesis {
-  display: table-row;
-}
-
-.hl.lean .hypothesis > * {
-  display: table-cell;
-}
-
-
-.hl.lean .hypotheses .colon {
-  text-align: center;
-  /* This needs to be em, not rem, to scale with the font */
-  min-width: 1em;
-}
-
-.hl.lean .hypotheses .name {
-  text-align: right;
-}
-
-.hl.lean .hypotheses .name,
-.hl.lean .hypotheses .type,
-.hl.lean .conclusion .type {
-  font-family: var(--verso-code-font-family);
-}
-
-.tippy-box {
-  /* Without these, mobile Safari will start making font sizes inconsistent when its text size adjustment feature is triggered.*/
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
-}
-
-/*
-Tippy's stylesheet paints each arrow's fill triangle with the arrow element's `color` (its
-placement-specific `::before` rules use `border-color: initial`, which is `currentcolor`),
-and its border extension paints the outline triangle with the box's border color. Setting
-`color` on the arrow therefore matches it to the tooltip background for every placement.
-*/
-.tippy-box[data-theme~='lean'] {
-  background-color: var(--verso-tooltip-bg-color, #e5e5e5);
-  color: var(--verso-tooltip-color, black);
-  border: 1px solid var(--verso-tooltip-border-color, black);
-}
-.tippy-box[data-theme~='lean'] > .tippy-arrow {
-  color: var(--verso-tooltip-bg-color, #e5e5e5);
-}
-
-.tippy-box[data-theme~='message'][data-placement^='top'] > .tippy-arrow::before {
-  border-width: 11px 11px 0;
-}
-.tippy-box[data-theme~='message'][data-placement^='top'] > .tippy-arrow::after {
-  bottom: -11px;
-  border-width: 11px 11px 0;
-}
-.tippy-box[data-theme~='message'][data-placement^='bottom'] > .tippy-arrow::before {
-  border-width: 0 11px 11px;
-}
-.tippy-box[data-theme~='message'][data-placement^='bottom'] > .tippy-arrow::after {
-  top: -11px;
-  border-width: 0 11px 11px;
-}
-.tippy-box[data-theme~='message'][data-placement^='left'] > .tippy-arrow::before {
-  border-width: 11px 0 11px 11px;
-}
-.tippy-box[data-theme~='message'][data-placement^='left'] > .tippy-arrow::after {
-  right: -11px;
-  border-width: 11px 0 11px 11px;
-}
-
-.tippy-box[data-theme~='message'][data-placement^='right'] > .tippy-arrow::before {
-  border-width: 11px 11px 11px 0;
-}
-.tippy-box[data-theme~='message'][data-placement^='right'] > .tippy-arrow::after {
-  left: -11px;
-  border-width: 11px 11px 11px 0;
-}
-
-
-
-.tippy-box[data-theme~='warning'] {
-  background-color: var(--verso-tooltip-warning-bg-color, #e5e5e5);
-  color: var(--verso-tooltip-warning-color, black);
-  border: 3px solid var(--verso-tooltip-warning-border-color, #ffd580);
-}
-.tippy-box[data-theme~='warning'] > .tippy-arrow {
-  color: var(--verso-tooltip-warning-bg-color, #e5e5e5);
-}
-
-.tippy-box[data-theme~='error'] {
-  background-color: var(--verso-tooltip-error-bg-color, #e5e5e5);
-  color: var(--verso-tooltip-error-color, black);
-  border: 3px solid var(--verso-tooltip-error-border-color, #ffb3b3);
-}
-.tippy-box[data-theme~='error'] > .tippy-arrow {
-  color: var(--verso-tooltip-error-bg-color, #e5e5e5);
-}
-
-.tippy-box[data-theme~='info'] {
-  background-color: var(--verso-tooltip-info-bg-color, #e5e5e5);
-  color: var(--verso-tooltip-info-color, black);
-  border: 3px solid var(--verso-tooltip-info-border-color, #4777ff);
-}
-.tippy-box[data-theme~='info'] > .tippy-arrow {
-  color: var(--verso-tooltip-info-bg-color, #e5e5e5);
-}
-
-.tippy-box[data-theme~='tactic'] {
-  background-color: var(--verso-tactic-state-bg-color, white);
-  color: var(--verso-tactic-state-color, black);
-  border: 1px solid var(--verso-tactic-state-border-color, #888888);
-}
-.tippy-box[data-theme~='tactic'] > .tippy-arrow {
-  color: var(--verso-tactic-state-bg-color, white);
-}
-
-.extra-doc-links {
-  list-style-type: none;
-  margin-left: 0;
-  padding: 0;
-}
-
-.extra-doc-links > li {
-  display: inline-block;
-}
-
-.extra-doc-links > li:not(:last-child)::after {
-  content: '|';
-  display: inline-block;
-  margin: 0 0.25em;
-}
-
-.verso-message .trace {
-  display: block;
-}
-
-.verso-message .trace > summary::marker {
-  color: var(--verso-text-color, black);
-}
-
-.verso-message .trace-children {
-  margin: 0;
-  padding: 0;
-}
-
-.verso-message .trace-children > li {
-  list-style-type: none;
-  margin-left: 1.5em;
-}
-
-.verso-message .trace-children > li:not(:has(.trace)) {
-  margin-left: 0;
-}
-
-.verso-message .trace-class {
-  color: color-mix(in srgb, currentColor 70%, transparent);
-  font-weight: bold;
-  margin: 0;
-  padding: 0;
-}
-
-.verso-message .text {
-  white-space: pre-wrap;
-}
-
-</style><style>
-table.tabular {
-  margin: auto;
-  border-spacing: 1rem;
-}
-table.tabular.left-align {
-  margin-right: auto;
-  margin-left: 0;
-}
-table.tabular.center-align {
-  margin: auto;
-}
-table.tabular.right-align {
-  margin-left auto;
-  margin-right: 0;
-}
-table.tabular td, table.tabular th {
-  text-align: left;
-  vertical-align: top;
-}
-table.tabular td > p:first-child, table.tabular th > p:first-child {
-  margin-top: 0;
-}
-table.tabular td > p:last-child, table.tabular th > p:first-child {
-  margin-bottom: 0;
-}
-</style><style>
-.namedocs {
-  position: relative;
-  border: solid 1px var(--verso-docstring-border-color, #98B2C0);
-  border-radius: .5rem;
-  padding-top: var(--verso--box-padding);
-  margin-top: var(--verso--box-vertical-margin);
-  margin-bottom: var(--verso--box-vertical-margin);
-}
-
-.namedocs .text {
-  /* Causes margins on child elements to collapse inside the element, such
-     that the margins don't extend into parent with the background color.
-     The effect is that weird borders in the definition box don't happen anymore. */
-  display: flow-root;
-  /* Add a padding. this is the same as the margin applied to the first and last child.
-     The effect is that the padding looks the same size on all sides. */
-  padding: 0 var(--verso--box-padding);
-  border-top: 1px solid var(--verso-docstring-border-color, #98B2C0);
-}
-
-.namedocs .text > pre {
-  overflow-x: auto;
-}
-
-.namedocs .signature {
-  font-family: var(--verso-code-font-family);
-  margin-top: 0 !important;
-  margin-left: var(--verso--box-padding) !important;
-  margin-bottom: .75rem !important;
-}
-
-.namedocs .label {
-  display: block;
-  font-size: small;
-  font-family: var(--verso-structure-font-family);
-  position: absolute;
-  top: -0.65rem;
-  left: 1rem;
-  background: var(--verso-background-color, #fff);
-  padding: 0 .5rem .125rem;
-  border: 1px solid var(--verso-docstring-border-color, #98B2C0);
-  border-radius: 1rem;
-  color: var(--verso-muted-color, #555);
-}
-
-.namedocs .docstring-section {
-  margin-top: 1rem;
-  margin-bottom: 1rem;
-}
-
-.namedocs .docstring-section-label {
-  font-size: inherit;
-  font-weight: bold;
-  margin-top: 0;
-  margin-bottom: 1rem;
-}
-
-.namedocs > .text .constructor {
-  padding-top: 0;
-  padding-right: 0;
-  padding-bottom: 0;
-  margin-top: 0.5rem;
-  margin-bottom: 1.5rem;
-}
-
-.namedocs > .text .constructor::before {
-  content: '| ';
-  display: block;
-  font-family: var(--verso-code-font-family);
-  font-weight: bold;
-  float: left;
-  width: 0.5rem;
-  white-space: pre;
-}
-
-.namedocs > .text .constructor .name-and-type {
-  padding-left: 0.5rem;
-  float: left;
-  margin-top: 0;
-  max-width: calc(100% - 1rem);
-}
-.namedocs > .text .constructor .docs {
-  clear: both;
-  padding-left: 1rem;
-}
-
-/* These margins work together with the padding on .text */
-.namedocs .text > :first-child {
-  margin-top: var(--verso--box-padding);
-}
-.namedocs .text > :last-child {
-  margin-bottom: var(--verso--box-padding);
-}
-
-.namedocs .methods td, .namedocs .fields td {
-  vertical-align: top;
-}
-.namedocs .inheritance {
-  vertical-align: top;
-  font-size: smaller;
-  font-family: var(--verso-structure-font-family);
-}
-.namedocs .inheritance ol {
-  display: inline-block;
-  margin: 0;
-  padding: 0;
-}
-.namedocs .inheritance ol li {
-  list-style-type: none;
-  display: inline-block;
-}
-.namedocs .inheritance ol li::after {
-  content: " > "
-}
-.namedocs .inheritance ol li:last-child::after {
-  content: "";
-}
-
-.namedocs .extends {
-  display: inline;
-  margin: 0;
-  padding: 0;
-}
-
-.namedocs .extends li {
-  list-style-type: none;
-  display: inline-block;
-}
-
-.namedocs .extends li label {
-  padding-right: 1rem;
-}
-
-.namedocs .subdocs .name-and-type {
-  font-size: 1rem;
-  margin-left: 0;
-  margin-top: 0;
-  margin-right: 0;
-  margin-bottom: 0.5rem;
-}
-
-.namedocs .subdocs .docs {
-  margin-left: 1.5rem;
-  margin-top: 0;
-  margin-right: 0;
-  margin-bottom: 0.5rem;
-}
-
-.namedocs:has(input[data-parent-idx]) [data-inherited-from] {
-  transition-property: opacity, display;
-  transition-duration: 0.4s;
-  transition-behavior: allow-discrete;
-  @starting-style { opacity: 0 !important; }
-}
-
-#this-page-items .tactic-name { font-weight: bold; }
-.namedocs:has(input[data-parent-idx="0"]) [data-inherited-from="0"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="0"]:checked) [data-inherited-from="0"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="0"]:checked):has(.inheritance[data-inherited-from="0"]:hover) [data-inherited-from]:not([data-inherited-from="0"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="1"]) [data-inherited-from="1"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="1"]:checked) [data-inherited-from="1"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="1"]:checked):has(.inheritance[data-inherited-from="1"]:hover) [data-inherited-from]:not([data-inherited-from="1"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="2"]) [data-inherited-from="2"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="2"]:checked) [data-inherited-from="2"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="2"]:checked):has(.inheritance[data-inherited-from="2"]:hover) [data-inherited-from]:not([data-inherited-from="2"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="3"]) [data-inherited-from="3"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="3"]:checked) [data-inherited-from="3"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="3"]:checked):has(.inheritance[data-inherited-from="3"]:hover) [data-inherited-from]:not([data-inherited-from="3"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="4"]) [data-inherited-from="4"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="4"]:checked) [data-inherited-from="4"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="4"]:checked):has(.inheritance[data-inherited-from="4"]:hover) [data-inherited-from]:not([data-inherited-from="4"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="5"]) [data-inherited-from="5"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="5"]:checked) [data-inherited-from="5"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="5"]:checked):has(.inheritance[data-inherited-from="5"]:hover) [data-inherited-from]:not([data-inherited-from="5"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="6"]) [data-inherited-from="6"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="6"]:checked) [data-inherited-from="6"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="6"]:checked):has(.inheritance[data-inherited-from="6"]:hover) [data-inherited-from]:not([data-inherited-from="6"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="7"]) [data-inherited-from="7"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="7"]:checked) [data-inherited-from="7"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="7"]:checked):has(.inheritance[data-inherited-from="7"]:hover) [data-inherited-from]:not([data-inherited-from="7"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="8"]) [data-inherited-from="8"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="8"]:checked) [data-inherited-from="8"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="8"]:checked):has(.inheritance[data-inherited-from="8"]:hover) [data-inherited-from]:not([data-inherited-from="8"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="9"]) [data-inherited-from="9"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="9"]:checked) [data-inherited-from="9"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="9"]:checked):has(.inheritance[data-inherited-from="9"]:hover) [data-inherited-from]:not([data-inherited-from="9"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="10"]) [data-inherited-from="10"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="10"]:checked) [data-inherited-from="10"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="10"]:checked):has(.inheritance[data-inherited-from="10"]:hover) [data-inherited-from]:not([data-inherited-from="10"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="11"]) [data-inherited-from="11"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="11"]:checked) [data-inherited-from="11"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="11"]:checked):has(.inheritance[data-inherited-from="11"]:hover) [data-inherited-from]:not([data-inherited-from="11"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="12"]) [data-inherited-from="12"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="12"]:checked) [data-inherited-from="12"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="12"]:checked):has(.inheritance[data-inherited-from="12"]:hover) [data-inherited-from]:not([data-inherited-from="12"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="13"]) [data-inherited-from="13"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="13"]:checked) [data-inherited-from="13"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="13"]:checked):has(.inheritance[data-inherited-from="13"]:hover) [data-inherited-from]:not([data-inherited-from="13"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="14"]) [data-inherited-from="14"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="14"]:checked) [data-inherited-from="14"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="14"]:checked):has(.inheritance[data-inherited-from="14"]:hover) [data-inherited-from]:not([data-inherited-from="14"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="15"]) [data-inherited-from="15"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="15"]:checked) [data-inherited-from="15"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="15"]:checked):has(.inheritance[data-inherited-from="15"]:hover) [data-inherited-from]:not([data-inherited-from="15"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="16"]) [data-inherited-from="16"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="16"]:checked) [data-inherited-from="16"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="16"]:checked):has(.inheritance[data-inherited-from="16"]:hover) [data-inherited-from]:not([data-inherited-from="16"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="17"]) [data-inherited-from="17"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="17"]:checked) [data-inherited-from="17"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="17"]:checked):has(.inheritance[data-inherited-from="17"]:hover) [data-inherited-from]:not([data-inherited-from="17"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="18"]) [data-inherited-from="18"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="18"]:checked) [data-inherited-from="18"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="18"]:checked):has(.inheritance[data-inherited-from="18"]:hover) [data-inherited-from]:not([data-inherited-from="18"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="19"]) [data-inherited-from="19"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="19"]:checked) [data-inherited-from="19"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="19"]:checked):has(.inheritance[data-inherited-from="19"]:hover) [data-inherited-from]:not([data-inherited-from="19"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="20"]) [data-inherited-from="20"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="20"]:checked) [data-inherited-from="20"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="20"]:checked):has(.inheritance[data-inherited-from="20"]:hover) [data-inherited-from]:not([data-inherited-from="20"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="21"]) [data-inherited-from="21"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="21"]:checked) [data-inherited-from="21"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="21"]:checked):has(.inheritance[data-inherited-from="21"]:hover) [data-inherited-from]:not([data-inherited-from="21"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="22"]) [data-inherited-from="22"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="22"]:checked) [data-inherited-from="22"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="22"]:checked):has(.inheritance[data-inherited-from="22"]:hover) [data-inherited-from]:not([data-inherited-from="22"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="23"]) [data-inherited-from="23"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="23"]:checked) [data-inherited-from="23"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="23"]:checked):has(.inheritance[data-inherited-from="23"]:hover) [data-inherited-from]:not([data-inherited-from="23"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="24"]) [data-inherited-from="24"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="24"]:checked) [data-inherited-from="24"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="24"]:checked):has(.inheritance[data-inherited-from="24"]:hover) [data-inherited-from]:not([data-inherited-from="24"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="25"]) [data-inherited-from="25"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="25"]:checked) [data-inherited-from="25"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="25"]:checked):has(.inheritance[data-inherited-from="25"]:hover) [data-inherited-from]:not([data-inherited-from="25"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="26"]) [data-inherited-from="26"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="26"]:checked) [data-inherited-from="26"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="26"]:checked):has(.inheritance[data-inherited-from="26"]:hover) [data-inherited-from]:not([data-inherited-from="26"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="27"]) [data-inherited-from="27"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="27"]:checked) [data-inherited-from="27"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="27"]:checked):has(.inheritance[data-inherited-from="27"]:hover) [data-inherited-from]:not([data-inherited-from="27"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="28"]) [data-inherited-from="28"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="28"]:checked) [data-inherited-from="28"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="28"]:checked):has(.inheritance[data-inherited-from="28"]:hover) [data-inherited-from]:not([data-inherited-from="28"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="29"]) [data-inherited-from="29"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="29"]:checked) [data-inherited-from="29"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="29"]:checked):has(.inheritance[data-inherited-from="29"]:hover) [data-inherited-from]:not([data-inherited-from="29"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="30"]) [data-inherited-from="30"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="30"]:checked) [data-inherited-from="30"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="30"]:checked):has(.inheritance[data-inherited-from="30"]:hover) [data-inherited-from]:not([data-inherited-from="30"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="31"]) [data-inherited-from="31"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="31"]:checked) [data-inherited-from="31"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="31"]:checked):has(.inheritance[data-inherited-from="31"]:hover) [data-inherited-from]:not([data-inherited-from="31"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="32"]) [data-inherited-from="32"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="32"]:checked) [data-inherited-from="32"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="32"]:checked):has(.inheritance[data-inherited-from="32"]:hover) [data-inherited-from]:not([data-inherited-from="32"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="33"]) [data-inherited-from="33"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="33"]:checked) [data-inherited-from="33"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="33"]:checked):has(.inheritance[data-inherited-from="33"]:hover) [data-inherited-from]:not([data-inherited-from="33"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="34"]) [data-inherited-from="34"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="34"]:checked) [data-inherited-from="34"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="34"]:checked):has(.inheritance[data-inherited-from="34"]:hover) [data-inherited-from]:not([data-inherited-from="34"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="35"]) [data-inherited-from="35"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="35"]:checked) [data-inherited-from="35"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="35"]:checked):has(.inheritance[data-inherited-from="35"]:hover) [data-inherited-from]:not([data-inherited-from="35"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="36"]) [data-inherited-from="36"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="36"]:checked) [data-inherited-from="36"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="36"]:checked):has(.inheritance[data-inherited-from="36"]:hover) [data-inherited-from]:not([data-inherited-from="36"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="37"]) [data-inherited-from="37"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="37"]:checked) [data-inherited-from="37"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="37"]:checked):has(.inheritance[data-inherited-from="37"]:hover) [data-inherited-from]:not([data-inherited-from="37"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="38"]) [data-inherited-from="38"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="38"]:checked) [data-inherited-from="38"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="38"]:checked):has(.inheritance[data-inherited-from="38"]:hover) [data-inherited-from]:not([data-inherited-from="38"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="39"]) [data-inherited-from="39"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="39"]:checked) [data-inherited-from="39"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="39"]:checked):has(.inheritance[data-inherited-from="39"]:hover) [data-inherited-from]:not([data-inherited-from="39"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="40"]) [data-inherited-from="40"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="40"]:checked) [data-inherited-from="40"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="40"]:checked):has(.inheritance[data-inherited-from="40"]:hover) [data-inherited-from]:not([data-inherited-from="40"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="41"]) [data-inherited-from="41"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="41"]:checked) [data-inherited-from="41"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="41"]:checked):has(.inheritance[data-inherited-from="41"]:hover) [data-inherited-from]:not([data-inherited-from="41"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="42"]) [data-inherited-from="42"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="42"]:checked) [data-inherited-from="42"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="42"]:checked):has(.inheritance[data-inherited-from="42"]:hover) [data-inherited-from]:not([data-inherited-from="42"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="43"]) [data-inherited-from="43"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="43"]:checked) [data-inherited-from="43"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="43"]:checked):has(.inheritance[data-inherited-from="43"]:hover) [data-inherited-from]:not([data-inherited-from="43"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="44"]) [data-inherited-from="44"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="44"]:checked) [data-inherited-from="44"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="44"]:checked):has(.inheritance[data-inherited-from="44"]:hover) [data-inherited-from]:not([data-inherited-from="44"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="45"]) [data-inherited-from="45"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="45"]:checked) [data-inherited-from="45"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="45"]:checked):has(.inheritance[data-inherited-from="45"]:hover) [data-inherited-from]:not([data-inherited-from="45"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="46"]) [data-inherited-from="46"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="46"]:checked) [data-inherited-from="46"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="46"]:checked):has(.inheritance[data-inherited-from="46"]:hover) [data-inherited-from]:not([data-inherited-from="46"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="47"]) [data-inherited-from="47"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="47"]:checked) [data-inherited-from="47"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="47"]:checked):has(.inheritance[data-inherited-from="47"]:hover) [data-inherited-from]:not([data-inherited-from="47"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="48"]) [data-inherited-from="48"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="48"]:checked) [data-inherited-from="48"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="48"]:checked):has(.inheritance[data-inherited-from="48"]:hover) [data-inherited-from]:not([data-inherited-from="48"]) {
-  opacity: 0.5;
-}
-.namedocs:has(input[data-parent-idx="49"]) [data-inherited-from="49"] {
-  display: none;
-  opacity: 0;
-}
-.namedocs:has(input[data-parent-idx="49"]:checked) [data-inherited-from="49"] {
-  display: block;
-  transform: none;
-  opacity: 1;
-}
-.namedocs:has(input[data-parent-idx="49"]:checked):has(.inheritance[data-inherited-from="49"]:hover) [data-inherited-from]:not([data-inherited-from="49"]) {
-  opacity: 0.5;
-}
-</style><script>
-window.onload = async () => {
-
-    // Don't show hovers inside of closed tactic states
-    function blockedByTactic(elem) {
-      let parent = elem.parentNode;
-      while (parent && "classList" in parent) {
-        if (parent.classList.contains("tactic")) {
-          const toggle = parent.querySelector(":scope > input.tactic-toggle");
-          if (toggle) {
-            return !toggle.checked;
-          }
-        }
-        parent = parent.parentNode;
-      }
-      return false;
-    }
-
-    // The innermost element under the pointer, used to show only the most specific hover
-    let hoverTarget = null;
-    document.addEventListener('mouseover', (e) => { hoverTarget = e.target; }, true);
-
-    // Visible tippy references; a tooltip is blocked while an unrelated one is visible
-    const visibleTippies = new Set();
-    function blockedByTippy(elem) {
-      for (const ref of visibleTippies) {
-        if (!ref.contains(elem) && !elem.contains(ref)) return true;
-      }
-      return false;
-    }
-
-    // Whether the element's tooltip would have content to show. Content nested in a
-    // collapsed tactic region is covered by the region's proof-state tooltip, whether or
-    // not a tippy instance is currently attached to it.
-    function showsContent(el) {
-      if (!el._tippy) return false;
-      if (el.classList.contains('tactic')) {
-        const toggle = el.querySelector(':scope > input.tactic-toggle');
-        return !!toggle && !toggle.checked;
-      }
-      return (!!el.querySelector('.hover-info') || 'versoHover' in el.dataset) &&
-        !blockedByTactic(el);
-    }
-
-    // The nearest enclosing element whose tooltip has content
-    function innermostShowable(el) {
-      while (el && el.nodeType === Node.ELEMENT_NODE) {
-        if (showsContent(el)) return el;
-        el = el.parentElement;
-      }
-      return null;
-    }
-
-    // Binding highlights via event delegation with cached lookups
-    const bindingCache = new Map(); // context+binding -> [token elements]
-    let highlightedTokens = [];
-    function getBindingTokens(context, binding) {
-      const key = context + "\0" + binding;
-      let tokens = bindingCache.get(key);
-      if (!tokens) {
-        tokens = [];
-        for (const example of document.querySelectorAll(".hl.lean")) {
-          if (example.dataset.leanContext == context) {
-            for (const tok of example.querySelectorAll(".token[data-binding=\"" + CSS.escape(binding) + "\"]")) {
-              tokens.push(tok);
-            }
-          }
-        }
-        bindingCache.set(key, tokens);
-      }
-      return tokens;
-    }
-    for (const container of document.querySelectorAll(".hl.lean")) {
-      container.addEventListener("mouseover", (event) => {
-        const c = event.target.closest(".token");
-        if (!c || !c.dataset.binding || c.dataset.binding === "" || !container.contains(c)) return;
-        if (blockedByTactic(c)) return;
-        const tokens = getBindingTokens(container.dataset.leanContext, c.dataset.binding);
-        for (const tok of tokens) {
-          tok.classList.add("binding-hl");
-        }
-        highlightedTokens = tokens;
-      });
-      container.addEventListener("mouseout", (event) => {
-        const c = event.target.closest(".token");
-        if (!c || !container.contains(c)) return;
-        for (const tok of highlightedTokens) {
-          tok.classList.remove("binding-hl");
-        }
-        highlightedTokens = [];
-      });
-    }
-    // Add hovers
-    const versoDocData = await (fetch("-verso-docs.json").then((resp) => resp.json()));
-
-    function hideParentTooltips(element) {
-      let parent = element.parentElement;
-      while (parent) {
-        const tippyInstance = parent._tippy;
-        if (tippyInstance) {
-          tippyInstance.hide();
-        }
-        parent = parent.parentElement;
-      }
-    }
-
-    function hideDescendantTooltips(element) {
-      for (const ref of visibleTippies) {
-        if (ref !== element && element.contains(ref)) {
-          ref._tippy.hide();
-        }
-      }
-    }
-
-    // Renders the documentation for a hover ID from the doc table
-    function docHoverContent(hoverId) {
-      const info = document.createElement('span');
-      info.className = 'hover-info';
-      info.style.display = 'block';
-      const data = versoDocData[hoverId];
-      if (data) {
-        /* Verso generated the HTML from the Markdown at site build time. */
-        const parsed = new DOMParser().parseFromString(data, 'text/html');
-        info.append(...parsed.body.childNodes);
-        if (typeof versoRenderMath === 'function') versoRenderMath(info);
-      } else {
-        info.textContent = 'Failed to load doc ID: ' + hoverId;
-      }
-      return info;
-    }
-
-
-
-
-    const defaultTippyProps = {
-      /* DEBUG -- remove the space: * /
-      onHide(any) { return false; },
-      trigger: "click",
-      // */
-      /* theme: "lean", */
-      maxWidth: "none",
-      appendTo: () => document.body,
-      interactive: true,
-      delay: [100, null],
-      /* ignoreAttributes: true, */
-      followCursor: 'initial',
-      onShow(inst) {
-        const ref = inst.reference;
-        if (ref.className == 'tactic') {
-          const toggle = ref.querySelector(":scope > input.tactic-toggle");
-          if (toggle && toggle.checked) {
-            return false;
-          }
-        } else if (ref.querySelector(".hover-info") || "versoHover" in ref.dataset) {
-          if (blockedByTactic(ref)) { return false };
-        } else { // Nothing to show here!
-          return false;
-        }
-        // Show only the most specific hover under the pointer
-        if (hoverTarget && ref.contains(hoverTarget) && innermostShowable(hoverTarget) !== ref) {
-          return false;
-        }
-        hideParentTooltips(ref);
-        hideDescendantTooltips(ref);
-        if (blockedByTippy(ref)) { return false; }
-      },
-      onShown(inst) { visibleTippies.add(inst.reference); },
-      onHidden(inst) { visibleTippies.delete(inst.reference); },
-      content (tgt) {
-        const content = document.createElement("span");
-        if (tgt.className == 'tactic') {
-          const state = tgt.querySelector(":scope > .tactic-state").cloneNode(true);
-          state.style.display = "block";
-          content.appendChild(state);
-          content.style.display = "block";
-          content.className = "hl lean popup";
-        } else {
-          content.className = "hl lean";
-          content.style.display = "block";
-          content.style.maxHeight = "300px";
-          content.style.overflowY = "auto";
-          content.style.overflowX = "hidden";
-          // Messages come from the inline hover-info; documentation comes from the doc
-          // table. An element with both (a message span sharing a documented token's
-          // extent) shows both in one tooltip.
-          const hoverId = tgt.dataset.versoHover;
-          const hoverInfo = tgt.querySelector(".hover-info");
-          if (hoverInfo) {
-            content.appendChild(hoverInfo.cloneNode(true));
-          }
-          if (hoverId) {
-            // TODO stop doing an implicit conversion from string to number here
-            content.appendChild(docHoverContent(hoverId));
-          }
-          if (hoverInfo && hoverId) {
-            content.classList.add('mixed');
-          }
-          const extraLinks = tgt.dataset['versoLinks'] || tgt.parentElement.dataset['versoLinks'];
-          if (extraLinks) {
-            try {
-              const extras = JSON.parse(extraLinks);
-              const links = document.createElement('ul');
-              links.className = 'extra-doc-links';
-              extras.forEach((l) => {
-                const li = document.createElement('li');
-                const a = document.createElement('a');
-                a.href = l['href'];
-                a.title = l.long;
-                a.textContent = l.short;
-                li.appendChild(a);
-                links.appendChild(li);
-              });
-              content.appendChild(links);
-            } catch (error) {
-              console.error(error);
-            }
-          }
-        }
-        return content;
-      }
-    };
-
-
-    document.querySelectorAll('.hl.lean .const.token, .hl.lean .keyword.token, .hl.lean .literal.token, .hl.lean .option.token, .hl.lean .var.token, .hl.lean .typed.token, .hl.lean .level-var, .hl.lean .level-const, .hl.lean .level-op, .hl.lean .sort').forEach(element => {
-      element.setAttribute('data-tippy-theme', 'lean');
-    });
-    document.querySelectorAll('.hl.lean .has-info.warning').forEach(element => {
-      element.setAttribute('data-tippy-theme', 'warning message');
-    });
-    document.querySelectorAll('.hl.lean .has-info.information').forEach(element => {
-      element.setAttribute('data-tippy-theme', 'info message');
-    });
-    document.querySelectorAll('.hl.lean .has-info.error').forEach(element => {
-      element.setAttribute('data-tippy-theme', 'error message');
-    });
-    document.querySelectorAll('.hl.lean .tactic').forEach(element => {
-      element.setAttribute('data-tippy-theme', 'tactic');
-    });
-    // Skip tokens inside closed tactics — they interfere with tactic tippys
-    const closedTactics = new Set();
-    document.querySelectorAll('.hl.lean .tactic').forEach(tactic => {
-      const toggle = tactic.querySelector(':scope > input.tactic-toggle');
-      if (toggle && !toggle.checked) closedTactics.add(tactic);
-    });
-    function isInsideClosedTactic(el) {
-      const tactic = el.closest('.tactic');
-      return tactic && tactic !== el && closedTactics.has(tactic);
-    }
-
-    const tokenSelector = '.hl.lean .const.token, .hl.lean .keyword.token, .hl.lean .literal.token, .hl.lean .option.token, .hl.lean .var.token, .hl.lean .typed.token, .hl.lean .has-info, .hl.lean .tactic, .hl.lean .level-var, .hl.lean .level-const, .hl.lean .level-op, .hl.lean .sort';
-    tippy(Array.from(document.querySelectorAll(tokenSelector)).filter(el => !isInsideClosedTactic(el)), defaultTippyProps);
-
-    // Create/destroy token tippys when tactic checkbox toggles
-    const tacticTippySelector = '.const.token, .keyword.token, .literal.token, .option.token, .var.token, .typed.token, .has-info, .level-var, .level-const, .level-op, .sort';
-    document.querySelectorAll('.hl.lean .tactic').forEach(tactic => {
-      const toggle = tactic.querySelector(':scope > input.tactic-toggle');
-      if (toggle) toggle.addEventListener('change', () => {
-        if (toggle.checked) {
-          closedTactics.delete(tactic);
-          tactic.querySelectorAll(tacticTippySelector).forEach(el => {
-            if (!el._tippy) {
-              tippy(el, defaultTippyProps);
-            }
-          });
-        } else {
-          closedTactics.add(tactic);
-          tactic.querySelectorAll(tacticTippySelector).forEach(el => {
-            if (el._tippy) el._tippy.destroy();
-          });
-        }
-        // The toggle changes which element's tooltip belongs to the pointer's position,
-        // but the pointer stays put, so no hover event announces the change. Show the
-        // right tooltip once the click that flipped the toggle has hidden the old one.
-        setTimeout(() => {
-          if (hoverTarget && hoverTarget.isConnected) {
-            const showable = innermostShowable(hoverTarget);
-            if (showable && showable._tippy) showable._tippy.show();
-          }
-        }, 0);
-      });
-  });
-}
-</script></head><body><header><div class="header-logo-wrapper"></div><div class="header-title-wrapper"><a href class="header-title"><h1>LeAnTeX</h1></a></div></header><label for="toggle-toc" id="toggle-toc-click"><span class="line line1"></span><span class="line line2"></span><span class="line line3"></span></label><div class="with-toc"><div class="toc-backdrop" onclick="document.getElementById('toggle-toc-click')?.click()"></div><nav id="toc"><input type="checkbox" id="toggle-toc"/><div class="first"><a href class="toc-title"><h1>LeAnTeX</h1></a><div class="split-tocs"><div class="split-toc book"><div class="title"><label for="--verso-manual-toc-----bookRoot" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-----bookRoot" checked="checked"/></label><span class>Table of Contents</span></div><table><tr class="numbered"><td class="num">1.</td><td><a href="Getting-Started/#getting-started">Getting Started</a></td></tr><tr class="numbered"><td class="num">2.</td><td><a href="Guide/#guide">Guide</a></td></tr><tr class="numbered"><td class="num">3.</td><td><a href="Agreement-with-TeX-and-KaTeX/#agreement">Agreement with TeX and KaTeX</a></td></tr><tr class="numbered"><td class="num">4.</td><td><a href="What-Is-Proved/#proofs">What Is Proved</a></td></tr><tr class="numbered"><td class="num">5.</td><td><a href="API-Reference/#api-reference">API Reference</a></td></tr><tr class="current numbered"><td class="num">6.</td><td><a href="Licenses/#licences">Licenses</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-licences" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-licences" checked="checked"/></label><span class="number">6.</span> <span class="current"><a href="Licenses/#licences">Licenses</a></span></div><table><tr class="numbered"><td class="num">6.1.</td><td><a href="Licenses/#licences-katex">Derived from KaTeX</a></td></tr><tr class="numbered"><td class="num">6.2.</td><td><a href="Licenses/#licences-katex-fonts">Data from KaTeX's Fonts</a></td></tr><tr class="numbered"><td class="num">6.3.</td><td><a href="Licenses/#licences-ncm">New Computer Modern</a></td></tr><tr class="numbered"><td class="num">6.4.</td><td><a href="Licenses/#licences-patterns">Hyphenation Patterns</a></td></tr><tr class="numbered"><td class="num">6.5.</td><td><a href="Licenses/#licences-other">TeX's Metric Files and Other Sources</a></td></tr><tr class="numbered"><td class="num">6.6.</td><td><a href="Licenses/#licences-site">Files That the Website Serves</a></td></tr><tr class="numbered"><td class="num">6.7.</td><td><a href="Licenses/#licences-texts">License Texts</a></td></tr></table></div></div></div><div class="last"><ul id="meta-links"><li><a href="https://github.com/eric-vergo/LeAnTeX">Source Code</a></li><li><a href="https://github.com/eric-vergo/LeAnTeX/issues">Report Issues</a></li></ul><div class="theme-toggle" role="radiogroup" aria-label="Color theme" data-verso-theme-toggle hidden="hidden"><button type="button" role="radio" aria-checked="false" data-theme-choice="light" title="Light theme">☀ Light</button><button type="button" role="radio" aria-checked="false" data-theme-choice="dark" title="Dark theme">☾ Dark</button><button type="button" role="radio" aria-checked="false" data-theme-choice="auto" title="Follow the system's color scheme">Auto</button></div></div></nav><div class="toc-resize-handle"></div><main><div class="content-wrapper"><nav class="prev-next-buttons"><a class="local-button active" href="API-Reference/LeAnTeX___Text___Typeset/#api-LeAnTeX___Text___Typeset" rel="prev" title="5.102. LeAnTeX.Text.Typeset"><span class="arrow">←</span><span class="where">5.102. LeAnTeX.Text.Typeset</span></a><div></div></nav><section><h1 id="licences">6. Licenses<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=licences" title="Permalink">🔗</a></span></h1><p>The LeAnTeX code is released under the Apache License 2.0. Some parts of the code come from
+@media print {
+  .ltx-quote-code, .ltx-licence pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .ltx-quote-code, .ltx-licence pre, .ltx-table-wrap, .ltx-sample .ltx-paper { overflow: visible; }
+  .ltx-quote-table { overflow-wrap: anywhere; }
+  .ltx-picture { break-inside: avoid; }
+}
+</style></head><body><header><div class="header-logo-wrapper"></div><div class="header-title-wrapper"><a href class="header-title"><h1>LeAnTeX</h1></a></div></header><input type="checkbox" id="toggle-toc" aria-label="Table of contents" aria-controls="toc"/><label for="toggle-toc" id="toggle-toc-click"><span class="line line1"></span><span class="line line2"></span><span class="line line3"></span></label><div class="with-toc"><div class="toc-backdrop"></div><nav id="toc"><div class="first"><a href class="toc-title"><h1>LeAnTeX</h1></a><div class="split-tocs"><div class="split-toc book"><div class="title"><label for="--verso-manual-toc-----bookRoot" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-----bookRoot" aria-labelledby="--verso-manual-title-----bookRoot" checked="checked"/></label><span id="--verso-manual-title-----bookRoot" class>Table of Contents</span></div><table><tr class="numbered"><td class="num">1.</td><td><a href="Getting-Started/#getting-started">Getting Started</a></td></tr><tr class="numbered"><td class="num">2.</td><td><a href="Guide/#guide">Guide</a></td></tr><tr class="numbered"><td class="num">3.</td><td><a href="Agreement-with-TeX-and-KaTeX/#agreement">Agreement with TeX and KaTeX</a></td></tr><tr class="numbered"><td class="num">4.</td><td><a href="What-Is-Proved/#proofs">What Is Proved</a></td></tr><tr class="numbered"><td class="num">5.</td><td><a href="API-Reference/#api-reference">API Reference</a></td></tr><tr class="current numbered"><td class="num">6.</td><td><a href="Licenses/#licences">Licenses</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-licences" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-licences" aria-labelledby="--verso-manual-title-licences" checked="checked"/></label><span class="number">6.</span> <span id="--verso-manual-title-licences" class="current"><a href="Licenses/#licences">Licenses</a></span></div><table><tr class="numbered"><td class="num">6.1.</td><td><a href="Licenses/#licences-katex">Derived from KaTeX</a></td></tr><tr class="numbered"><td class="num">6.2.</td><td><a href="Licenses/#licences-katex-fonts">Data from KaTeX's Fonts</a></td></tr><tr class="numbered"><td class="num">6.3.</td><td><a href="Licenses/#licences-ncm">New Computer Modern</a></td></tr><tr class="numbered"><td class="num">6.4.</td><td><a href="Licenses/#licences-patterns">Hyphenation Patterns</a></td></tr><tr class="numbered"><td class="num">6.5.</td><td><a href="Licenses/#licences-other">TeX's Metric Files and Other Sources</a></td></tr><tr class="numbered"><td class="num">6.6.</td><td><a href="Licenses/#licences-site">Files That the Website Serves</a></td></tr><tr class="numbered"><td class="num">6.7.</td><td><a href="Licenses/#licences-texts">License Texts</a></td></tr></table></div></div></div><div class="last"><ul id="meta-links"><li><a href="https://github.com/eric-vergo/LeAnTeX">Source Code</a></li><li><a href="https://github.com/eric-vergo/LeAnTeX/issues">Report Issues</a></li></ul><div class="theme-toggle" role="radiogroup" aria-label="Color theme" data-verso-theme-toggle hidden="hidden"><button type="button" role="radio" aria-checked="false" data-theme-choice="light" title="Light theme">☀ Light</button><button type="button" role="radio" aria-checked="false" data-theme-choice="dark" title="Dark theme">☾ Dark</button><button type="button" role="radio" aria-checked="false" data-theme-choice="auto" title="Follow the system's color scheme">Auto</button></div></div></nav><div class="toc-resize-handle"></div><main><div class="content-wrapper"><nav class="prev-next-buttons"><a class="local-button active" href="API-Reference/LeAnTeX___Text___Typeset/#api-LeAnTeX___Text___Typeset" rel="prev" title="5.113. LeAnTeX.Text.Typeset"><span class="arrow">←</span><span class="where">5.113. LeAnTeX.Text.Typeset</span></a><div></div></nav><section><h1 id="licences">6. Licenses<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=licences&amp;canonical=1" title="Permalink">🔗</a></span></h1><p>The LeAnTeX code is released under the Apache License 2.0. Some parts of the code come from
 KaTeX. The repository also contains fonts, hyphenation patterns and recorded data, each under
-its own terms.</p><p>This page quotes the notices of the repository as they are committed: <a class="ltx-file" href="https://github.com/eric-vergo/LeAnTeX/blob/main/THIRD-PARTY.md"><code>THIRD-PARTY.md</code></a>,
+its own terms.</p><p>This page quotes the notices of the repository as they are committed: <a class="ltx-file" href="https://github.com/eric-vergo/LeAnTeX/blob/dc3e47008bddeac29c3dcaf9d9ecf6baccf9189f/THIRD-PARTY.md"><code>THIRD-PARTY.md</code></a>,
 the license files and the font manifest. Thus, this page says no more and no less than these
-notices. The full license texts are at the end of the page.</p><section><h2 id="licences-katex">6.1. Derived from KaTeX<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=licences-katex" title="Permalink">🔗</a></span></h2><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/main/THIRD-PARTY.md"><code>THIRD-PARTY.md</code></a>, section “Derived from KaTeX”, as committed</div><div class="ltx-table-wrap"><table class="ltx-quote-table"><thead><tr><th>LeAnTeX</th><th>What</th><th>KaTeX source</th></tr></thead><tbody><tr><td><code>LeAnTeX/Data/*.lean</code></td><td>tables generated from KaTeX&#39;s registries by <code>tools/gen-tables.mjs</code>: functions and their argument specifications, environments, built-in string macros, symbols (font, group, replacement), Unicode accents, precomposed letters, sub- and superscripts, supported script blocks</td><td><code>src/functions/*.ts</code>, <code>src/environments/*.ts</code>, <code>src/macros.ts</code>, <code>src/symbols.ts</code>, <code>src/unicodeAccents.js</code>, <code>src/unicodeSymbols.js</code>, <code>src/unicodeSupOrSub.ts</code>, <code>src/unicodeScripts.ts</code></td></tr><tr><td><code>LeAnTeX/Spec.lean</code></td><td>the shapes of the table entries</td><td><code>src/defineFunction.ts</code>, <code>src/defineEnvironment.ts</code>, <code>src/symbols.ts</code>, <code>src/types/index.ts</code></td></tr><tr><td><code>LeAnTeX/Parse/Base.lean</code></td><td>source locations, tokens, <code>ParseError</code> messages, settings, strict mode</td><td><code>src/SourceLocation.ts</code>, <code>src/Token.ts</code>, <code>src/ParseError.ts</code>, <code>src/Settings.ts</code>, <code>src/strict.ts</code></td></tr><tr><td><code>LeAnTeX/Parse/Lexer.lean</code></td><td>the lexer</td><td><code>src/Lexer.ts</code></td></tr><tr><td><code>LeAnTeX/Parse/State.lean</code></td><td>the macro namespace with grouping</td><td><code>src/Namespace.ts</code>, <code>src/defineMacro.ts</code></td></tr><tr><td><code>LeAnTeX/Parse/MacroExpander.lean</code></td><td>the macro expander and the function-valued built-in macros</td><td><code>src/MacroExpander.ts</code>, <code>src/macros.ts</code></td></tr><tr><td><code>LeAnTeX/Parse/Node.lean</code>, <code>NodeJson.lean</code></td><td>the parse node types and their JSON form</td><td><code>src/types/nodes.ts</code></td></tr><tr><td><code>LeAnTeX/Parse/Ops.lean</code></td><td>argument parsers, symbols, ligatures, URL protocol check</td><td><code>src/Parser.ts</code>, <code>src/units.ts</code>, <code>src/utils.ts</code></td></tr><tr><td><code>LeAnTeX/Parse/Functions.lean</code></td><td>the function handlers</td><td><code>src/functions/*.ts</code>, <code>src/parseNode.ts</code>, <code>src/utils.ts</code></td></tr><tr><td><code>LeAnTeX/Parse/Environments.lean</code></td><td>the environment handlers</td><td><code>src/environments/array.ts</code>, <code>src/environments/cd.ts</code></td></tr><tr><td><code>LeAnTeX/Parse/Tables.lean</code></td><td>the generated tables as lookup maps</td><td><code>src/functions.ts</code>, <code>src/environments.ts</code>, <code>src/symbols.ts</code>, <code>src/macros.ts</code>, <code>src/unicodeAccents.js</code>, <code>src/unicodeSymbols.js</code>, <code>src/unicodeSupOrSub.ts</code>, <code>src/unicodeScripts.ts</code></td></tr><tr><td><code>LeAnTeX/Parse/Parser.lean</code></td><td>the parser and <code>parseTree</code></td><td><code>src/Parser.ts</code>, <code>src/parseTree.ts</code></td></tr><tr><td><code>LeAnTeX/Data/FontMetrics.lean</code>, <code>FontParams.lean</code>, <code>SvgPaths.lean</code></td><td>tables generated by <code>tools/gen-layout-tables.mjs</code>: the glyph metrics, TeX&#39;s font parameters σ and ξ, the look-alike characters, the static SVG paths (see <em>Data from KaTeX&#39;s fonts</em> for the metrics and the paths)</td><td><code>src/fontMetricsData.js</code>, <code>src/fontMetrics.ts</code>, <code>src/svgGeometry.ts</code></td></tr><tr><td><code>LeAnTeX/Layout/Em.lean</code></td><td><code>makeEm</code>&#39;s rounding of CSS lengths</td><td><code>src/units.ts</code></td></tr><tr><td><code>LeAnTeX/Layout/Metrics.lean</code></td><td>character metrics lookup, font parameters by size</td><td><code>src/fontMetrics.ts</code></td></tr><tr><td><code>LeAnTeX/Layout/Options.lean</code></td><td>styles and options</td><td><code>src/Style.ts</code>, <code>src/Options.ts</code></td></tr><tr><td><code>LeAnTeX/Layout/Box.lean</code>, <code>BoxJson.lean</code></td><td>the box tree</td><td><code>src/domTree.ts</code>, <code>src/tree.ts</code></td></tr><tr><td><code>LeAnTeX/Layout/Common.lean</code></td><td>symbols, spans, vertical lists, glue, dimensions, fonts</td><td><code>src/buildCommon.ts</code>, <code>src/domTree.ts</code>, <code>src/units.ts</code>, <code>src/unicodeScripts.ts</code>, <code>src/wide-character.ts</code>, <code>src/strict.ts</code></td></tr><tr><td><code>LeAnTeX/Layout/Html.lean</code></td><td>lists of atoms, binary-operator rules, inter-atom spacing</td><td><code>src/buildHTML.ts</code>, <code>src/spacingData.ts</code></td></tr><tr><td><code>LeAnTeX/Layout/Delimiter.lean</code></td><td>sized, stacked and <code>\left…\right</code> delimiters, their SVG paths</td><td><code>src/delimiter.ts</code>, <code>src/svgGeometry.ts</code></td></tr><tr><td><code>LeAnTeX/Layout/Stretchy.lean</code></td><td>stretchy SVG images</td><td><code>src/stretchy.ts</code></td></tr><tr><td><code>LeAnTeX/Layout/Builders/Basic.lean</code></td><td>symbols, groups, styles, sizes, fonts, text, classes, colour, kerns</td><td><code>src/functions/symbolsOrd.ts</code>, <code>symbolsOp.ts</code>, <code>symbolsSpacing.ts</code>, <code>ordgroup.ts</code>, <code>styling.ts</code>, <code>sizing.ts</code>, <code>font.ts</code>, <code>text.ts</code>, <code>mclass.ts</code>, <code>color.ts</code>, <code>kern.ts</code></td></tr><tr><td><code>LeAnTeX/Layout/Builders/Scripts.lean</code></td><td>large operators, scripts, fractions</td><td><code>src/functions/op.ts</code>, <code>operatorname.ts</code>, <code>supsub.ts</code>, <code>genfrac.ts</code>, <code>utils/assembleSupSub.ts</code>, <code>src/buildCommon.ts</code></td></tr><tr><td><code>LeAnTeX/Layout/Builders/Misc.lean</code></td><td>boxes, phantoms, rules, sized delimiters, <code>\left…\right</code></td><td><code>src/functions/mathchoice.ts</code>, <code>htmlmathml.ts</code>, <code>lap.ts</code>, <code>smash.ts</code>, <code>phantom.ts</code>, <code>rule.ts</code>, <code>overline.ts</code>, <code>underline.ts</code>, <code>raisebox.ts</code>, <code>vcenter.ts</code>, <code>hbox.ts</code>, <code>pmb.ts</code>, <code>verb.ts</code>, <code>reflectbox.ts</code>, <code>html.ts</code>, <code>href.ts</code>, <code>includegraphics.ts</code>, <code>delimsizing.ts</code></td></tr><tr><td><code>LeAnTeX/Layout/Builders/Array.lean</code></td><td>arrays and the tabular environments, the labels of <code>{CD}</code>&#39;s vertical arrows</td><td><code>src/environments/array.ts</code>, <code>src/environments/cd.ts</code></td></tr><tr><td><code>LeAnTeX/Layout/Builders/Enclose.lean</code></td><td>enclosures, extensible arrows, horizontal braces</td><td><code>src/functions/enclose.ts</code>, <code>arrow.ts</code>, <code>horizBrace.ts</code>, <code>src/stretchy.ts</code>, <code>src/svgGeometry.ts</code></td></tr><tr><td><code>LeAnTeX/Layout/Builders/Accents.lean</code></td><td>accents, roots, line breaks</td><td><code>src/functions/accent.ts</code>, <code>accentunder.ts</code>, <code>sqrt.ts</code>, <code>cr.ts</code>, <code>src/delimiter.ts</code>, <code>src/svgGeometry.ts</code></td></tr><tr><td><code>LeAnTeX/Layout/Build.lean</code></td><td>the dispatch, <code>buildGroup</code>, <code>buildHTML</code>, <code>buildTree</code>, <code>renderError</code></td><td><code>src/buildHTML.ts</code>, <code>src/buildTree.ts</code>, <code>src/katex.ts</code></td></tr><tr><td><code>LeAnTeX/Layout/Display.lean</code></td><td>the display list: KaTeX&#39;s style sheet as a browser evaluates it</td><td><code>src/styles/katex.scss</code>, <code>src/buildCommon.ts</code></td></tr><tr><td><code>corpus/katex-spec.jsonl</code>, <code>katex-screenshots.jsonl</code>, <code>katex-support-table.jsonl</code></td><td>formulas from KaTeX&#39;s tests and documentation</td><td><code>test/*-spec.ts</code>, <code>test/screenshotter/ss_data.yaml</code>, <code>docs/support_table.md</code></td></tr><tr><td><code>fixtures/*.jsonl</code>, <code>fixtures/layout/*.jsonl</code></td><td>KaTeX&#39;s output (parse trees, errors, warnings; box trees) recorded by running KaTeX 0.19.1</td><td><code>dist/katex.min.js</code></td></tr></tbody></table></div>
-</div><p>The file <a class="ltx-file" href="https://github.com/eric-vergo/LeAnTeX/blob/main/LICENSE-KaTeX"><code>LICENSE-KaTeX</code></a> (below) contains the full MIT license of KaTeX.</p></section><section><h2 id="licences-katex-fonts">6.2. Data from KaTeX's Fonts<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=licences-katex-fonts" title="Permalink">🔗</a></span></h2><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/main/THIRD-PARTY.md"><code>THIRD-PARTY.md</code></a>, section “Data from KaTeX&#39;s fonts”, as committed</div><div class="ltx-table-wrap"><table class="ltx-quote-table"><thead><tr><th>LeAnTeX</th><th>What</th><th>Source</th></tr></thead><tbody><tr><td><code>LeAnTeX/Data/FontMetrics.lean</code></td><td>KaTeX&#39;s table of glyph metrics: for each character of each of its faces the height, depth, italic correction, skew and width</td><td>KaTeX 0.19.1&#39;s <code>src/fontMetricsData.js</code> (part of KaTeX&#39;s source under the MIT licence), which KaTeX generates from its fonts</td></tr><tr><td><code>LeAnTeX/Data/SvgPaths.lean</code></td><td>KaTeX&#39;s 59 fixed SVG paths (radicals, stretchy arrows, braces, wide accents): outlines</td><td>KaTeX 0.19.1&#39;s <code>src/svgGeometry.ts</code> (part of KaTeX&#39;s source under the MIT licence). Its comments give the origin of the paths: the radicals &quot;from glyph U221A in the font KaTeX Main&quot; and in <code>KaTeX_Size1-Regular</code> to <code>KaTeX_Size4-Regular</code>, the arrows, harpoons and hooks from glyphs of KaTeX Main and KaTeX AMS Regular, the braces from glyphs of <code>KaTeX_Size4-Regular</code>, and <code>overgroup</code>, the tildes and the hats from &quot;the MnSymbol package (public domain)&quot;</td></tr><tr><td><code>LeAnTeX/Data/FontAdvances.lean</code></td><td>the advance widths of the characters of KaTeX&#39;s twenty fonts, measured by <code>tools/gen-advances.mjs</code> (numbers only; no outline)</td><td>KaTeX 0.19.1&#39;s <code>fonts/*.woff2</code>, read by this repository&#39;s tool</td></tr></tbody></table></div>
+notices. The full license texts are at the end of the page.</p><section><h2 id="licences-katex">6.1. Derived from KaTeX<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=licences-katex&amp;canonical=1" title="Permalink">🔗</a></span></h2><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/dc3e47008bddeac29c3dcaf9d9ecf6baccf9189f/THIRD-PARTY.md"><code>THIRD-PARTY.md</code></a>, section “Derived from KaTeX”, as committed</div><div class="ltx-table-wrap"><table class="ltx-quote-table"><thead><tr><th>LeAnTeX</th><th>What</th><th>KaTeX source</th></tr></thead><tbody><tr><td><code>LeAnTeX/Data/*.lean</code></td><td>tables generated from KaTeX&#39;s registries by <code>tools/gen-tables.mjs</code>: functions and their argument specifications, environments, built-in string macros, symbols (font, group, replacement), Unicode accents, precomposed letters, sub- and superscripts, supported script blocks</td><td><code>src/functions/*.ts</code>, <code>src/environments/*.ts</code>, <code>src/macros.ts</code>, <code>src/symbols.ts</code>, <code>src/unicodeAccents.js</code>, <code>src/unicodeSymbols.js</code>, <code>src/unicodeSupOrSub.ts</code>, <code>src/unicodeScripts.ts</code></td></tr><tr><td><code>LeAnTeX/Spec.lean</code></td><td>the shapes of the table entries</td><td><code>src/defineFunction.ts</code>, <code>src/defineEnvironment.ts</code>, <code>src/symbols.ts</code>, <code>src/types/index.ts</code></td></tr><tr><td><code>LeAnTeX/Parse/Base.lean</code></td><td>source locations, tokens, <code>ParseError</code> messages, settings, strict mode</td><td><code>src/SourceLocation.ts</code>, <code>src/Token.ts</code>, <code>src/ParseError.ts</code>, <code>src/Settings.ts</code>, <code>src/strict.ts</code></td></tr><tr><td><code>LeAnTeX/Parse/Lexer.lean</code></td><td>the lexer</td><td><code>src/Lexer.ts</code></td></tr><tr><td><code>LeAnTeX/Parse/State.lean</code></td><td>the macro namespace with grouping</td><td><code>src/Namespace.ts</code>, <code>src/defineMacro.ts</code></td></tr><tr><td><code>LeAnTeX/Parse/MacroExpander.lean</code></td><td>the macro expander and the function-valued built-in macros</td><td><code>src/MacroExpander.ts</code>, <code>src/macros.ts</code></td></tr><tr><td><code>LeAnTeX/Parse/Node.lean</code>, <code>NodeJson.lean</code></td><td>the parse node types and their JSON form</td><td><code>src/types/nodes.ts</code></td></tr><tr><td><code>LeAnTeX/Parse/Ops.lean</code></td><td>argument parsers, symbols, ligatures, URL protocol check</td><td><code>src/Parser.ts</code>, <code>src/units.ts</code>, <code>src/utils.ts</code></td></tr><tr><td><code>LeAnTeX/Parse/Functions.lean</code></td><td>the function handlers</td><td><code>src/functions/*.ts</code>, <code>src/parseNode.ts</code>, <code>src/utils.ts</code></td></tr><tr><td><code>LeAnTeX/Parse/Environments.lean</code></td><td>the environment handlers</td><td><code>src/environments/array.ts</code>, <code>src/environments/cd.ts</code></td></tr><tr><td><code>LeAnTeX/Parse/Tables.lean</code></td><td>the generated tables as lookup maps</td><td><code>src/functions.ts</code>, <code>src/environments.ts</code>, <code>src/symbols.ts</code>, <code>src/macros.ts</code>, <code>src/unicodeAccents.js</code>, <code>src/unicodeSymbols.js</code>, <code>src/unicodeSupOrSub.ts</code>, <code>src/unicodeScripts.ts</code></td></tr><tr><td><code>LeAnTeX/Parse/Parser.lean</code></td><td>the parser and <code>parseTree</code></td><td><code>src/Parser.ts</code>, <code>src/parseTree.ts</code></td></tr><tr><td><code>LeAnTeX/Data/FontMetrics.lean</code>, <code>FontParams.lean</code>, <code>SvgPaths.lean</code></td><td>tables generated by <code>tools/gen-layout-tables.mjs</code>: the glyph metrics, TeX&#39;s font parameters σ and ξ, the look-alike characters, the static SVG paths (see <em>Data from KaTeX&#39;s fonts</em> for the metrics and the paths)</td><td><code>src/fontMetricsData.js</code>, <code>src/fontMetrics.ts</code>, <code>src/svgGeometry.ts</code></td></tr><tr><td><code>LeAnTeX/Layout/Em.lean</code></td><td><code>makeEm</code>&#39;s rounding of CSS lengths</td><td><code>src/units.ts</code></td></tr><tr><td><code>LeAnTeX/Layout/Metrics.lean</code></td><td>character metrics lookup, font parameters by size</td><td><code>src/fontMetrics.ts</code></td></tr><tr><td><code>LeAnTeX/Layout/Options.lean</code></td><td>styles and options</td><td><code>src/Style.ts</code>, <code>src/Options.ts</code></td></tr><tr><td><code>LeAnTeX/Layout/Box.lean</code>, <code>BoxJson.lean</code></td><td>the box tree</td><td><code>src/domTree.ts</code>, <code>src/tree.ts</code></td></tr><tr><td><code>LeAnTeX/Layout/Common.lean</code></td><td>symbols, spans, vertical lists, glue, dimensions, fonts</td><td><code>src/buildCommon.ts</code>, <code>src/domTree.ts</code>, <code>src/units.ts</code>, <code>src/unicodeScripts.ts</code>, <code>src/wide-character.ts</code>, <code>src/strict.ts</code></td></tr><tr><td><code>LeAnTeX/Layout/Html.lean</code></td><td>lists of atoms, binary-operator rules, inter-atom spacing</td><td><code>src/buildHTML.ts</code>, <code>src/spacingData.ts</code></td></tr><tr><td><code>LeAnTeX/Layout/Delimiter.lean</code></td><td>sized, stacked and <code>\left…\right</code> delimiters, their SVG paths</td><td><code>src/delimiter.ts</code>, <code>src/svgGeometry.ts</code></td></tr><tr><td><code>LeAnTeX/Layout/Stretchy.lean</code></td><td>stretchy SVG images</td><td><code>src/stretchy.ts</code></td></tr><tr><td><code>LeAnTeX/Layout/Builders/Basic.lean</code></td><td>symbols, groups, styles, sizes, fonts, text, classes, colour, kerns</td><td><code>src/functions/symbolsOrd.ts</code>, <code>symbolsOp.ts</code>, <code>symbolsSpacing.ts</code>, <code>ordgroup.ts</code>, <code>styling.ts</code>, <code>sizing.ts</code>, <code>font.ts</code>, <code>text.ts</code>, <code>mclass.ts</code>, <code>color.ts</code>, <code>kern.ts</code></td></tr><tr><td><code>LeAnTeX/Layout/Builders/Scripts.lean</code></td><td>large operators, scripts, fractions</td><td><code>src/functions/op.ts</code>, <code>operatorname.ts</code>, <code>supsub.ts</code>, <code>genfrac.ts</code>, <code>utils/assembleSupSub.ts</code>, <code>src/buildCommon.ts</code></td></tr><tr><td><code>LeAnTeX/Layout/Builders/Misc.lean</code></td><td>boxes, phantoms, rules, sized delimiters, <code>\left…\right</code></td><td><code>src/functions/mathchoice.ts</code>, <code>htmlmathml.ts</code>, <code>lap.ts</code>, <code>smash.ts</code>, <code>phantom.ts</code>, <code>rule.ts</code>, <code>overline.ts</code>, <code>underline.ts</code>, <code>raisebox.ts</code>, <code>vcenter.ts</code>, <code>hbox.ts</code>, <code>pmb.ts</code>, <code>verb.ts</code>, <code>reflectbox.ts</code>, <code>html.ts</code>, <code>href.ts</code>, <code>includegraphics.ts</code>, <code>delimsizing.ts</code></td></tr><tr><td><code>LeAnTeX/Layout/Builders/Array.lean</code></td><td>arrays and the tabular environments, the labels of <code>{CD}</code>&#39;s vertical arrows</td><td><code>src/environments/array.ts</code>, <code>src/environments/cd.ts</code></td></tr><tr><td><code>LeAnTeX/Layout/Builders/Enclose.lean</code></td><td>enclosures, extensible arrows, horizontal braces</td><td><code>src/functions/enclose.ts</code>, <code>arrow.ts</code>, <code>horizBrace.ts</code>, <code>src/stretchy.ts</code>, <code>src/svgGeometry.ts</code></td></tr><tr><td><code>LeAnTeX/Layout/Builders/Accents.lean</code></td><td>accents, roots, line breaks</td><td><code>src/functions/accent.ts</code>, <code>accentunder.ts</code>, <code>sqrt.ts</code>, <code>cr.ts</code>, <code>src/delimiter.ts</code>, <code>src/svgGeometry.ts</code></td></tr><tr><td><code>LeAnTeX/Layout/Build.lean</code></td><td>the dispatch, <code>buildGroup</code>, <code>buildHTML</code>, <code>buildTree</code>, <code>renderError</code></td><td><code>src/buildHTML.ts</code>, <code>src/buildTree.ts</code>, <code>src/katex.ts</code></td></tr><tr><td><code>LeAnTeX/Layout/Display.lean</code></td><td>the display list: KaTeX&#39;s style sheet as a browser evaluates it</td><td><code>src/styles/katex.scss</code>, <code>src/buildCommon.ts</code></td></tr><tr><td><code>corpus/katex-spec.jsonl</code>, <code>katex-screenshots.jsonl</code>, <code>katex-support-table.jsonl</code></td><td>formulas from KaTeX&#39;s tests and documentation</td><td><code>test/*-spec.ts</code>, <code>test/screenshotter/ss_data.yaml</code>, <code>docs/support_table.md</code></td></tr><tr><td><code>fixtures/*.jsonl</code>, <code>fixtures/layout/*.jsonl</code></td><td>KaTeX&#39;s output (parse trees, errors, warnings; box trees) recorded by running KaTeX 0.19.1</td><td><code>dist/katex.min.js</code></td></tr></tbody></table></div>
+</div><p>The file <a class="ltx-file" href="https://github.com/eric-vergo/LeAnTeX/blob/dc3e47008bddeac29c3dcaf9d9ecf6baccf9189f/LICENSE-KaTeX"><code>LICENSE-KaTeX</code></a> (below) contains the full MIT license of KaTeX.</p></section><section><h2 id="licences-katex-fonts">6.2. Data from KaTeX's Fonts<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=licences-katex-fonts&amp;canonical=1" title="Permalink">🔗</a></span></h2><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/dc3e47008bddeac29c3dcaf9d9ecf6baccf9189f/THIRD-PARTY.md"><code>THIRD-PARTY.md</code></a>, section “Data from KaTeX&#39;s fonts”, as committed</div><div class="ltx-table-wrap"><table class="ltx-quote-table"><thead><tr><th>LeAnTeX</th><th>What</th><th>Source</th></tr></thead><tbody><tr><td><code>LeAnTeX/Data/FontMetrics.lean</code></td><td>KaTeX&#39;s table of glyph metrics: for each character of each of its faces the height, depth, italic correction, skew and width</td><td>KaTeX 0.19.1&#39;s <code>src/fontMetricsData.js</code> (part of KaTeX&#39;s source under the MIT licence), which KaTeX generates from its fonts</td></tr><tr><td><code>LeAnTeX/Data/SvgPaths.lean</code></td><td>KaTeX&#39;s 59 fixed SVG paths (radicals, stretchy arrows, braces, wide accents): outlines</td><td>KaTeX 0.19.1&#39;s <code>src/svgGeometry.ts</code> (part of KaTeX&#39;s source under the MIT licence). Its comments give the origin of the paths: the radicals &quot;from glyph U221A in the font KaTeX Main&quot; and in <code>KaTeX_Size1-Regular</code> to <code>KaTeX_Size4-Regular</code>, the arrows, harpoons and hooks from glyphs of KaTeX Main and KaTeX AMS Regular, the braces from glyphs of <code>KaTeX_Size4-Regular</code>, and <code>overgroup</code>, the tildes and the hats from &quot;the MnSymbol package (public domain)&quot;</td></tr><tr><td><code>LeAnTeX/Data/FontAdvances.lean</code></td><td>the advance widths of the characters of KaTeX&#39;s twenty fonts, measured by <code>tools/gen-advances.mjs</code> (numbers only; no outline)</td><td>KaTeX 0.19.1&#39;s <code>fonts/*.woff2</code>, read by this repository&#39;s tool</td></tr></tbody></table></div>
 <p>KaTeX&#39;s repository is released under the MIT licence, and the first two tables are files of its
 source. The font files themselves state (in their <code>name</code> table, read from the 0.19.1 <code>woff2</code>
 files): &quot;Copyright (c) 2009-2010, Design Science, Inc. (&lt;www.mathjax.org&gt;) Copyright (c)
@@ -1915,10 +267,12 @@ MnSymbol package, this repository holds KaTeX&#39;s statement (&quot;public doma
 database of TeX Live 2025 (<code>tlpkg/texlive.tlpdb</code>, entry <code>mnsymbol</code>, from CTAN&#39;s catalogue entry
 <code>/fonts/mnsymbol</code>, version 1.4) records the package&#39;s licence as <code>pd</code>, public domain. MnSymbol&#39;s
 own licence text is not reproduced here, and the paths&#39; attribution rests on KaTeX&#39;s comments.</p>
-</div></section><section><h2 id="licences-ncm">6.3. New Computer Modern<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=licences-ncm" title="Permalink">🔗</a></span></h2><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/main/THIRD-PARTY.md"><code>THIRD-PARTY.md</code></a>, section “Fonts: New Computer Modern”, as committed</div><p><code>fonts/newcomputermodern/</code> holds 29 font files of New Computer Modern by Antonis Tsolomitis,
+</div></section><section><h2 id="licences-ncm">6.3. New Computer Modern<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=licences-ncm&amp;canonical=1" title="Permalink">🔗</a></span></h2><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/dc3e47008bddeac29c3dcaf9d9ecf6baccf9189f/THIRD-PARTY.md"><code>THIRD-PARTY.md</code></a>, section “Fonts: New Computer Modern”, as committed</div><p><code>fonts/newcomputermodern/</code> holds 29 font files of New Computer Modern by Antonis Tsolomitis,
 package version 8.1.1, from CTAN (<a href="https://ctan.org/pkg/newcomputermodern">https://ctan.org/pkg/newcomputermodern</a>), unmodified, with
 the package&#39;s <code>README</code> and <code>License.txt</code>; <code>fonts/MANIFEST.tsv</code> lists each file&#39;s size, SHA-256
-and licence, and <code>fonts/README.md</code> says which files and why. The package&#39;s licence statement
+and licence, and <code>fonts/README.md</code> says which files and why. The archive that CTAN served for
+8.1.1, whole and unchanged, is a file of the LeAnTeX release <code>fonts-newcm-8.1.1</code>
+(<a href="https://github.com/eric-vergo/LeAnTeX/releases/download/fonts-newcm-8.1.1/newcomputermodern.zip">https://github.com/eric-vergo/LeAnTeX/releases/download/fonts-newcm-8.1.1/newcomputermodern.zip</a>), not of this repository&#39;s tree. The package&#39;s licence statement
 (<code>License.txt</code>) reads: &quot;All fonts are distributed under the GUST license except NewCM10-Regular,
 all NewCMUncial, and all NewCM*Devanagari which are distributed with GPL3 or later plus Font
 Exception (FE) plus Distribution Exception (DE)&quot;. Only fonts under the GUST Font License are
@@ -1933,8 +287,17 @@ modified. The back ends draw glyph outlines of these fonts into SVG pictures, an
 the files themselves. The pictures and pages of <code>examples/</code> are such output: they hold the
 outlines of the glyphs they show (and the paths of <em>Data from KaTeX&#39;s fonts</em> where a formula
 uses them), and the pages name the font files by their own names.</p>
+<p>The library <code>LeAnTeXFonts</code> holds the bytes of these files as values of a program, one module for
+each file, without change (the build compares each file with <code>fonts/MANIFEST.tsv</code>, and the
+program checks the bytes against the manifest&#39;s SHA-256 when it first reads them). A program
+that imports it and is given to other people gives them a selection of the package&#39;s files:
+<code>LeAnTeX.Fonts.notice</code> is the statement that goes with them (the package and its version, that
+the files are an unmodified selection, the license, where the complete package is, and that the
+authors of the fonts give no support), and <code>LeAnTeX.Fonts.licenseTexts</code> holds the two license
+texts and the package&#39;s <code>License.txt</code>. <code>docs/font-licence-summary.md</code> gives the reading of the
+license that this follows, and what is not certain in it.</p>
 </div><p>The table shows the files as the manifest lists them, with their sizes, checksums and
-licenses. The command <code>lake test</code> compares each file with the manifest.</p><div class="ltx-quote"><div class="ltx-quote-source">From <code>fonts/MANIFEST.tsv</code>, as committed</div><div class="ltx-table-wrap"><table class="ltx-quote-table"><thead><tr><th>file</th><th>bytes</th><th>sha256</th><th>licence</th></tr></thead><tbody><tr><td>NewCM08-Book.otf</td><td>676440</td><td>dd00447c2bf13d1923dccbc0ee90a0faf7e3a893442463255e170fd8599495fb</td><td>GUST Font License</td></tr><tr><td>NewCM08-BookItalic.otf</td><td>718356</td><td>4a2525457c4949320f1158f1060aeca0fb22c7cafe6dc31944ce4c7f07c77ff2</td><td>GUST Font License</td></tr><tr><td>NewCM08-Italic.otf</td><td>678768</td><td>5153481898a26fb60eff2acb3684290e52df3f521d021f8249ab6ec797bcabc5</td><td>GUST Font License</td></tr><tr><td>NewCM08-Regular.otf</td><td>622072</td><td>9c4731ddfd7b46143b6833a7658f1cd8bb15ee393fc63213e9a19aadbf730440</td><td>GUST Font License</td></tr><tr><td>NewCM10-Bold.otf</td><td>629288</td><td>40b0b32b63655fe802679ee4a14adb29c762a4712095d9c84cf7df7852b5152e</td><td>GUST Font License</td></tr><tr><td>NewCM10-BoldItalic.otf</td><td>609000</td><td>fb53f43500c8ffbcc6dfdea5a519961d475543174ea2a0dcbe16c08510299fdf</td><td>GUST Font License</td></tr><tr><td>NewCM10-Book.otf</td><td>694392</td><td>005f9b4e13b2a133df36d4ebfbb8f5fe402854bcb5882deb500b9c0f72b1bb49</td><td>GUST Font License</td></tr><tr><td>NewCM10-BookItalic.otf</td><td>699696</td><td>d01f6c7b5bcdee2545823f1cf0a35698b9ccff1891a2f79a8e9938e5b8ea561e</td><td>GUST Font License</td></tr><tr><td>NewCM10-Italic.otf</td><td>721176</td><td>a55d07607eec48889b6e7e7d51d7703c3beb915a39690f34fe01b4e2a744a9d6</td><td>GUST Font License</td></tr><tr><td>NewCMMath-Bold.otf</td><td>1232148</td><td>c6c0e060da57d4f44274705afb956013047231dc62be5a4b02a351ab0dc43f2f</td><td>GUST Font License</td></tr><tr><td>NewCMMath-Book.otf</td><td>1432068</td><td>2ea09ebc9167b1e1a66f31390dc917f2d4004ecfca72d51b28010e4ad6becd95</td><td>GUST Font License</td></tr><tr><td>NewCMMath-Regular.otf</td><td>1306268</td><td>d66ac1cc91c55c24d3636ae2df1238076debdff51841f9893fc5419cc2df3df7</td><td>GUST Font License</td></tr><tr><td>NewCMMono10-Bold.otf</td><td>554392</td><td>f651c3856b8dd5b8483b855e583e8e831f078ae60d39861c6142ecc9df1f34c4</td><td>GUST Font License</td></tr><tr><td>NewCMMono10-BoldOblique.otf</td><td>773356</td><td>f8a7fed3ac5b7a9840ef003960c18f6d05cd57b76cf72536c93baea5162b51a0</td><td>GUST Font License</td></tr><tr><td>NewCMMono10-Book.otf</td><td>529816</td><td>d5f2398e5198ea4112270fc6700130170c42c093c5c6af6fc19fe905def8953c</td><td>GUST Font License</td></tr><tr><td>NewCMMono10-BookItalic.otf</td><td>603736</td><td>f4b7a13365af080896fd09142866ab24d19ce6d3b72aeaf17cdee86beb4cbd8f</td><td>GUST Font License</td></tr><tr><td>NewCMMono10-Italic.otf</td><td>547920</td><td>974de80c47d467cc9e281d7d540321aee0dafb6fc25a03ad6b5831624e7f3d5e</td><td>GUST Font License</td></tr><tr><td>NewCMMono10-Regular.otf</td><td>473580</td><td>1a1582279205c4307407a2da27b646a6ef9381fe35aeecfe783a1bb8e13b5977</td><td>GUST Font License</td></tr><tr><td>NewCMSans08-Book.otf</td><td>568420</td><td>01e2a4399325a8e5744612561b73fa04f8f7053904a79b58fe9998e23bac640c</td><td>GUST Font License</td></tr><tr><td>NewCMSans08-BookOblique.otf</td><td>486964</td><td>e36ff049d8c05c32c99e172f3629b43153e8bd02b8a7d7b9171b81d2b55c5e83</td><td>GUST Font License</td></tr><tr><td>NewCMSans08-Oblique.otf</td><td>453844</td><td>c9566051363232e93fb7a07a19dede35d1eaf00e17393ae9e685b8f26e88dd3f</td><td>GUST Font License</td></tr><tr><td>NewCMSans08-Regular.otf</td><td>556676</td><td>6cb4da400688c0ddbf413e1612833fb49bbcdcbfbce7e41875dec1f9c546184f</td><td>GUST Font License</td></tr><tr><td>NewCMSans10-Bold.otf</td><td>670212</td><td>e92f716dc6db995a407319520a01225afa3cfba94d36fe2d45ed6ecf6554ab6b</td><td>GUST Font License</td></tr><tr><td>NewCMSans10-BoldOblique.otf</td><td>569884</td><td>618cc0452bbc3d8ea0d7d2a1031cd09f178d216bf9ad675f4daf8659ea1ef26c</td><td>GUST Font License</td></tr><tr><td>NewCMSans10-Book.otf</td><td>578180</td><td>0ed20417390dff60e48568ea81851a119e96b6cc86564fe0f1de9ce73002f296</td><td>GUST Font License</td></tr><tr><td>NewCMSans10-BookOblique.otf</td><td>554916</td><td>378f5065ac20e0b64655a4cc50dd0fa9547a30f374c84a6361218d82a069f874</td><td>GUST Font License</td></tr><tr><td>NewCMSans10-Oblique.otf</td><td>559652</td><td>93a03fce2778d459a14747d576803e82d12f653001a2292ef42aac0cb8e20fc7</td><td>GUST Font License</td></tr><tr><td>NewCMSans10-Regular.otf</td><td>648436</td><td>ca267604ebd4b51562f263df4206a2ce25f71fb46701a438e145139295f567f0</td><td>GUST Font License</td></tr><tr><td>NewCMSansMath-Regular.otf</td><td>1183540</td><td>2976236474e4e92ea68d9140c5b05fa1b98818a0a4a30cf8881c4c45ca951fd3</td><td>GUST Font License</td></tr><tr><td>README</td><td>19406</td><td>79afcf1df1157ac6f322c2d29f49cffddf52c318ea4caa39c1d5ed5fb891ed2e</td><td>package documentation</td></tr><tr><td>License.txt</td><td>33266</td><td>8641346ee391ff97eb66c70f3d5d695792cf9c5b3c5d748c6158d49cf79646e3</td><td>package documentation</td></tr></tbody></table></div></div><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/main/fonts/README.md"><code>fonts/README.md</code></a>, section “Which files, and why”, as committed</div><p>The package&#39;s <code>License.txt</code> states: &quot;All fonts are distributed under the GUST license except
+licenses. The command <code>lake test</code> compares each file with the manifest.</p><div class="ltx-quote"><div class="ltx-quote-source">From <code>fonts/MANIFEST.tsv</code>, as committed</div><div class="ltx-table-wrap"><table class="ltx-quote-table"><thead><tr><th>file</th><th>bytes</th><th>sha256</th><th>licence</th></tr></thead><tbody><tr><td>NewCM08-Book.otf</td><td>676440</td><td>dd00447c2bf13d1923dccbc0ee90a0faf7e3a893442463255e170fd8599495fb</td><td>GUST Font License</td></tr><tr><td>NewCM08-BookItalic.otf</td><td>718356</td><td>4a2525457c4949320f1158f1060aeca0fb22c7cafe6dc31944ce4c7f07c77ff2</td><td>GUST Font License</td></tr><tr><td>NewCM08-Italic.otf</td><td>678768</td><td>5153481898a26fb60eff2acb3684290e52df3f521d021f8249ab6ec797bcabc5</td><td>GUST Font License</td></tr><tr><td>NewCM08-Regular.otf</td><td>622072</td><td>9c4731ddfd7b46143b6833a7658f1cd8bb15ee393fc63213e9a19aadbf730440</td><td>GUST Font License</td></tr><tr><td>NewCM10-Bold.otf</td><td>629288</td><td>40b0b32b63655fe802679ee4a14adb29c762a4712095d9c84cf7df7852b5152e</td><td>GUST Font License</td></tr><tr><td>NewCM10-BoldItalic.otf</td><td>609000</td><td>fb53f43500c8ffbcc6dfdea5a519961d475543174ea2a0dcbe16c08510299fdf</td><td>GUST Font License</td></tr><tr><td>NewCM10-Book.otf</td><td>694392</td><td>005f9b4e13b2a133df36d4ebfbb8f5fe402854bcb5882deb500b9c0f72b1bb49</td><td>GUST Font License</td></tr><tr><td>NewCM10-BookItalic.otf</td><td>699696</td><td>d01f6c7b5bcdee2545823f1cf0a35698b9ccff1891a2f79a8e9938e5b8ea561e</td><td>GUST Font License</td></tr><tr><td>NewCM10-Italic.otf</td><td>721176</td><td>a55d07607eec48889b6e7e7d51d7703c3beb915a39690f34fe01b4e2a744a9d6</td><td>GUST Font License</td></tr><tr><td>NewCMMath-Bold.otf</td><td>1232148</td><td>c6c0e060da57d4f44274705afb956013047231dc62be5a4b02a351ab0dc43f2f</td><td>GUST Font License</td></tr><tr><td>NewCMMath-Book.otf</td><td>1432068</td><td>2ea09ebc9167b1e1a66f31390dc917f2d4004ecfca72d51b28010e4ad6becd95</td><td>GUST Font License</td></tr><tr><td>NewCMMath-Regular.otf</td><td>1306268</td><td>d66ac1cc91c55c24d3636ae2df1238076debdff51841f9893fc5419cc2df3df7</td><td>GUST Font License</td></tr><tr><td>NewCMMono10-Bold.otf</td><td>554392</td><td>f651c3856b8dd5b8483b855e583e8e831f078ae60d39861c6142ecc9df1f34c4</td><td>GUST Font License</td></tr><tr><td>NewCMMono10-BoldOblique.otf</td><td>773356</td><td>f8a7fed3ac5b7a9840ef003960c18f6d05cd57b76cf72536c93baea5162b51a0</td><td>GUST Font License</td></tr><tr><td>NewCMMono10-Book.otf</td><td>529816</td><td>d5f2398e5198ea4112270fc6700130170c42c093c5c6af6fc19fe905def8953c</td><td>GUST Font License</td></tr><tr><td>NewCMMono10-BookItalic.otf</td><td>603736</td><td>f4b7a13365af080896fd09142866ab24d19ce6d3b72aeaf17cdee86beb4cbd8f</td><td>GUST Font License</td></tr><tr><td>NewCMMono10-Italic.otf</td><td>547920</td><td>974de80c47d467cc9e281d7d540321aee0dafb6fc25a03ad6b5831624e7f3d5e</td><td>GUST Font License</td></tr><tr><td>NewCMMono10-Regular.otf</td><td>473580</td><td>1a1582279205c4307407a2da27b646a6ef9381fe35aeecfe783a1bb8e13b5977</td><td>GUST Font License</td></tr><tr><td>NewCMSans08-Book.otf</td><td>568420</td><td>01e2a4399325a8e5744612561b73fa04f8f7053904a79b58fe9998e23bac640c</td><td>GUST Font License</td></tr><tr><td>NewCMSans08-BookOblique.otf</td><td>486964</td><td>e36ff049d8c05c32c99e172f3629b43153e8bd02b8a7d7b9171b81d2b55c5e83</td><td>GUST Font License</td></tr><tr><td>NewCMSans08-Oblique.otf</td><td>453844</td><td>c9566051363232e93fb7a07a19dede35d1eaf00e17393ae9e685b8f26e88dd3f</td><td>GUST Font License</td></tr><tr><td>NewCMSans08-Regular.otf</td><td>556676</td><td>6cb4da400688c0ddbf413e1612833fb49bbcdcbfbce7e41875dec1f9c546184f</td><td>GUST Font License</td></tr><tr><td>NewCMSans10-Bold.otf</td><td>670212</td><td>e92f716dc6db995a407319520a01225afa3cfba94d36fe2d45ed6ecf6554ab6b</td><td>GUST Font License</td></tr><tr><td>NewCMSans10-BoldOblique.otf</td><td>569884</td><td>618cc0452bbc3d8ea0d7d2a1031cd09f178d216bf9ad675f4daf8659ea1ef26c</td><td>GUST Font License</td></tr><tr><td>NewCMSans10-Book.otf</td><td>578180</td><td>0ed20417390dff60e48568ea81851a119e96b6cc86564fe0f1de9ce73002f296</td><td>GUST Font License</td></tr><tr><td>NewCMSans10-BookOblique.otf</td><td>554916</td><td>378f5065ac20e0b64655a4cc50dd0fa9547a30f374c84a6361218d82a069f874</td><td>GUST Font License</td></tr><tr><td>NewCMSans10-Oblique.otf</td><td>559652</td><td>93a03fce2778d459a14747d576803e82d12f653001a2292ef42aac0cb8e20fc7</td><td>GUST Font License</td></tr><tr><td>NewCMSans10-Regular.otf</td><td>648436</td><td>ca267604ebd4b51562f263df4206a2ce25f71fb46701a438e145139295f567f0</td><td>GUST Font License</td></tr><tr><td>NewCMSansMath-Regular.otf</td><td>1183540</td><td>2976236474e4e92ea68d9140c5b05fa1b98818a0a4a30cf8881c4c45ca951fd3</td><td>GUST Font License</td></tr><tr><td>README</td><td>19406</td><td>79afcf1df1157ac6f322c2d29f49cffddf52c318ea4caa39c1d5ed5fb891ed2e</td><td>package documentation</td></tr><tr><td>License.txt</td><td>33266</td><td>8641346ee391ff97eb66c70f3d5d695792cf9c5b3c5d748c6158d49cf79646e3</td><td>package documentation</td></tr></tbody></table></div></div><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/dc3e47008bddeac29c3dcaf9d9ecf6baccf9189f/fonts/README.md"><code>fonts/README.md</code></a>, section “Which files, and why”, as committed</div><p>The package&#39;s <code>License.txt</code> states: &quot;All fonts are distributed under the GUST license except
 NewCM10-Regular, all NewCMUncial, and all NewCM*Devanagari which are distributed with GPL3 or
 later plus Font Exception (FE) plus Distribution Exception (DE)&quot;. Its documentation
 (<code>doc/newcm-doc.tex</code>, section &quot;License&quot;) says the same. This directory holds only the fonts
@@ -1946,11 +309,11 @@ Font and Distribution Exceptions); the package&#39;s sources (<code>sfd.txz</cod
 those fonts too), its LaTeX support files and its documentation.</p>
 <p>One font&#39;s own <code>name</code> table carries a copyright line without a licence statement
 (<code>NewCM08-BookItalic.otf</code>); it is covered by <code>License.txt</code>&#39;s statement above and is included.</p>
-</div></section><section><h2 id="licences-patterns">6.4. Hyphenation Patterns<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=licences-patterns" title="Permalink">🔗</a></span></h2><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/main/THIRD-PARTY.md"><code>THIRD-PARTY.md</code></a>, section “Hyphenation patterns”, as committed</div><p>The pattern data are copied verbatim from TeX Live 2025 by <code>tools/gen-hyphen.py</code>, each module
+</div></section><section><h2 id="licences-patterns">6.4. Hyphenation Patterns<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=licences-patterns&amp;canonical=1" title="Permalink">🔗</a></span></h2><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/dc3e47008bddeac29c3dcaf9d9ecf6baccf9189f/THIRD-PARTY.md"><code>THIRD-PARTY.md</code></a>, section “Hyphenation patterns”, as committed</div><p>The pattern data are copied verbatim from TeX Live 2025 by <code>tools/gen-hyphen.py</code>, each module
 with its source file&#39;s notice in its module docstring.</p>
 <div class="ltx-table-wrap"><table class="ltx-quote-table"><thead><tr><th>LeAnTeX</th><th>Source</th><th>Terms</th></tr></thead><tbody><tr><td><code>LeAnTeX/Data/HyphenEnglish.lean</code></td><td><code>texmf-dist/tex/generic/hyphen/hyphen.tex</code>, Donald E. Knuth&#39;s plain TeX patterns and exceptions (TeX Live&#39;s <code>english</code>, the hyphenation LaTeX uses by default)</td><td>&quot;Unlimited copying and redistribution of this file are permitted as long as this file is not modified. Modifications are permitted, but only if the resulting file is not named hyphen.tex.&quot; (the file&#39;s header). The module holds the file&#39;s patterns and exceptions unchanged, in a file of another name, with that notice.</td></tr><tr><td><code>LeAnTeX/Data/HyphenEnUs.lean</code></td><td><code>texmf-dist/tex/generic/hyph-utf8/patterns/txt/hyph-en-us.pat.txt</code> and <code>hyph-en-us.hyp.txt</code> (the data of <code>hyph-en-us.tex</code>, hyph-utf8&#39;s <code>usenglishmax</code>), Copyright (C) 1990, 2004, 2005 Gerard D.C. Kuiken</td><td>&quot;Copying and distribution of this file, with or without modification, are permitted in any medium without royalty provided the copyright notice and this notice are preserved.&quot; (<code>hyph-en-us.tex</code>&#39;s header, reproduced in the module with the rest of its header fields).</td></tr></tbody></table></div>
 </div><p>The module documentation of each pattern module contains the notice of its source file. The
-pattern modules are <a href="API-Reference/LeAnTeX___Data___HyphenEnglish/#api-LeAnTeX___Data___HyphenEnglish"><code>LeAnTeX.Data.HyphenEnglish</code></a> and <a href="API-Reference/LeAnTeX___Data___HyphenEnUs/#api-LeAnTeX___Data___HyphenEnUs"><code>LeAnTeX.Data.HyphenEnUs</code></a>.</p></section><section><h2 id="licences-other">6.5. TeX's Metric Files and Other Sources<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=licences-other" title="Permalink">🔗</a></span></h2><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/main/THIRD-PARTY.md"><code>THIRD-PARTY.md</code></a>, section “The TeX-rule math layout”, as committed</div><div class="ltx-table-wrap"><table class="ltx-quote-table"><thead><tr><th>LeAnTeX</th><th>What</th><th>Source</th></tr></thead><tbody><tr><td><code>LeAnTeX/TeXMath/*.lean</code></td><td>TeX&#39;s math layout (Appendix G), its arithmetic, the TFM format and its scaling, the delimiter search</td><td>implemented from D. E. Knuth, <em>The TeXbook</em> (Chapter 17, Chapter 18&#39;s spacing table, Appendix G) and the algorithm <em>TeX: The Program</em> documents (§99–§107, §539–§575, §680–§767), cited in each module; no program text transcribed; the spacing table&#39;s entries and the style functions are facts of the specification</td></tr><tr><td><code>LeAnTeX/TeXMath/Data/MathCodes.lean</code></td><td>the class, family and slot of LaTeX&#39;s math symbols, delimiters and accents, and the ASCII characters&#39; math and delimiter codes</td><td>generated by <code>tools/gen-math-codes.py</code> from <code>fixtures/math-codes/codes.tsv</code> (above): facts of LaTeX&#39;s interface (which slot of which font a command names), no macro text</td></tr><tr><td><code>LeAnTeX/TeXMath/Front.lean</code></td><td>LaTeX&#39;s and amsmath&#39;s constructions of <code>\frac</code>, <code>\sqrt[n]</code>, <code>\big</code>, <code>\operatorname</code>, <code>\dots</code>, <code>\pmod</code>, arrows, matrices and the others</td><td>written from the behaviour of <code>latex.ltx</code>, <code>amsmath.sty</code>, <code>amsopn.sty</code>, <code>amstext.sty</code>, <code>amsfonts.sty</code> (LPPL 1.3c) as their sources and LuaLaTeX&#39;s recorded boxes show it; no macro text reproduced</td></tr><tr><td><code>LeAnTeX/TeXMath/Setup.lean</code></td><td>LaTeX&#39;s math sizes and the metric file chosen for each family and size</td><td>facts of <code>fontmath.ltx</code> (<code>\DeclareMathSizes</code>) and the font definition files <code>ot1cmr.fd</code>, <code>omlcmm.fd</code>, <code>omscmsy.fd</code>, <code>omxcmex.fd</code>, <code>umsa.fd</code>, <code>umsb.fd</code>, <code>ueuf.fd</code>, <code>amsmath.sty</code>, <code>amsfonts.sty</code> (LPPL 1.3c)</td></tr><tr><td><code>LeAnTeX/TeXMath/Data/Glyphs.lean</code></td><td>the Unicode character of each slot of the Computer Modern, AMS and Euler metric fonts</td><td>facts of the font encodings (OT1, OML, OMS, OMX, the AMS and Euler layouts), established from the METAFONT sources and AFM files of TeX Live&#39;s <code>cm</code> and <code>amsfonts</code> packages, <code>amssymb.sty</code> and <code>unicode-math-table.tex</code> (LPPL); a list of correspondences, no font data</td></tr></tbody></table></div>
+pattern modules are <a href="API-Reference/LeAnTeX___Data___HyphenEnglish/#api-LeAnTeX___Data___HyphenEnglish"><code>LeAnTeX.Data.HyphenEnglish</code></a> and <a href="API-Reference/LeAnTeX___Data___HyphenEnUs/#api-LeAnTeX___Data___HyphenEnUs"><code>LeAnTeX.Data.HyphenEnUs</code></a>.</p></section><section><h2 id="licences-other">6.5. TeX's Metric Files and Other Sources<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=licences-other&amp;canonical=1" title="Permalink">🔗</a></span></h2><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/dc3e47008bddeac29c3dcaf9d9ecf6baccf9189f/THIRD-PARTY.md"><code>THIRD-PARTY.md</code></a>, section “The TeX-rule math layout”, as committed</div><div class="ltx-table-wrap"><table class="ltx-quote-table"><thead><tr><th>LeAnTeX</th><th>What</th><th>Source</th></tr></thead><tbody><tr><td><code>LeAnTeX/TeXMath/*.lean</code></td><td>TeX&#39;s math layout (Appendix G), its arithmetic, the TFM format and its scaling, the delimiter search</td><td>implemented from D. E. Knuth, <em>The TeXbook</em> (Chapter 17, Chapter 18&#39;s spacing table, Appendix G) and the algorithm <em>TeX: The Program</em> documents (§99–§107, §539–§575, §680–§767), cited in each module; no program text transcribed; the spacing table&#39;s entries and the style functions are facts of the specification</td></tr><tr><td><code>LeAnTeX/TeXMath/Data/MathCodes.lean</code></td><td>the class, family and slot of LaTeX&#39;s math symbols, delimiters and accents, and the ASCII characters&#39; math and delimiter codes</td><td>generated by <code>tools/gen-math-codes.py</code> from <code>fixtures/math-codes/codes.tsv</code> (above): facts of LaTeX&#39;s interface (which slot of which font a command names), no macro text</td></tr><tr><td><code>LeAnTeX/TeXMath/Front.lean</code></td><td>LaTeX&#39;s and amsmath&#39;s constructions of <code>\frac</code>, <code>\sqrt[n]</code>, <code>\big</code>, <code>\operatorname</code>, <code>\dots</code>, <code>\pmod</code>, arrows, matrices and the others</td><td>written from the behaviour of <code>latex.ltx</code>, <code>amsmath.sty</code>, <code>amsopn.sty</code>, <code>amstext.sty</code>, <code>amsfonts.sty</code> (LPPL 1.3c) as their sources and LuaLaTeX&#39;s recorded boxes show it; no macro text reproduced</td></tr><tr><td><code>LeAnTeX/TeXMath/Setup.lean</code></td><td>LaTeX&#39;s math sizes and the metric file chosen for each family and size</td><td>facts of <code>fontmath.ltx</code> (<code>\DeclareMathSizes</code>) and the font definition files <code>ot1cmr.fd</code>, <code>omlcmm.fd</code>, <code>omscmsy.fd</code>, <code>omxcmex.fd</code>, <code>umsa.fd</code>, <code>umsb.fd</code>, <code>ueuf.fd</code>, <code>amsmath.sty</code>, <code>amsfonts.sty</code> (LPPL 1.3c)</td></tr><tr><td><code>LeAnTeX/TeXMath/Data/Glyphs.lean</code></td><td>the Unicode character of each slot of the Computer Modern, AMS and Euler metric fonts</td><td>facts of the font encodings (OT1, OML, OMS, OMX, the AMS and Euler layouts), established from the METAFONT sources and AFM files of TeX Live&#39;s <code>cm</code> and <code>amsfonts</code> packages, <code>amssymb.sty</code> and <code>unicode-math-table.tex</code> (LPPL); a list of correspondences, no font data</td></tr></tbody></table></div>
 <p><strong>The metric files themselves are not included</strong>: the Computer Modern fonts&#39; metric files
 (<code>cmr</code>, <code>cmmi</code>, <code>cmsy</code>, <code>cmex</code>, <code>cmbx</code>, <code>cmmib</code>, <code>cmbsy</code>) and the AMS and Euler fonts&#39;
 (<code>cmex7</code>–<code>cmex9</code>, <code>msam</code>, <code>msbm</code>, <code>eufm</code>, <code>eufb</code>) are read at run time from a TeX installation
@@ -1963,28 +326,28 @@ the recorded typeset output of <code>fixtures/math-box/</code> (above): the widt
 each character a recorded formula uses, at the sizes it was set at, as TeX&#39;s output carries
 them. Formulas laid out by this layout are drawn with New Computer Modern Math (<em>Fonts: New
 Computer Modern</em> above).</p>
-</div><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/main/THIRD-PARTY.md"><code>THIRD-PARTY.md</code></a>, section “The text and document layers”, as committed</div><div class="ltx-table-wrap"><table class="ltx-quote-table"><thead><tr><th>LeAnTeX</th><th>What</th><th>Source</th></tr></thead><tbody><tr><td><code>LeAnTeX/Text/LineBreak.lean</code>, <code>Pack.lean</code></td><td>TeX&#39;s line breaking and the setting of the lines</td><td>implemented from Knuth and Plass, &quot;Breaking paragraphs into lines&quot; (1981), <em>The TeXbook</em> (Chapter 14) and the algorithm <em>TeX: The Program</em> documents (parts 38 and 39); no program text transcribed</td></tr><tr><td><code>LeAnTeX/Text/Hyphen.lean</code></td><td>Liang&#39;s hyphenation as TeX applies it</td><td>implemented from F. M. Liang&#39;s thesis (1983), <em>The TeXbook</em> (Appendix H) and <em>TeX: The Program</em> (parts 40–43); the pattern data are under <em>Hyphenation patterns</em></td></tr><tr><td><code>LeAnTeX/Text/LatinModern.lean</code>, <code>NewComputerModern.lean</code></td><td>which font file LaTeX loads for a font and size</td><td>facts of Latin Modern&#39;s font definition files for the <code>TU</code> encoding (<code>tulmr.fd</code>, <code>tulmss.fd</code>, <code>tulmtt.fd</code>) and of the <code>fontspec</code> files of <code>newcomputermodern</code> (<code>NewCM10-Book.fontspec</code> and its sans and mono counterparts): file names and size ranges, no file text</td></tr><tr><td><code>LeAnTeX/Doc/PageBuilder.lean</code>, <code>VList.lean</code></td><td>TeX&#39;s vertical lists and page builder with insertions</td><td>implemented from the algorithm <em>TeX: The Program</em> documents (§974, §980–§1028), cited in the module; no program text transcribed</td></tr><tr><td><code>LeAnTeX/Doc/*.lean</code> (the other modules)</td><td>LaTeX&#39;s output routine, floats, sectioning, lists, theorems, tables, bibliographies and amsmath&#39;s displays</td><td>written from the behaviour of the LaTeX kernel (<code>latex.ltx</code>), the <code>article</code> class with its size files, <code>amsmath</code>, <code>amsthm</code> and <code>graphicx</code> (LaTeX Project Public License 1.3c) as their sources and LuaLaTeX&#39;s recorded pages show it; command names are cited, no macro text reproduced</td></tr><tr><td><code>LeAnTeX/Doc/Class.lean</code></td><td>the <code>article</code> class&#39;s lengths and penalties for each size and paper</td><td>facts of <code>article.cls</code> and <code>size10.clo</code>, <code>size11.clo</code>, <code>size12.clo</code> as LuaLaTeX reports them (<code>fixtures/doc/class/</code>); numbers, no class text</td></tr><tr><td><code>LeAnTeX/OpenType/*.lean</code></td><td>the font reader</td><td>written from the OpenType specification and Adobe&#39;s Technical Notes #5176 and #5177, cited in each module</td></tr></tbody></table></div>
-</div><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/main/THIRD-PARTY.md"><code>THIRD-PARTY.md</code></a>, section “Recorded from TeX and from fonts”, as committed</div><div class="ltx-table-wrap"><table class="ltx-quote-table"><thead><tr><th>File</th><th>What</th><th>Source</th></tr></thead><tbody><tr><td><code>fixtures/text/paragraphs-ncm.jsonl</code></td><td>TeX&#39;s answers for the paragraphs with New Computer Modern, recorded by <code>tools/tex-reference.sh --ncm</code></td><td>LuaLaTeX of TeX Live 2025 with the fonts of <code>fonts/newcomputermodern</code> (GUST Font License)</td></tr><tr><td><code>fixtures/doc/*.json</code>, <code>fixtures/doc-heldout/*.json</code>, <code>fixtures/doc-heldout-2/*.json</code>, <code>fixtures/doc/class/*.txt</code>, <code>fixtures/doc/probe/*.txt</code></td><td>LuaLaTeX&#39;s pages (lines and positions, vertical lists, counters, labels, contents) for this repository&#39;s own documents (<code>corpus/doc/</code>, <code>corpus/doc-heldout/</code>, <code>corpus/doc-heldout-2/</code>), the article class&#39;s parameters and its list parameters as LaTeX reports them, and the boxes TeX makes for this repository&#39;s formulas (<code>corpus/math-box/</code>), recorded by <code>tools/doc-reference.sh</code>, <code>tools/doc-reference/params.tex</code> and <code>tools/list-params.sh</code>: measurements, no class, kernel or package text</td><td>LuaLaTeX of TeX Live 2025: the LaTeX kernel and <code>article</code> class (LaTeX Project Public License), <code>amsmath</code>, <code>amssymb</code>, <code>amsthm</code>, <code>graphicx</code> and its LuaTeX driver (LPPL), with the fonts of <code>fonts/newcomputermodern</code> (GUST Font License) for the text and TeX&#39;s default math fonts (Computer Modern, under Knuth&#39;s terms; the AMS fonts, SIL Open Font License) for the formulas</td></tr><tr><td><code>fixtures/text/*.jsonl</code></td><td>TeX&#39;s answers (item lists, line breaks, hyphenation points, box dimensions) recorded by <code>tools/tex-reference.sh</code></td><td>LuaLaTeX of TeX Live 2025 with the Latin Modern OpenType fonts (GUST Font License) and TeX Live&#39;s language 0, <code>english</code>: Knuth&#39;s patterns of plain TeX&#39;s <code>hyphen.tex</code> (see <em>Hyphenation patterns</em>)</td></tr><tr><td><code>fixtures/font/lm*.jsonl</code>, <code>latinmodern-math.jsonl</code></td><td>numbers read from the Latin Modern fonts by fontTools (metrics, names, character maps, boxes, outline hashes; no outlines)</td><td>the Latin Modern fonts of TeX Live (GUST Font License, the LaTeX Project Public License 1.3c with a request to rename modified fonts)</td></tr><tr><td><code>fixtures/font/leantex-test-*</code></td><td>two small fonts drawn by <code>tools/test-fonts.py</code>, and their references</td><td>Apache-2.0 (this repository)</td></tr><tr><td><code>fixtures/typeset/*.txt</code></td><td>display lists LeAnTeX made for this repository&#39;s own sources (<code>fixtures/typeset/*.tex</code>): glyph indices and positions in Latin Modern (<code>*.lm.txt</code>) and in the test fonts (<code>*.test.txt</code>)</td><td>LeAnTeX&#39;s own output; the Latin Modern fonts of TeX Live (GUST Font License) for the glyph indices and widths</td></tr><tr><td><code>fixtures/math-box/boxes-*pt.jsonl</code></td><td>LuaLaTeX&#39;s typeset output for this repository&#39;s formulas (<code>corpus/math-box/formulas.tsv</code>), recorded by <code>tools/math-box-reference.sh</code>: for each formula its box (width, height, depth) and its whole node list, which holds for every character the font&#39;s name, the size, the slot and the width, height and depth TeX set it at, and the kerns, glue and boxes between them</td><td>LuaLaTeX of TeX Live 2025 as above. These are the same numbers any DVI or PDF file made with these fonts carries; for the characters that occur in the formulas they are also the metric files&#39; own widths, heights and depths at those sizes. The files are not a copy of a metric file: they hold no ligature or kern program, no parameters, no italic corrections, and only the slots the formulas use</td></tr><tr><td><code>fixtures/math-codes/codes.tsv</code>, <code>corpus/math-codes/names.txt</code></td><td>how LaTeX with <code>amsmath</code> and <code>amssymb</code> defines each math command and character the parser knows (<code>\meaning</code>, <code>\mathcode</code>, <code>\delcode</code>), recorded by <code>tools/math-codes.sh</code></td><td>LuaLaTeX of TeX Live 2025: the LaTeX kernel&#39;s <code>fontmath.ltx</code> and <code>latex.ltx</code>, <code>amsmath</code>, <code>amsfonts</code>, <code>amssymb</code> (LaTeX Project Public License 1.3c); the macro texts are the packages&#39; own definitions as TeX prints them, kept as test data</td></tr></tbody></table></div>
+</div><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/dc3e47008bddeac29c3dcaf9d9ecf6baccf9189f/THIRD-PARTY.md"><code>THIRD-PARTY.md</code></a>, section “The text and document layers”, as committed</div><div class="ltx-table-wrap"><table class="ltx-quote-table"><thead><tr><th>LeAnTeX</th><th>What</th><th>Source</th></tr></thead><tbody><tr><td><code>LeAnTeX/Text/LineBreak.lean</code>, <code>Pack.lean</code></td><td>TeX&#39;s line breaking and the setting of the lines</td><td>implemented from Knuth and Plass, &quot;Breaking paragraphs into lines&quot; (1981), <em>The TeXbook</em> (Chapter 14) and the algorithm <em>TeX: The Program</em> documents (parts 38 and 39); no program text transcribed</td></tr><tr><td><code>LeAnTeX/Text/Hyphen.lean</code></td><td>Liang&#39;s hyphenation as TeX applies it</td><td>implemented from F. M. Liang&#39;s thesis (1983), <em>The TeXbook</em> (Appendix H) and <em>TeX: The Program</em> (parts 40–43); the pattern data are under <em>Hyphenation patterns</em></td></tr><tr><td><code>LeAnTeX/Text/LatinModern.lean</code>, <code>NewComputerModern.lean</code></td><td>which font file LaTeX loads for a font and size</td><td>facts of Latin Modern&#39;s font definition files for the <code>TU</code> encoding (<code>tulmr.fd</code>, <code>tulmss.fd</code>, <code>tulmtt.fd</code>) and of the <code>fontspec</code> files of <code>newcomputermodern</code> (<code>NewCM10-Book.fontspec</code> and its sans and mono counterparts): file names and size ranges, no file text</td></tr><tr><td><code>LeAnTeX/Doc/PageBuilder.lean</code>, <code>VList.lean</code></td><td>TeX&#39;s vertical lists and page builder with insertions</td><td>implemented from the algorithm <em>TeX: The Program</em> documents (§974, §980–§1028), cited in the module; no program text transcribed</td></tr><tr><td><code>LeAnTeX/Doc/*.lean</code> (the other modules)</td><td>LaTeX&#39;s output routine, floats, sectioning, lists, theorems, tables, bibliographies and amsmath&#39;s displays</td><td>written from the behaviour of the LaTeX kernel (<code>latex.ltx</code>), the <code>article</code> class with its size files, <code>amsmath</code>, <code>amsthm</code> and <code>graphicx</code> (LaTeX Project Public License 1.3c) as their sources and LuaLaTeX&#39;s recorded pages show it; command names are cited, no macro text reproduced</td></tr><tr><td><code>LeAnTeX/Doc/Class.lean</code></td><td>the <code>article</code> class&#39;s lengths and penalties for each size and paper</td><td>facts of <code>article.cls</code> and <code>size10.clo</code>, <code>size11.clo</code>, <code>size12.clo</code> as LuaLaTeX reports them (<code>fixtures/doc/class/</code>); numbers, no class text</td></tr><tr><td><code>LeAnTeX/OpenType/*.lean</code></td><td>the font reader</td><td>written from the OpenType specification and Adobe&#39;s Technical Notes #5176 and #5177, cited in each module</td></tr></tbody></table></div>
+</div><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/dc3e47008bddeac29c3dcaf9d9ecf6baccf9189f/THIRD-PARTY.md"><code>THIRD-PARTY.md</code></a>, section “Recorded from TeX and from fonts”, as committed</div><div class="ltx-table-wrap"><table class="ltx-quote-table"><thead><tr><th>File</th><th>What</th><th>Source</th></tr></thead><tbody><tr><td><code>fixtures/text/paragraphs-ncm.jsonl</code></td><td>TeX&#39;s answers for the paragraphs with New Computer Modern, recorded by <code>tools/tex-reference.sh --ncm</code></td><td>LuaLaTeX of TeX Live 2025 with the fonts of <code>fonts/newcomputermodern</code> (GUST Font License)</td></tr><tr><td><code>fixtures/doc/*.json</code>, <code>fixtures/doc-heldout/*.json</code>, <code>fixtures/doc-heldout-2/*.json</code>, <code>fixtures/doc/class/*.txt</code>, <code>fixtures/doc/probe/*.txt</code></td><td>LuaLaTeX&#39;s pages (lines and positions, vertical lists, counters, labels, contents) for this repository&#39;s own documents (<code>corpus/doc/</code>, <code>corpus/doc-heldout/</code>, <code>corpus/doc-heldout-2/</code>), the article class&#39;s parameters and its list parameters as LaTeX reports them, and the boxes TeX makes for this repository&#39;s formulas (<code>corpus/math-box/</code>), recorded by <code>tools/doc-reference.sh</code>, <code>tools/doc-reference/params.tex</code> and <code>tools/list-params.sh</code>: measurements, no class, kernel or package text</td><td>LuaLaTeX of TeX Live 2025: the LaTeX kernel and <code>article</code> class (LaTeX Project Public License), <code>amsmath</code>, <code>amssymb</code>, <code>amsthm</code>, <code>graphicx</code> and its LuaTeX driver (LPPL), with the fonts of <code>fonts/newcomputermodern</code> (GUST Font License) for the text and TeX&#39;s default math fonts (Computer Modern, under Knuth&#39;s terms; the AMS fonts, SIL Open Font License) for the formulas</td></tr><tr><td><code>fixtures/text/*.jsonl</code></td><td>TeX&#39;s answers (item lists, line breaks, hyphenation points, box dimensions) recorded by <code>tools/tex-reference.sh</code></td><td>LuaLaTeX of TeX Live 2025 with the Latin Modern OpenType fonts (GUST Font License) and TeX Live&#39;s language 0, <code>english</code>: Knuth&#39;s patterns of plain TeX&#39;s <code>hyphen.tex</code> (see <em>Hyphenation patterns</em>)</td></tr><tr><td><code>fixtures/font/lm*.jsonl</code>, <code>latinmodern-math.jsonl</code></td><td>numbers read from the Latin Modern fonts by fontTools (metrics, names, character maps, boxes, outline hashes; no outlines)</td><td>the Latin Modern fonts of TeX Live (GUST Font License, the LaTeX Project Public License 1.3c with a request to rename modified fonts)</td></tr><tr><td><code>fixtures/font/leantex-test-*</code></td><td>two small fonts drawn by <code>tools/test-fonts.py</code>, and their references</td><td>Apache-2.0 (this repository)</td></tr><tr><td><code>fixtures/typeset/*.txt</code></td><td>display lists LeAnTeX made for this repository&#39;s own sources (<code>fixtures/typeset/*.tex</code>): glyph indices and positions in Latin Modern (<code>*.lm.txt</code>) and in the test fonts (<code>*.test.txt</code>)</td><td>LeAnTeX&#39;s own output; the Latin Modern fonts of TeX Live (GUST Font License) for the glyph indices and widths</td></tr><tr><td><code>fixtures/math-box/boxes-*pt.jsonl</code></td><td>LuaLaTeX&#39;s typeset output for this repository&#39;s formulas (<code>corpus/math-box/formulas.tsv</code>), recorded by <code>tools/math-box-reference.sh</code>: for each formula its box (width, height, depth) and its whole node list, which holds for every character the font&#39;s name, the size, the slot and the width, height and depth TeX set it at, and the kerns, glue and boxes between them</td><td>LuaLaTeX of TeX Live 2025 as above. These are the same numbers any DVI or PDF file made with these fonts carries; for the characters that occur in the formulas they are also the metric files&#39; own widths, heights and depths at those sizes. The files are not a copy of a metric file: they hold no ligature or kern program, no parameters, no italic corrections, and only the slots the formulas use</td></tr><tr><td><code>fixtures/math-codes/codes.tsv</code>, <code>corpus/math-codes/names.txt</code></td><td>how LaTeX with <code>amsmath</code> and <code>amssymb</code> defines each math command and character the parser knows (<code>\meaning</code>, <code>\mathcode</code>, <code>\delcode</code>), recorded by <code>tools/math-codes.sh</code></td><td>LuaLaTeX of TeX Live 2025: the LaTeX kernel&#39;s <code>fontmath.ltx</code> and <code>latex.ltx</code>, <code>amsmath</code>, <code>amsfonts</code>, <code>amssymb</code> (LaTeX Project Public License 1.3c); the macro texts are the packages&#39; own definitions as TeX prints them, kept as test data</td></tr></tbody></table></div>
 <p>LeAnTeX contains no Latin Modern font file; the font tests read the fonts from a TeX
 installation when one is present. The recorded fixtures contain glyph indices and metrics of
 those fonts and the hyphenation points the patterns give, not the fonts.</p>
-</div><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/main/THIRD-PARTY.md"><code>THIRD-PARTY.md</code></a>, section “Other corpora”, as committed</div><div class="ltx-table-wrap"><table class="ltx-quote-table"><thead><tr><th>File</th><th>Source</th><th>Licence</th></tr></thead><tbody><tr><td><code>corpus/doc/</code>, <code>corpus/doc-heldout/</code>, <code>corpus/doc-heldout-2/</code>, <code>corpus/doc-probe/</code>, <code>corpus/math-box/formulas.tsv</code>, <code>fixtures/hostile/</code>, <code>fixtures/typeset/*.tex</code>, <code>examples/*.tex</code>, <code>examples/article/article.tex</code>, <code>tools/tex-render/</code></td><td>documents and formulas written for this repository (by <code>tools/doc-corpus.py</code>, <code>tools/math-box-harvest.py</code> and by hand), with the picture <code>corpus/doc/images/square.png</code> (and its copy under <code>examples/article/</code>) drawn for them; <code>examples/paragraph.tex</code>, <code>fixtures/typeset/paragraphs.tex</code> and the fragments of <code>tools/tex-render/</code> set the opening of the Grimms&#39; <em>Frog King</em> in Margaret Hunt&#39;s translation (1884)</td><td>Apache-2.0 (this repository); the Grimms&#39; text is in the public domain</td></tr><tr><td><code>corpus/mathlib.jsonl</code></td><td>formulas in the doc comments of <a href="https://github.com/leanprover-community/mathlib4">Mathlib</a></td><td>Apache-2.0</td></tr><tr><td><code>corpus/blueprint-rokicki.jsonl</code></td><td>formulas of a Verso blueprint site (source and commit in the file&#39;s first line)</td><td>Apache-2.0</td></tr><tr><td><code>corpus/katex-names.jsonl</code></td><td>generated from KaTeX&#39;s name list</td><td>Apache-2.0 (this repository)</td></tr><tr><td><code>corpus/text/paragraphs.jsonl</code></td><td>the Grimms&#39; <em>Frog King</em> (Margaret Hunt&#39;s translation, 1884), the Declaration of Independence, the Gettysburg Address, Melville&#39;s <em>Moby-Dick</em>, Darwin&#39;s <em>On the Origin of Species</em>; text written for the corpus</td><td>public domain; Apache-2.0 (this repository)</td></tr><tr><td><code>corpus/text/words.jsonl</code></td><td>a sample of Webster&#39;s Second International word list (<code>/usr/share/dict/web2</code>)</td><td>the 1934 copyright has lapsed; Apache-2.0 (the selection)</td></tr><tr><td><code>corpus/text/boxes.jsonl</code></td><td>generated by <code>tools/text-corpus.py</code></td><td>Apache-2.0 (this repository)</td></tr></tbody></table></div>
-</div></section><section><h2 id="licences-site">6.6. Files That the Website Serves<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=licences-site" title="Permalink">🔗</a></span></h2><p>The website of this manual also serves files that are not in the LeAnTeX repository. Verso
+</div><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/dc3e47008bddeac29c3dcaf9d9ecf6baccf9189f/THIRD-PARTY.md"><code>THIRD-PARTY.md</code></a>, section “Other corpora”, as committed</div><div class="ltx-table-wrap"><table class="ltx-quote-table"><thead><tr><th>File</th><th>Source</th><th>Licence</th></tr></thead><tbody><tr><td><code>corpus/doc/</code>, <code>corpus/doc-heldout/</code>, <code>corpus/doc-heldout-2/</code>, <code>corpus/doc-probe/</code>, <code>corpus/math-box/formulas.tsv</code>, <code>fixtures/hostile/</code>, <code>fixtures/typeset/*.tex</code>, <code>examples/*.tex</code>, <code>examples/article/article.tex</code>, <code>tools/tex-render/</code></td><td>documents and formulas written for this repository (by <code>tools/doc-corpus.py</code>, <code>tools/math-box-harvest.py</code> and by hand), with the picture <code>corpus/doc/images/square.png</code> (and its copy under <code>examples/article/</code>) drawn for them; <code>examples/paragraph.tex</code>, <code>fixtures/typeset/paragraphs.tex</code> and the fragments of <code>tools/tex-render/</code> set the opening of the Grimms&#39; <em>Frog King</em> in Margaret Hunt&#39;s translation (1884)</td><td>Apache-2.0 (this repository); the Grimms&#39; text is in the public domain</td></tr><tr><td><code>corpus/mathlib.jsonl</code></td><td>formulas in the doc comments of <a href="https://github.com/leanprover-community/mathlib4">Mathlib</a></td><td>Apache-2.0</td></tr><tr><td><code>corpus/blueprint-rokicki.jsonl</code></td><td>formulas of a Verso blueprint site (source and commit in the file&#39;s first line)</td><td>Apache-2.0</td></tr><tr><td><code>corpus/katex-names.jsonl</code></td><td>generated from KaTeX&#39;s name list</td><td>Apache-2.0 (this repository)</td></tr><tr><td><code>corpus/text/paragraphs.jsonl</code></td><td>the Grimms&#39; <em>Frog King</em> (Margaret Hunt&#39;s translation, 1884), the Declaration of Independence, the Gettysburg Address, Melville&#39;s <em>Moby-Dick</em>, Darwin&#39;s <em>On the Origin of Species</em>; text written for the corpus</td><td>public domain; Apache-2.0 (this repository)</td></tr><tr><td><code>corpus/text/words.jsonl</code></td><td>a sample of Webster&#39;s Second International word list (<code>/usr/share/dict/web2</code>)</td><td>the 1934 copyright has lapsed; Apache-2.0 (the selection)</td></tr><tr><td><code>corpus/text/boxes.jsonl</code></td><td>generated by <code>tools/text-corpus.py</code></td><td>Apache-2.0 (this repository)</td></tr></tbody></table></div>
+</div></section><section><h2 id="licences-site">6.6. Files That the Website Serves<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=licences-site&amp;canonical=1" title="Permalink">🔗</a></span></h2><p>The website of this manual also serves files that are not in the LeAnTeX repository. Verso
 copies these files into the site when it builds the manual. They are KaTeX 0.16.22 (its script,
 its style sheet and its 60 font files), Popper.js and Tippy.js. They are also the files of the
-search box and the files of Verso. The table gives the source and the license of each file.</p><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/main/THIRD-PARTY.md"><code>THIRD-PARTY.md</code></a>, section “Files on the manual&#39;s website”, as committed</div><p>The manual&#39;s website, <a href="https://eric-vergo.github.io/LeAnTeX/">https://eric-vergo.github.io/LeAnTeX/</a>, is built by Verso (the fork
+search box and the files of Verso. The table gives the source and the license of each file.</p><div class="ltx-quote"><div class="ltx-quote-source">From <a href="https://github.com/eric-vergo/LeAnTeX/blob/dc3e47008bddeac29c3dcaf9d9ecf6baccf9189f/THIRD-PARTY.md"><code>THIRD-PARTY.md</code></a>, section “Files on the manual&#39;s website”, as committed</div><p>The manual&#39;s website, <a href="https://eric-vergo.github.io/LeAnTeX/">https://eric-vergo.github.io/LeAnTeX/</a>, is built by Verso (the fork
 <code>eric-vergo/verso</code> at the commit that <code>manual/lake-manifest.json</code> pins). Verso copies the files
 below into the site, so the site distributes them, although this repository does not contain
 them. Each licence was read from Verso&#39;s copy of the file, from the licence file beside it, or
 from Verso&#39;s own record of the licences of these files
 (<code>src/verso-manual/VersoManual/LicenseInfo/Licenses.lean</code>). The manual&#39;s Licenses page shows the full licence texts: Verso&#39;s records of the MIT and W3C texts, <code>LICENSE-KaTeX-fonts</code> for the fonts, and <code>LICENSE</code> for the Apache License 2.0.</p>
-<div class="ltx-table-wrap"><table class="ltx-quote-table"><thead><tr><th>On the site</th><th>What</th><th>Where Verso keeps it</th><th>Licence</th></tr></thead><tbody><tr><td><code>-verso-data/katex/katex.js</code>, <code>-verso-data/katex/katex.css</code></td><td>KaTeX 0.16.22, the script and the style sheet (Verso&#39;s <code>katex.min.js</code> and <code>katex.min.css</code>, renamed)</td><td><code>vendored-js/katex/</code></td><td>MIT, &quot;Copyright (c) 2013-2020 Khan Academy and other contributors&quot;. Verso&#39;s copy of KaTeX has no licence file; the text is Verso&#39;s record, and it is word for word the text of <code>LICENSE-KaTeX</code></td></tr><tr><td><code>-verso-data/katex/fonts/</code> (60 files)</td><td>KaTeX 0.16.22&#39;s 20 font faces, each as TTF, WOFF and WOFF2</td><td><code>vendored-js/katex/fonts/</code></td><td>SIL Open Font License 1.1. The name table of each TTF file states: &quot;Copyright (c) 2009-2010, Design Science, Inc. (&lt;www.mathjax.org&gt;) Copyright (c) 2014-2018 Khan Academy (&lt;www.khanacademy.org&gt;), with Reserved Font Name KaTeX_AMS. This Font Software is licensed under the SIL Open Font License, Version 1.1.&quot; (each face names its own Reserved Font Name). These are the same lines as in KaTeX 0.19.1&#39;s fonts, and <code>LICENSE-KaTeX-fonts</code> holds the full licence. The site serves the files as Verso holds them, under their own names</td></tr><tr><td><code>-verso-data/popper.min.js</code> and its source map</td><td>Popper.js 2.11.8</td><td><code>vendored-js/popper/</code></td><td>MIT, &quot;Copyright (c) 2019 Federico Zivolo&quot; (<code>vendored-js/popper/LICENSE.md</code>)</td></tr><tr><td><code>-verso-data/tippy-bundle.umd.min.js</code> and its source map, <code>-verso-data/tippy-border.css</code></td><td>Tippy.js 6.3.7</td><td><code>vendored-js/tippy/</code></td><td>MIT, &quot;Copyright (c) 2017-present atomiks&quot; (<code>vendored-js/tippy/LICENSE</code>)</td></tr><tr><td><code>-verso-search/elasticlunr.min.js</code></td><td>elasticlunr 0.9.5</td><td><code>vendored-js/elasticlunr/</code></td><td>MIT. The file&#39;s header reads &quot;Copyright (C) 2017 Oliver Nightingale, Copyright (C) 2017 Wei Song, MIT Licensed&quot;. Verso&#39;s copy has no licence file; the full text is Verso&#39;s record (&quot;Copyright (C) 2017 by Wei Song&quot;)</td></tr><tr><td><code>-verso-search/fuzzysort.min.js</code></td><td>fuzzysort 3.1.0</td><td><code>static-web/search/</code></td><td>MIT, &quot;Copyright (c) 2018 Stephen Kamenar&quot; (<code>static-web/search/licenses.md</code>, which the site also serves as <code>-verso-search/licenses.md</code>)</td></tr><tr><td>part of <code>-verso-search/search-box.js</code></td><td>code derived from the W3C ARIA Authoring Practices Guide&#39;s example &quot;Editable Combobox With Both List and Inline Autocomplete&quot;</td><td><code>static-web/search/</code></td><td>W3C Software and Document License, 2023 version (Verso&#39;s record and <code>static-web/search/licenses.md</code>)</td></tr><tr><td><code>-verso-search/unicode-input.min.js</code>, <code>-verso-search/unicode-input-component.min.js</code></td><td><code>@leanprover/unicode-input</code> 0.1.9 and a component compiled from the vscode-lean4 repository (Verso&#39;s <code>static-web/search/README.txt</code> says how)</td><td><code>static-web/search/</code></td><td>Apache License 2.0. Verso does not record this licence, and Verso&#39;s copy has no licence file for them. Three sources state the licence, checked on 2026-12-01. The npm record of version 0.1.9 (<a href="https://registry.npmjs.org/@leanprover/unicode-input">https://registry.npmjs.org/@leanprover/unicode-input</a>) gives <code>&quot;license&quot;: &quot;Apache-2.0&quot;</code> and the repository <code>leanprover/vscode-lean4</code>, and lists no dependencies. The <code>license</code> fields of <code>lean4-unicode-input/package.json</code> and <code>lean4-unicode-input-component/package.json</code> in <a href="https://github.com/leanprover/vscode-lean4">https://github.com/leanprover/vscode-lean4</a> give <code>&quot;Apache-2.0&quot;</code>. The <code>LICENSE</code> of vscode-lean4 (<a href="https://raw.githubusercontent.com/leanprover/vscode-lean4/master/LICENSE">https://raw.githubusercontent.com/leanprover/vscode-lean4/master/LICENSE</a>) is the Apache License 2.0, and <code>LICENSE-vscode-lean4</code> is a copy of it, byte for byte</td></tr><tr><td><code>book.css</code>, <code>verso-vars.css</code>, <code>theme-toggle.js</code>, <code>toc-resize.js</code>, the other files of <code>-verso-search/</code>, and the other scripts and style sheets of the site</td><td>Verso&#39;s own files</td><td><code>static-web/</code> and Verso&#39;s sources</td><td>Apache License 2.0, copyright Lean FRO LLC (Verso&#39;s <code>LICENSE</code>, the same licence as <code>LICENSE</code>)</td></tr><tr><td><code>fonts/NewCM10-Book.otf</code>, <code>fonts/NewCM10-BookItalic.otf</code>, <code>fonts/NewCM10-Bold.otf</code></td><td>three fonts of New Computer Modern, copied by the manual from this repository</td><td><code>fonts/newcomputermodern/</code> (this repository)</td><td>GUST Font License (see <em>Fonts: New Computer Modern</em>)</td></tr></tbody></table></div>
+<div class="ltx-table-wrap"><table class="ltx-quote-table"><thead><tr><th>On the site</th><th>What</th><th>Where Verso keeps it</th><th>Licence</th></tr></thead><tbody><tr><td><code>-verso-data/katex/katex.js</code>, <code>-verso-data/katex/katex.css</code></td><td>KaTeX 0.16.22, the script and the style sheet (Verso&#39;s <code>katex.min.js</code> and <code>katex.min.css</code>, renamed)</td><td><code>vendored-js/katex/</code></td><td>MIT, &quot;Copyright (c) 2013-2020 Khan Academy and other contributors&quot;. Verso&#39;s copy of KaTeX has no licence file; the text is Verso&#39;s record, and it is word for word the text of <code>LICENSE-KaTeX</code></td></tr><tr><td><code>-verso-data/katex/fonts/</code> (60 files)</td><td>KaTeX 0.16.22&#39;s 20 font faces, each as TTF, WOFF and WOFF2</td><td><code>vendored-js/katex/fonts/</code></td><td>SIL Open Font License 1.1. The name table of each TTF file states: &quot;Copyright (c) 2009-2010, Design Science, Inc. (&lt;www.mathjax.org&gt;) Copyright (c) 2014-2018 Khan Academy (&lt;www.khanacademy.org&gt;), with Reserved Font Name KaTeX_AMS. This Font Software is licensed under the SIL Open Font License, Version 1.1.&quot; (each face names its own Reserved Font Name). These are the same lines as in KaTeX 0.19.1&#39;s fonts, and <code>LICENSE-KaTeX-fonts</code> holds the full licence. The site serves the files as Verso holds them, under their own names</td></tr><tr><td><code>-verso-data/popper.min.js</code> and its source map</td><td>Popper.js 2.11.8</td><td><code>vendored-js/popper/</code></td><td>MIT, &quot;Copyright (c) 2019 Federico Zivolo&quot; (<code>vendored-js/popper/LICENSE.md</code>)</td></tr><tr><td><code>-verso-data/tippy-bundle.umd.min.js</code> and its source map, <code>-verso-data/tippy-border.css</code></td><td>Tippy.js 6.3.7</td><td><code>vendored-js/tippy/</code></td><td>MIT, &quot;Copyright (c) 2017-present atomiks&quot; (<code>vendored-js/tippy/LICENSE</code>)</td></tr><tr><td><code>-verso-search/elasticlunr.min.js</code></td><td>elasticlunr 0.9.5</td><td><code>vendored-js/elasticlunr/</code></td><td>MIT. The file&#39;s header reads &quot;Copyright (C) 2017 Oliver Nightingale, Copyright (C) 2017 Wei Song, MIT Licensed&quot;. Verso&#39;s copy has no licence file; the full text is Verso&#39;s record (&quot;Copyright (C) 2017 by Wei Song&quot;)</td></tr><tr><td><code>-verso-search/fuzzysort.min.js</code></td><td>fuzzysort 3.1.0</td><td><code>static-web/search/</code></td><td>MIT, &quot;Copyright (c) 2018 Stephen Kamenar&quot; (<code>static-web/search/licenses.md</code>, which the site also serves as <code>-verso-search/licenses.md</code>)</td></tr><tr><td>part of <code>-verso-search/search-box.js</code></td><td>code derived from the W3C ARIA Authoring Practices Guide&#39;s example &quot;Editable Combobox With Both List and Inline Autocomplete&quot;</td><td><code>static-web/search/</code></td><td>W3C Software and Document License, 2023 version (Verso&#39;s record and <code>static-web/search/licenses.md</code>)</td></tr><tr><td><code>-verso-search/unicode-input.min.js</code>, <code>-verso-search/unicode-input-component.min.js</code></td><td><code>@leanprover/unicode-input</code> 0.1.9 and a component compiled from the vscode-lean4 repository (Verso&#39;s <code>static-web/search/README.txt</code> says how)</td><td><code>static-web/search/</code></td><td>Apache License 2.0. Verso does not record this licence, and Verso&#39;s copy has no licence file for them. Three sources state the licence, checked on 2026-12-01. The npm record of version 0.1.9 (<a href="https://registry.npmjs.org/@leanprover/unicode-input">https://registry.npmjs.org/@leanprover/unicode-input</a>) gives <code>&quot;license&quot;: &quot;Apache-2.0&quot;</code> and the repository <code>leanprover/vscode-lean4</code>, and lists no dependencies. The <code>license</code> fields of <code>lean4-unicode-input/package.json</code> and <code>lean4-unicode-input-component/package.json</code> in <a href="https://github.com/leanprover/vscode-lean4">https://github.com/leanprover/vscode-lean4</a> give <code>&quot;Apache-2.0&quot;</code>. The <code>LICENSE</code> of vscode-lean4 (<a href="https://raw.githubusercontent.com/leanprover/vscode-lean4/master/LICENSE">https://raw.githubusercontent.com/leanprover/vscode-lean4/master/LICENSE</a>) is the Apache License 2.0, and <code>LICENSE-vscode-lean4</code> is a copy of it, byte for byte</td></tr><tr><td><code>book.css</code>, <code>verso-vars.css</code>, <code>theme-toggle.js</code>, <code>toc-resize.js</code>, the other files of <code>-verso-search/</code>, and the other scripts and style sheets of the site</td><td>Verso&#39;s own files</td><td><code>static-web/</code> and Verso&#39;s sources</td><td>Apache License 2.0, copyright Lean FRO LLC (Verso&#39;s <code>LICENSE</code>, the same licence as <code>LICENSE</code>)</td></tr><tr><td><code>fonts/NewCM10-Book.otf</code>, <code>fonts/NewCM10-BookItalic.otf</code></td><td>two fonts of New Computer Modern, copied by the manual from this repository</td><td><code>fonts/newcomputermodern/</code> (this repository)</td><td>GUST Font License (see <em>Fonts: New Computer Modern</em>)</td></tr></tbody></table></div>
 </div><p>The license texts of the scripts follow. Verso records these texts with the files. The file
-<a class="ltx-file" href="https://github.com/eric-vergo/LeAnTeX/blob/main/LICENSE-KaTeX-fonts"><code>LICENSE-KaTeX-fonts</code></a> (in the next section) contains the SIL Open Font License of the
-KaTeX fonts. The file <a class="ltx-file" href="https://github.com/eric-vergo/LeAnTeX/blob/main/LICENSE"><code>LICENSE</code></a> (in the next section) contains the Apache License 2.0. This
-license is also the license of Verso. The file <a class="ltx-file" href="https://github.com/eric-vergo/LeAnTeX/blob/main/LICENSE-vscode-lean4"><code>LICENSE-vscode-lean4</code></a> (in the next section)
+<a class="ltx-file" href="https://github.com/eric-vergo/LeAnTeX/blob/dc3e47008bddeac29c3dcaf9d9ecf6baccf9189f/LICENSE-KaTeX-fonts"><code>LICENSE-KaTeX-fonts</code></a> (in the next section) contains the SIL Open Font License of the
+KaTeX fonts. The file <a class="ltx-file" href="https://github.com/eric-vergo/LeAnTeX/blob/dc3e47008bddeac29c3dcaf9d9ecf6baccf9189f/LICENSE"><code>LICENSE</code></a> (in the next section) contains the Apache License 2.0. This
+license is also the license of Verso. The file <a class="ltx-file" href="https://github.com/eric-vergo/LeAnTeX/blob/dc3e47008bddeac29c3dcaf9d9ecf6baccf9189f/LICENSE-vscode-lean4"><code>LICENSE-vscode-lean4</code></a> (in the next section)
 is the license file of vscode-lean4. It holds the same terms of the Apache License 2.0, without the
-appendix.</p><section class="license-info"><h3>Editable Combobox With Both List and Inline Autocomplete Example, from the W3C's ARIA Authoring Practices Guide (APG)</h3><a class="link" href="https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-autocomplete-both/">https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-autocomplete-both/</a><p>The search box component includes code derived from the example code in the linked article from the W3C's ARIA Authoring Practices Guide (APG).</p><code class="spdx">W3C-20150513</code><section><h4>Software and Document License - 2023 Version</h4><p>Permission to copy, modify, and distribute this work, with or without modification, for any purpose and without fee or royalty is hereby granted, provided that you include the following on ALL copies of the work or portions thereof, including modifications:</p><p> * The full text of this NOTICE in a location viewable to users of the redistributed or derivative work.</p><p> * Any pre-existing intellectual property disclaimers, notices, or terms and conditions. If none exist, the W3C software and document short notice should be included.</p><p> * Notice of any changes or modifications, through a copyright statement on the new code or document such as "This software or document includes material copied from or derived from "Editable Combobox With Both List and Inline Autocomplete Example" at https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-autocomplete-both/. Copyright © 2024 World Wide Web Consortium. https://www.w3.org/copyright/software-license-2023/"</p></section></section><section class="license-info"><h3>elasticlunr.js</h3><a class="link" href="http://elasticlunr.com/">http://elasticlunr.com/</a><p>Elasticlunr.js is used for full-text search</p><code class="spdx">MIT</code><section><h4>The MIT License</h4><p>Copyright (C) 2017 by Wei Song</p><p>Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:</p><p>The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.</p><p>THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p></section></section><section class="license-info"><h3>fuzzysort v3.1.0</h3><a class="link" href="https://github.com/farzher/fuzzysort">https://github.com/farzher/fuzzysort</a><p>The fuzzysort library is used in the search box to quickly filter results.</p><code class="spdx">MIT</code><section><h4>The MIT License</h4><p>Copyright (c) 2018 Stephen Kamenar</p><p>Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:</p><p>The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.</p><p>THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p></section></section><section class="license-info"><h3>KaTeX</h3><a class="link" href="https://katex.org/">https://katex.org/</a><p>KaTeX is used to render mathematical notation.</p><code class="spdx">MIT</code><section><h4>The MIT License</h4><p>Copyright (c) 2013-2020 Khan Academy and other contributors</p><p>Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:</p><p>The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.</p><p>THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p></section></section><section class="license-info"><h3>Popper.js</h3><a class="link" href="https://popper.js.org/docs/v2/">https://popper.js.org/docs/v2/</a><p>Popper.js is used (as a dependency of Tippy.js) to show information (primarily in Lean code) when hovering the mouse over an item of interest.</p><code class="spdx">MIT</code><section><h4>The MIT License</h4><p>Copyright (c) 2019 Federico Zivolo</p><p>Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:</p><p>The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.</p><p>THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p></section></section><section class="license-info"><h3>Tippy.js</h3><a class="link" href="https://atomiks.github.io/tippyjs/">https://atomiks.github.io/tippyjs/</a><p>Tippy.js is used together with Popper.js to show information (primarily in Lean code) when hovering the mouse over an item of interest.</p><code class="spdx">MIT</code><section><h4>The MIT License</h4><p>Copyright (c) 2017-present atomiks</p><p>Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:</p><p>The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.</p><p>THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p></section></section></section><section><h2 id="licences-texts">6.7. License Texts<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=licences-texts" title="Permalink">🔗</a></span></h2><details class="ltx-licence"><summary><code>LICENSE</code> (203 lines)</summary><pre>
+appendix.</p><section class="license-info"><h3>Editable Combobox With Both List and Inline Autocomplete Example, from the W3C's ARIA Authoring Practices Guide (APG)</h3><a class="link" href="https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-autocomplete-both/">https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-autocomplete-both/</a><p>The search box component includes code derived from the example code in the linked article from the W3C's ARIA Authoring Practices Guide (APG).</p><code class="spdx">W3C-20150513</code><section><h4>Software and Document License - 2023 Version</h4><p>Permission to copy, modify, and distribute this work, with or without modification, for any purpose and without fee or royalty is hereby granted, provided that you include the following on ALL copies of the work or portions thereof, including modifications:</p><p> * The full text of this NOTICE in a location viewable to users of the redistributed or derivative work.</p><p> * Any pre-existing intellectual property disclaimers, notices, or terms and conditions. If none exist, the W3C software and document short notice should be included.</p><p> * Notice of any changes or modifications, through a copyright statement on the new code or document such as "This software or document includes material copied from or derived from "Editable Combobox With Both List and Inline Autocomplete Example" at https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-autocomplete-both/. Copyright © 2024 World Wide Web Consortium. https://www.w3.org/copyright/software-license-2023/"</p></section></section><section class="license-info"><h3>elasticlunr.js</h3><a class="link" href="http://elasticlunr.com/">http://elasticlunr.com/</a><p>Elasticlunr.js is used for full-text search</p><code class="spdx">MIT</code><section><h4>The MIT License</h4><p>Copyright (C) 2017 by Wei Song</p><p>Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:</p><p>The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.</p><p>THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p></section></section><section class="license-info"><h3>fuzzysort v3.1.0</h3><a class="link" href="https://github.com/farzher/fuzzysort">https://github.com/farzher/fuzzysort</a><p>The fuzzysort library is used in the search box to quickly filter results.</p><code class="spdx">MIT</code><section><h4>The MIT License</h4><p>Copyright (c) 2018 Stephen Kamenar</p><p>Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:</p><p>The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.</p><p>THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p></section></section><section class="license-info"><h3>KaTeX</h3><a class="link" href="https://katex.org/">https://katex.org/</a><p>KaTeX is used to render mathematical notation.</p><code class="spdx">MIT</code><section><h4>The MIT License</h4><p>Copyright (c) 2013-2020 Khan Academy and other contributors</p><p>Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:</p><p>The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.</p><p>THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p></section></section><section class="license-info"><h3>Popper.js</h3><a class="link" href="https://popper.js.org/docs/v2/">https://popper.js.org/docs/v2/</a><p>Popper.js is used (as a dependency of Tippy.js) to show information (primarily in Lean code) when hovering the mouse over an item of interest.</p><code class="spdx">MIT</code><section><h4>The MIT License</h4><p>Copyright (c) 2019 Federico Zivolo</p><p>Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:</p><p>The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.</p><p>THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p></section></section><section class="license-info"><h3>Tippy.js</h3><a class="link" href="https://atomiks.github.io/tippyjs/">https://atomiks.github.io/tippyjs/</a><p>Tippy.js is used together with Popper.js to show information (primarily in Lean code) when hovering the mouse over an item of interest.</p><code class="spdx">MIT</code><section><h4>The MIT License</h4><p>Copyright (c) 2017-present atomiks</p><p>Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:</p><p>The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.</p><p>THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p></section></section></section><section><h2 id="licences-texts">6.7. License Texts<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=licences-texts&amp;canonical=1" title="Permalink">🔗</a></span></h2><details class="ltx-licence"><summary><code>LICENSE</code> (203 lines)</summary><pre>
                                  Apache License
                            Version 2.0, January 2004
                         http://www.apache.org/licenses/
@@ -3604,4 +1967,4 @@ applications with the library. If this is what you want to do, use the
 GNU Lesser General Public License instead of this License. But first,
 please read &lt;https://www.gnu.org/licenses/why-not-lgpl.html&gt;
 
-</pre></details></section></section><footer class="ltx-footer">LeAnTeX · <a href="https://github.com/eric-vergo/LeAnTeX">Source</a> · Apache License 2.0 · every picture in this manual was typeset by LeAnTeX when the manual was built</footer><nav class="prev-next-buttons"><a class="local-button active" href="API-Reference/LeAnTeX___Text___Typeset/#api-LeAnTeX___Text___Typeset" rel="prev" title="5.102. LeAnTeX.Text.Typeset"><span class="arrow">←</span><span class="where">5.102. LeAnTeX.Text.Typeset</span></a><div></div></nav></div></main></div></body></html>
+</pre></details></section></section><footer class="ltx-footer">LeAnTeX · Source <a class="ltx-revision" href="https://github.com/eric-vergo/LeAnTeX/commit/dc3e47008bddeac29c3dcaf9d9ecf6baccf9189f">dc3e47008bddeac29c3dcaf9d9ecf6baccf9189f</a> · Apache License 2.0 · every picture in this manual was typeset by LeAnTeX when the manual was built</footer><nav class="prev-next-buttons"><a class="local-button active" href="API-Reference/LeAnTeX___Text___Typeset/#api-LeAnTeX___Text___Typeset" rel="prev" title="5.113. LeAnTeX.Text.Typeset"><span class="arrow">←</span><span class="where">5.113. LeAnTeX.Text.Typeset</span></a><div></div></nav></div></main></div></body></html>

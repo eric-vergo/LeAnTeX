@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html><head><script>(function(){
+  const {protocol:proto, host:hostName, pathname:path, search:srch, hash:hsh} = window.location;
+  if (!(path.endsWith("/") || path.endsWith(".html"))) {
+    window.location.replace(`${proto}//${hostName}${path}/${srch}${hsh}`);
+  }
+})()</script><base href="./../../"/><meta charset="utf-8"/><meta name="viewport" content="height=device-height, width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1"/><title>Labels, Built-in Fonts and Pieces</title><script src="toc-resize-preload.js"></script><script src="theme-preload.js"></script><link rel="stylesheet" href="book.css"/><link rel="stylesheet" href="verso-vars.css"/><script defer="defer" src="-verso-search/elasticlunr.min.js"></script><script defer="defer" src="-verso-search/fuzzysort.min.js"></script><script defer="defer" src="-verso-search/search-index.js"></script><script type="module" src="-verso-search/search-init.js"></script><link rel="stylesheet" href="-verso-search/search-box.css"/><link rel="stylesheet" href="-verso-search/search-page.css"/><link rel="stylesheet" href="-verso-search/search-highlight.css"/><link rel="stylesheet" href="-verso-search/domain-display.css"/><script src="-verso-search/search-highlight.js" defer="defer"></script><script src="toc-resize.js" defer="defer"></script><script src="theme-toggle.js" defer="defer"></script><script src="-verso-data/katex/katex.js" defer="defer"></script><script src="-verso-data/katex/math.js" defer="defer"></script><script src="-verso-data/popper.min.js"></script><script src="-verso-data/verso-highlighted-code.js"></script><script src="-verso-data/tippy.umd.min.js"></script><link rel="stylesheet" href="-verso-data/tippy-border.css"/><link rel="stylesheet" href="-verso-data/tippy.css"/><link rel="stylesheet" href="-verso-data/verso-docstring.css"/><link rel="stylesheet" href="-verso-data/verso-highlighted-code.css"/><link rel="stylesheet" href="-verso-data/verso-table.css"/><link rel="stylesheet" href="-verso-data/katex/katex.css"/><style>/*
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Eric Vergo, GPT-6.3 Astra (OpenAI)
+*/
+
+/* Keep the palette independent of the order of the extra stylesheets. */
+html:root {
+    --verso-text-font-family: system-ui, sans-serif;
+    --verso-structure-font-family: var(--verso-text-font-family);
+    --verso-code-font-family: Menlo, monospace;
+    --verso-background-color: #fff;
+    --verso-text-color: #152e42;
+    --verso-muted-color: #455b71;
+    --verso-link-color: #144fb0;
+    --verso-link-visited-color: #693493;
+    --verso-surface-color: #edf3fb;
+    --verso-border-color: #bfcedb;
+    --verso-warning-indicator-color: #996000;
+    --verso-code-info-hover-bg-color: #cfe2ff;
+    --verso-structure-color: var(--verso-text-color);
+    --verso-code-color: var(--verso-text-color);
+    --verso-code-background-color: var(--verso-background-color);
+    --verso-toc-background-color: var(--verso-background-color);
+    --verso-toc-border-color: var(--verso-border-color);
+    --verso-toc-link-color: var(--verso-text-color);
+    --verso-toc-link-hover-color: var(--verso-link-color);
+    --verso-toc-triangle-color: var(--verso-muted-color);
+}
+
+body > header {
+    box-shadow: none;
+    border-bottom: 1px solid var(--verso-border-color);
+}
+
+header .header-title {
+    color: var(--verso-link-color);
+    font: 600 1.2rem var(--verso-structure-font-family);
+}
+
+header .header-title h1 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+main h1 {
+    font: 600 1.65rem/1.12 var(--verso-structure-font-family);
+    letter-spacing: -0.035em;
+}
+
+main h2 {
+    font: 600 1.35rem/1.22 var(--verso-structure-font-family);
+}
+
+main h3 {
+    font: 600 1.19rem/1.28 var(--verso-structure-font-family);
+}
+
+main :is(h4, h5, h6) {
+    font: 600 1.06rem/1.32 var(--verso-structure-font-family);
+}
+
+main :is(p, dt, dd) {
+    line-height: 1.48;
+    overflow-wrap: anywhere;
+}
+
+main :where(section > dl:not([class]) > dt, p a:link) {
+    color: var(--verso-link-color);
+}
+
+main :where(p a:visited) {
+    color: var(--verso-link-visited-color);
+}
+
+a:focus-visible {
+    outline: 2px solid var(--verso-link-color);
+    outline-offset: 2px;
+}
+
+main section > pre:not([class]) {
+    box-sizing: border-box;
+    max-width: 100%;
+    overflow: auto;
+    padding: 0.8em 1em;
+    background: var(--verso-surface-color);
+    border-inline-start: 3px solid var(--verso-link-color);
+}
+
+main section > dl:not([class]) > dd {
+    margin: 0 0 0.5em;
+}
+
+/* Only consecutive term/definition pairs can share rows without changing the reading order. */
+@media screen {
+    @container main (min-width: 36rem) {
+        main section > dl:not([class]):has(> dt:first-child):has(> dd:last-child):not(:has(
+            > :not(dt, dd), > dt + dt, > dd + dd, > dd > :not(p), > dd > p + p
+        )) {
+            display: grid;
+            grid-template-columns: 30% minmax(0, 1fr);
+            gap: 0.4em;
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html:root {
+        --verso-toc-transition-time: 0s;
+    }
+}
+
+/* The standard dark palette can also match print through data-theme or system preference. */
+@media print {
+    html:root, html:root[data-theme] {
+        color-scheme: light;
+        --verso-selected-color: var(--verso-surface-color);
+        --verso-docstring-border-color: var(--verso-muted-color);
+        --verso-tooltip-color: var(--verso-text-color);
+        --verso-tooltip-bg-color: var(--verso-surface-color);
+        --verso-tooltip-border-color: var(--verso-muted-color);
+        --verso-tooltip-separator-color: var(--verso-border-color);
+        --verso-info-indicator-color: var(--verso-link-color);
+        --verso-tooltip-info-border-color: var(--verso-link-color);
+        --verso-code-warning-hover-bg-color: #fff3cd;
+        --verso-tooltip-warning-border-color: var(--verso-warning-indicator-color);
+        --verso-code-error-hover-bg-color: #f8d7da;
+        --verso-error-indicator-color: #b32020;
+        --verso-message-error-color: var(--verso-error-indicator-color);
+        --verso-tooltip-error-border-color: var(--verso-error-indicator-color);
+        --verso-tactic-state-color: var(--verso-text-color);
+        --verso-tactic-state-bg-color: var(--verso-background-color);
+        --verso-tactic-state-border-color: var(--verso-muted-color);
+        --verso-tactic-toggle-color: var(--verso-muted-color);
+        --verso-tactic-toggle-checked-color: var(--verso-text-color);
+        --verso-code-hover-bg-color: var(--verso-surface-color);
+    }
+
+    body > header, #toc, #toggle-toc-click, .prev-next-buttons, .toc-resize-handle {
+        display: none;
+    }
+
+    body .with-toc, body .with-toc > main {
+        margin: 0;
+        padding: 0;
+    }
+
+    main section > pre:not([class]),
+    main section > pre.hl.lean,
+    main section > code.hl.lean.block,
+    main section > pre code.hl.lean,
+    main section > pre:not([class]) code {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        overflow: visible;
+    }
+
+    main :is(h1, h2, h3, h4, h5, h6, dt) {
+        break-after: avoid;
+    }
+}
+
+@media screen {
+  html:root[data-theme=dark] {
+    --verso-background-color: #131d2a;
+    --verso-text-color: #f3f6ff;
+    --verso-muted-color: #b8c7db;
+    --verso-link-color: #8dc1ff;
+    --verso-link-visited-color: #d2abff;
+    --verso-surface-color: #1d3046;
+    --verso-border-color: #41556e;
+    --verso-warning-indicator-color: #ffbf54;
+    --verso-code-info-hover-bg-color: #23407a;
+  }
+}
+@media screen and (prefers-color-scheme: dark) {
+  html:root:not([data-theme=light]) {
+    --verso-background-color: #131d2a;
+    --verso-text-color: #f3f6ff;
+    --verso-muted-color: #b8c7db;
+    --verso-link-color: #8dc1ff;
+    --verso-link-visited-color: #d2abff;
+    --verso-surface-color: #1d3046;
+    --verso-border-color: #41556e;
+    --verso-warning-indicator-color: #ffbf54;
+    --verso-code-info-hover-bg-color: #23407a;
+  }
+}
+</style><style>
+.ltx-sample { margin: 1.25em 0; }
+.ltx-sample .ltx-paper {
+  color: #1f2328; background: #fff; border: 1px solid #d0d0d0; border-radius: 4px; padding: 0.75em;
+  display: flex; flex-wrap: wrap; gap: 1em; align-items: flex-start; overflow-x: auto;
+}
+.ltx-sample.ltx-pages .ltx-paper { background: #ececec; }
+.ltx-sample.ltx-pages .ltx-picture { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25);
+  max-width: min(100%, 460px); height: auto; }
+.ltx-picture { max-width: 100%; height: auto; }
+.ltx-sample figcaption { font-size: 0.9em; color: var(--verso-muted-color); margin-top: 0.4em; }
+.ltx-frame { width: 100%; border: 1px solid #d0d0d0; border-radius: 4px; background: #fff; }
+.ltx-quote { border-left: 3px solid #b8c4d6; padding: 0.2em 0 0.2em 1em; margin: 1.25em 0; }
+.ltx-quote-source { font-size: 0.85em; color: var(--verso-muted-color); margin-bottom: 0.5em; }
+.ltx-font-sets, .ltx-font-scroll { display: contents; }
+.ltx-font-cue { display: none; }
+@media screen {
+  @container main (max-width: 42rem) {
+    .ltx-font-sets { display: block; }
+    .ltx-font-cue { display: block; color: var(--verso-muted-color);
+      font: 0.9em var(--verso-text-font-family); }
+    .ltx-font-scroll { display: block; overflow-x: auto; margin-block: 0.5em 1em; }
+    .ltx-font-scroll:focus-visible { outline: 2px solid var(--verso-link-color);
+      outline-offset: 2px; }
+    .ltx-font-scroll table { min-width: 43rem; }
+    .ltx-font-scroll th p { overflow-wrap: normal; }
+    .ltx-font-scroll th:nth-child(3) { min-width: 12em; }
+    .ltx-font-scroll th:last-child { min-width: 6em; }
+    .ltx-font-scroll td code, .ltx-font-scroll td:last-child p { white-space: nowrap; }
+  }
+}
+.ltx-table-wrap { overflow-x: auto; }
+.ltx-quote-table { border-collapse: collapse; font-size: 0.9em; }
+.ltx-quote-table th, .ltx-quote-table td { border: 1px solid #ccc; padding: 0.3em 0.5em;
+  vertical-align: top; text-align: left; }
+.ltx-quote-table th { background: #f2f4f7; color: #1f2328; }
+p code, li code, td code, .ltx-src code, .ltx-licence summary code { overflow-wrap: anywhere; }
+.ltx-quote-code, .ltx-licence pre { overflow-x: auto; font-size: 0.85em; }
+.ltx-licence { margin: 0.75em 0; }
+.ltx-licence summary { cursor: pointer; }
+.ltx-licence pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 0.75em;
+  background: #f7f7f7; color: #1f2328; }
+.ltx-footer { font-size: 0.85em; color: var(--verso-muted-color); margin: 3em 0 1em; }
+.ltx-revision { overflow-wrap: anywhere; }
+.ltx-run { font-size: 0.85em; }
+@media print {
+  .ltx-quote-code, .ltx-licence pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .ltx-quote-code, .ltx-licence pre, .ltx-table-wrap, .ltx-sample .ltx-paper { overflow: visible; }
+  .ltx-quote-table { overflow-wrap: anywhere; }
+  .ltx-picture { break-inside: avoid; }
+}
+</style></head><body><header><div class="header-logo-wrapper"></div><div class="header-title-wrapper"><a href class="header-title"><h1>LeAnTeX</h1></a></div></header><input type="checkbox" id="toggle-toc" aria-label="Table of contents" aria-controls="toc"/><label for="toggle-toc" id="toggle-toc-click"><span class="line line1"></span><span class="line line2"></span><span class="line line3"></span></label><div class="with-toc"><div class="toc-backdrop"></div><nav id="toc"><div class="first"><a href class="toc-title"><h1>LeAnTeX</h1></a><div class="split-tocs"><div class="split-toc book"><div class="title"><label for="--verso-manual-toc-----bookRoot" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-----bookRoot" aria-labelledby="--verso-manual-title-----bookRoot"/></label><span id="--verso-manual-title-----bookRoot" class>Table of Contents</span></div><table><tr class="numbered"><td class="num">1.</td><td><a href="Getting-Started/#getting-started">Getting Started</a></td></tr><tr class="current numbered"><td class="num">2.</td><td><a href="Guide/#guide">Guide</a></td></tr><tr class="numbered"><td class="num">3.</td><td><a href="Agreement-with-TeX-and-KaTeX/#agreement">Agreement with TeX and KaTeX</a></td></tr><tr class="numbered"><td class="num">4.</td><td><a href="What-Is-Proved/#proofs">What Is Proved</a></td></tr><tr class="numbered"><td class="num">5.</td><td><a href="API-Reference/#api-reference">API Reference</a></td></tr><tr class="numbered"><td class="num">6.</td><td><a href="Licenses/#licences">Licenses</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-guide" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-guide" aria-labelledby="--verso-manual-title-guide" checked="checked"/></label><span class="number">2.</span> <span id="--verso-manual-title-guide" class><a href="Guide/#guide">Guide</a></span></div><table><tr class="numbered"><td class="num">2.1.</td><td><a href="Guide/Math/#math">Math</a></td></tr><tr class="numbered"><td class="num">2.2.</td><td><a href="Guide/Text-and-Line-Breaking/#text">Text and Line Breaking</a></td></tr><tr class="numbered"><td class="num">2.3.</td><td><a href="Guide/Documents/#documents">Documents</a></td></tr><tr class="numbered"><td class="num">2.4.</td><td><a href="Guide/Fonts-and-Metrics/#fonts">Fonts and Metrics</a></td></tr><tr class="current numbered"><td class="num">2.5.</td><td><a href="Guide/Labels___-Built-in-Fonts-and-Pieces/#labels">Labels, Built-in Fonts and Pieces</a></td></tr><tr class="numbered"><td class="num">2.6.</td><td><a href="Guide/Back-Ends/#back-ends">Back Ends</a></td></tr><tr class="numbered"><td class="num">2.7.</td><td><a href="Guide/Macros/#macros">Macros</a></td></tr><tr class="numbered"><td class="num">2.8.</td><td><a href="Guide/Untrusted-Input/#untrusted">Untrusted Input</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-labels" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-labels" aria-labelledby="--verso-manual-title-labels" checked="checked"/></label><span class="number">2.5.</span> <span id="--verso-manual-title-labels" class="current"><a href="Guide/Labels___-Built-in-Fonts-and-Pieces/#labels">Labels, Built-in Fonts and Pieces</a></span></div><table><tr class="numbered"><td class="num">2.5.1.</td><td><a href="Guide/Labels___-Built-in-Fonts-and-Pieces/#labels-fonts">Built-in Fonts</a></td></tr><tr class="numbered"><td class="num">2.5.2.</td><td><a href="Guide/Labels___-Built-in-Fonts-and-Pieces/#labels-box">The Box of a Label</a></td></tr><tr class="numbered"><td class="num">2.5.3.</td><td><a href="Guide/Labels___-Built-in-Fonts-and-Pieces/#labels-parts">The Pieces of a Label</a></td></tr><tr class="numbered"><td class="num">2.5.4.</td><td><a href="Guide/Labels___-Built-in-Fonts-and-Pieces/#labels-library">Using Labels from Another Library</a></td></tr></table></div></div></div><div class="last"><ul id="meta-links"><li><a href="https://github.com/eric-vergo/LeAnTeX">Source Code</a></li><li><a href="https://github.com/eric-vergo/LeAnTeX/issues">Report Issues</a></li></ul><div class="theme-toggle" role="radiogroup" aria-label="Color theme" data-verso-theme-toggle hidden="hidden"><button type="button" role="radio" aria-checked="false" data-theme-choice="light" title="Light theme">☀ Light</button><button type="button" role="radio" aria-checked="false" data-theme-choice="dark" title="Dark theme">☾ Dark</button><button type="button" role="radio" aria-checked="false" data-theme-choice="auto" title="Follow the system's color scheme">Auto</button></div></div></nav><div class="toc-resize-handle"></div><main><div class="content-wrapper"><nav class="prev-next-buttons"><a class="local-button active" href="Guide/Fonts-and-Metrics/#fonts" rel="prev" title="2.4. Fonts and Metrics"><span class="arrow">←</span><span class="where">2.4. Fonts and Metrics</span></a><a class="local-button active" href="Guide/Back-Ends/#back-ends" rel="next" title="2.6. Back Ends"><span class="where">2.6. Back Ends</span><span class="arrow">→</span></a></nav><section><h1 id="labels">2.5. Labels, Built-in Fonts and Pieces<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=labels&amp;canonical=1" title="Permalink">🔗</a></span></h1><p>A program that draws figures sets many short texts: titles, the names of axes, the texts of
+nodes. This chapter shows how such a program uses LeAnTeX:</p><ul><li><p>The fonts are values of the program. The program reads no font file.</p></li><li><p>A function gives the box of a label in scaled points, and its display list.</p></li><li><p>Each glyph and each group of a formula is a piece with a name, a box and an outline.</p></li></ul><p>The functions of this chapter have no effects. Their results depend on their arguments only.
+The design note <a class="ltx-file" href="https://github.com/eric-vergo/LeAnTeX/blob/dc3e47008bddeac29c3dcaf9d9ecf6baccf9189f/docs/design/pure-fonts-and-parts.md"><code>docs/design/pure-fonts-and-parts.md</code></a> gives the measurements and the
+reasons.</p><section><h2 id="labels-fonts">2.5.1. Built-in Fonts<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=labels-fonts&amp;canonical=1" title="Permalink">🔗</a></span></h2><p>The library <code>LeAnTeXFonts</code> contains the font files of <a class="ltx-file" href="https://github.com/eric-vergo/LeAnTeX/tree/dc3e47008bddeac29c3dcaf9d9ecf6baccf9189f/fonts/newcomputermodern"><code>fonts/newcomputermodern</code></a> as
+values. It has one module for each file. A program contains the bytes of a font only if it
+imports the module of that font, or a module of a set that contains the font.</p><div class="ltx-font-sets"><div class="ltx-font-cue">Scroll horizontally to see all columns.</div><div class="ltx-font-scroll" role="region" aria-label="Built-in font sets" tabindex="0"><table class="tabular" aria-label="Font imports and program sizes"><thead><tr><th><p>Import</p></th><th><p>Value</p></th><th><p>Files</p></th><th><p>Size in a program</p></th></tr></thead><tr><td><p><code>LeAnTeXFonts</code></p></td><td><p><code class="hl lean inline" data-lean-context="examples"><span class="const token" data-binding="const-LeAnTeX.Fonts.builtin" data-verso-hover="166">LeAnTeX.Fonts.builtin</span></code></p></td><td><p>the default set: four roman text fonts of the 10-point design and two math fonts</p></td><td><p>7.1 MB</p></td></tr><tr><td><p><code>LeAnTeXFonts.Small</code></p></td><td><p><code>LeAnTeX.Fonts.builtinSmall</code></p></td><td><p>the default set and the two roman fonts of the 8-point design</p></td><td><p>8.9 MB</p></td></tr><tr><td><p><code>LeAnTeXFonts.Figure</code></p></td><td><p><code>LeAnTeX.Fonts.builtinFigure</code></p></td><td><p>the set above, the six sans-serif text fonts and the sans-serif math font</p></td><td><p>15.1 MB</p></td></tr><tr><td><p><code>LeAnTeXFonts.Sans</code></p></td><td><p><code>LeAnTeX.Fonts.builtinSans</code></p></td><td><p>the default set and the sans-serif fonts; formulas are drawn with the sans-serif math font</p></td><td><p>13.2 MB</p></td></tr><tr><td><p><code>LeAnTeXFonts.Mono</code></p></td><td><p><code>LeAnTeX.Fonts.builtinMono</code></p></td><td><p>the default set and the four typewriter fonts</p></td><td><p>10.3 MB</p></td></tr><tr><td><p><code>LeAnTeXFonts.Full</code></p></td><td><p><code>LeAnTeX.Fonts.builtinFull</code></p></td><td><p>all the fonts above</p></td><td><p>18.4 MB</p></td></tr></table></div></div><p>Each value is a <code>Thunk</code> of a result: the fonts, or an error. The program decodes, checks and
+reads the fonts when it first uses the value.</p><p>If a label uses a font that the set does not contain, <code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Backend___Label/#LeAnTeX___typesetLabel" title="Documentation for LeAnTeX.typesetLabel"><span class="const token" data-binding="const-LeAnTeX.typesetLabel" data-verso-hover="167">LeAnTeX.typesetLabel</span></a></code> gives an
+error. It does not use a different font. These are the only inputs that the default set cannot
+set:</p><table class="tabular"><thead><tr><th><p>Input</p></th><th><p>Set that you must have</p></th></tr></thead><tr><td><p>roman text of 8 points or less (<code>\tiny</code>, <code>\scriptsize</code>, <code>\footnotesize</code>, or a style with
+such a size)</p></td><td><p><code>builtinSmall</code>, <code>builtinFigure</code> or <code>builtinFull</code></p></td></tr><tr><td><p>sans-serif text (<code>\textsf</code>, <code>\sffamily</code>, or the sans-serif family in the style)</p></td><td><p><code>builtinFigure</code>, <code>builtinSans</code> or <code>builtinFull</code></p></td></tr><tr><td><p>typewriter text (<code>\texttt</code>, <code>\ttfamily</code>, or the typewriter family in the style)</p></td><td><p><code>builtinMono</code> or <code>builtinFull</code></p></td></tr></table><p>All formulas, with their exponents and their alphabets (<code>\mathsf</code>, <code>\mathtt</code>, <code>\mathbb</code>,
+<code>\mathcal</code>), and roman text above 8 points in each shape and weight, are set with the default
+set. A program that draws figures and does not know its labels uses <code>builtinSmall</code> or
+<code>builtinFigure</code>.</p><p>A character that no font of the set has (for example a Chinese character) is drawn as a
+box, and the label has a warning for it (<code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Backend___Label/#LeAnTeX___Label___mk" title="Documentation for LeAnTeX.Label.warnings"><span class="const token" data-binding="const-LeAnTeX.Label.warnings" data-verso-hover="168">LeAnTeX.Label.warnings</span></a></code>).</p><section><h3 id="labels-manifest">2.5.1.1. The Manifest Check<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=labels-manifest&amp;canonical=1" title="Permalink">🔗</a></span></h3><p>The bytes of a built-in font are the bytes of its file. Two checks make sure of this.</p><p>The first check is a step of the build:</p><ol start="1"><li><p>The program <code>leantex-embed</code> reads each font file and <a class="ltx-file" href="https://github.com/eric-vergo/LeAnTeX/blob/dc3e47008bddeac29c3dcaf9d9ecf6baccf9189f/fonts/MANIFEST.tsv"><code>fonts/MANIFEST.tsv</code></a>.</p></li><li><p>It compares the size and the SHA-256 of each file with the manifest. It also looks for font
+files that the manifest does not list.</p></li><li><p>If all is correct, it writes the bytes of each file as Base64 text into the build folder.
+If not, it stops with an error and writes nothing.</p></li><li><p>Each module of <code>LeAnTeXFonts</code> includes the text of its file.</p></li></ol><p>The manifest and all files of the font folder are inputs of this step. Thus Lake does the step
+again when you change, add or remove one of them. <code>lake test</code> makes seven such changes on a
+copy of a built tree and makes sure that each build of the step fails. The script
+<a class="ltx-file" href="https://github.com/eric-vergo/LeAnTeX/blob/dc3e47008bddeac29c3dcaf9d9ecf6baccf9189f/tools/font-tamper-check.sh"><code>tools/font-tamper-check.sh</code></a> makes the same changes and builds the whole library each
+time.</p><p>The second check is in the program. The source of each module contains the SHA-256 of the
+manifest for its file. When a program first reads the bytes of a font, it calculates their
+SHA-256 and compares it with that value. If the two are different, or if the text is not
+Base64, there are no bytes: the set gives an error and no fonts. Thus a text that was changed
+in the build folder after the first check cannot become a font.</p><p><code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Fonts___Set/#LeAnTeX___Fonts___verifiedIdentity" title="Documentation for LeAnTeX.Fonts.verifiedIdentity"><span class="const token" data-binding="const-LeAnTeX.Fonts.verifiedIdentity" data-verso-hover="169">LeAnTeX.Fonts.verifiedIdentity</span></a></code> gives a text with the name and the SHA-256 of each file
+of a set, or an error if a file fails the second check. A program that records which fonts
+drew a picture records this text.</p><p>The functions that read font files (<code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Backend___Setup/#LeAnTeX___Backend___Fonts___load" title="Documentation for LeAnTeX.Backend.Fonts.load"><span class="const token" data-binding="const-LeAnTeX.Backend.Fonts.load" data-verso-hover="143">LeAnTeX.Backend.Fonts.load</span></a></code>) stay. They call the
+same function as the built-in sets (<code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Backend___Setup/#LeAnTeX___Backend___Fonts___ofBytes" title="Documentation for LeAnTeX.Backend.Fonts.ofBytes"><span class="const token" data-binding="const-LeAnTeX.Backend.Fonts.ofBytes" data-verso-hover="170">LeAnTeX.Backend.Fonts.ofBytes</span></a></code>). Thus the two give
+the same result for the same files.</p></section><section><h3 id="labels-notice">2.5.1.2. The License Notice<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=labels-notice&amp;canonical=1" title="Permalink">🔗</a></span></h3><p>A program with built-in fonts gives copies of the font files to each person who receives the
+program. The license of the fonts makes this a distribution of a part of the package. Such a
+program must be able to show <code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Fonts___Notice/#LeAnTeX___Fonts___notice" title="Documentation for LeAnTeX.Fonts.notice"><span class="const token" data-binding="const-LeAnTeX.Fonts.notice" data-verso-hover="171">LeAnTeX.Fonts.notice</span></a></code>:</p><code class="hl lean block" data-lean-context="examples"><span class="has-info information" data-verso-hover="11"><span class="hover-container"><span class="hover-info messages"><code class="verso-message information"><span class="text"></span><span class="text">This program contains font files of New Computer Modern, version 8.1.1, by Antonis Tsolomitis. The files are a selection of the files of the package. Each file is unmodified and has its own name. The selection of files is the only change to the package.
+
+The fonts are distributed under the GUST Font License, version 1.0, which is the LaTeX Project Public License, version 1.3c or later.
+
+The complete, unmodified package is available at https://ctan.org/pkg/newcomputermodern. Version 8.1.1, as CTAN published it, is kept at https://github.com/eric-vergo/LeAnTeX/releases/download/fonts-newcm-8.1.1/newcomputermodern.zip (SHA-256 9cc2e55835ab9adac227ccf1b8ed68bc0f73845489ea3533b88a1f56bd05d79a).
+
+The authors of the fonts give no support for this program or for this copy of the fonts.
+
+</span></code></span></span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.eval-5646">#eval</span></span><span class="inter-text"> </span><span class="const token" data-binding="const-IO.println" data-verso-hover="172">IO.println</span><span class="inter-text"> </span><a href="API-Reference/LeAnTeX___Fonts___Notice/#LeAnTeX___Fonts___notice" title="Documentation for LeAnTeX.Fonts.notice"><span class="const token" data-binding="const-LeAnTeX.Fonts.notice" data-verso-hover="171">LeAnTeX.Fonts.notice</span></a><span class="inter-text">
+</span><span class="unknown token" data-binding></span></code><pre class="hl lean lean-output information"><span class="verso-message"><span class="text"></span><span class="text"></span><span class="text">This program contains font files of New Computer Modern, version 8.1.1, by Antonis Tsolomitis. The files are a selection of the files of the package. Each file is unmodified and has its own name. The selection of files is the only change to the package.
+
+The fonts are distributed under the GUST Font License, version 1.0, which is the LaTeX Project Public License, version 1.3c or later.
+
+The complete, unmodified package is available at https://ctan.org/pkg/newcomputermodern. Version 8.1.1, as CTAN published it, is kept at https://github.com/eric-vergo/LeAnTeX/releases/download/fonts-newcm-8.1.1/newcomputermodern.zip (SHA-256 9cc2e55835ab9adac227ccf1b8ed68bc0f73845489ea3533b88a1f56bd05d79a).
+
+The authors of the fonts give no support for this program or for this copy of the fonts.
+
+</span></span></pre><p><code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Fonts___Notice/#LeAnTeX___Fonts___noticeFor" title="Documentation for LeAnTeX.Fonts.noticeFor"><span class="const token" data-binding="const-LeAnTeX.Fonts.noticeFor" data-verso-hover="173">LeAnTeX.Fonts.noticeFor</span></a></code> adds the names of the files. <code>LeAnTeX.Fonts.licenseTexts</code>
+contains the two license texts and the package's statement of its licenses (<code>License.txt</code>). <a href="Licenses/#licences">Licenses</a> gives the license of the fonts.</p></section></section><section><h2 id="labels-box">2.5.2. The Box of a Label<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=labels-box&amp;canonical=1" title="Permalink">🔗</a></span></h2><p><code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Backend___Label/#LeAnTeX___typesetLabel" title="Documentation for LeAnTeX.typesetLabel"><span class="const token" data-binding="const-LeAnTeX.typesetLabel" data-verso-hover="167">LeAnTeX.typesetLabel</span></a></code> sets a text. The text can contain formulas in <code>$…$</code> and displayed
+formulas in <code>$$…$$</code>. The result is a <code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Backend___Label/#LeAnTeX___Label___mk" title="Documentation for LeAnTeX.Label"><span class="const token" data-binding="const-LeAnTeX.Label" data-verso-hover="174">LeAnTeX.Label</span></a></code>. It contains:</p><ul><li><p><code>box</code>: the width, the height and the depth of the label, as whole numbers of scaled points
+(<code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Backend___Label/#LeAnTeX___BoxSp___mk" title="Documentation for LeAnTeX.BoxSp"><span class="const token" data-binding="const-LeAnTeX.BoxSp" data-verso-hover="175">LeAnTeX.BoxSp</span></a></code>)</p></li><li><p><code>list</code>: the display list, with the baseline origin of the first line at <code>(0, 0)</code></p></li><li><p><code>warnings</code>: the warnings.</p></li></ul><p><code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Backend___Label/#LeAnTeX___measureLabel" title="Documentation for LeAnTeX.measureLabel"><span class="const token" data-binding="const-LeAnTeX.measureLabel" data-verso-hover="176">LeAnTeX.measureLabel</span></a></code> gives only the box. <code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Backend___Label/#LeAnTeX___typesetMath" title="Documentation for LeAnTeX.typesetMath"><span class="const token" data-binding="const-LeAnTeX.typesetMath" data-verso-hover="177">LeAnTeX.typesetMath</span></a></code> sets one formula
+that you give without <code>$…$</code>, in text style or in display style.</p><code class="hl lean block" data-lean-context="examples"><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.open-7387" data-verso-hover="0">open</span><span class="inter-text"> </span><span class="unknown token" data-binding>LeAnTeX</span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.in-7387">in</span><span class="inter-text">
+</span><span class="has-info information" data-verso-hover="11"><span class="hover-container"><span class="hover-info messages"><code class="verso-message information"><span class="text"></span><span class="text">some { width := 6797520, height := 553850, depth := 264327 }</span></code></span></span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.eval-7403">#eval</span></span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.do-7409">do</span><span class="inter-text">
+  </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.doLetElse-7414">let</span><span class="inter-text"> </span><span class="const token" data-binding="const-Except.ok" data-verso-hover="17">.ok</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.314" data-verso-hover="178">fonts</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.doLetElse-7414">:=</span><span class="inter-text"> </span><span class="const token" data-binding="const-LeAnTeX.Fonts.builtin" data-verso-hover="179">Fonts.builtin</span><span class="built-in delim token" data-binding>.</span><span class="const token" data-binding="const-Thunk.get" data-verso-hover="180">get</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.doLetElse-7414">|</span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.doReturn-7451" data-verso-hover="81">return</span><span class="inter-text"> </span><span class="const token" data-binding="const-Option.none" data-verso-hover="39">none</span><span class="inter-text">
+  </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.doReturn-7465" data-verso-hover="81">return</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-7472">(</span><a href="API-Reference/LeAnTeX___Backend___Label/#LeAnTeX___measureLabel" title="Documentation for LeAnTeX.measureLabel"><span class="const token" data-binding="const-LeAnTeX.measureLabel" data-verso-hover="181">measureLabel</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.314" data-verso-hover="178">fonts</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="182">"Area under $f(x) = \\frac{1}{1+x^2}$"</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.paren-7472">)</span><span class="built-in delim token" data-binding>.</span><span class="const token" data-binding="const-Except.toOption" data-verso-hover="183">toOption</span><span class="inter-text">
+</span><span class="unknown token" data-binding></span></code><pre class="hl lean lean-output information"><span class="verso-message"><span class="text"></span><span class="text"></span><span class="text">some { width := 6797520, height := 553850, depth := 264327 }</span></span></pre><p>One point is 65536 scaled points. Thus this label is 103.7 pt wide.</p><p>The box is the box that TeX gives to the label. It is not the box of the ink. The height is the
+height of the first line. The depth is the distance from the first baseline to the bottom of
+the last line.</p><p>A <code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Backend___Label/#LeAnTeX___LabelStyle___mk" title="Documentation for LeAnTeX.LabelStyle"><span class="const token" data-binding="const-LeAnTeX.LabelStyle" data-verso-hover="184">LeAnTeX.LabelStyle</span></a></code> sets the size of the font in scaled points, the family (roman,
+sans serif, typewriter), bold, and the width:</p><ul><li><p>Without a width, the label has its natural width: the width of its widest line. A line ends
+only where the text ends it (<code>\\</code>, <code>\break</code>, an empty line, a displayed formula). LeAnTeX
+does not break a line at a different place, also if the line is longer than <code>\hsize</code>.
+Material that TeX centers or sets flush right (<code>\centering</code>, <code>\raggedleft</code>, <code>\hfill</code>, a
+displayed formula) is placed in that width.</p></li><li><p>The natural width can be 0 (<code>\rlap{x}</code>, <code>\phantom{}</code>, an empty label). It can also be less
+than 0, when a negative space pulls material back: <code>a\hspace{-2em}b</code> has the width -618660
+sp. The box has this width, and the ink is outside the box. A program that places labels
+must accept a width of 0 or less. The SVG and HTML pictures of such a label have the size 0
+and their padding.</p></li><li><p>A line with a natural width of <code>\maxdimen</code> (16383.99998 pt) or more, or of <code>-\maxdimen</code> or
+less, is an error.</p></li><li><p>With a width, the text is a paragraph of that width. TeX's line breaker breaks its lines,
+and the width of the box is the width that you gave.</p></li></ul><p>The style also sets the limits on the work (<code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Backend___Label/#LeAnTeX___Label___settings" title="Documentation for LeAnTeX.Label.settings"><span class="const token" data-binding="const-LeAnTeX.Label.settings" data-verso-hover="185">LeAnTeX.Label.settings</span></a></code>). With these
+limits, a label from a source that you do not trust has a bounded cost.</p><p>These labels are errors: a label with a size that is not positive, and a label with a formula
+that contains <code>\\</code> outside an environment.</p></section><section><h2 id="labels-parts">2.5.3. The Pieces of a Label<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=labels-parts&amp;canonical=1" title="Permalink">🔗</a></span></h2><p><code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Backend___Pieces/#LeAnTeX___Label___pieces" title="Documentation for LeAnTeX.Label.pieces"><span class="const token" data-binding="const-LeAnTeX.Label.pieces" data-verso-hover="186">LeAnTeX.Label.pieces</span></a></code> gives the pieces of a typeset label, from left to right. A piece
+is a leaf or a group:</p><ul><li><p>A leaf is one item of the display list that has ink: a glyph, a rule (for example the bar of
+a fraction), a path picture (for example a radical sign) or an image.</p></li><li><p>A group is a node of a formula that is not one leaf: a fraction, a base with its exponent,
+the material of <code>\htmlId</code>.</p></li></ul><p>The pieces follow the source of the formula:</p><ul><li><p>Each letter, digit and sign of the source is a leaf. This is also true for adjacent letters
+(<code>ab</code>) and for the letters of <code>\text{ab}</code>.</p></li><li><p>A number is a group of its digits: <code>100</code> and <code>3.14</code> are groups, and each digit is a leaf.</p></li><li><p>A space is not a piece.</p></li></ul><p>Each piece (<code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Backend___Pieces/#LeAnTeX___Label___Piece___mk" title="Documentation for LeAnTeX.Label.Piece"><span class="const token" data-binding="const-LeAnTeX.Label.Piece" data-verso-hover="187">LeAnTeX.Label.Piece</span></a></code>) has these data:</p><ul><li><p><code>id</code>: its name (<code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Backend___Pieces/#LeAnTeX___Label___PieceId___tag" title="Documentation for LeAnTeX.Label.PieceId"><span class="const token" data-binding="const-LeAnTeX.Label.PieceId" data-verso-hover="188">LeAnTeX.Label.PieceId</span></a></code>). Each piece of a label has a different name.
+<code>name</code> is the text form of the <code>id</code>.</p></li><li><p><code>kind</code> and <code>node</code>: the type of the piece, and the KaTeX type of its node.</p></li><li><p><code>source</code> and <code>text</code>: the range of its source in the text of the label, and that source text.</p></li><li><p><code>box</code>: its box in scaled points.</p></li><li><p><code>items</code>: the range of items of the display list that it covers.</p></li><li><p><code>outline</code>: the outline of a leaf, as a path with coordinates in scaled points.</p></li><li><p><code>color</code>: the color that the formula gave to a leaf.</p></li><li><p><code>parent</code>: the index of the group that contains the piece.</p></li></ul><p>The outline of a glyph is the outline that the SVG back end draws: the same font, size and
+position. The outline of each glyph is a separate path. The holes of a glyph (for example the
+hole of an <code>o</code>) are subpaths, as in the font.</p><section><h3 id="labels-names">2.5.3.1. Names<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=labels-names&amp;canonical=1" title="Permalink">🔗</a></span></h3><p>There are three types of name. A name of one type is never equal to a name of a different type.</p><table class="tabular"><thead><tr><th><p>Type</p></th><th><p>Meaning</p></th><th><p>Text form</p></th></tr></thead><tr><td><p>tag</p></td><td><p>the name that <code>\htmlId{name}{…}</code> gives to its material</p></td><td><p><code>#name</code></p></td></tr><tr><td><p>source text</p></td><td><p>the source text of the piece, with its number among the pieces with that text</p></td><td><p><code>text</code> for the first, <code>text#2</code> for the second</p></td></tr><tr><td><p>position</p></td><td><p>the path of the piece in the formula</p></td><td><p><code>@0.frac.num.1</code></p></td></tr></table><p>A piece gets the first of these that applies:</p><ol start="1"><li><p>A tag, if the piece has one and no piece before it has the same tag.</p></li><li><p>Its source text with its number, if the piece has a source text. The number counts all
+pieces with that text from left to right.</p></li><li><p>Its position.</p></li></ol><p>A path starts with the index of the top-level node. Each step down adds the type of the node
+and the role of the child (<code>0.frac.num</code> is the numerator of the first node). A child of a
+group in braces adds only its index (<code>0.frac.num.1</code> is the second node of that numerator). An
+item that a group draws itself has the path of the group, then <code>/</code> and an index. The bar of a
+fraction is such an item.</p><p>The text form of a name is unique. Three rules make it so. An empty source text is written
+<code>~#k</code>, with its number <code>k</code>. A source text that starts with <code>#</code>, <code>@</code> or <code>~</code> has <code>~</code> before it.
+A source text that ends with <code>#</code> and digits always has its number.</p><p>These properties are always true:</p><ul><li><p>The same text and style give the same names.</p></li><li><p>The names of one label are different from each other.</p></li><li><p>The names do not depend on the fonts.</p></li></ul><p>How a name changes when you change the label:</p><ul><li><p>A tag changes only if a piece before it gets the same tag. A tag never changes the name of a
+different piece.</p></li><li><p>A name from the source text changes only if you add or remove a piece with the same source
+text before it. Text that you add after a piece does not change the name of the piece.</p></li><li><p>A name from the position changes if you add or remove a node before it in its group.</p></li></ul><p>Thus, give a tag to a piece that an animation must find after the formula changes.</p></section><section><h3 id="labels-example">2.5.3.2. A Worked Example<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=labels-example&amp;canonical=1" title="Permalink">🔗</a></span></h3><p>This example sets a formula, lists its pieces, and gets one piece by its name.</p><code class="hl lean block" data-lean-context="examples"><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.open-13338" data-verso-hover="0">open</span><span class="inter-text"> </span><span class="unknown token" data-binding>LeAnTeX</span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.in-13338">in</span><span class="inter-text">
+</span><span class="has-info information" data-verso-hover="11"><span class="hover-container"><span class="hover-info messages"><code class="verso-message information"><span class="text"></span><span class="text">#lhs: LeAnTeX.Label.PieceKind.group, items (0, 5), path 0
+a^2: LeAnTeX.Label.PieceKind.group, items (0, 2), path 0.html.0
+a: LeAnTeX.Label.PieceKind.glyph, items (0, 1), path 0.html.0.supsub.base
+2: LeAnTeX.Label.PieceKind.glyph, items (1, 2), path 0.html.0.supsub.sup
++: LeAnTeX.Label.PieceKind.glyph, items (2, 3), path 0.html.1
+b^2: LeAnTeX.Label.PieceKind.group, items (3, 5), path 0.html.2
+b: LeAnTeX.Label.PieceKind.glyph, items (3, 4), path 0.html.2.supsub.base
+2#2: LeAnTeX.Label.PieceKind.glyph, items (4, 5), path 0.html.2.supsub.sup
+=: LeAnTeX.Label.PieceKind.glyph, items (5, 6), path 1
+c^2: LeAnTeX.Label.PieceKind.group, items (6, 8), path 2
+c: LeAnTeX.Label.PieceKind.glyph, items (6, 7), path 2.supsub.base
+2#3: LeAnTeX.Label.PieceKind.glyph, items (7, 8), path 2.supsub.sup
+c: box 2854092 -289669 3109027 7209
+M3042180 -212992 C3042180 -196608 305070
+</span></code></span></span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.eval-13354">#eval</span></span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.do-13360">do</span><span class="inter-text">
+  </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.doLetElse-13365">let</span><span class="inter-text"> </span><span class="const token" data-binding="const-Except.ok" data-verso-hover="17">.ok</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.31" data-verso-hover="178">fonts</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.doLetElse-13365">:=</span><span class="inter-text"> </span><span class="const token" data-binding="const-LeAnTeX.Fonts.builtin" data-verso-hover="179">Fonts.builtin</span><span class="built-in delim token" data-binding>.</span><span class="const token" data-binding="const-Thunk.get" data-verso-hover="180">get</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.doLetElse-13365">|</span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.doReturn-13402" data-verso-hover="81">return</span><span class="inter-text">
+  </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.doLetElse-13411">let</span><span class="inter-text"> </span><span class="const token" data-binding="const-Except.ok" data-verso-hover="17">.ok</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.48" data-verso-hover="189">label</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.doLetElse-13411">:=</span><span class="inter-text"> </span><a href="API-Reference/LeAnTeX___Backend___Label/#LeAnTeX___typesetMath" title="Documentation for LeAnTeX.typesetMath"><span class="const token" data-binding="const-LeAnTeX.typesetMath" data-verso-hover="190">typesetMath</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.31" data-verso-hover="178">fonts</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="191">"\\htmlId{lhs}{a^2+b^2} = c^2"</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.doLetElse-13411">|</span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.doReturn-13479" data-verso-hover="81">return</span><span class="inter-text">
+  </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.doLet-13488">let</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.52" data-verso-hover="192">pieces</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.letIdDecl-13492">:=</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.48" data-verso-hover="189">label</span><span class="built-in delim token" data-binding>.</span><a href="API-Reference/LeAnTeX___Backend___Pieces/#LeAnTeX___Label___pieces" title="Documentation for LeAnTeX.Label.pieces"><span class="const token" data-binding="const-LeAnTeX.Label.pieces" data-verso-hover="193">pieces</span></a><span class="inter-text">
+  </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.doFor-13517" data-verso-hover="86">for</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.132" data-verso-hover="194">p</span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.doForDecl-13521">in</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.52" data-verso-hover="192">pieces</span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.doFor-13517" data-verso-hover="86">do</span><span class="inter-text">
+    </span><span class="const token" data-binding="const-IO.println" data-verso-hover="172">IO.println</span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-termS!_-13551">s!</span><span class="literal string interpolation token" data-binding>"{</span><span class="var token" data-binding="var-_uniq.132" data-verso-hover="194">p</span><span class="built-in delim token" data-binding>.</span><a href="API-Reference/LeAnTeX___Backend___Pieces/#LeAnTeX___Label___Piece___name" title="Documentation for LeAnTeX.Label.Piece.name"><span class="const token" data-binding="const-LeAnTeX.Label.Piece.name" data-verso-hover="195">name</span></a><span class="literal string interpolation token" data-binding>}: {</span><span class="const token" data-binding="const-repr" data-verso-hover="196">repr</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.132" data-verso-hover="194">p</span><span class="built-in delim token" data-binding>.</span><a href="API-Reference/LeAnTeX___Backend___Pieces/#LeAnTeX___Label___Piece___mk" title="Documentation for LeAnTeX.Label.Piece.kind"><span class="const token" data-binding="const-LeAnTeX.Label.Piece.kind" data-verso-hover="197">kind</span></a><span class="literal string interpolation token" data-binding>}, items {</span><span class="var token" data-binding="var-_uniq.132" data-verso-hover="194">p</span><span class="built-in delim token" data-binding>.</span><a href="API-Reference/LeAnTeX___Backend___Pieces/#LeAnTeX___Label___Piece___mk" title="Documentation for LeAnTeX.Label.Piece.items"><span class="const token" data-binding="const-LeAnTeX.Label.Piece.items" data-verso-hover="198">items</span></a><span class="literal string interpolation token" data-binding>}, path {</span><span class="var token" data-binding="var-_uniq.132" data-verso-hover="194">p</span><span class="built-in delim token" data-binding>.</span><a href="API-Reference/LeAnTeX___Backend___Pieces/#LeAnTeX___Label___Piece___mk" title="Documentation for LeAnTeX.Label.Piece.path"><span class="const token" data-binding="const-LeAnTeX.Label.Piece.path" data-verso-hover="199">path</span></a><span class="literal string interpolation token" data-binding>}"</span><span class="inter-text">
+  </span><span class="comment delimiter token" data-binding>--</span><span class="comment line token" data-binding> one piece by its name, with its box and the start of its outline</span><span class="inter-text">
+  </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.doLetElse-13683">let</span><span class="inter-text"> </span><span class="const token" data-binding="const-Option.some" data-verso-hover="38">some</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.464" data-verso-hover="194">c</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.doLetElse-13683">:=</span><span class="inter-text"> </span><a href="API-Reference/LeAnTeX___Backend___Pieces/#LeAnTeX___Label___Piece___named___" title="Documentation for LeAnTeX.Label.Piece.named?"><span class="const token" data-binding="const-LeAnTeX.Label.Piece.named?" data-verso-hover="200">Label.Piece.named?</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.52" data-verso-hover="192">pieces</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="201">"c"</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.doLetElse-13683">|</span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.doReturn-13729" data-verso-hover="81">return</span><span class="inter-text">
+  </span><span class="const token" data-binding="const-IO.println" data-verso-hover="172">IO.println</span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-termS!_-13749">s!</span><span class="literal string interpolation token" data-binding>"c: box {</span><span class="var token" data-binding="var-_uniq.464" data-verso-hover="194">c</span><span class="built-in delim token" data-binding>.</span><a href="API-Reference/LeAnTeX___Backend___Pieces/#LeAnTeX___Label___Piece___mk" title="Documentation for LeAnTeX.Label.Piece.box"><span class="const token" data-binding="const-LeAnTeX.Label.Piece.box" data-verso-hover="202">box</span></a><span class="built-in delim token" data-binding>.</span><a href="API-Reference/LeAnTeX___Path/#LeAnTeX___Bounds___mk" title="Documentation for LeAnTeX.Bounds.xMin"><span class="const token" data-binding="const-LeAnTeX.Bounds.xMin" data-verso-hover="203">xMin</span></a><span class="literal string interpolation token" data-binding>} {</span><span class="var token" data-binding="var-_uniq.464" data-verso-hover="194">c</span><span class="built-in delim token" data-binding>.</span><a href="API-Reference/LeAnTeX___Backend___Pieces/#LeAnTeX___Label___Piece___mk" title="Documentation for LeAnTeX.Label.Piece.box"><span class="const token" data-binding="const-LeAnTeX.Label.Piece.box" data-verso-hover="202">box</span></a><span class="built-in delim token" data-binding>.</span><a href="API-Reference/LeAnTeX___Path/#LeAnTeX___Bounds___mk" title="Documentation for LeAnTeX.Bounds.yMin"><span class="const token" data-binding="const-LeAnTeX.Bounds.yMin" data-verso-hover="204">yMin</span></a><span class="literal string interpolation token" data-binding>} {</span><span class="var token" data-binding="var-_uniq.464" data-verso-hover="194">c</span><span class="built-in delim token" data-binding>.</span><a href="API-Reference/LeAnTeX___Backend___Pieces/#LeAnTeX___Label___Piece___mk" title="Documentation for LeAnTeX.Label.Piece.box"><span class="const token" data-binding="const-LeAnTeX.Label.Piece.box" data-verso-hover="202">box</span></a><span class="built-in delim token" data-binding>.</span><a href="API-Reference/LeAnTeX___Path/#LeAnTeX___Bounds___mk" title="Documentation for LeAnTeX.Bounds.xMax"><span class="const token" data-binding="const-LeAnTeX.Bounds.xMax" data-verso-hover="205">xMax</span></a><span class="literal string interpolation token" data-binding>} {</span><span class="var token" data-binding="var-_uniq.464" data-verso-hover="194">c</span><span class="built-in delim token" data-binding>.</span><a href="API-Reference/LeAnTeX___Backend___Pieces/#LeAnTeX___Label___Piece___mk" title="Documentation for LeAnTeX.Label.Piece.box"><span class="const token" data-binding="const-LeAnTeX.Label.Piece.box" data-verso-hover="202">box</span></a><span class="built-in delim token" data-binding>.</span><a href="API-Reference/LeAnTeX___Path/#LeAnTeX___Bounds___mk" title="Documentation for LeAnTeX.Bounds.yMax"><span class="const token" data-binding="const-LeAnTeX.Bounds.yMax" data-verso-hover="206">yMax</span></a><span class="literal string interpolation token" data-binding>}"</span><span class="inter-text">
+  </span><span class="const token" data-binding="const-IO.println" data-verso-hover="172">IO.println</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-13825">(</span><span class="var token" data-binding="var-_uniq.464" data-verso-hover="194">c</span><span class="built-in delim token" data-binding>.</span><a href="API-Reference/LeAnTeX___Backend___Pieces/#LeAnTeX___Label___Piece___pathData" title="Documentation for LeAnTeX.Label.Piece.pathData"><span class="const token" data-binding="const-LeAnTeX.Label.Piece.pathData" data-verso-hover="207">pathData</span></a><span class="built-in delim token" data-binding>.</span><span class="const token" data-binding="const-String.take" data-verso-hover="208">take</span><span class="inter-text"> </span><span class="literal number token" data-binding data-verso-hover="59">40</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.paren-13825">)</span><span class="inter-text">
+</span><span class="unknown token" data-binding></span></code><pre class="hl lean lean-output information"><span class="verso-message"><span class="text"></span><span class="text"></span><span class="text">#lhs: LeAnTeX.Label.PieceKind.group, items (0, 5), path 0
+a^2: LeAnTeX.Label.PieceKind.group, items (0, 2), path 0.html.0
+a: LeAnTeX.Label.PieceKind.glyph, items (0, 1), path 0.html.0.supsub.base
+2: LeAnTeX.Label.PieceKind.glyph, items (1, 2), path 0.html.0.supsub.sup
++: LeAnTeX.Label.PieceKind.glyph, items (2, 3), path 0.html.1
+b^2: LeAnTeX.Label.PieceKind.group, items (3, 5), path 0.html.2
+b: LeAnTeX.Label.PieceKind.glyph, items (3, 4), path 0.html.2.supsub.base
+2#2: LeAnTeX.Label.PieceKind.glyph, items (4, 5), path 0.html.2.supsub.sup
+=: LeAnTeX.Label.PieceKind.glyph, items (5, 6), path 1
+c^2: LeAnTeX.Label.PieceKind.group, items (6, 8), path 2
+c: LeAnTeX.Label.PieceKind.glyph, items (6, 7), path 2.supsub.base
+2#3: LeAnTeX.Label.PieceKind.glyph, items (7, 8), path 2.supsub.sup
+c: box 2854092 -289669 3109027 7209
+M3042180 -212992 C3042180 -196608 305070
+</span></span></pre><p>The group <code>#lhs</code> has its name from <code>\htmlId</code>. The three exponents have the same source text,
+thus their names are <code>2</code>, <code>2#2</code> and <code>2#3</code>. The last two lines show the box of the letter <code>c</code> and
+the start of its outline, in scaled points.</p><p>These functions find pieces:</p><ul><li><p><code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Backend___Pieces/#LeAnTeX___Label___Piece___named___" title="Documentation for LeAnTeX.Label.Piece.named?"><span class="const token" data-binding="const-LeAnTeX.Label.Piece.named?" data-verso-hover="209">LeAnTeX.Label.Piece.named?</span></a></code> gives the piece with a given name in its text form.
+<code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Backend___Pieces/#LeAnTeX___Label___Piece___find___" title="Documentation for LeAnTeX.Label.Piece.find?"><span class="const token" data-binding="const-LeAnTeX.Label.Piece.find?" data-verso-hover="210">LeAnTeX.Label.Piece.find?</span></a></code> gives the piece with a given <code>id</code>.</p></li><li><p><code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Backend___Pieces/#LeAnTeX___Label___Piece___withTag___" title="Documentation for LeAnTeX.Label.Piece.withTag?"><span class="const token" data-binding="const-LeAnTeX.Label.Piece.withTag?" data-verso-hover="211">LeAnTeX.Label.Piece.withTag?</span></a></code> gives the piece with a given tag.</p></li><li><p><code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Backend___Pieces/#LeAnTeX___Label___Piece___withText" title="Documentation for LeAnTeX.Label.Piece.withText"><span class="const token" data-binding="const-LeAnTeX.Label.Piece.withText" data-verso-hover="212">LeAnTeX.Label.Piece.withText</span></a></code> gives all pieces with a given source text.</p></li><li><p><code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Backend___Pieces/#LeAnTeX___Label___Piece___topLevel" title="Documentation for LeAnTeX.Label.Piece.topLevel"><span class="const token" data-binding="const-LeAnTeX.Label.Piece.topLevel" data-verso-hover="213">LeAnTeX.Label.Piece.topLevel</span></a></code> gives the pieces that are in no group.</p></li><li><p><code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Backend___Pieces/#LeAnTeX___Label___Piece___children" title="Documentation for LeAnTeX.Label.Piece.children"><span class="const token" data-binding="const-LeAnTeX.Label.Piece.children" data-verso-hover="214">LeAnTeX.Label.Piece.children</span></a></code> and <code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Backend___Pieces/#LeAnTeX___Label___Piece___leaves" title="Documentation for LeAnTeX.Label.Piece.leaves"><span class="const token" data-binding="const-LeAnTeX.Label.Piece.leaves" data-verso-hover="215">LeAnTeX.Label.Piece.leaves</span></a></code> give the pieces
+of a group.</p></li><li><p><code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Backend___Pieces/#LeAnTeX___Label___Piece___matchPlan" title="Documentation for LeAnTeX.Label.Piece.matchPlan"><span class="const token" data-binding="const-LeAnTeX.Label.Piece.matchPlan" data-verso-hover="216">LeAnTeX.Label.Piece.matchPlan</span></a></code> makes pairs of pieces. Tags have priority. Then
+the function compares source texts, with the largest groups first. A pair uses each leaf
+only once. If there is more than one possible match, show the warning to the author.
+Move the pairs. Fade out the leaves in <code>fadeOut</code> and fade in the leaves in <code>fadeIn</code>.</p></li><li><p><code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/LeAnTeX___Backend___Pieces/#LeAnTeX___Label___Piece___matching" title="Documentation for LeAnTeX.Label.Piece.matching"><span class="const token" data-binding="const-LeAnTeX.Label.Piece.matching" data-verso-hover="217">LeAnTeX.Label.Piece.matching</span></a></code> gives only the pairs. In <code>x+x^2</code> and <code>x^2+x</code> the
+powers make one pair. The two other letters <code>x</code> make a pair even though their numbers
+are different.</p></li></ul><p>Some pieces have names that you do not expect:</p><ul><li><p>A macro that makes one symbol is one piece with the name of the macro: <code>\neq</code> is a group
+with the name <code>\neq</code>. The pieces in that group have position names. In <code>\not=</code>, the slash
+is a leaf <code>\not</code> and the <code>=</code> is a leaf <code>=</code>.</p></li><li><p>The letters of an operator name (<code>\sin</code>, <code>\operatorname{lcm}</code>) have position names, for
+example <code>@0/1</code>. The group has the name of its source.</p></li><li><p>A macro with arguments has the name of the macro only: <code>\rlap{x}</code> has the name <code>\rlap</code>.</p></li><li><p>A prime is a piece with the name <code>'</code>.</p></li><li><p>The <code>1</code> of <code>\frac12</code> is one leaf. It is not a group and a leaf.</p></li><li><p>An operator with limits has its own leaf with the name of the operator (<code>\sum</code>), in text
+style and in display style.</p></li></ul><p><code>\htmlId</code> and <code>\htmlData</code> are permitted in a label, and they draw nothing. A key of
+<code>\htmlData</code> must be a name of an attribute: a key with a space, a quote, <code>&gt;</code>, <code>/</code>, <code>=</code> or a
+control character is an error, as in KaTeX. The other HTML commands, <code>\href</code>, <code>\url</code> and
+<code>\includegraphics</code> are errors in a label, also when a macro or a group hides them
+(<code>refuseUntrusted</code> in the settings of a label).</p></section></section><section><h2 id="labels-library">2.5.4. Using Labels from Another Library<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=labels-library&amp;canonical=1" title="Permalink">🔗</a></span></h2><p>Obey these rules when a library sets its labels with LeAnTeX:</p><ul><li><p>Use the set <code>LeAnTeX.Fonts.builtinFigure</code> (import <code>LeAnTeXFonts.Figure</code>). It sets roman and
+sans-serif text at each size, and all formulas. It adds 15.1 MB to a program.</p></li><li><p>A font set is a result: the fonts, or an error. An error tells you that the bytes in the
+program are not the bytes of the manifest. Stop the build when you get an error. Do not draw
+the label in a different way.</p></li><li><p>Build with Lake (<code>lake build</code>, <code>lake lean</code>, or the language server). Lake then loads the
+compiled library, and the fonts are ready in 0.2 to 0.5 seconds, one time for each process.
+Each font file is decoded and checked one time for each process, also when two sets contain
+it.
+Without Lake (<code>lake env lean --run</code>), the interpreter reads the fonts again for each
+evaluation. This can take tens of seconds.</p></li><li><p>Set <code>LabelStyle.width</code> to get a paragraph. LeAnTeX does not hyphenate the words of a label.
+If a word is wider than the paragraph, the label has a warning.</p></li><li><p><code>typesetMath</code> with <code>display := true</code> sets the formula in display style on the line of the
+label. Its box is the tight box of the formula. A formula in <code>$$…$$</code> in <code>typesetLabel</code> is a
+displayed line of TeX, with space above and below it.</p></li><li><p>Give a tag (<code>\htmlId{name}{…}</code>) to each piece that a theorem or an animation refers to. A
+tag is the only name that a change of a different part of the formula cannot change.</p></li><li><p>After you change the revision of LeAnTeX in the <code>require</code> line, run <code>lake update leantex</code>.
+If you do not, Lake continues to build the revision that <code>lake-manifest.json</code> contains.</p></li></ul></section></section><footer class="ltx-footer">LeAnTeX · Source <a class="ltx-revision" href="https://github.com/eric-vergo/LeAnTeX/commit/dc3e47008bddeac29c3dcaf9d9ecf6baccf9189f">dc3e47008bddeac29c3dcaf9d9ecf6baccf9189f</a> · Apache License 2.0 · every picture in this manual was typeset by LeAnTeX when the manual was built</footer><nav class="prev-next-buttons"><a class="local-button active" href="Guide/Fonts-and-Metrics/#fonts" rel="prev" title="2.4. Fonts and Metrics"><span class="arrow">←</span><span class="where">2.4. Fonts and Metrics</span></a><a class="local-button active" href="Guide/Back-Ends/#back-ends" rel="next" title="2.6. Back Ends"><span class="where">2.6. Back Ends</span><span class="arrow">→</span></a></nav></div></main></div></body></html>
