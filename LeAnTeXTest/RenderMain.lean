@@ -145,9 +145,9 @@ def maxOutputBytes : Nat := 512 * 1024 * 1024
 /-- The font files that the written files load from the folder `dir` (their
 `url("dir/…")` values): plain file names only. -/
 def fontFilesOf (text dir : String) : Array String :=
-  (((text.splitOn s!"url(\"{dir}/").drop 1).toArray.map fun part =>
-    (part.splitOn "\"").headD "").filter fun n =>
-      !n.isEmpty && !(n.contains '/') && !(n.contains '\\') && n != "." && n != ".."
+  (text.split s!"url(\"{dir}/").drop 1 |>.map (fun part =>
+    (part.takeWhile (· != '"')).toString) |>.filter (fun n =>
+      !n.isEmpty && !(n.contains '/') && !(n.contains '\\') && n != "." && n != "..") |>.toArray
 
 /-- The number of the page file `name`: `page-`, a number without leading zeros, `.svg`. -/
 def pageNumber? (name : String) : Option Nat :=
