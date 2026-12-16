@@ -59,7 +59,8 @@ rev=$(git rev-parse HEAD)
 # 2. Build the site from a clean output folder.
 site="$root/manual/_out/html-multi"
 rm -rf "$site"
-(cd manual && export LEANTEX_MANUAL_REVISION="$rev" && lake build && lake exe leantex-manual)
+(cd manual && export LEANTEX_MANUAL_REVISION="$rev" && lake build &&
+  lake env lean SourceInventory.lean && lake exe leantex-manual)
 python3 -I tools/check-site-revision.py "$site" "$rev"
 test -f "$site/index.html"
 python3 -I tools/check-site-fonts.py "$site"

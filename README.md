@@ -302,7 +302,11 @@ ASD-STE100 Simplified Technical English.
 
 `scripts/docs-publish.sh` builds the manual on this machine and pushes the site to the
 `gh-pages` branch, which GitHub Pages serves. There is no CI: the tests and the site build run
-locally.
+locally. Release pages show the full revision and link to that revision. The publication
+check compares the page list and source URLs with the chapters in
+`tools/check-site-revision.py` and the declaration lines that `manual/SourceInventory.lean`
+reads from Lean. Keep the chapter list and its file references in reading order when
+editing the guide. Local previews link to the default branch.
 
 ## Licence
 
