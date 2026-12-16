@@ -257,8 +257,7 @@ partial def removeTree (p : System.FilePath) : IO Unit := do
     IO.FS.removeDir p
   else IO.FS.removeFile p
 
-/-- A failure that the tests cause on purpose, after the first file of a step
-(`LEANTEX_EXPORT_FAIL` names the step: `write`, `backup` or `place`). -/
+/-- A failure that the tests cause on purpose, at the step that `LEANTEX_EXPORT_FAIL` names. -/
 def testFailure (step : String) : IO Unit := do
   if (← IO.getEnv "LEANTEX_EXPORT_FAIL") == some step then
     throw (IO.userError s!"failure caused by the test at the step {step}")
@@ -294,6 +293,7 @@ def writeExport (out : System.FilePath) (files : Array (String × ByteArray))
       stopped before it ended. If no export is running, look in the folder that the lock file \
       names (the earlier files are in its `old`, the new ones in its `new`), then remove the \
       lock file")
+  testFailure "prepare"
   h.putStrLn stageName
   h.flush
   if let some ms := (← IO.getEnv "LEANTEX_EXPORT_HOLD_MS").bind String.toNat? then
@@ -302,6 +302,7 @@ def writeExport (out : System.FilePath) (files : Array (String × ByteArray))
   -- `createDir` fails if anything is at the name: the folder is this run's own
   IO.FS.createDir stage
   IO.FS.createDir (stage / "new")
+  testFailure "stage"
   IO.FS.createDir (stage / "old")
   for d in subfolders files do
     IO.FS.createDir (stage / "new" / d)
@@ -321,6 +322,7 @@ def writeExport (out : System.FilePath) (files : Array (String × ByteArray))
       let listed ← readPageRecord out
       let mut xs := #[]
       let mut ys := #[]
+      testFailure "enumerate"
       for e in ← out.readDir do
         if isStalePage e.fileName n then
           if (← e.path.symlinkMetadata).type == .file && listed.contains e.fileName then
