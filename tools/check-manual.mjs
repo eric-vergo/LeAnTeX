@@ -34,6 +34,27 @@ function contrast(foreground, background) {
     return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
 
+// A hidden cue can still be announced as the region's description. Check both channels.
+async function checkScrollCue(page, narrow) {
+    const session = await page.context().newCDPSession(page);
+    try {
+        const {nodes} = await session.send("Accessibility.getFullAXTree");
+        const exposed = nodes.filter(node => !node.ignored);
+        const region = exposed.find(node => node.role.value === "region" &&
+            node.name?.value === "Built-in font sets");
+        assert.ok(region);
+        const cue = "Scroll horizontally to see all columns.";
+        const text = exposed.filter(node => node.role.value === "StaticText" &&
+            node.name?.value === cue);
+        const description = region.description?.value;
+        console.log("Scroll cue", {narrow, count: text.length, description});
+        assert.equal(text.length, narrow ? 1 : 0);
+        if (!narrow) assert.ok(!description);
+    } finally {
+        await session.detach();
+    }
+}
+
 // Check the native table after font loading. Reach the last column without moving the page.
 async function checkFontTable(page, narrow) {
     const region = page.getByRole("region", {name: "Built-in font sets"});
@@ -44,6 +65,7 @@ async function checkFontTable(page, narrow) {
     const sizes = table.locator("td:last-child");
     assert.deepEqual(await sizes.allTextContents(),
         ["7.1 MB", "8.9 MB", "15.1 MB", "13.2 MB", "10.3 MB", "18.4 MB"]);
+    await checkScrollCue(page, narrow);
     const wrapper = page.locator(".ltx-font-scroll");
     assert.equal(await wrapper.locator(":scope > *").count(), 1);
     assert.equal(await wrapper.locator(":scope > table").count(), 1);
