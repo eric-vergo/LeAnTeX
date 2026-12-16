@@ -34,12 +34,68 @@ function contrast(foreground, background) {
     return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
 
+// Check the native table after font loading. Reach the last column without moving the page.
+async function checkFontTable(page, narrow) {
+    const region = page.getByRole("region", {name: "Built-in font sets"});
+    const table = page.getByRole("table", {name: "Font imports and program sizes"});
+    assert.deepEqual(await table.getByRole("columnheader").allTextContents(),
+        ["Import", "Value", "Files", "Size in a program"]);
+    assert.equal(await table.getByRole("row").count(), 7);
+    const sizes = table.locator("td:last-child");
+    assert.deepEqual(await sizes.allTextContents(),
+        ["7.1 MB", "8.9 MB", "15.1 MB", "13.2 MB", "10.3 MB", "18.4 MB"]);
+    const wrapper = page.locator(".ltx-font-scroll");
+    if (!narrow) {
+        assert.equal(await wrapper.evaluate(el => {
+            el.focus();
+            return document.activeElement === el;
+        }), false);
+        return;
+    }
+    assert.equal(await region.count(), 1);
+    assert.ok(await table.locator("th, td:last-child, td code").evaluateAll(cells =>
+        cells.every(cell => {
+            const range = document.createRange();
+            range.selectNodeContents(cell.querySelector("p") || cell);
+            const lines = new Set(Array.from(range.getClientRects(), rect => Math.round(rect.y)));
+            return lines.size <= (cell.tagName === "TH" ? 2 : 1);
+        })));
+    await page.locator("main a.ltx-file").first().focus();
+    for (let i = 0; i < 8 && !await region.evaluate(el => el === document.activeElement); ++i) {
+        await page.keyboard.press("Tab");
+    }
+    assert.ok(await region.evaluate(el => el === document.activeElement &&
+        parseFloat(getComputedStyle(el).outlineWidth) >= 2 && el.scrollWidth > el.clientWidth));
+    assert.ok(await page.locator(".ltx-font-cue").isVisible());
+    const lastVisible = () => region.evaluate(el => {
+        const box = el.getBoundingClientRect();
+        const last = el.querySelector("th:last-child").getBoundingClientRect();
+        return last.left >= box.left && last.right <= box.right + 1;
+    });
+    assert.equal(await lastVisible(), false);
+    for (let i = 0; i < 40 && !await lastVisible(); ++i) {
+        await page.keyboard.press("ArrowRight");
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve())));
+    }
+    await page.waitForFunction(() => {
+        const el = document.querySelector(".ltx-font-scroll");
+        return el.querySelector("th:last-child").getBoundingClientRect().right <=
+            el.getBoundingClientRect().right + 1;
+    }, null, {timeout: 3000});
+    assert.ok(await lastVisible());
+    assert.equal(await page.evaluate(() => window.scrollX), 0);
+}
+
 // Use real controls and wait for the fonts of both the chapter and its sample frame.
 async function inspect(page, chapter, selector, theme, medium) {
     await page.setViewportSize({width: 1280, height: 920});
     await page.emulateMedia({media: "screen"});
     await page.goto(base + chapter + "/");
     await page.locator('[data-theme-choice="' + theme + '"]').click();
+    if (chapter.startsWith("Guide/Labels")) {
+        await page.evaluate(() => document.fonts.ready);
+        await checkFontTable(page, false);
+    }
     await page.setViewportSize({width: medium === "print" ? 780 : 320, height: 920});
     await page.emulateMedia({media: medium});
     const target = page.locator(selector).first();
@@ -82,6 +138,7 @@ async function inspect(page, chapter, selector, theme, medium) {
         const overflow = document.documentElement.scrollWidth - innerWidth;
         return {overflow, pairs};
     });
+    if (chapter.startsWith("Guide/Labels")) await checkFontTable(page, medium === "screen");
     console.log(chapter, theme, medium, state.overflow, state.pairs);
     return state.overflow === 0 && state.pairs.every(pair => contrast(...pair) >= 4.5);
 }
