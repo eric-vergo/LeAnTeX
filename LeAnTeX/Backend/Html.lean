@@ -212,11 +212,18 @@ inductive FormulaOrigin where
   /-- No TeX, because it may include an invisible argument. -/
   | hidden
 
+/-- One source lookup shared by every page and formula in an export. Keeping the lookup
+in a structure lets the renderer finish indexing the document before it asks about the
+first formula. A function with a final formula argument can rebuild the index per call. -/
+structure FormulaOriginIndex where
+  /-- The provenance of a formula in the indexed display lists. -/
+  lookup : Formula → FormulaOrigin
+
 /-- Compute literal spellings only where a single spelling accounts for every printed
 occurrence. Page order can differ from source order, for instance with footnotes and floats.
 If any occurrence is ambiguous, use the normalized spelling throughout that group. -/
-def formulaOrigins {α : Type} (run : Text.Sourced α) (source : String)
-    (lists : Array DisplayList) : Formula → FormulaOrigin := Id.run do
+def formulaOriginIndex {α : Type} (run : Text.Sourced α) (source : String)
+    (lists : Array DisplayList) : FormulaOriginIndex := Id.run do
   let bodies := (run.excerpts? source).getD #[]
   let mut counts : Std.HashMap (Bool × String) Nat := {}
   for dl in lists do
@@ -229,11 +236,17 @@ def formulaOrigins {α : Type} (run : Text.Sourced α) (source : String)
     let (n, prev) := origins.getD key (0, some raw)
     let exact := !span.custom && prev == some raw && visibleTeX raw == some raw
     origins := origins.insert key (n + 1, if exact then some raw else none)
-  return fun f => Id.run do
+  return ⟨fun f => Id.run do
     let key := (f.display, f.source)
     let some (n, some raw) := origins[key]? | return .reconstructed
     if counts[key]? != some n then return .reconstructed
-    return .literal raw
+    return .literal raw⟩
+
+/-- Look up the provenance of a single formula. For repeated queries bind
+`formulaOriginIndex run source lists` once and reuse its `lookup` field. -/
+def formulaOrigins {α : Type} (run : Text.Sourced α) (source : String)
+    (lists : Array DisplayList) : Formula → FormulaOrigin :=
+  (formulaOriginIndex run source lists).lookup
 
 /-- Serialize the verified body without losing a carriage return to HTML preprocessing.
 Comments, hidden arguments and characters the writer would drop preclude a literal. -/

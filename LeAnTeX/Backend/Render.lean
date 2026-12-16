@@ -56,7 +56,7 @@ def render (fonts : Fonts) (src : String) (opts : RenderOptions := {}) :
       match Text.typesetWithSources src fonts.resolver with
       | .ok run =>
         let dl := run.result.toDisplayList
-        pure (dl, formulaOrigins run src #[dl])
+        pure (dl, (formulaOriginIndex run src #[dl]).lookup)
       | .error e => throw (e.pos, e.message)
     else
       match Text.typeset src fonts.resolver with

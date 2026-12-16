@@ -615,6 +615,16 @@ private def documentChecks (fonts : Fonts) : IO (Array (String × Bool)) := do
     let .ok doc := Doc.typesetDocumentWithSources exact fonts.resolver
         { continuous, mathTfms := tfms }
       | return #[("document source map", false)]
+    let lists := doc.result.pages.map (pageDisplayList doc.result.fonts)
+    let index := formulaOriginIndex doc exact lists
+    let labels := lists.flatMap (·.formulas)
+    let literal := fun (origin : FormulaOrigin) =>
+      match origin with
+      | .literal raw => some raw
+      | _ => none
+    tests := tests.push (s!"shared formula index, continuous {continuous}",
+      (labels.filter (fun f => literal (index.lookup f) == some "x")).size == 2 &&
+      labels.all fun f => literal (index.lookup f) == literal (formulaOrigins doc exact lists f))
     let html := (htmlPagesWithSources fonts.set doc exact { externalStyles := true }).1
     let mismatch := (htmlPagesWithSources fonts.set doc (exact ++ " ")).1
     tests := tests.push (s!"exact document bodies and revision check, continuous {continuous}",

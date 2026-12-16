@@ -162,9 +162,9 @@ private def htmlPagesCore (run : Option (Sourced DocResult × String))
     (fs : FontSet) (r : DocResult) (o : HtmlDocOptions := {}) : String × String :=
   Id.run do
   let lists := r.pages.map (pageDisplayList r.fonts)
-  let origin := match run with
-    | some (doc, src) => formulaOrigins doc src lists
-    | none => fun _ => .reconstructed
+  let index : FormulaOriginIndex := match run with
+    | some (doc, src) => formulaOriginIndex doc src lists
+    | none => ⟨fun _ => .reconstructed⟩
   let mut body : Array String := #[]
   let mut sheets : Array String := #[]
   let mut extra : Array String := #[]
@@ -172,7 +172,7 @@ private def htmlPagesCore (run : Option (Sourced DocResult × String))
     let opts : HtmlOptions :=
       { fontUrl := o.fontUrl, idPrefix := s!"ltx{k}", writeImageDefs := false,
         externalStyles := o.externalStyles }
-    let (frag, fonts, rules) := htmlFragmentWithOrigins origin fs dl opts
+    let (frag, fonts, rules) := htmlFragmentWithOrigins index.lookup fs dl opts
     extra := extra ++ rules
     sheets := sheets.push (htmlStyleSheet fonts opts)
     body := body.push s!"<section class=\"ltx-page\" aria-label=\"Page {escape p.text}\">\
