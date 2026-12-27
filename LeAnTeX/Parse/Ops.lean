@@ -102,39 +102,68 @@ partial def parseStringGroup (optional : Bool) : M (Option Token) := do
 /-- The character at an index, or NUL past the end (callers test the index first). -/
 private def chAt (cs : Array Char) (i : Nat) : Char := cs.getD i '\x00'
 
-/-- `true` if `s` is a size as `parseRegexGroup` accepts it: `^[-+]? *(?:$|\d+|\d+\.\d*|\.\d*)
-*[a-z]{0,2} *$`. -/
-def isSizePrefix (s : String) : Bool := Id.run do
-  let cs := s.toList.toArray
-  let n := cs.size
-  let mut i := 0
-  if i < n && ((chAt cs i) == '-' || (chAt cs i) == '+') then i := i + 1
-  while i < n && (chAt cs i) == ' ' do i := i + 1
-  if i == n then return true
-  if (chAt cs i).isDigit then
-    while i < n && (chAt cs i).isDigit do i := i + 1
-    if i < n && (chAt cs i) == '.' then
-      i := i + 1
-      while i < n && (chAt cs i).isDigit do i := i + 1
-  else if (chAt cs i) == '.' then
-    i := i + 1
-    while i < n && (chAt cs i).isDigit do i := i + 1
-  else return false
-  while i < n && (chAt cs i) == ' ' do i := i + 1
-  let mut k := 0
-  while i < n && k < 2 && (chAt cs i) ≥ 'a' && (chAt cs i) ≤ 'z' do
-    i := i + 1
-    k := k + 1
-  while i < n && (chAt cs i) == ' ' do i := i + 1
-  return i == n
+/-- What was read of a size: the state of an automaton for the expression that `parseRegexGroup`
+gives KaTeX's size argument, `^[-+]? *(?:$|\d+|\d+\.\d*|\.\d*) *[a-z]{0,2} *$`. A text matches
+exactly when the automaton reads all of it: a text can end in each state. -/
+inductive SizeState where
+  /-- Nothing. -/
+  | start
+  /-- A sign or spaces. -/
+  | lead
+  /-- The digits before the point. -/
+  | whole
+  /-- The point, and digits after it. -/
+  | fraction
+  /-- Spaces after the number. -/
+  | gap
+  /-- One letter of the unit. -/
+  | letter
+  /-- The unit, and spaces after it. -/
+  | unit
+  deriving BEq, DecidableEq, Repr
+
+namespace SizeState
+
+/-- The state after one more character, or `none` if the text does not match. -/
+def step (s : SizeState) (c : Char) : Option SizeState :=
+  match s with
+  | start | lead =>
+    if c == ' ' || (s == start && (c == '-' || c == '+')) then some lead
+    else if c.isDigit then some whole
+    else if c == '.' then some fraction
+    else none
+  | whole | fraction | gap =>
+    if c == ' ' then some gap
+    else if c ≥ 'a' && c ≤ 'z' then some letter
+    else if c.isDigit && s != gap then some s
+    else if c == '.' && s == whole then some fraction
+    else none
+  | letter => if c == ' ' || (c ≥ 'a' && c ≤ 'z') then some unit else none
+  | unit => if c == ' ' then some unit else none
+
+/-- The state after a text, or `none` if the text does not match. -/
+def run (s : SizeState) (text : String) : Option SizeState := text.toList.foldlM step s
+
+/-- To read a text token by token is the same as to read it whole. -/
+theorem run_append (s : SizeState) (a b : String) :
+    s.run (a ++ b) = (s.run a).bind (·.run b) := by
+  simp only [run, String.toList_append, List.foldlM_append]
+  rfl
+
+end SizeState
+
+/-- `true` if `s` is a size as `parseRegexGroup` accepts it (`SizeState`). -/
+def isSizePrefix (s : String) : Bool := (SizeState.start.run s).isSome
 
 /-- The first match of `([-+]?) *(\d+(?:\.\d*)?|\.\d+) *([a-z]{2})` in `s`: the sign, the
-magnitude and the unit. -/
+magnitude and the unit. The time is linear in the text: a start that cannot match, because it
+gives the number that failed before, is passed over. -/
 def matchSize (s : String) : Option (String × String × String) := Id.run do
   let cs := s.toList.toArray
   let n := cs.size
   let str (a b : Nat) : String := (cs.extract a b).foldl String.push ""
-  for start in [0:n] do
+  let mut start := 0
+  while start < n do
     let mut i := start
     let mut sign := ""
     if (chAt cs i) == '-' || (chAt cs i) == '+' then
@@ -142,35 +171,57 @@ def matchSize (s : String) : Option (String × String × String) := Id.run do
       i := i + 1
     while i < n && (chAt cs i) == ' ' do i := i + 1
     let m0 := i
+    -- where the digits after the point start, or the end of a number without them
+    let mut again := i
     if i < n && (chAt cs i).isDigit then
       while i < n && (chAt cs i).isDigit do i := i + 1
+      again := i
       if i < n && (chAt cs i) == '.' then
         i := i + 1
+        again := i
         while i < n && (chAt cs i).isDigit do i := i + 1
     else if i + 1 < n && (chAt cs i) == '.' && (chAt cs (i + 1)).isDigit then
       i := i + 1
+      again := i
       while i < n && (chAt cs i).isDigit do i := i + 1
-    else continue
+    else
+      start := max (start + 1) i
+      continue
     let m1 := i
     while i < n && (chAt cs i) == ' ' do i := i + 1
     if i + 1 < n && 'a' ≤ chAt cs i && chAt cs i ≤ 'z' && 'a' ≤ chAt cs (i + 1) &&
         chAt cs (i + 1) ≤ 'z' then
       return some (sign, str m0 m1, str i (i + 2))
+    start := again
   return none
 
+/-- The number `digits × 10 ^ exp`, rounded to a `Float` (JavaScript's infinity past the
+greatest number). At most 800 digits have an effect on the rounding, other than as "not zero":
+the middle of two neighbors has fewer. Thus the time is linear in the digits, for any
+exponent. -/
+def scientificToFloat (digits : List Char) (exp : Int) : Float :=
+  let digits := digits.dropWhile (· == '0')
+  let head := digits.take 800
+  let rest := digits.drop 800
+  let value := head.foldl (fun acc c => acc * 10 + (c.toNat - '0'.toNat)) 0
+  let (value, exp) := if rest.isEmpty then (value, exp)
+    else (value * 10 + (if rest.any (· != '0') then 1 else 0), exp + rest.length - 1)
+  -- the value has at most 801 digits
+  if value == 0 || exp < -1300 then 0
+  else if exp > 400 then 1.0 / 0.0
+  else Float.ofScientific value (exp < 0) exp.natAbs
+
 /-- JavaScript's `Number` of a decimal written as a sign, digits, an optional point and
-digits. -/
-def decimalToFloat (s : String) : Float := Id.run do
+digits, times `10 ^ exp`. -/
+def decimalToFloat (s : String) (exp : Int := 0) : Float :=
   let (neg, body) := match s.toList with
     | '-' :: r => (true, r)
     | '+' :: r => (false, r)
     | r => (false, r)
   let ip := body.takeWhile (· != '.')
   let fp := (body.dropWhile (· != '.')).drop 1
-  let digits := ip ++ fp
-  let m := digits.foldl (fun acc c => acc * 10 + (c.toNat - '0'.toNat)) 0
-  let v := Float.ofScientific m true fp.length
-  return if neg then -v else v
+  let v := scientificToFloat (ip ++ fp) (exp - fp.length)
+  if neg then -v else v
 
 /-- The units KaTeX accepts. -/
 def validUnits : List String :=
@@ -184,13 +235,15 @@ partial def parseSizeGroup (optional : Bool) : M (Option Node) := do
   let res ← do
     if !optional && (← future).text != "{" then
       let first ← fetch
-      let rec loop (last : Token) (str : String) : M (Token × String) := do
+      let rec loop (last : Token) (str : String) (state : SizeState) : M (Token × String) := do
         let t ← fetch
-        if t.text != "EOF" && isSizePrefix (str ++ t.text) then
+        if t.text == "EOF" then return (last, str)
+        match state.run t.text with
+        | some state =>
           consume
-          loop t (str ++ t.text)
-        else return (last, str)
-      let (last, str) ← loop first ""
+          loop t (str ++ t.text) state
+        | none => return (last, str)
+      let (last, str) ← loop first "" .start
       if str.isEmpty then perrAt s!"Invalid size: '{first.text}'" first
       pure (some (first.range last str))
     else parseStringGroup optional
@@ -274,32 +327,37 @@ def untrustedCmd (name : String) (tok : Option Token) : M Node := do
     | none => throw (.parse msg .absent)
   else formatUnsupportedCmd name
 
+/-- `true` if a text starts with a colon written as a character reference: `&#58`, `&#x3a` (with
+leading zeros) or `&colon`, in upper or lower case. -/
+private def encodedColon : List Char → Bool
+  | '&' :: '#' :: r =>
+    let digits := fun (r : List Char) => ((r.dropWhile (· == '0')).take 2).map Char.toLower
+    digits r == ['5', '8'] || match r with
+      | x :: r => x.toLower == 'x' && digits r == ['3', 'a']
+      | [] => false
+  | '&' :: r => (r.take 5).map Char.toLower == ['c', 'o', 'l', 'o', 'n']
+  | _ => false
+
 /-- The protocol of a URL (KaTeX's `protocolFromUrl`). It is `_relative` for a URL without a
-protocol, and `none` for a malformed URL. -/
-def protocolFromUrl (url : String) : Option String := Id.run do
-  let cs := url.toList.dropWhile (fun c => c.val ≤ 0x20)
-  let lower := cs.map Char.toLower
-  -- the shortest scheme candidate before a colon or an encoded colon
-  let mut i := 0
-  let n := cs.length
-  while i < n do
-    let c := (cs.getD i (Char.ofNat 0))
-    if c == '\\' || c == '/' || c == '#' || c == '?' then return "_relative"
-    let rest := lower.drop i
-    if c == ':' then
-      let scheme := String.ofList (cs.take i)
-      let ok := match scheme.toList with
-        | f :: r => f.isAlpha && r.all fun d => d.isAlphanum || d == '+' || d == '-' || d == '.'
-        | [] => false
-      return if ok then some scheme.toLower else none
-    let encoded :=
-      (rest.take 2 == ['&', '#'] && ((rest.drop 2).dropWhile (· == '0')).take 2 == ['5', '8'])
-      || (rest.take 3 == ['&', '#', 'x'] && ((rest.drop 3).dropWhile (· == '0')).take 2 ==
-        ['3', 'a'])
-      || rest.take 6 == "&colon".toList
-    if encoded then return none
-    i := i + 1
-  return "_relative"
+protocol, and `none` for a malformed URL. The time is linear in the URL. -/
+def protocolFromUrl (url : String) : Option String :=
+  go (url.toList.dropWhile (fun c => c.val ≤ 0x20)) []
+where
+  /-- Reads on to the first colon, encoded colon, or character that ends a scheme. `seen` holds
+  the characters before, in reverse order. -/
+  go : List Char → List Char → Option String
+    | [], _ => some "_relative"
+    | c :: r, seen =>
+      if c == '\\' || c == '/' || c == '#' || c == '?' then some "_relative"
+      else if c == ':' then
+        match seen.reverse with
+        | f :: s =>
+          if f.isAlpha && s.all fun d => d.isAlphanum || d == '+' || d == '-' || d == '.' then
+            some (String.ofList (f :: s)).toLower
+          else none
+        | [] => none
+      else if encodedColon (c :: r) then none
+      else go r (c :: seen)
 
 /-- `true` if a command with a URL (or with no URL) is trusted (KaTeX's `Settings.isTrusted`). -/
 def isTrusted (url : Option String) : M Bool := do
@@ -307,42 +365,34 @@ def isTrusted (url : Option String) : M Bool := do
     if !u.isEmpty && (protocolFromUrl u).isNone then return false
   return (← settings).trust
 
-/-- Merges each text-mode ligature (`--`, `---`, ` `` `, `''`) into one `textord`, in place
-(KaTeX's `formLigatures`). -/
+/-- Merges each text-mode ligature (`--`, `---`, ` `` `, `''`) into one `textord` (KaTeX's
+`formLigatures`). It is one pass from the left: a merged node is not read again. -/
 def formLigatures (group : Array Node) : Array Node := Id.run do
-  let mut g := group
-  let mut n : Int := g.size - 1
-  let mut i : Int := 0
-  let txt (k : Int) (g : Array Node) : Option (String × OLoc) :=
-    if k < 0 then none else match g[k.toNat]? with
-      | some (.sym _ l .textord t) => some (t, l)
-      | _ => none
-  while i < n do
-    match txt i g, txt (i + 1) g with
-    | some (v, la), some (w, lb) =>
-      if v == "-" && w == "-" then
-        match txt (i + 2) g with
-        | some ("-", lc) =>
-          if i + 1 < n then
-            let node := Node.sym .text (OLoc.range la lc) .textord "---"
-            g := (g.extract 0 i.toNat).push node ++ g.extract (i.toNat + 3) g.size
-            n := n - 2
-          else
-            let node := Node.sym .text (OLoc.range la lb) .textord "--"
-            g := (g.extract 0 i.toNat).push node ++ g.extract (i.toNat + 2) g.size
-            n := n - 1
-        | _ =>
-          let node := Node.sym .text (OLoc.range la lb) .textord "--"
-          g := (g.extract 0 i.toNat).push node ++ g.extract (i.toNat + 2) g.size
-          n := n - 1
-      -- `next` is still the node read before the splice, as in KaTeX
-      if (v == "'" || v == "`") && w == v then
-        let node := Node.sym .text (OLoc.range la lb) .textord (v ++ v)
-        g := (g.extract 0 i.toNat).push node ++ g.extract (i.toNat + 2) g.size
-        n := n - 1
-    | _, _ => pure ()
-    i := i + 1
-  return g
+  let txt (k : Nat) : Option (String × OLoc) := match group[k]? with
+    | some (.sym _ l .textord t) => some (t, l)
+    | _ => none
+  let mut out := Array.mkEmpty group.size
+  let mut i := 0
+  while i < group.size do
+    -- the number of nodes to merge at `i`, with the location of the last one
+    let merge : Option (Nat × String × OLoc × OLoc) := match txt i, txt (i + 1) with
+      | some (v, la), some (w, lb) =>
+        if v != w then none
+        else if v == "-" then
+          match txt (i + 2) with
+          | some ("-", lc) => some (3, "---", la, lc)
+          | _ => some (2, "--", la, lb)
+        else if v == "'" || v == "`" then some (2, v ++ v, la, lb)
+        else none
+      | _, _ => none
+    match merge with
+    | some (n, text, a, b) =>
+      out := out.push (Node.sym .text (OLoc.range a b) .textord text)
+      i := i + n
+    | none =>
+      if let some n := group[i]? then out := out.push n
+      i := i + 1
+  return out
 
 /-- What a function handler receives about the call. -/
 structure Ctx where

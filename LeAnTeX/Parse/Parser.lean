@@ -93,6 +93,10 @@ def parseSymbol : M (Option Node) := do
               s!"Unicode text character \"{firstText}\" used in math mode" nucleus.loc
         pure (Node.sym .text nucleus.loc .textord text)
       else return none
+  -- each accent is one more level of the tree
+  if let some mx := (← settings).maxNesting then
+    if (← get).depth + accents.length > mx then
+      perrAt s!"Too deeply nested: more than {mx} levels (maxNesting setting)" nucleus
   consume
   for a in accents do
     let some (textCmd, mathCmd) := Tables.unicodeAccents[a.toString]?
@@ -210,9 +214,9 @@ partial def parseAtom (breakOnTokenText : Option String) : M (Option Node) := do
         let t := (← fetch).text
         let some (p, s) := Tables.subSup[t]? | break
         if s != isSub then break
-        toks := #[{ text := p }] ++ toks
+        toks := toks.push { text := p }
         consume
-      let body ← subparse toks
+      let body ← subparse toks.reverse
       if isSub then subscript := some (.ordgroup .math .absent body none)
       else superscript := some (.ordgroup .math .absent body none)
     else break
@@ -311,7 +315,8 @@ partial def parseArgumentGroup (optional : Bool) (mode : Option Mode) : M (Optio
 /-- A group: braces or `\begingroup … \endgroup`, a function call, or a symbol (KaTeX's
 `parseGroup`). An undefined control sequence is an error, or red text if `throwOnError` is off.
 Each recursion of the parser goes through this function. Thus this function counts the nesting
-against `Settings.maxNesting`. -/
+against `Settings.maxNesting`. The accents on a letter, which nest without a recursion, are
+counted in `parseSymbol`. -/
 partial def parseGroup (name : String) (breakOnTokenText : Option String) :
     M (Option Node) := do
   let s ← get

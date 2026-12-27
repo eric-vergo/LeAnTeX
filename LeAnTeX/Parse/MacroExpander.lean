@@ -171,7 +171,7 @@ def countExpansion (n : Nat) : M Unit := do
   if s.expansionCount + n > s.settings.maxExpand then
     perr "Too many expansions: infinite loop or need to increase maxExpand setting"
 
-/-- Counts `n` tokens that an expansion produced. Above `maxTokens`, it gives an error. -/
+/-- Counts `n` tokens that an expansion produced or read. Above `maxTokens`, it gives an error. -/
 def countTokens (n : Nat) : M Unit := do
   let s ← get
   set { s with tokenCount := s.tokenCount + n }
@@ -262,14 +262,45 @@ def isJsSpace (c : Char) : Bool :=
     c.val == 0x2028 || c.val == 0x2029 || c.val == 0x202F || c.val == 0x205F ||
     c.val == 0x3000 || c.val == 0xFEFF
 
-/-- The number of parameters of a string macro body: `#1`, `#2`, … in order, ignoring `##`. -/
+/-- The number of parameters of a string macro body: the greatest `n` with each of `#1`, …, `#n`
+in the body, ignoring `##`. `#12` has `#1` in it. The time is linear in the body. -/
 private def countParams (body : String) : Nat := Id.run do
   if !body.contains '#' then return 0
-  let stripped := body.replace "##" ""
+  let cs := (body.replace "##" "").toList.toArray
+  -- a body with `n` parameters has more than `n` characters: greater numbers have no effect
+  let mut seen := Array.replicate (cs.size + 1) false
+  for h : i in [0:cs.size] do
+    if cs[i] == '#' && cs[i + 1]? != some '0' then
+      let mut k := 0
+      for h : j in [i + 1:cs.size] do
+        if !cs[j].isDigit then break
+        k := k * 10 + (cs[j].toNat - '0'.toNat)
+        if k > cs.size then break
+        seen := seen.setIfInBounds k true
   let mut n := 0
-  while (stripped.splitOn s!"#{n + 1}").length > 1 do
-    n := n + 1
+  while seen[n + 1]?.getD false do n := n + 1
   return n
+
+/-- A macro body (in reverse order) read from its first token: a token of the expansion, or the
+index of an argument. `##` is one `#`. -/
+private def readBody (body : Array Token) : M (Array (Token ⊕ Nat)) := do
+  let mut out := Array.mkEmpty body.size
+  let mut i := body.size
+  while i > 0 do
+    i := i - 1
+    let some tok := body[i]? | ierr "internal: macro body index out of range"
+    if tok.text != "#" then out := out.push (.inl tok)
+    else
+      if i == 0 then perrAt "Incomplete placeholder at end of macro body" tok
+      i := i - 1
+      let some tok := body[i]? | ierr "internal: macro body index out of range"
+      if tok.text == "#" then out := out.push (.inl tok)
+      else match tok.text.toList with
+        | [c] =>
+          if c ≥ '1' && c ≤ '9' then out := out.push (.inr (c.toNat - '1'.toNat))
+          else perrAt "Not a valid argument number" tok
+        | _ => perrAt "Not a valid argument number" tok
+  return out
 
 /-- The function-valued built-in macros that `runNative` runs. -/
 def implementedNatives : List String :=
@@ -326,27 +357,21 @@ partial def expandOnce (expandableOnly : Bool := false) : M (Option Nat) := do
   let atCall := (← get).settings.nodeRanges && (match top.loc with
     | .at l => l.src.id == 0
     | _ => false)
-  let mut tokens := if atCall then e.tokens.map fun t => { t with loc := top.loc } else e.tokens
-  if e.numArgs > 0 then
-    let mut i : Int := tokens.size - 1
-    while i ≥ 0 do
-      let some tok := tokens[i.toNat]? | ierr "internal: macro body index out of range"
-      if tok.text == "#" then
-        if i == 0 then perrAt "Incomplete placeholder at end of macro body" tok
-        i := i - 1
-        let some tok := tokens[i.toNat]? | ierr "internal: macro body index out of range"
-        if tok.text == "#" then
-          tokens := tokens.extract 0 (i.toNat + 1) ++ tokens.extract (i.toNat + 2) tokens.size
-        else
-          match tok.text.toList with
-          | [c] =>
-            if c ≥ '1' && c ≤ '9' then
-              let arg := args[c.toNat - '1'.toNat]?.getD #[]
-              tokens := tokens.extract 0 i.toNat ++ arg ++ tokens.extract (i.toNat + 2) tokens.size
-            else perrAt "Not a valid argument number" tok
-          | _ => perrAt "Not a valid argument number" tok
-      i := i - 1
-  countTokens tokens.size
+  let body := if atCall then e.tokens.map fun t => { t with loc := top.loc } else e.tokens
+  if e.numArgs == 0 then
+    countTokens body.size
+    pushTokens body
+    return some body.size
+  -- the expansion is counted before it is made. A body that is longer than its expansion, as with
+  -- empty arguments, counts itself.
+  let parts ← readBody body
+  let size := parts.foldl (init := 0) fun n p => match p with
+    | .inl _ => n + 1
+    | .inr k => n + (args[k]?.getD #[]).size
+  countTokens (max size body.size)
+  let tokens := parts.foldr (init := Array.mkEmpty size) fun p out => match p with
+    | .inl t => out.push t
+    | .inr k => out ++ args[k]?.getD #[]
   pushTokens tokens
   return some tokens.size
 
@@ -483,7 +508,8 @@ partial def runNative (name : String) : M NativeResult := do
         match digitToNumber (← future).text with
         | some d =>
           if d < b then
-            number := number * b + d
+            -- a number this great is no code point: more digits have no effect
+            if number < 10 ^ 21 then number := number * b + d
             let _ ← popToken
           else go := false
         | none => go := false

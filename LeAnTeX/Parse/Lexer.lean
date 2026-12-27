@@ -179,11 +179,11 @@ partial def Lexer.lex (lx : Lexer) (strict : Strict) :
     let u16 := lx.u16 + sliceU16 lx.chars lx.pos e
     if lx.catcode text == some 14 then
       -- a comment: skip to the character after the next newline, or to the end
-      match (List.range (lx.chars.size - e)).find? (fun k => lx.chars[e + k]? == some '\n') with
-      | some k =>
-        let e' := e + k + 1
+      let stop := skipWhile lx.chars (· != '\n') e
+      if stop < lx.chars.size then
+        let e' := stop + 1
         Lexer.lex { lx with pos := e', u16 := u16 + sliceU16 lx.chars e e' } strict
-      | none =>
+      else
         let w ← strictReport strict "commentAtEnd" ("% comment has no terminating newline; " ++
           "LaTeX would fail because of commenting the end of math mode (e.g. $)") .absent
         let n := lx.chars.size

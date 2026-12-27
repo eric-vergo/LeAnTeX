@@ -228,8 +228,10 @@ structure Settings where
   /-- The limit on the tokens that all macro expansions produce together. This is a setting of
   LeAnTeX, not of KaTeX. `maxExpand` counts expansions, thus a few hundred expansions of a long
   macro can make a formula of hundreds of thousands of tokens. Above the limit, the parser gives
-  an error (`Too many tokens: …`). The default, `defaultMaxTokens`, is far above what a formula
-  written by hand produces. `none` means no limit, as in KaTeX.
+  an error (`Too many tokens: …`). An expansion is counted before it is made. An expansion that is
+  shorter than the body of its macro (a macro with empty arguments) counts as the body. The
+  default, `defaultMaxTokens`, is far above what a formula written by hand produces. `none` means
+  no limit, as in KaTeX.
 
   The same setting limits the reading of arguments. The parser reads an argument once to find
   its end before it parses the argument. Thus an argument inside `k` other arguments is read
@@ -237,10 +239,11 @@ structure Settings where
   this limit. -/
   maxTokens : Option Nat := some defaultMaxTokens
   /-- The limit on the nesting of groups, arguments and environments. This is a setting of
-  LeAnTeX, not of KaTeX. The parser recurses once for each level. Thus the depth that the parser
-  accepts must have a limit, so that its stack has a limit. Above the limit, the parser gives an
-  error (`Too deeply nested: …`). The default, `defaultMaxNesting`, is far above what a formula
-  written by hand reaches. `none` means no limit, as in KaTeX. -/
+  LeAnTeX, not of KaTeX. The parser recurses once for each level, and each combining accent on a
+  letter is a level of the parse tree. Thus the depth that the parser accepts must have a limit,
+  so that its stack has a limit. Above the limit, the parser gives an error
+  (`Too deeply nested: …`). The default, `defaultMaxNesting`, is far above what a formula written
+  by hand reaches. `none` means no limit, as in KaTeX. -/
   maxNesting : Option Nat := some defaultMaxNesting
   /-- The largest size that a user can give, in em (`maxSize`). Each size written in the formula
   (`\rule`, `\hspace`, `\kern`, a row gap, …) is cut to this size, as `calculateSize` cuts it. A
