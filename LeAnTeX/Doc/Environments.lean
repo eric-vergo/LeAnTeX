@@ -162,10 +162,14 @@ known. -/
       beginProof at_
       setEnd #[csT "leantex@qed" at_, csT "leantex@endlist" at_]
       return true
-    if ["align", "align*", "gather", "gather*", "multline", "multline*"].contains name then
+    if ["align", "align*", "gather", "gather*", "multline", "multline*", "flalign", "flalign*",
+        "alignat", "alignat*"].contains name then
       alignEnv at_ name
       return true
-    if ["equation", "equation*", "displaymath", "flalign", "flalign*"].contains name then
+    if name == "eqnarray" || name == "eqnarray*" then
+      eqnArray at_ name
+      return true
+    if ["equation", "equation*", "displaymath"].contains name then
       equationEnv at_ name
       return true
     if name == "abstract" then
@@ -352,6 +356,9 @@ def closeGroup (at_ : Tok) : M Unit := do
           let box := vpack content
           modifyDoc fun d => { d with floats := d.floats.modify idx fun f => { f with box } }
           adjustV (.float idx)
+        | .intertext =>
+          modifyDoc fun d => { d with aligns := d.aligns.modify (d.aligns.size - 1) fun a =>
+                                      { a with texts := a.texts.push content } }
         | _ => pure ()
   if (← docSt).pageFormatSet then
     let before ← pageFormat
@@ -449,6 +456,11 @@ def docCommand (t : Tok) (name : String) : M Bool := do
   | "theoremstyle" =>
     let st ← readWord t
     modifyDoc fun d => { d with theoremStyle := st }
+  | "leantex@intertext" =>
+    -- opens the list of an `\intertext`; the group closes it (`closeGroup`)
+    openFrame .intertext
+    modify fun s => { s with noIndent := true }
+  | "leantex@alignrows" => alignRows t
   | "leantex@qed" | "qed" => qed t
   | "leantex@null" =>
     if (← get).hmode then push (.box 0 0 0 0 #[]) else appendV (.hbox 0 0 0 0 #[] {})

@@ -21,12 +21,11 @@ import LeAnTeX.Doc.Graphics
   * `equation` (numbered, with `\theequation` in parentheses at the right, and amsmath's
     layout when `amsmath` is loaded)
   * `equation*` and `displaymath`
-  * `flalign` and `flalign*`, set as `aligned`. Their rows step `equation`, but only one
-    number is drawn.
 
   `\label` inside these environments records the number. `\nonumber` and `\notag` drop the
-  number. The environments `align`, `align*`, `gather`, `gather*`, `multline` and `multline*`
-  are set row by row, with a number for each row (`alignEnv`).
+  number. The environments `align`, `flalign`, `alignat`, `gather` and `multline`, with their
+  starred forms, are set row by row, with a number for each row (`alignRows`), with `\intertext`
+  between rows. LaTeX's own `eqnarray` is set by `eqnArray`.
 * **`verbatim`** and **`\verb`**: the raw text in the typewriter font. The raw text is taken
   out of the source before the source is read (`prepareVerbatim`). Each line is a separate
   paragraph with its spaces.
@@ -266,18 +265,10 @@ def equationEnv (at_ : Tok) (name : String) : M Unit := do
     else (src, none)
   let numbered := (!name.endsWith "*" || tag.isSome) && name != "displaymath" && !nonum
   let ams := (← docSt).packages.contains "amsmath"
-  let base := name.dropEnd (if name.endsWith "*" then 1 else 0) |>.toString
-  let math := match base with
-    | "align" | "flalign" | "alignat" => s!"\\begin\{aligned}{src}\\end\{aligned}"
-    | "gather" | "multline" => s!"\\begin\{gathered}{src}\\end\{gathered}"
-    | _ => src
-  -- rows of a numbered alignment step the counter; only one number is drawn
-  let rows := if base == "equation" || base == "displaymath" then 1
-    else (src.splitOn "\\\\").length
   let mut eqno : Option HNode := none
   if numbered then
     -- amsmath steps the counter for a tagged equation too, then takes the step back
-    for _ in [0:rows] do refStepCounter at_ "equation"
+    refStepCounter at_ "equation"
     if tag.isSome then
       modifyDoc fun d =>
         let v := d.counters.value "equation" - 1
@@ -294,7 +285,7 @@ def equationEnv (at_ : Tok) (name : String) : M Unit := do
   else for l in labels do addLabel l (← vars).currentLabel
   -- the group the environment opened ends with it
   if name == "displaymath" then startDisplayParagraph true
-  displayFormula at_ math eqno (fullWidth := ams)
+  displayFormula at_ src eqno (fullWidth := ams)
   modifyDoc fun d => { d with envs := d.envs.pop }
   endGroup at_
 
@@ -314,11 +305,14 @@ structure AlignRow where
   space : Option String := none
   /-- The `\tag` of the row: its text and if it is starred. -/
   tag : Option (String × Bool) := none
+  /-- The sources of the `\intertext`s before the row. -/
+  before : Array String := #[]
   deriving Inhabited
 
 /-- The body of an alignment, split into rows at `\\` and into cells at `&`, outside braces and
-nested environments. `\label{key}`, `\notag` and `\nonumber` are taken out of each row. The
-function is linear in the length of the body. -/
+nested environments. `\label{key}`, `\notag` and `\nonumber` are taken out of each row. An
+`\intertext{…}` ends the row before it, if there is one. The function is linear in the length of
+the body. -/
 def splitAlignRows (src : String) : Array AlignRow := Id.run do
   let cs := src.toList.toArray
   let n := cs.size
@@ -327,6 +321,7 @@ def splitAlignRows (src : String) : Array AlignRow := Id.run do
   let mut cur := ""
   let mut labels : Array String := #[]
   let mut numbered := true
+  let mut before : Array String := #[]
   let mut depth : Int := 0
   let mut envDepth : Int := 0
   let mut i := 0
@@ -350,12 +345,33 @@ def splitAlignRows (src : String) : Array AlignRow := Id.run do
           e := e + 1
         space := some (String.ofList (cs.extract (k + 1) e).toList)
         j := e + 1
-      rows := rows.push { cells := cells.push cur, labels, numbered, space }
+      rows := rows.push { cells := cells.push cur, labels, numbered, space, before }
+      before := #[]
       cells := #[]
       cur := ""
       labels := #[]
       numbered := true
       i := j
+    else if c == '\\' && depth == 0 && envDepth == 0 && at_ i "\\intertext" &&
+        !((cs[i + 10]?.map Char.isAlpha).getD false) then
+      if !(cells.isEmpty && cur.trimAscii.isEmpty) then
+        rows := rows.push { cells := cells.push cur, labels, numbered, before }
+        before := #[]
+        cells := #[]
+        labels := #[]
+        numbered := true
+      cur := ""
+      -- the argument, nested braces counted
+      let mut e := i + 10
+      let mut open_ := 0
+      for _ in [i + 10:n] do
+        if cs[e]? == some '\\' then e := e + 2; continue
+        if cs[e]? == some '{' then open_ := open_ + 1
+        if cs[e]? == some '}' then open_ := open_ - 1
+        e := e + 1
+        if open_ == 0 && cs[e - 1]? != some ' ' then break
+      before := before.push (String.ofList (cs.extract (i + 10) e).toList).trimAscii.toString
+      i := e
     else if c == '&' && depth == 0 && envDepth == 0 then
       cells := cells.push cur
       cur := ""
@@ -391,8 +407,8 @@ def splitAlignRows (src : String) : Array AlignRow := Id.run do
       i := i + 1
   let last := cells.push cur
   -- an empty last row (after a final `\\`) is dropped
-  if !(last.size == 1 && (last[0]?.getD "").trimAscii.isEmpty) then
-    rows := rows.push { cells := last, labels, numbered }
+  if !(last.size == 1 && (last[0]?.getD "").trimAscii.isEmpty && before.isEmpty) then
+    rows := rows.push { cells := last, labels, numbered, before }
   -- each row's `\tag`, taken out of its cells
   return rows.map fun r => Id.run do
     let mut tag := none
@@ -403,9 +419,87 @@ def splitAlignRows (src : String) : Array AlignRow := Id.run do
       out := out.push c'
     return { r with cells := out, tag }
 
-/-- amsmath's `align`, `align*`, `gather`, `gather*`, `multline`, `multline*` as amsmath builds
-them. Each is a display whose rows are separate boxes, one after the other on the vertical
-list.
+/-- The horizontal places of an alignment of amsmath (`\measure@`). -/
+structure AlignPlaces where
+  /-- The left end of the first column (`\eqnshift@`). -/
+  shift : Int
+  /-- The space between pairs of columns (`\alignsep@`). -/
+  sep : Int
+  /-- For each row, if its number goes below it, because there is no room beside it. -/
+  below : Array Bool
+
+/-- amsmath's `\measure@` and `\calc@shift@align`: the places of the columns in a display `z`
+wide. `level` is 0 for `alignat`, 1 for `align` and 2 for `flalign`, `widths` has the widths of
+the columns (an even number of them), and `rows` has the widths of the cells and of the number of
+each row (0 for none). `tagSep` is `\mintagsep`. The divisions are TeX's, truncated toward
+zero. -/
+def alignPlaces (level : Nat) (z : Int) (widths : Array Int) (rows : Array (Array Int × Int))
+    (tagSep : Int) : AlignPlaces := Id.run do
+  let total := widths.foldl (· + ·) 0
+  let pairs := widths.size / 2
+  let level := if level == 2 && pairs < 2 then 0 else level
+  let minSep : Int := if level == 0 then 0 else 10 * 65536
+  let free := z - total
+  -- the spaces between pairs, and the number of parts that the free width is divided into
+  let gaps := if level == 0 then 0 else pairs - 1
+  let parts := match level with | 0 => 2 | 1 => pairs + 1 | _ => gaps
+  let mut shift := if level == 2 then 0 else free.tdiv parts
+  let mut sep := if level == 0 then 0 else free.tdiv parts
+  if sep < minSep then
+    sep := minSep
+    if shift > 0 then shift := (z - total - gaps * sep).tdiv 2
+  shift := max 0 shift
+  let mut below := rows.map fun _ => false
+  for j in [0:rows.size] do
+    let i := rows.size - 1 - j
+    let (cells, tag) := rows[i]?.getD (#[], 0)
+    if tag ≤ 0 then continue
+    -- the width up to the end of the last cell, without the spaces between pairs
+    let mut used : Int := 0
+    let mut rest : Int := 0
+    for h : k in [0:cells.size] do
+      let w := widths.getD k 0
+      if cells[k] > 0 then
+        used := used + rest + (if k % 2 == 0 then w else cells[k])
+        rest := if k % 2 == 0 then 0 else w - cells[k]
+      else rest := rest + w
+    let here := min gaps ((cells.size - 1) / 2)
+    let share := parts - (gaps - here)
+    used := used + tag
+    if used + here * minSep + tagSep * (if level == 2 then 1 else 2) > z then
+      below := below.set! i true
+    else if shift + used + here * sep + tag > z then
+      let room := (z - used - (if level == 2 then tagSep else 0)).tdiv (max 1 share)
+      if room < minSep then
+        sep := minSep
+        shift := (z - used - here * sep).tdiv 2
+      else
+        shift := min shift (max 0 room)
+        sep := min sep room
+  return { shift, sep, below }
+
+/-- amsmath's alignments, starred and not: reads the body, sets the `\intertext`s in it, each as
+a vertical list of its own, and then the rows (`alignRows`). `alignat` has the number of its
+pairs of columns as its argument. -/
+def alignEnv (at_ : Tok) (name : String) : M Unit := do
+  let pairs ← if name.startsWith "alignat" then do
+      let some n := (← readWord at_).toNat? | failAt at_ s!"Missing number of columns of {name}"
+      if n == 0 || n > 1000 then failAt at_ s!"Bad number of columns of {name}"
+      pure (some n)
+    else pure none
+  let (body, _, _) ← readEnvBodyRaw at_ name
+  modifyDoc fun d => { d with aligns := d.aligns.push { name, body, pairs } }
+  let mut out := #[]
+  if (body.splitOn "\\intertext").length > 1 then
+    for r in splitAlignRows body do
+      for t in r.before do
+        out := out ++ #[csT "begingroup" at_, csT "leantex@intertext" at_] ++ textToks at_ t ++
+          #[csT "endgroup" at_]
+  inject at_ (out.push (csT "leantex@alignrows" at_))
+
+/-- amsmath's `align`, `flalign`, `alignat`, `gather` and `multline`, with their starred forms, as
+amsmath builds them. Each is a display whose rows are separate boxes, one after the other on the
+vertical list.
 
 * **Vertical**:
   1. `\predisplaypenalty` and `\abovedisplayskip` (never the short skip).
@@ -415,28 +509,41 @@ list.
      the height and depth of the strut. After each row come `\interdisplaylinepenalty`
      (10000) and the `\\[dim]` space of the row.
   4. `\postdisplaypenalty` and `\belowdisplayskip`.
+  5. For an `\intertext`, between two rows: `\postdisplaypenalty`, `\belowdisplayskip`, the box
+     of the text, `\predisplaypenalty` and `\abovedisplayskip`.
 * **Horizontal**:
-  * The columns of `align` are in pairs, aligned right then left. The source of the left cell
-    comes after `{}`, so that a relation keeps its space. Each column is as wide as its widest
-    cell. The space that is left is divided equally among the margins and the gaps between
-    pairs. The number of these spaces is the number of pairs plus one.
+  * The columns of `align`, `flalign` and `alignat` are in pairs, aligned right then left. The
+    source of the left cell comes after `{}`, so that a relation keeps its space. Each column is
+    as wide as its widest cell. The space that is left goes to the margins and the gaps between
+    pairs in equal parts (`align`), to the gaps only (`flalign`) or to the margins only
+    (`alignat`). A gap is at least `\minalignsep` (10 pt), but there is none in `alignat`
+    (`alignPlaces`).
   * The rows of `gather` are centered.
   * The first row of `multline` is flush left and its last row is flush right, `\multlinegap`
     (10 pt) from the margins. The other rows are centered.
   * The number of a row goes flush right in the display width, in the roman font at the
-    current size.
+    current size. In `align`, `flalign` and `alignat`, a number for which the row has no room goes
+    below the row.
 * **Numbers**: every row of a numbered environment steps `equation`, but not the rows with
   `\notag` or `\nonumber`. `multline` has one number, on its last row. The `\label` of a row
   records its number.
 
 The math layout lays out the cells in display style. The `\tag{x}` (`\tag*{x}`) of a row is its
-number, set as `(x)` (`x`), and the counter is not stepped. Not modeled: `\intertext`, `split`,
-`alignat` and `flalign` (set as `aligned`), and a number that does not fit next to its row. -/
-def alignEnv (at_ : Tok) (name : String) : M Unit := do
-  let (src, _, _) ← readEnvBodyRaw at_ name
+number, set as `(x)` (`x`), and the counter is not stepped. Not modeled: a number that does not
+fit next to its row in `gather` and `multline`. -/
+def alignRows (at_ : Tok) : M Unit := do
+  let some a := (← docSt).aligns.back? | failAt at_ "internal: no alignment"
+  modifyDoc fun d => { d with aligns := d.aligns.pop }
+  let name := a.name
   let base := (name.dropEnd (if name.endsWith "*" then 1 else 0)).toString
   let star := name.endsWith "*"
-  let rows := splitAlignRows src
+  -- `none` for `gather` and `multline`, which have no columns
+  let level? := match base with
+    | "alignat" => some 0 | "align" => some 1 | "flalign" => some 2 | _ => none
+  let columns := level?.isSome
+  let rows := splitAlignRows a.body
+  if let some n := a.pairs then
+    if rows.any (·.cells.size > 2 * n) then failAt at_ "Extra & on this line"
   startDisplayParagraph false
   let wasH := (← get).hmode
   if wasH then endParagraph (display := true)
@@ -452,7 +559,7 @@ def alignEnv (at_ : Tok) (name : String) : M Unit := do
     let mut cs := #[]
     for h : k in [0:r.cells.size] do
       let cell := r.cells[k]
-      let src := if base == "align" && k % 2 == 1 then "{}" ++ cell else cell
+      let src := if columns && k % 2 == 1 then "{}" ++ cell else cell
       -- An empty alignment cell has a position but no formula or glyph.
       if cell.trimAscii.isEmpty then cs := cs.push (.box 0 0 0 0 #[])
       else cs := cs.push (← formula at_ src true)
@@ -476,13 +583,16 @@ def alignEnv (at_ : Tok) (name : String) : M Unit := do
     else
       for l in labels do addLabel l (← vars).currentLabel
       tags := tags.push none
-  -- the columns of `align`
-  let ncols := laid.foldl (init := 0) fun m cs => max m cs.size
+  -- the columns, in pairs
+  let ncols := laid.foldl (init := 2 * a.pairs.getD 0) fun m cs => max m cs.size
+  let ncols := ncols + ncols % 2
   let widths := (List.range ncols).toArray.map fun k =>
     laid.foldl (init := (0 : Int)) fun m cs => max m ((cs[k]?.map HNode.width).getD 0)
-  let total := widths.foldl (· + ·) 0
-  let pairs := (ncols + 1) / 2
-  let gap := if pairs == 0 then 0 else max 0 ((z - total) / (pairs + 1))
+  let tagSep ← match (← mathFamilies).bind (·.font? 2 0) with
+    | some f => pure (texTimes (f.param 6) 0 32768)
+    | none => pure (v.key.size / 2)
+  let places := alignPlaces (level?.getD 1) z widths
+    ((laid.zip tags).map fun (cs, t) => (cs.map HNode.width, (t.map HNode.width).getD 0)) tagSep
   let anyTag := tags.any (·.isSome)
   -- the vertical list
   pushV (.penalty v.preDisplayPenalty)
@@ -491,9 +601,30 @@ def alignEnv (at_ : Tok) (name : String) : M Unit := do
   let p ← interline
   let p := { p with baselineSkip := { p.baselineSkip with width := p.baselineSkip.width + jot },
                     lineSkip := { p.lineSkip with width := p.lineSkip.width + jot } }
+  let mut text := 0
   for h : i in [0:rows.size] do
+    for _ in rows[i].before do
+      let box := (vpack (a.texts[text]?.getD #[])).toNode
+      text := text + 1
+      pushV (.penalty v.postDisplayPenalty)
+      pushV (.glue v.belowDisplaySkip 0)
+      let s ← get
+      let (l, pd) := LeAnTeX.Doc.appendBox s.vlist p s.vPrev box
+      set { s with vlist := l, vPrev := pd }
+      pushV (.penalty v.preDisplayPenalty)
+      pushV (.glue v.aboveDisplaySkip 0)
     let cs := laid[i]?.getD #[]
-    let tag := tags[i]?.getD none
+    let below := columns && places.below.getD i false
+    -- a number below the row: a box as deep as the cells, then the number on a line of its own
+    let tag := (tags[i]?.getD none).map fun t =>
+      if !below then t else
+      let deep := cs.foldl (init := (0 : Int)) fun m c => max m c.depth
+      let th := max strutH t.height
+      let gap := v.baselineSkip.width - deep - th
+      let gap := if gap < v.lineSkipLimit then v.lineSkip.width else gap
+      let base := deep + gap + th
+      .box t.width 0 (base + max strutD t.depth) 0
+        #[.box t.width t.height t.depth base #[t]]
     let rh := cs.foldl (init := strutH) fun m c => max m c.height
     let rd := cs.foldl (init := strutD) fun m c => max m c.depth
     let (rh, rd) := match tag with
@@ -504,12 +635,12 @@ def alignEnv (at_ : Tok) (name : String) : M Unit := do
       | some t => #[HNode.kern (z - t.width - x) .explicit, t]
       | none => #[]
     let (content, width) : Array HNode × Int :=
-      if base == "align" then Id.run do
+      if columns then Id.run do
         let mut out := #[]
         let mut x : Int := 0
-        let mut col : Int := 0
+        let mut col : Int := places.shift
         for k in [0:ncols] do
-          if k % 2 == 0 then col := col + gap
+          if k % 2 == 0 && k > 0 then col := col + places.sep
           let w := widths.getD k 0
           let c := cs[k]?
           let cw := (c.map HNode.width).getD 0
@@ -552,6 +683,102 @@ def alignEnv (at_ : Tok) (name : String) : M Unit := do
       | some d => dimFrom at_ (textToks at_ d)
       | none => pure 0
     pushV (.glue { width := space } 0)
+  pushV (.penalty v.postDisplayPenalty)
+  pushV (.glue v.belowDisplaySkip 5)
+  if wasH then
+    modify fun s => { s with noIndent := true, afterDisplay := true }
+    startParagraph
+  if let some t ← nextNonSpace? then unread #[t]
+  modifyDoc fun d => { d with envs := d.envs.pop }
+  endGroup at_
+
+/-- LaTeX's `eqnarray` and `eqnarray*`: a display whose rows have three cells, set right (in
+display style), centered (in text style) and left (in display style), with twice `\arraycolsep`
+(5 pt) on both sides of the middle column. The rows are centered together. Each row has
+`\baselineskip` as in a paragraph, with `\jot` more after it. Every row steps `equation` and has
+its number at the right margin, but not the rows with `\nonumber` and the rows of
+`eqnarray*`. -/
+def eqnArray (at_ : Tok) (name : String) : M Unit := do
+  let (body, _, _) ← readEnvBodyRaw at_ name
+  let star := name.endsWith "*"
+  let rows := splitAlignRows body
+  if rows.any (·.cells.size > 3) then failAt at_ "Too many columns in eqnarray environment"
+  startDisplayParagraph false
+  let wasH := (← get).hmode
+  if wasH then endParagraph (display := true)
+  let v ← vars
+  let z := v.lineWidth.getD v.p.hsize
+  let sh := v.totalLeftMargin
+  -- the counter is stepped before the first row and after each numbered row, and the last step is
+  -- taken back
+  refStepCounter at_ "equation"
+  let mut laid : Array (Array HNode × Option HNode) := #[]
+  for r in rows do
+    let mut cs := #[]
+    for h : k in [0:r.cells.size] do
+      let cell := r.cells[k]
+      cs := cs.push (← if cell.trimAscii.isEmpty then pure (HNode.box 0 0 0 0 #[])
+        else formula at_ ("{" ++ cell ++ "}") (k != 1))
+    let num ← theCounter at_ "equation"
+    for l in r.labels do addLabel l num
+    let tag ← if star || !r.numbered then pure none else some <$> numberBox num
+    if tag.isSome then refStepCounter at_ "equation"
+    laid := laid.push (cs, tag)
+  modifyDoc fun d => { d with counters := d.counters.add "equation" (-1) }
+  let widths := (Array.range 3).map fun k =>
+    laid.foldl (init := (0 : Int)) fun m (cs, _) => max m ((cs[k]?.map HNode.width).getD 0)
+  let sep : Int := 10 * 65536
+  let total := widths.foldl (· + ·) 0 + 2 * sep
+  -- the space on both sides is LaTeX's `\@centering`, `0pt plus 1000pt minus 1000pt`
+  let free := z - total
+  let centering : Glue := { stretch := 65536000, shrink := 65536000 }
+  let setting : GlueSet := { sign := if free ≥ 0 then 1 else 2, order := 0,
+                             ratio := ratio32 free.natAbs (2 * 65536000) }
+  let sides := glueSizes setting #[centering, centering]
+  let left := sides.getD 0 0
+  pushV (.penalty v.preDisplayPenalty)
+  pushV (.glue v.aboveDisplaySkip 4)
+  let penalty := if (← docSt).packages.contains "amsmath" then 10000 else 100
+  for h : i in [0:laid.size] do
+    let (cs, tag) := laid[i]
+    let mut content := #[]
+    let mut x : Int := 0
+    let mut col := left
+    for k in [0:3] do
+      let w := widths.getD k 0
+      if k > 0 then col := col + sep
+      if let some c := cs[k]? then
+        let at_x := match k with
+          | 0 => col + w - c.width
+          | 1 => col + half (w - c.width)
+          | _ => col
+        content := content.push (HNode.kern (at_x - x) .explicit) |>.push
+          (.box c.width c.height c.depth 0 #[c])
+        x := at_x + c.width
+      col := col + w
+    if let some t := tag then
+      -- the number is in a box of width 0 at the margin (`\hb@xt@\z@{\hss …}`)
+      let glyphs := match t with | .box _ _ _ _ g => g | t => #[t]
+      let margin := left + total + sides.getD 1 0
+      content := content.push (.kern (margin - x) .explicit) |>.push
+        (.box 0 t.height t.depth 0 (#[.kern (-t.width) .explicit] ++ glyphs))
+      x := margin
+    content := content.push (.kern (z - x) .explicit)
+    let all := cs ++ tag.toArray
+    let rh := all.foldl (init := (0 : Int)) fun m c => max m c.height
+    let rd := all.foldl (init := (0 : Int)) fun m c => max m c.depth
+    appendV (.hbox z rh rd sh content {})
+    let y ← stack rh rd
+    let line : Line := { nodes := content, width := z, indent := 0, natural := z, height := rh,
+                         depth := rd, glue := {} }
+    modify fun s => { s with lines := s.lines.push (line, y), width := v.p.hsize }
+    if i + 1 < laid.size then
+      pushV (.penalty penalty)
+      pushV (.glue { width := 3 * 65536 } 0)
+      let space ← match (rows[i]?.bind (·.space)) with
+        | some d => dimFrom at_ (textToks at_ d)
+        | none => pure 0
+      pushV (.glue { width := space } 0)
   pushV (.penalty v.postDisplayPenalty)
   pushV (.glue v.belowDisplaySkip 5)
   if wasH then

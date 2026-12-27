@@ -33,8 +33,12 @@ corpus/doc-heldout/held-19.tex
 corpus/doc-heldout/held-20.tex
 corpus/doc/abstract.tex
 corpus/doc/accents.tex
+corpus/doc/align-alignat.tex
+corpus/doc/align-flalign.tex
+corpus/doc/align-intertext.tex
 corpus/doc/align-pairs.tex
 corpus/doc/align-rows.tex
+corpus/doc/align-tight.tex
 corpus/doc/align.tex
 corpus/doc/article.tex
 corpus/doc/bib-labels.tex
@@ -49,6 +53,7 @@ corpus/doc/description.tex
 corpus/doc/emph.tex
 corpus/doc/enumerate.tex
 corpus/doc/env-item-space.tex
+corpus/doc/eqnarray.tex
 corpus/doc/equation.tex
 corpus/doc/float-bottom.tex
 corpus/doc/float-default.tex
@@ -178,8 +183,12 @@ fixtures/doc-heldout/held-19.json
 fixtures/doc-heldout/held-20.json
 fixtures/doc/abstract.json
 fixtures/doc/accents.json
+fixtures/doc/align-alignat.json
+fixtures/doc/align-flalign.json
+fixtures/doc/align-intertext.json
 fixtures/doc/align-pairs.json
 fixtures/doc/align-rows.json
+fixtures/doc/align-tight.json
 fixtures/doc/align.json
 fixtures/doc/article.json
 fixtures/doc/bib-labels.json
@@ -194,6 +203,7 @@ fixtures/doc/description.json
 fixtures/doc/emph.json
 fixtures/doc/enumerate.json
 fixtures/doc/env-item-space.json
+fixtures/doc/eqnarray.json
 fixtures/doc/equation.json
 fixtures/doc/float-bottom.json
 fixtures/doc/float-default.json
