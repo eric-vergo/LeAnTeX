@@ -65,6 +65,7 @@ lists-mixed
 lists-sizes
 math-12pt
 math-after-display
+math-after-display-wide
 math-between-displays
 math-display
 math-inline-break
@@ -105,6 +106,7 @@ tabular-mixed
 tabular-multi
 tabular-para
 tabular-sloppy
+text-symbols
 theorem
 theorem-amsthm
 thispagestyle

@@ -9,9 +9,13 @@ import LeAnTeX
 
 The corpus documents compare the pages with those of LuaLaTeX. The checks here are about the
 other answers of the document layer: errors and their positions in the source, warnings, the
-stability of the references, colors, and text in deep boxes.
+stability of the references, colors, text in deep boxes, and the commands that the documents of
+`docs/` name as supported or as missing.
 
 ## Main definitions
+
+* `DocRules.listed`: the commands that a part of a document names.
+* `DocRules.commandLists`: the lists of commands of `docs/`, compared with the front end.
 
 * `DocRules.checks`: the checks, each with its name.
 * `DocRules.run`: runs them and gives the names of those that do not hold.
@@ -23,8 +27,8 @@ open LeAnTeX LeAnTeX.Backend LeAnTeX.Doc
 
 /-- A document of the class article with the packages of the checks and the given body. -/
 def article (body : String) : String :=
-  "\\documentclass{article}\\usepackage{amsmath,amsthm,graphicx,xcolor}\\begin{document}" ++
-    body ++ "\\end{document}"
+  "\\documentclass{article}\\usepackage{amsmath,amsthm,graphicx,xcolor,verbatim}" ++
+    "\\begin{document}" ++ body ++ "\\end{document}"
 
 /-- `true` if `s` contains `t`. -/
 def has (s t : String) : Bool := (s.splitOn t).length > 1
@@ -105,6 +109,16 @@ def checks (fonts : Fonts) : Array (String × Bool) :=
       errorAt (article "A \\verb|a b_c| and \\verb*|a b| and \\foo.") "\\foo"),
     ("errors: `verbatim` in a comment after a line break is in the comment",
       (error (article "a\\\\% \\begin{verbatim}\nb")).isNone),
+    ("line ends: a document with CR LF or CR at the ends of its lines has the pages of the \
+        document with LF",
+      let body := "One\nline. % a comment\nTwo \\verb|a  b| lines.\n\n\
+        \\begin{verbatim}\nx  y\n\n z\n\
+        \\end{verbatim}\nA new\nparagraph.\n\n\\begin{comment}\nlost\n\\end{comment}\nThe end.\n"
+      let pages := fun (lineEnd : String) =>
+        (items (lineEnd.intercalate (body.splitOn "\n"))).filterMap fun
+          | .glyph _ c x y .. => some (c, x.raw, y.raw)
+          | _ => none
+      (pages "\n").size > 40 && pages "\r\n" == pages "\n" && pages "\r" == pages "\n"),
     ("errors: one run names every undefined command, at the place of the first",
       let src := article "\\foo a \\baz b \\foo c \\qux"
       match error src with
@@ -131,6 +145,10 @@ def checks (fonts : Fonts) : Array (String × Bool) :=
         (items body).any (fun
           | .rule _ _ _ _ col _ => col == some "#ff0000"
           | _ => false)),
+    ("colors: a font command and \\normalfont do not end the color",
+      ["\\textnormal{a}", "\\normalfont a", "\\bf a", "\\S"].all fun b =>
+          colorOf ("\\textcolor{red}{" ++ b ++ "}") (if b == "\\S" then '§' else 'a') ==
+            some (some "#ff0000")),
     ("colors: the values of the models",
       (Color.ofModel? "rgb" "1,0.5,0").map (·.toHex) == some "#ff8000" &&
         (Color.ofModel? "RGB" "255,128,0").map (·.toHex) == some "#ff8000" &&
@@ -153,9 +171,78 @@ def checks (fonts : Fonts) : Array (String × Bool) :=
         ["65E5", "672C", "2603"].all fun u => (ws.filter (has · s!"U+{u}")).size == 1
       | .error _ => false)]
 
+/-- The text of a Markdown document from `start` to the next `stop`. It is empty if the document
+does not have `start`. -/
+def part (doc start stop : String) : String :=
+  match doc.splitOn start with
+  | _ :: rest@(_ :: _) => ((start.intercalate rest).splitOn stop).headD ""
+  | _ => ""
+
+/-- The control words that stand at the start of a code span of `text` (`` `\\name…` ``), each one
+time. Spans between two backquotes on each side are left out. -/
+def listed (text : String) : Array String :=
+  let single := (text.splitOn "``").toArray.mapIdx fun i s => if i % 2 == 0 then s else ""
+  let spans := (String.join single.toList).splitOn "`"
+  (spans.toArray.mapIdx fun i s => (i, s)).foldl (fun acc (i, s) =>
+    -- the pieces at the odd places are the code spans
+    if i % 2 == 0 || !s.startsWith "\\" then acc
+    else
+      let name := ((s.drop 1).takeWhile Char.isAlpha).toString
+      if name.isEmpty || acc.contains name then acc else acc.push name) #[]
+
+/-- The commands that the front end knows only in a place that `commandLists` does not make: in a
+row of an alignment, in a theorem, or in the argument of another command. -/
+def elsewhere : Array String := #["and", "bibitem", "intertext", "item", "nonumber", "notag",
+  "qedhere", "tag", "value"]
+
+/-- The lists of commands in `docs/text.md` and `docs/documents.md`, compared with the front end.
+A command that a list names as supported is not an undefined control sequence, and one that a
+list names as missing is. -/
+def commandLists (fonts : Fonts) : IO (Array (String × Bool)) := do
+  let text ← IO.FS.readFile "docs/text.md"
+  let documents ← IO.FS.readFile "docs/documents.md"
+  let undefinedIn := fun (name : String) (message : Option String) =>
+    message.any fun m => has (m ++ " ") s!"Undefined control sequence \\{name} " ||
+      has m s!"Undefined control sequence \\{name},"
+  let inDocument := fun (name : String) =>
+    undefinedIn name <| match typesetDocument ("\\documentclass{article}\\usepackage{\
+        amsmath,amsthm,graphicx,xcolor,url,hyperref,verbatim}\\begin{document}\\" ++ name ++
+      " \\end{document}")
+        fonts.resolver {} with
+      | .ok _ => none
+      | .error e => some e.message
+  let inFragment := fun (name : String) =>
+    match Text.typeset ("\\" ++ name ++ " ") fonts.resolver {} with
+    | .ok _ => none
+    | .error e => some e.message
+  let mut out := #[]
+  let lists : List (String × Array String × (String → Bool)) := [
+    ("docs/text.md, the front end: known in a document",
+      listed (part text "## The front end" "\n## "), (!inDocument ·)),
+    ("docs/text.md, the front end: known in a fragment",
+      listed (part text "## The front end" "\n## "), fun n => !undefinedIn n (inFragment n)),
+    ("docs/documents.md, what a document can use: known in a document",
+      (listed (part documents "## What a document can use" "\n## ")).filter
+        (!elsewhere.contains ·), (!inDocument ·)),
+    ("docs/text.md, only in a document: known in a document",
+      listed (part text "What needs the class" "\n* **"), (!inDocument ·)),
+    ("docs/text.md, only in a document: an error in a fragment",
+      listed (part text "What needs the class" "\n* **"), fun n => (inFragment n).isSome),
+    ("docs/text.md, commands that are missing: undefined in a document",
+      listed (part text "* **Commands that are missing**" "\n* **"), inDocument),
+    ("docs/text.md, commands that are missing: undefined in a fragment",
+      listed (part text "* **Commands that are missing**" "\n* **"),
+      fun n => undefinedIn n (inFragment n))]
+  for (name, commands, holds) in lists do
+    let wrong := commands.filter (!holds ·)
+    out := out.push (s!"lists: {name} ({commands.size} commands; wrong: {wrong.toList})",
+      -- a list that is not found is not a list that agrees
+      commands.size ≥ 10 && wrong.isEmpty)
+  return out
+
 /-- Runs the checks. The result is the names of those that do not hold. -/
 def run (fonts : Fonts) : IO (Array String) := do
-  let cs := checks fonts
+  let cs := checks fonts ++ (← commandLists fonts)
   let bad := cs.filter (!·.2)
   IO.println s!"  rules of documents: {cs.size - bad.size} of {cs.size} hold"
   return bad.map (s!"document rule: " ++ ·.1)

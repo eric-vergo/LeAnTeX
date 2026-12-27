@@ -3,8 +3,9 @@
 LeAnTeX's text layer sets paragraphs of LaTeX source into lines by TeX's algorithms. For every
 case of the text corpora (`docs/text-reference.md`) it gives what LuaLaTeX (TeX Live 2025)
 recorded: the same horizontal lists, the same hyphenation points, the same line breaks, the
-same glue settings, the same total demerits, the same interline spacing; *Not implemented*
-below says what a full LaTeX has that it does not. Every length is an integer number of TeX's
+same glue settings, the same total demerits, the same interline spacing. This is an agreement on
+those cases, not a proof about other text; *Not implemented* below says what a full LaTeX has
+that this layer does not. Every length is an integer number of TeX's
 scaled points (sp, 2⁻¹⁶ pt), computed with TeX's rounding.
 
 ```lean
@@ -83,28 +84,32 @@ explicit hyphens.
 
 ## The front end: what it understands
 
-Paragraphs (an empty line, `\par`, `\noindent`, `\indent`), `\\` (with its star and its
-length, `\\*[…]`) and `\newline`, `~`, `\ ` (also a backslash at the end of a line or before a
-tab), files with LF, CR LF or CR at the ends of their lines,
-`\,`, `\quad`, `\qquad`, `\enspace`, `\hspace` (and `\hspace*`), `\vspace`, `\hfill`, `\hfil`,
-`\hss`, `\hskip`, `\kern`, `\penalty`, `\nobreak`, `\break`, `\allowbreak`, `\-`; the font
-commands `\textrm` `\textsf` `\texttt` `\textbf` `\textmd` `\textit` `\textsl` `\textsc`
-`\textup` `\textnormal` `\emph` and their declarations, `\em`, the sizes `\tiny` to `\Huge`
-(LaTeX's ten-point classes, with their `\baselineskip`), `\fontsize{…}{…}\selectfont`; `\hbox`,
-`\mbox`; formulas `$…$`, `\(…\)`, `\[…\]`, `$$…$$` at the text size, through the TeX-rule
-layout (`docs/math-boxes.md`) when `Settings.mathTfms` holds the Computer Modern metric files,
-else through the KaTeX-compatible math layout;
-`\newcommand`, `\renewcommand`, `\providecommand` (up to nine parameters, an optional first),
-`\def` with undelimited parameters, all local to groups and available in formulas; TeX's
-parameter assignments for the line breaker's parameters, `\hsize`, `\parindent`, `\parskip`,
-`\baselineskip`, `\leftskip`, `\rightskip`, `\parfillskip`, `\hangindent`, `\hangafter`,
-`\parshape`, and `\setlength`; the units `pt pc in bp cm mm dd cc sp em ex` and `fil`, `fill`,
-`filll`, converted as TeX converts them; `\%`, `\&`, `\#`, `\$`, `\_`, `\{`, `\}`,
-`\textbackslash`; TeX's ligatures for dashes and quotes. In proportional text, a straight
-double quote becomes a right double quote before the font applies its kerning. Monospaced
-text, including verbatim text, keeps the literal character. A typewriter request
-(`\texttt` or `\ttfamily`) keeps literal characters even when the font resolver supplies a
-proportional font. This rule also applies to `\texttt` inside a TeX formula.
+Paragraphs (an empty line, `\par`, `\noindent`, `\indent`), `\\` (with its star and its length,
+`\\*[…]`) and `\newline`, `~`, `\ ` (also a backslash at the end of a line or before a tab), files
+with LF, CR LF or CR at the ends of their lines, `\,`, `\quad`, `\qquad`, `\enspace`, `\hspace`
+(and `\hspace*`), `\vspace`, `\hfill`, `\hfil`, `\hss`, `\hskip`, `\kern`, `\penalty`, `\nobreak`,
+`\break`, `\allowbreak`, `\-`; the font commands `\textrm` `\textsf` `\texttt` `\textbf` `\textmd`
+`\textit` `\textsl` `\textsc` `\textup` `\textnormal` `\emph` and their declarations, `\em`, the
+declarations `\rm` `\sf` `\tt` `\bf` `\it` `\sl` `\sc` of the article class, the sizes `\tiny` to
+`\Huge` (LaTeX's ten-point classes, with their `\baselineskip`), `\fontsize{…}{…}\selectfont`;
+`\hbox`, `\mbox`; formulas `$…$`, `\(…\)`, `\[…\]`, `$$…$$` at the text size, through the TeX-rule
+layout (`docs/math-boxes.md`) when `Settings.mathTfms` holds the Computer Modern metric files, else
+through the KaTeX-compatible math layout; `\newcommand`, `\renewcommand`, `\providecommand` (up to
+nine parameters, an optional first), `\def` with undelimited parameters, all local to groups and
+available in formulas; TeX's parameter assignments for the line breaker's parameters, `\hsize`,
+`\parindent`, `\parskip`, `\baselineskip`, `\leftskip`, `\rightskip`, `\parfillskip`,
+`\hangindent`, `\hangafter`, `\parshape`, and `\setlength`; `\sloppy` and `\fussy`; the units
+`pt pc in bp cm mm dd cc sp em ex` and `fil`, `fill`, `filll`, converted as TeX converts them;
+`\%`, `\&`, `\#`, `\$`, `\_`, `\{`, `\}`, `\@`; the symbols `\ldots` `\dots` `\textellipsis`, `\S`
+`\P` `\dag` `\ddag` `\copyright` `\pounds` (and `\textsection`, `\textparagraph`, `\textdagger`,
+`\textdaggerdbl`, `\textcopyright`, `\textsterling`), `\textendash` `\textemdash` `\textbullet`,
+`\textquoteleft` `\textquoteright` `\textquotedblleft` `\textquotedblright`, `\textasciitilde`
+`\textasciicircum` `\textless` `\textgreater` `\textbar` `\textbackslash`; the logos `\TeX` and
+`\LaTeX`; TeX's ligatures for dashes and quotes. In proportional text, a straight double quote
+becomes a right double quote before the font applies its kerning. Monospaced text, including
+verbatim text, keeps the literal character. A typewriter request (`\texttt` or `\ttfamily`) keeps
+literal characters even when the font resolver supplies a proportional font. This rule also applies
+to `\texttt` inside a TeX formula.
 
 The defaults are LaTeX's article class at ten points: `\hsize` 345 pt, `\parindent` 15 pt,
 `\baselineskip` 12 pt, `\parskip` 0 pt plus 1 pt, `\tolerance` 200, `\pretolerance` 100,
@@ -112,10 +117,22 @@ The defaults are LaTeX's article class at ten points: `\hsize` 345 pt, `\parinde
 
 ## Not implemented, against a full LaTeX
 
-* **Document structure** is the document layer's (`docs/documents.md`); in a fragment (no
-  `\documentclass`) these are not available: environments (`\begin…\end`), lists, sectioning,
-  counters, cross-references, footnotes, floats, tables, the title, page breaking and the page
-  itself.
+* **Only in a document**: a source without `\documentclass` is a fragment. It can use much of the
+  document layer (`docs/documents.md`), such as accents, `\begin` and `\end` of lists, `center`
+  and `tabular`, and rules. What needs the class, its counters, a page or a package is an error in
+  a fragment: `\section` and the other headings, `\footnote`, `\caption`, `\newtheorem`,
+  `\thepage`, numbered equations, `verbatim` and `\verb`, `\bibitem`, and, from packages,
+  `\textcolor`, `\color`, `\includegraphics`, `\url`, `\href`.
+* **Commands that are missing**, in a fragment and in a document: of TeX, `\let`, `\edef`, `\gdef`,
+  `\xdef`, `\global`, `\expandafter`, `\csname`, `\catcode`, `\char`, `\uppercase`, `\newif`,
+  `\ifx`, `\vbox`, `\vtop`, `\vadjust`, `\insert`, `\mark`, `\leaders`, `\discretionary`,
+  `\centerline`, `\llap`, `\rlap`; of LaTeX, `\ensuremath`, `\textsuperscript`, `\textsubscript`,
+  `\underline`, `\phantom`, `\hphantom`, `\vphantom`, `\smash`, `\raisebox`, `\makebox`, `\fbox`,
+  `\framebox`, `\colorbox`, `\parbox`, `\marginpar`, `\footnotemark`, `\footnotetext`, `\cline`,
+  `\input`, `\include`, `\hyphenation`. Some of them are available inside a formula (`\let`,
+  `\phantom`, `\raisebox`, …), where the math parser reads them. The list is not complete: a
+  command that is neither here nor among the supported ones is probably missing, and the error
+  names it.
 * **Vertical material**: the lines are stacked with `\baselineskip`, `\lineskip` and
   `\lineskiplimit` and `\parskip` at its natural size; vertical glue is never stretched or
   shrunk. `\vspace` in a paragraph, and the length of `\\[…]`, go after their line, as in
@@ -123,10 +140,10 @@ The defaults are LaTeX's article class at ten points: `\hsize` 345 pt, `\parinde
   Displayed formulas have LaTeX's 10 pt above and below at their natural size; the short skips,
   `\predisplaysize` and equation numbers placed by TeX's rules are left out (KaTeX's tags are
   drawn by the math layout). Spaces after a display are ignored, as TeX ignores them.
-* **TeX's programming layer**: `\let`, `\edef`, `\expandafter`, conditionals, registers,
-  `\catcode`, delimited macro parameters, `\csname`; accents (`\'e`, `\"o`), `\char`,
-  `\vadjust`, `\vbox`, `\raisebox`, rules (`\rule`), leaders, `\discretionary`, inserts and
-  marks.
+* **TeX's programming layer**: assignments of macros, conditionals, registers, category codes,
+  delimited macro parameters.
+* **Warnings**: an overfull line gives a warning for any excess above 0. LaTeX is silent up to
+  `\hfuzz` (0.1 pt).
 * **In the line breaker**: `\lastlinefit`, margin kerning and font expansion (off in LaTeX).
   A formula of the KaTeX-compatible layout is an unbreakable box; one of the TeX-rule layout is
   TeX's list (math nodes as zero kerns, glue that does not break, penalties after relations
@@ -137,28 +154,27 @@ The defaults are LaTeX's article class at ten points: `\hsize` 345 pt, `\parinde
 
 ## Bounds
 
-Source is untrusted. The front end caps the source length, the tokens all macro expansions
-produce together (`Settings.maxTokens`), the number of expansions, the nesting of groups
-and boxes and the macros that the formulas are given (`Settings.maxFormulaMacros`); past a cap
-the result is an error. An expansion is counted before it is made. The line breaker caps the
-nodes, the active breakpoints and its steps (`Params.maxNodes`, `Params.maxActive`,
-`Params.maxWork` per paragraph, `Settings.maxBreakWork` over the document). A step is one active
-breakpoint at one possible break. A paragraph that is broken took at most `maxWork` steps
-(`breakParagraph_work`); the rest of the work is linear in its nodes. Hyphenating and shaping a
-word is linear in its length (LuaTeX hyphenates words of any length, and so does this layer). A
-formula in the text is parsed with the math parser's caps: `maxExpand` expansions, `maxTokens`
-(20000 by default) tokens from expansions and fifty times as many read as arguments (an
-argument inside others is read once per level), and `maxNesting` (1000) levels of groups,
-arguments, environments and accents on one letter, which bounds the parser's recursion and the
-depth of its tree. These caps count the quantities they name. They are not a proved bound on the
-time of every stage, so a program that takes sources from others also needs a time limit of its
-own. The modules of the text layer (`LeAnTeX/Text/`) have no `partial`
-definition: every loop has a bound from its input. (The math parser it calls for formulas
-recurses as KaTeX's does; see `docs/layout.md`, *Termination*.) The tests run 900 mutated
-sources and 400 random horizontal lists, each ending in a result or an error, and the
-command-line programs on hostile sources under a CPU-time limit, each held to its exit status
-and to ceilings on its peak memory and CPU time measured after the run (`lake exe leantex-test
---bounds`); memory is measured, not limited.
+Source is untrusted. The front end caps the source length, the tokens all macro expansions produce
+together (`Settings.maxTokens`), the number of expansions, the nesting of groups and boxes and the
+macros that the formulas are given (`Settings.maxFormulaMacros`); past a cap the result is an
+error. An expansion is counted before it is made. The line breaker caps the nodes, the active
+breakpoints and its steps (`Params.maxNodes`, `Params.maxActive`, `Params.maxWork` per paragraph,
+`Settings.maxBreakWork` over the document). A step is one active breakpoint at one possible break.
+A paragraph that is broken took at most `maxWork` steps (`breakParagraph_work`); the rest of the
+work is linear in its nodes. Hyphenating and shaping a word is linear in its length (LuaTeX
+hyphenates words of any length, and so does this layer). A formula in the text is parsed with the
+math parser's caps: `maxExpand` expansions, `maxTokens` (20000 by default) tokens from expansions
+and fifty times as many read as arguments (an argument inside others is read once per level; the
+body of a macro counts also when its arguments are empty), and `maxNesting` (1000) levels of
+groups, arguments, environments and accents on one letter, which bounds the parser's recursion and
+the depth of its tree. These caps count the quantities they name. They are not a proved bound on
+the time of every stage, so a program that takes sources from others also needs a time limit of its
+own. The modules of the text layer (`LeAnTeX/Text/`) have no `partial` definition: every loop has a
+bound from its input. (The math parser it calls for formulas recurses as KaTeX's does; see
+`docs/layout.md`, *Termination*.) The tests run 900 mutated sources and 400 random horizontal
+lists, each ending in a result or an error, and the command-line programs on hostile sources under
+a CPU-time limit, each held to its exit status and to ceilings on its peak memory and CPU time
+measured after the run (`lake exe leantex-test --bounds`); memory is measured, not limited.
 
 ## Proved and tested
 

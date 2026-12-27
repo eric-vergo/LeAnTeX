@@ -1007,9 +1007,10 @@ def endParagraph (display : Bool := false) : M Unit := do
     if empty then
       for (_, n) in adjust do pushV n
     if let some l := ls.back? then
-      if !empty then
-        let (em, _) ← fontUnits
-        modify fun s => { s with preDisplay := preDisplaySize l em }
+      -- a display that directly follows another one has no line before it
+      let (em, _) ← fontUnits
+      modify fun s =>
+        { s with preDisplay := if empty then -1073741823 else preDisplaySize l em }
   -- a paragraph interrupted by a display keeps its `\clubpenalty`: LaTeX's `\everypar`, which
   -- resets it after a heading, runs only when a new paragraph starts
   modify fun s => { s with noClub := false, clubMax := display && s.clubMax }
@@ -1490,6 +1491,8 @@ def closeFrame : M (Option (LeAnTeX.Doc.FrameKind × Array LeAnTeX.Doc.VNode)) :
 def fontDecl (name : String) (k : FontKey) : Option FontKey :=
   let at10 := fun (pt : Nat) (hundredths : Nat) =>
     ({ k with size := (pt * 65536 + hundredths * 65536 / 100 : Nat) } : FontKey)
+  -- the size and the color stay
+  let normal : FontKey := { k with family := .roman, bold := false, shape := .upright }
   match name with
   | "rmfamily" => some { k with family := .roman }
   | "sffamily" => some { k with family := .sans }
@@ -1500,7 +1503,15 @@ def fontDecl (name : String) (k : FontKey) : Option FontKey :=
   | "slshape" => some { k with shape := .slanted }
   | "scshape" => some { k with shape := .caps }
   | "upshape" => some { k with shape := .upright }
-  | "normalfont" => some { family := .roman, bold := false, shape := .upright, size := k.size }
+  | "normalfont" => some normal
+  -- the declarations of the article class, which begin with `\normalfont`
+  | "rm" => some normal
+  | "sf" => some { normal with family := .sans }
+  | "tt" => some { normal with family := .mono }
+  | "bf" => some { normal with bold := true }
+  | "it" => some { normal with shape := .italic }
+  | "sl" => some { normal with shape := .slanted }
+  | "sc" => some { normal with shape := .caps }
   | "em" => some { k with shape := if k.shape == .upright then .italic else .upright }
   | "tiny" => some (at10 5 0) | "scriptsize" => some (at10 7 0)
   | "footnotesize" => some (at10 8 0) | "small" => some (at10 9 0)
@@ -1524,6 +1535,21 @@ def textFontCommand : String → Option String
   | "textbf" => some "bfseries" | "textmd" => some "mdseries" | "textit" => some "itshape"
   | "textsl" => some "slshape" | "textsc" => some "scshape" | "textup" => some "upshape"
   | "textnormal" => some "normalfont" | "emph" => some "em"
+  | _ => none
+
+/-- The character of a text symbol command. LaTeX's font encoding `TU` gives each of them the
+Unicode character. -/
+def textSymbol? : String → Option Char
+  | "ldots" | "dots" | "textellipsis" => some '…'
+  | "dag" | "textdagger" => some '†' | "ddag" | "textdaggerdbl" => some '‡'
+  | "S" | "textsection" => some '§' | "P" | "textparagraph" => some '¶'
+  | "copyright" | "textcopyright" => some '©' | "pounds" | "textsterling" => some '£'
+  | "textendash" => some '–' | "textemdash" => some '—' | "textbullet" => some '•'
+  | "textquoteleft" => some '‘' | "textquoteright" => some '’'
+  | "textquotedblleft" => some '“' | "textquotedblright" => some '”'
+  | "textasciitilde" => some '~' | "textasciicircum" => some '^'
+  | "textless" => some '<' | "textgreater" => some '>' | "textbar" => some '|'
+  | "textbackslash" => some '\\'
   | _ => none
 
 /-- Assigns an integer parameter. -/
@@ -1649,7 +1675,8 @@ where
         "hfil", "hss",
         "quad", "qquad", "enspace", "newline", "penalty", "kern", "hskip", "nobreak", "break",
         "allowbreak", "relax", "newcommand", "renewcommand", "providecommand", "def",
-        "setlength", "fontsize", "selectfont", "textbackslash"].contains name
+        "setlength", "fontsize", "selectfont", "textbackslash", "TeX", "LaTeX", "sloppy",
+        "fussy"].contains name || (textSymbol? name).isSome
 
 /-- `\def\name#1#2{body}`: only undelimited parameters. -/
 def defMacro (at_ : Tok) : M Unit := do
@@ -1693,6 +1720,32 @@ def addSpace (sf : Option Nat := none) : M Unit := do
   flushRun
   let f := sf.getD (← get).sf
   modify fun s => { s with hlist := s.hlist.push (.glue (tf.space f) 13) }
+
+/-- LaTeX's script size (`\sf@size`) for a text size: the defaults of its math sizes. -/
+def scriptSize (size : Int) : Int :=
+  let pt := fun (x : Nat) => (x * 65536 / 100 : Nat)
+  let table : List (Nat × Nat) := [(500, 500), (600, 500), (700, 500), (800, 600), (900, 600),
+    (1000, 700), (1095, 800), (1200, 800), (1440, 1000), (1728, 1200), (2074, 1440),
+    (2488, 2074)]
+  match table.find? (fun (t, _) => (pt t : Int) ≥ size - 655) with
+  | some (_, s) => (pt s : Int)
+  | none => size * 7 / 10
+
+/-- LaTeX's `\TeX`: a `T`, a lowered `E` and an `X`, with the kerns between them. The space after
+it is the space inside a sentence (`\@`). -/
+def texLogo : M Unit := do
+  let tf ← fontFor (← vars).key
+  let (em, ex) ← fontUnits
+  addChar 'T'
+  flushRun
+  push (.kern (-(texTimes em 0 (roundDecimals [1, 6, 6, 7]).toNat)) .explicit)
+  let e := tf.shape #['E']
+  let (w, _, _, h, d) := measure e
+  let low := texTimes ex 0 32768
+  push (.box w (max 0 (h - low)) (max 0 (d + low)) 0 #[.box w h d low e])
+  push (.kern (-(texTimes em 0 (roundDecimals [1, 2, 5]).toNat)) .explicit)
+  addChar 'X'
+  modify fun s => { s with sf := 1000 }
 
 /-- Does a control sequence of the text layer. The dispatcher of the document layer,
 `LeAnTeX.Text.Typeset.command`, calls it for the names that it does not handle itself. -/
@@ -1833,17 +1886,40 @@ def textCommand (t : Tok) (name : String) : M Unit := do
   | "(" => startParagraph; inlineFormula t (← readFormula t (·.isCs ")") false)
   | "[" => displayFormula t (← readFormula t (·.isCs "]") false)
   | "%" | "&" | "#" | "$" | "_" | "{" | "}" => addChar (name.toList.headD ' ')
-  | "textbackslash" => addChar '\\'
-  | _ => failAt t s!"Undefined control sequence \\{name}"
+  | "@" => modify fun s => { s with sf := 1000 }
+  | "TeX" => texLogo
+  | "LaTeX" =>
+    -- the small A has the size of a script, with its top at the height of the T
+    let (em, _) ← fontUnits
+    addChar 'L'
+    flushRun
+    push (.kern (-(texTimes em 0 (roundDecimals [3, 6]).toNat)) .explicit)
+    let tf ← fontFor v.key
+    let small ← fontFor { v.key with size := scriptSize em }
+    let (_, _, _, top, _) := measure (tf.shape #['T'])
+    let a := small.shape #['A']
+    let (w, _, _, h, d) := measure a
+    push (.box w (max 0 top) 0 0 #[.box w h d (h - top) a])
+    push (.kern (-(texTimes em 0 (roundDecimals [1, 5]).toNat)) .explicit)
+    texLogo
+  | "sloppy" =>
+    let (em, _) ← fontUnits
+    modifyVars fun x =>
+      { x with p := { x.p with tolerance := 9999, emergencyStretch := 3 * em } }
+  | "fussy" =>
+    modifyVars fun x => { x with p := { x.p with tolerance := 200, emergencyStretch := 0 } }
+  | _ =>
+    if let some c := textSymbol? name then addChar c
+    else failAt t s!"Undefined control sequence \\{name}"
 
 /-- The control sequences that `command` does itself (other than macros, font declarations and
 parameters). -/
 def basicNames : Array String :=
-  #[" ", "#", "$", "%", "&", "(", ",", "-", "/", "[", "\\", "_", "allowbreak", "break",
-    "def", "enspace", "fontsize", "hbox", "hfil", "hfill", "hskip", "hspace", "hss",
-    "indent", "kern", "mbox", "newcommand", "newline", "nobreak", "noindent", "par",
+  #[" ", "#", "$", "%", "&", "(", ",", "-", "/", "@", "LaTeX", "TeX", "[", "\\", "_",
+    "allowbreak", "break", "def", "enspace", "fontsize", "fussy", "hbox", "hfil", "hfill",
+    "hskip", "hspace", "hss", "indent", "kern", "mbox", "newcommand", "newline", "nobreak", "noindent", "par",
     "parshape", "penalty", "providecommand", "qquad", "quad", "relax", "renewcommand",
-    "selectfont", "setlength", "textbackslash", "vspace", "{", "}"]
+    "selectfont", "setlength", "sloppy", "vspace", "{", "}"]
 
 end Typeset
 

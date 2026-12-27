@@ -50,7 +50,8 @@ local pages, counters = {}, {}
 
 -- The text of a list: characters of glyphs (ligatures as their components when the font
 -- records them), a space for glue, the replacement text of discretionaries; nested lists too.
-local function textOf(head, out)
+-- In a vertical list, glue without a natural width (the `\vss` of `\LaTeX`) is no space.
+local function textOf(head, out, vertical)
   for n in node.traverse(head) do
     if n.id == GLYPH then
       local comps = n.components
@@ -66,9 +67,9 @@ local function textOf(head, out)
         n.width == 0 and n.height == 1 and n.depth == 0 then
       out[#out + 1] = "◬"
     elseif n.id == GLUE then
-      if n.width > 0 or n.stretch > 0 then out[#out + 1] = " " end
+      if n.width > 0 or n.stretch > 0 and not vertical then out[#out + 1] = " " end
     elseif n.id == DISC then textOf(n.replace, out)
-    elseif n.id == HLIST or n.id == VLIST then textOf(n.head, out)
+    elseif n.id == HLIST or n.id == VLIST then textOf(n.head, out, n.id == VLIST)
     end
   end
   return out

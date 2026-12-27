@@ -98,6 +98,7 @@ corpus/doc/lists-deep.tex
 corpus/doc/lists-mixed.tex
 corpus/doc/lists-sizes.tex
 corpus/doc/math-12pt.tex
+corpus/doc/math-after-display-wide.tex
 corpus/doc/math-after-display.tex
 corpus/doc/math-between-displays.tex
 corpus/doc/math-display.tex
@@ -139,6 +140,7 @@ corpus/doc/tabular-multi.tex
 corpus/doc/tabular-para.tex
 corpus/doc/tabular-sloppy.tex
 corpus/doc/tabular.tex
+corpus/doc/text-symbols.tex
 corpus/doc/theorem-amsthm.tex
 corpus/doc/theorem.tex
 corpus/doc/thispagestyle.tex
@@ -259,6 +261,7 @@ fixtures/doc/lists-deep.json
 fixtures/doc/lists-mixed.json
 fixtures/doc/lists-sizes.json
 fixtures/doc/math-12pt.json
+fixtures/doc/math-after-display-wide.json
 fixtures/doc/math-after-display.json
 fixtures/doc/math-between-displays.json
 fixtures/doc/math-display.json
@@ -300,6 +303,7 @@ fixtures/doc/tabular-multi.json
 fixtures/doc/tabular-para.json
 fixtures/doc/tabular-sloppy.json
 fixtures/doc/tabular.json
+fixtures/doc/text-symbols.json
 fixtures/doc/theorem-amsthm.json
 fixtures/doc/theorem.json
 fixtures/doc/thispagestyle.json

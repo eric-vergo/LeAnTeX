@@ -229,23 +229,13 @@ def endEnv (at_ : Tok) : M Unit := do
       | none => failAt at_ s!"\\begin\{{e.name}} ended by \\end\{{name}}"
     else inject at_ (e.end_ ++ #[csT "leantex@endenv" at_])
 
-/-- LaTeX's script size (`\sf@size`) for a text size: the defaults of its math sizes. -/
-def scriptSize (size : Int) : Int :=
-  let pt := fun (x : Nat) => (x * 65536 / 100 : Nat)
-  let table : List (Nat × Nat) := [(500, 500), (600, 500), (700, 500), (800, 600), (900, 600),
-    (1000, 700), (1095, 800), (1200, 800), (1440, 1000), (1728, 1200), (2074, 1440),
-    (2488, 2074)]
-  match table.find? (fun (t, _) => (pt t : Int) ≥ size - 655) with
-  | some (_, s) => (pt s : Int)
-  | none => size * 7 / 10
-
 /-- A superscript mark (LaTeX's `\@textsuperscript`, the superscript of a box in a formula).
 The mark is `text` in the normal font at the script size of `size`. The superscript shift of
 the math fonts at `size` raises the mark. This shift comes from rule 18c with `\fontdimen14`
 of the symbol font when the metric files are there. If not, the shift is the Computer Modern
 value, scaled. -/
 def superscriptBox (text : String) (size : Int) : M HNode := do
-  let tf ← fontFor { size := scriptSize size }
+  let tf ← fontFor { size := scriptSize size, color := (← vars).key.color }
   let g := tf.shape text.toList.toArray
   let (w, _, _, h, d) := measure g
   -- TeX's superscript shift in text style: `\fontdimen14` (sup2) of the symbol font of the
@@ -519,8 +509,6 @@ def docCommand (t : Tok) (name : String) : M Bool := do
     for c in ["section", "subsection"] do setCounter c 0
     let body := tokenize "\\Alph{section}"
     modifyVars fun v => { v with macros := v.macros.insert "thesection" { params := 0, body } }
-  | "S" | "textsection" => addChar '§'
-  | "P" | "textparagraph" => addChar '¶'
   | "color" =>
     let c ← readColor t
     flushRun

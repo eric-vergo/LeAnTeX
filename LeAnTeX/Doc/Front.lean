@@ -79,7 +79,8 @@ def command (t : Tok) (name : String) : M Unit := do
     notePageFormat before
     return
   let basic := (fontDecl name v.key).isSome || (textFontCommand name).isSome ||
-    isIntParam name || isGlueParam name || isDimenParam name || basicNames.contains name
+    isIntParam name || isGlueParam name || isDimenParam name || basicNames.contains name ||
+    (textSymbol? name).isSome
   if basic then textCommand t name
   else undefinedName t s!"Undefined control sequence \\{name}"
 

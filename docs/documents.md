@@ -3,8 +3,9 @@
 LeAnTeX's document layer typesets whole LaTeX documents of the `article` class into pages by
 LaTeX's own constructions: TeX's vertical lists and page builder, LaTeX's output routine with
 its floats and footnotes, sectioning, counters, cross-references, the table of contents, lists,
-theorems, tables and figures. The tests compare the lines of 151 articles with
-LuaLaTeX's recorded pages to the scaled point. All four sets are regression tests. Lines with
+theorems, tables and figures. The tests compare the lines of 155 articles, in four sets, with
+LuaLaTeX's recorded pages to the scaled point; 153 agree on every line. All four sets are regression
+tests, so these figures say little about other articles. Lines with
 a formula are checked by position alone, including when the KaTeX-compatible layout supplies
 the formula. See *Agreement with LuaLaTeX* below.
 
@@ -54,7 +55,7 @@ example with the library, and its HTML loads the fonts from the repository's `fo
 * **Colors**: `\textcolor`, `\color` and `\definecolor` with the models `rgb`, `RGB`, `HTML`,
   `gray` and `cmyk`, the base names of `xcolor` and mixtures such as `blue!30!white`. The color
   applies to text, formulas and rules. `\definecolor` is global. A color in a formula is a name
-  or `#rrggbb`. There is no `\colorbox` in text.
+  or `#rrggbb`. There is no color box in text.
 * **Lengths**: `\newlength`, `\setlength`, `\addtolength` of user lengths and of the layout's
   (`\parindent`, `\parskip`, `\textwidth`, `\baselineskip`, …).
 * **Lists**: `itemize`, `enumerate`, `description` nested to six levels in all, `itemize` and `enumerate` to four each (counted apart, as LaTeX counts them), with the class's labels
@@ -66,10 +67,9 @@ example with the library, and its HTML loads the fonts from the repository's `fo
   `align`, `flalign`, `alignat`, `gather`, `multline` with their starred forms (see *amsmath's
   alignments*).
 * **Formulas**: `\DeclareMathOperator` and its starred form.
-* **Text**: everything the text layer sets (`docs/text.md`), `\footnote`, `\emph` nesting,
-  accents `\'` `` \` `` `\^` `\"` `\~` `\=` `\.` `\u` `\v` `\H` `\c` `\r` `\k` (composed through the
-  font when it has the character, else built as TeX's `\accent` builds it), `\i`, `\j`, `\aa`,
-  `\ae`, `\oe`, `\o`, `\ss`, `\l` and their capitals, `\S`, `\P`, `\rule`, `\hrule`, `\vrule`.
+* **Text**: everything the text layer sets (`docs/text.md`), `\footnote`, `\emph` nesting, accents
+  `\'` ``
+  \` `` `\^` `\"` `\~` `\=` `\.` `\u` `\v` `\H` `\c` `\r` `\k` (composed through the font when it has the character, else built from the letter and the accent as TeX builds it), `\i`, `\j`, `\aa`, `\ae`, `\oe`, `\o`, `\ss`, `\l` and their capitals, `\rule`, `\hrule`, `\vrule`.
 * **Tables**: `tabular` with `l`, `c`, `r`, `p{w}`, `|`, `@{}`, `\hline`, `\multicolumn`, `\\[d]`,
   positions `[t]`, `[c]`, `[b]`.
 * **Floats**: `figure`, `table` (and starred) with `[htbp]`, `\caption`; `\includegraphics` of PNG
@@ -201,7 +201,7 @@ Four sets, which must be read together (`lake test` prints each row; `lake exe l
 
 | Set | Documents agreeing | Lines at the same place (to the sp) | Of them with a formula (position only) | Within 1 pt | Page breaks matched by line text: confirmed / matched by count / undetermined, of all |
 |---|---|---|---|---|---|
-| reference and regression documents: 111 written to cover the features, the math ones included, or to hold a difference that was corrected (tuned on) | 111 / 111 | 2169 / 2169 | 215 | 2169 | 32 / 0 / 8, of 40 |
+| reference and regression documents: 115 written to cover the features, the math ones included, or to hold a difference that was corrected (tuned on) | 115 / 115 | 2230 / 2230 | 221 | 2230 | 32 / 0 / 8, of 40 |
 | fresh documents written blind | 10 / 10 | 398 / 398 | 74 | 398 | 8 / 1 / 1, of 10 |
 | first held-out set | 18 / 20 | 466 / 469 | 195 | 467 | 3 / 0 / 0, of 3 |
 | second held-out set | 10 / 10 | 400 / 400 | 170 | 400 | 5 / 3 / 2, of 10 |
@@ -343,8 +343,8 @@ the page builder takes at most `PageParams.maxSteps` steps; at most eight passes
 text is taken out of the source before it is read; image paths must be relative without `..`,
 images are asked from the caller (`Settings.images`), at most `Settings.maxImage` bytes, PNG or
 SVG with a size, and an SVG is drawn as an image (its scripts do not run in the document). A
-formula is parsed under the math parser's caps (`docs/text.md`, *Bounds*). The tests run 726
-mutated documents (six from each of the 121 documents of the corpus), each ending in pages or
+formula is parsed under the math parser's caps (`docs/text.md`, *Bounds*). The tests run 750
+mutated documents (six from each of the 125 reference and fresh documents), each ending in pages or
 an error, and run the command-line programs on hostile sources under a CPU-time limit, each
 held to its exit status and to ceilings on its peak memory and CPU time, measured after the run
 (`lake exe leantex-test --bounds`).
@@ -385,6 +385,9 @@ Tested only: everything else, against LuaLaTeX as above. Errors, warnings, the s
 references and colors have checks of their own (`LeAnTeXTest/DocRules.lean`).
 
 ## What a full LaTeX has that this does not
+
+The single commands of LaTeX that are missing in text are listed in `docs/text.md`, *Not
+implemented*.
 
 | Missing | How far away |
 |---|---|

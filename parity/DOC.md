@@ -4,7 +4,7 @@ Written by `lake exe leantex-test --update-doc` (`LeAnTeXTest/DocChecks.lean`). 
 
 | Set | Documents agreeing | Lines at the same place | Of them with a formula (position only) | Within 1 pt | Page breaks confirmed by line text | Matched by count | Undetermined |
 |---|---|---|---|---|---|---|---|
-| reference documents (tuned on) | 111 / 111 | 2169 / 2169 | 215 | 2169 | 32 / 40 | 0 | 8 |
+| reference documents (tuned on) | 115 / 115 | 2230 / 2230 | 221 | 2230 | 32 / 40 | 0 | 8 |
 | fresh documents (written blind) | 10 / 10 | 398 / 398 | 74 | 398 | 8 / 10 | 1 | 1 |
 | first held-out set (written blind) | 18 / 20 | 466 / 469 | 195 | 467 | 3 / 3 | 0 | 0 |
 | second held-out set (written blind) | 10 / 10 | 400 / 400 | 170 | 400 | 5 / 10 | 3 | 2 |
@@ -15,7 +15,7 @@ Formulas the TeX-rule layout refused although the metric files were there, set b
 |---|---|---|---|---|---|---|---|
 | structure | 25 / 25 | 568 / 568 | 10 | 568 | 9 / 11 | 0 | 2 |
 | environments | 24 / 24 | 357 / 357 | 158 | 357 | 0 / 0 | 0 | 0 |
-| combined | 21 / 21 | 334 / 334 | 38 | 334 | 1 / 1 | 0 | 0 |
+| combined | 25 / 25 | 395 / 395 | 44 | 395 | 1 / 1 | 0 | 0 |
 | bibliographies | 4 / 4 | 77 / 77 | 0 | 77 | 1 / 1 | 0 | 0 |
 | colors, images, links and operators | 5 / 5 | 24 / 24 | 8 | 24 | 0 / 0 | 0 | 0 |
 | lists | 5 / 5 | 42 / 42 | 1 | 42 | 0 / 0 | 0 | 0 |
@@ -96,6 +96,7 @@ Formulas the TeX-rule layout refused although the metric files were there, set b
 | lists-sizes | yes | 13 / 13 |  |
 | math-12pt | yes | 5 / 5 |  |
 | math-after-display | yes | 11 / 11 |  |
+| math-after-display-wide | yes | 12 / 12 |  |
 | math-between-displays | yes | 11 / 11 |  |
 | math-display | yes | 14 / 14 |  |
 | math-inline-break | yes | 8 / 8 |  |
@@ -136,6 +137,7 @@ Formulas the TeX-rule layout refused although the metric files were there, set b
 | tabular-multi | yes | 10 / 10 |  |
 | tabular-para | yes | 23 / 23 |  |
 | tabular-sloppy | yes | 10 / 10 |  |
+| text-symbols | yes | 14 / 14 |  |
 | theorem | yes | 6 / 6 |  |
 | theorem-amsthm | yes | 6 / 6 |  |
 | thispagestyle | yes | 46 / 46 |  |

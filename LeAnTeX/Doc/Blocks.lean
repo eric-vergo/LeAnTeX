@@ -993,7 +993,8 @@ def sourcePos (pieces : Array Piece) (pos : Nat) : Nat := Id.run do
 /-- The source with every `verbatim` environment and `\verb` replaced by commands of the front
 end that hold the raw text in hexadecimal. These commands are control sequences named by the
 private-use characters U+E000 and U+E001. Thus the reader never sees the contents of the
-verbatim text. The text of a `\verb*` begins with `*`, which hexadecimal text cannot have.
+verbatim text. Each line end of the raw text (CR LF, CR or LF) is a line feed there. The text of a
+`\verb*` begins with `*`, which hexadecimal text cannot have.
 
 The function also takes out these texts, which are not read as TeX:
 
@@ -1027,7 +1028,7 @@ def prepareVerbatim (src : String) : Except (Nat × String) Prepared := Id.run d
       -- a comment: copy to the end of the line
       let mut j := i
       for _ in [i:n] do
-        if cs[j]? == some '\n' then break
+        if isLineEnd cs j then break
         j := j + 1
       i := j
     else if c == '\\' && startsAt cs i begin_ then
@@ -1036,8 +1037,9 @@ def prepareVerbatim (src : String) : Except (Nat × String) Prepared := Id.run d
       | none => return .error (i, "\\begin{verbatim} not ended")
       | some e =>
         -- the text after the line break that follows \begin{verbatim}
-        let s := if cs[s]? == some '\n' then s + 1 else s
-        let raw := String.ofList (cs.extract s e).toList
+        let s := if cs[s]? == some '\r' && cs[s + 1]? == some '\n' then s + 2
+          else if isLineEnd cs s then s + 1 else s
+        let raw := lineFeeds cs s e
         let raw := if raw.endsWith "\n" then (raw.dropEnd 1).toString else raw
         made := some ("\\\uE000{" ++ hexOf raw ++ "}")
         i := e + end_.length
@@ -1079,7 +1081,7 @@ def prepareVerbatim (src : String) : Except (Nat × String) Prepared := Id.run d
         let mut j := d + 1
         let mut ok := false
         for _ in [d + 1:n] do
-          if cs[j]? == some '\n' then break
+          if isLineEnd cs j then break
           if cs[j]? == some delim then ok := true; break
           j := j + 1
         if !ok then return .error (i, "\\verb ended by end of line")
@@ -1127,6 +1129,16 @@ where
     for k in [i:cs.size] do
       if startsAt cs k pat then return some k
     return none
+  /-- `true` if a line feed or a carriage return is at `i`. -/
+  isLineEnd (cs : Array Char) (i : Nat) : Bool := cs[i]? == some '\n' || cs[i]? == some '\r'
+  /-- The text from `s` to `e` with each line end (CR LF, CR or LF) as one line feed. -/
+  lineFeeds (cs : Array Char) (s e : Nat) : String := Id.run do
+    let mut out := ""
+    for k in [s:e] do
+      let some c := cs[k]? | break
+      if c != '\r' then out := out.push c
+      else if cs[k + 1]? != some '\n' then out := out.push '\n'
+    return out
   /-- `true` if a letter is at `i`. -/
   isLetterAt (cs : Array Char) (i : Nat) : Bool := (cs[i]?.map Char.isAlpha).getD false
 
