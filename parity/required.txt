@@ -81,6 +81,7 @@ corpus/doc/fresh-09.tex
 corpus/doc/fresh-10.tex
 corpus/doc/hyphen-hard.tex
 corpus/doc/hyphen-strut.tex
+corpus/doc/image-aspect.tex
 corpus/doc/image-scale.tex
 corpus/doc/images/square.png
 corpus/doc/inline-limits.tex
@@ -231,6 +232,7 @@ fixtures/doc/fresh-09.json
 fixtures/doc/fresh-10.json
 fixtures/doc/hyphen-hard.json
 fixtures/doc/hyphen-strut.json
+fixtures/doc/image-aspect.json
 fixtures/doc/image-scale.json
 fixtures/doc/inline-limits.json
 fixtures/doc/itemize.json
