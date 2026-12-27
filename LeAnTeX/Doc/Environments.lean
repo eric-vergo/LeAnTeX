@@ -141,7 +141,7 @@ def beginEnv (at_ : Tok) : M Unit := do
     let depth := (← get).groups.size
     modifyDoc fun d => { d with envs := d.envs.push { name, depth } }
     if !(← beginNamed at_ name) then
-      failAt at_ s!"Environment {name} undefined"
+      undefinedName at_ s!"Environment {name} undefined"
 where
   /-- The beginning of the environment itself. The result is `true` if the environment is
 known. -/
@@ -454,10 +454,18 @@ def docCommand (t : Tok) (name : String) : M Bool := do
     if (← get).hmode then push (.box 0 0 0 0 #[]) else appendV (.hbox 0 0 0 0 #[] {})
   | "\uE001" =>
     startParagraph
-    let txt := unhex (← readWord t)
+    let word ← readWord t
+    let star := word.startsWith "*"
     beginGroup t
-    verbText txt
+    verbText (unhex (if star then (word.drop 1).toString else word)) (visible := star)
     endGroup t
+  | "\uE003" =>
+    -- a `comment` environment (LaTeX's `\@bsphack` and `\@esphack`): the spaces after it are
+    -- ignored if there is a space before it
+    if (← get).hmode then
+      flushRun
+      if let some (.glue ..) := (← get).hlist.back? then
+        inject t #[csT "leantex@ignorespaces" t]
   | "\uE000" =>
     -- `verbatim` (LaTeX's `\@verbatim`): a trivial list whose item starts the first line,
     -- `\vskip\parskip` (the list's, the outer `\parskip`) after the item, `\parskip` zero

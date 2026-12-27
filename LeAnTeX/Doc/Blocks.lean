@@ -578,29 +578,79 @@ def unhex (s : String) : String := Id.run do
     bytes := bytes.push (v (cs[2 * i]?.getD '0') * 16 + v (cs[2 * i + 1]?.getD '0')).toUInt8
   return (String.fromUTF8? bytes).getD ""
 
+/-- A piece of the prepared source (`Prepared`) that begins at `out`. If it is `copied`, its
+characters are the characters of the source from `src` on. If not, it stands for the text of the
+source that begins at `src`. -/
+structure Piece where
+  /-- The offset of the piece in the prepared source. -/
+  out : Nat
+  /-- The offset in the source. -/
+  src : Nat
+  /-- `true` if the piece is a copy. -/
+  copied : Bool
+  deriving Inhabited, Repr
+
+/-- A source after `prepareVerbatim`: the text that the front end reads, and its pieces in
+order. -/
+structure Prepared where
+  /-- The text. -/
+  text : String
+  /-- The pieces. -/
+  pieces : Array Piece := #[]
+  deriving Inhabited
+
+/-- The offset in the source of the offset `pos` in the prepared source. The pieces are in order,
+so the search halves them. -/
+def sourcePos (pieces : Array Piece) (pos : Nat) : Nat := Id.run do
+  let mut lo := 0
+  let mut hi := pieces.size
+  for _ in [0:pieces.size] do
+    if hi ≤ lo + 1 then break
+    let mid := (lo + hi) / 2
+    if (pieces[mid]?.any (·.out ≤ pos)) then lo := mid else hi := mid
+  match pieces[lo]? with
+  | some p => if p.copied then p.src + (pos - p.out) else p.src
+  | none => pos
+
 /-- The source with every `verbatim` environment and `\verb` replaced by commands of the front
 end that hold the raw text in hexadecimal. These commands are control sequences named by the
 private-use characters U+E000 and U+E001. Thus the reader never sees the contents of the
-verbatim text. Comments are kept as they are (outside verbatim text, a `%` starts a comment).
-If a `\begin{verbatim}` or `\verb` is not ended, the result is an error with its character
-offset. -/
-def prepareVerbatim (src : String) : Except (Nat × String) String := Id.run do
+verbatim text. The text of a `\verb*` begins with `*`, which hexadecimal text cannot have.
+
+The function also takes out these texts, which are not read as TeX:
+
+* the `comment` environment, with the package `comment` or `verbatim`, unless the source defines
+  an environment of that name. The command named U+E003 takes its place.
+* a `%` in the address of `\url` or `\href`, with the package `url` or `hyperref`. The character
+  U+E002 takes its place.
+
+Comments are kept as they are (outside verbatim text, a `%` starts a comment). A backslash and
+the character after it are one control symbol, so `\\%` starts a comment and `\%` does not. If a
+`\begin{verbatim}`, a `\begin{comment}` or a `\verb` is not ended, the result is an error with
+its character offset. -/
+def prepareVerbatim (src : String) : Except (Nat × String) Prepared := Id.run do
   let begin_ := "\\begin{verbatim}"
   let end_ := "\\end{verbatim}"
   let cs := src.toList.toArray
   let n := cs.size
   let mut out := ""
+  -- the length of `out`, and its pieces
+  let mut len := 0
+  let mut pieces : Array Piece := #[{ out := 0, src := 0, copied := true }]
+  let mut packages : List String := []
+  let mut ownComment := false
   let mut i := 0
   for _ in [0:n + 1] do
     if i ≥ n then break
     let some c := cs[i]? | break
-    if c == '%' && (i == 0 || cs[i - 1]? != some '\\') then
+    let start := i
+    let mut made : Option String := none
+    if c == '%' then
       -- a comment: copy to the end of the line
       let mut j := i
       for _ in [i:n] do
         if cs[j]? == some '\n' then break
         j := j + 1
-      out := out ++ String.ofList (cs.extract i j).toList
       i := j
     else if c == '\\' && startsAt cs i begin_ then
       let s := i + begin_.length
@@ -611,8 +661,37 @@ def prepareVerbatim (src : String) : Except (Nat × String) String := Id.run do
         let s := if cs[s]? == some '\n' then s + 1 else s
         let raw := String.ofList (cs.extract s e).toList
         let raw := if raw.endsWith "\n" then (raw.dropEnd 1).toString else raw
-        out := out ++ "\\\uE000{" ++ hexOf raw ++ "}"
+        made := some ("\\\uE000{" ++ hexOf raw ++ "}")
         i := e + end_.length
+    else if c == '\\' && startsAt cs i "\\begin{comment}" && !ownComment &&
+        (packages.contains "comment" || packages.contains "verbatim") then
+      match find cs i "\\end{comment}" with
+      | none => return .error (i, "\\begin{comment} not ended")
+      | some e =>
+        made := some "\\\uE003"
+        i := e + "\\end{comment}".length
+    else if c == '\\' && (startsAt cs i "\\url" && !(isLetterAt cs (i + 4)) ||
+        startsAt cs i "\\href" && !(isLetterAt cs (i + 5))) &&
+        (packages.contains "url" || packages.contains "hyperref") then
+      -- the address up to its closing brace, with `%` as an ordinary character
+      let mut j := i + (if cs[i + 1]? == some 'u' then 4 else 5)
+      for _ in [j:n] do
+        if cs[j]?.any Char.isWhitespace then j := j + 1 else break
+      i := j
+      if cs[j]? == some '{' then
+        let mut depth := 0
+        for _ in [j:n] do
+          if cs[j]? == some '{' then depth := depth + 1
+          if cs[j]? == some '}' then depth := depth - 1
+          j := j + 1
+          if depth == 0 then break
+        i := j
+        let text := cs.extract start j
+        if text.contains '%' then
+          -- the same number of characters, so the piece is still a copy
+          out := out ++ String.ofList (text.map fun c => if c == '%' then '\uE002' else c).toList
+          len := len + text.size
+          continue
     else if c == '\\' && startsAt cs i "\\verb" && !(isLetterAt cs (i + 5)) then
       let star := cs[i + 5]? == some '*'
       let d := i + 5 + (if star then 1 else 0)
@@ -626,14 +705,41 @@ def prepareVerbatim (src : String) : Except (Nat × String) String := Id.run do
           if cs[j]? == some delim then ok := true; break
           j := j + 1
         if !ok then return .error (i, "\\verb ended by end of line")
-        out := out ++ "\\\uE001{" ++ hexOf (String.ofList (cs.extract (d + 1) j).toList) ++
-          "}"
+        made := some ("\\\uE001{" ++ (if star then "*" else "") ++
+          hexOf (String.ofList (cs.extract (d + 1) j).toList) ++ "}")
         i := j + 1
+    else if c == '\\' then
+      if startsAt cs i "\\usepackage" || startsAt cs i "\\RequirePackage" then
+        packages := packages ++ namesAfter cs i
+      if startsAt cs i "\\newenvironment" || startsAt cs i "\\renewenvironment" then
+        if namesAfter cs i == ["comment"] then ownComment := true
+      i := min n (i + 2)
     else
-      out := out.push c
-      i := i + 1
-  return .ok out
+      for _ in [i:n] do
+        if cs[i]? == some '\\' || cs[i]? == some '%' then break
+        i := i + 1
+    match made with
+    | some t =>
+      pieces := pieces.push { out := len, src := start, copied := false }
+      out := out ++ t
+      len := len + t.length
+      pieces := pieces.push { out := len, src := i, copied := true }
+    | none =>
+      out := out ++ String.ofList (cs.extract start i).toList
+      len := len + (i - start)
+  return .ok { text := out, pieces }
 where
+  /-- The names in the first braces after `i`, separated by commas. The search ends after 300
+  characters, so that the time stays linear in the source. -/
+  namesAfter (cs : Array Char) (i : Nat) : List String := Id.run do
+    for k in [i:min cs.size (i + 300)] do
+      if cs[k]? == some '{' then
+        for e in [k:min cs.size (k + 300)] do
+          if cs[e]? == some '}' then
+            return ((String.ofList (cs.extract (k + 1) e).toList).splitOn ",").map
+              (·.trimAscii.toString)
+        return []
+    return []
   /-- `true` if `pat` occurs at `i`. -/
   startsAt (cs : Array Char) (i : Nat) (pat : String) : Bool :=
     let p := pat.toList.toArray
@@ -646,13 +752,14 @@ where
   /-- `true` if a letter is at `i`. -/
   isLetterAt (cs : Array Char) (i : Nat) : Bool := (cs[i]?.map Char.isAlpha).getD false
 
-/-- Typewriter characters with their spaces kept (each space is the space of the font). -/
-def verbText (s : String) : M Unit := do
+/-- Typewriter characters with their spaces kept. Each space is the space of the font or, with
+`visible` (`\verb*`), the character ␣. -/
+def verbText (s : String) (visible : Bool := false) : M Unit := do
   modifyVars fun v =>
     let k : FontKey := { v.key with family := .mono, bold := false, shape := .upright }
     { v with key := k }
   for c in s.toList do
-    if c == ' ' then addSpace (some 1000)
+    if c == ' ' then if visible then addChar '␣' else addSpace (some 1000)
     else if c != '\r' then addChar c
   flushRun
 

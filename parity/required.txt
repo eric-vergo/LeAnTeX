@@ -136,6 +136,7 @@ corpus/doc/toc-pages.tex
 corpus/doc/toc.tex
 corpus/doc/verbatim-lines.tex
 corpus/doc/verbatim-mixed.tex
+corpus/doc/verbatim-star.tex
 corpus/doc/verbatim.tex
 corpus/doc/widows.tex
 corpus/katex-names.jsonl
@@ -279,6 +280,7 @@ fixtures/doc/toc-pages.json
 fixtures/doc/toc.json
 fixtures/doc/verbatim-lines.json
 fixtures/doc/verbatim-mixed.json
+fixtures/doc/verbatim-star.json
 fixtures/doc/verbatim.json
 fixtures/doc/widows.json
 fixtures/katex-names.jsonl

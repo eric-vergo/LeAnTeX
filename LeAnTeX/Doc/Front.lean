@@ -80,7 +80,7 @@ def command (t : Tok) (name : String) : M Unit := do
   let basic := (fontDecl name v.key).isSome || (textFontCommand name).isSome ||
     isIntParam name || isGlueParam name || isDimenParam name || basicNames.contains name
   if basic then textCommand t name
-  else failAt t s!"Undefined control sequence \\{name}"
+  else undefinedName t s!"Undefined control sequence \\{name}"
 
 /-- Executes one token. -/
 def step (t : Tok) : M Unit :=
@@ -168,6 +168,16 @@ private def definedName? (input : Array Tok) : Option String := Id.run do
     if let some (.cs name _) := input[input.size - i - 1]? then return some name
   return none
 
+/-- The error of a source with undefined names, which takes the place of any later error `e`. It
+is the message and position of the first name, and it lists the others. With no undefined name,
+it is `e`. -/
+private def afterUndefined {α : Type} (e : TypesetError) : M α := do
+  let names := (← docSt).undefinedNames
+  let some (msg, pos) := names[0]? | throw e
+  let others := (names.extract 1 names.size).toList.map fun (m, p) => s!"{m} at character {p}"
+  if others.isEmpty then throw { message := msg, pos }
+  throw { message := s!"{msg} (also: {"; ".intercalate others})", pos }
+
 /-- Information from one pass. Retain no macro bodies. -/
 private structure Trace where
   spans : Array FormulaSpan
@@ -187,6 +197,7 @@ private def processCore (tokens : Array Tok) : M Trace := do
     match ← next? with
     | none => break
     | some t =>
+      let step := fun (t : Tok) => tryCatch (step t) afterUndefined
       if !tokens.isEmpty && (t.isCs "def" || t.isCs "newcommand" ||
           t.isCs "renewcommand" || t.isCs "providecommand") then
         let name? := definedName? (← get).input
@@ -202,6 +213,7 @@ private def processCore (tokens : Array Tok) : M Trace := do
         let after := (← get).input.size
         if let some span := formulaSpan? tokens t before after macros cfg.math.macros then
           spans := spans.push span
+  if !(← docSt).undefinedNames.isEmpty then afterUndefined { message := "" }
   if !(← get).input.isEmpty then fail "internal: the token budget ran out"
   if !(← get).boxes.isEmpty then fail "Missing } inserted (a box is not closed)"
   if !(← get).nest.isEmpty then fail "Missing } inserted (a footnote or float is not closed)"
@@ -211,7 +223,6 @@ private def processCore (tokens : Array Tok) : M Trace := do
   if d.documentMode then
     if !d.inDocument then fail "Missing \\begin{document}"
     if !d.ended then fail "Missing \\end{document}"
-
   return ⟨spans, masked⟩
 
 /-- Reads and executes every token, then ends the last paragraph. -/
@@ -408,7 +419,7 @@ private def documentCore (collect : Bool) (src : String) (resolve : FontResolver
     Except TypesetError (Sourced DocResult) := do
   if src.length > cfg.maxSource then
     throw { message := s!"source too long: more than {cfg.maxSource} characters" }
-  let prepared ← match prepareVerbatim src with
+  let ⟨prepared, places⟩ ← match prepareVerbatim src with
     | .ok s => pure s
     | .error (pos, e) => throw { message := e, pos }
   let mut refs : Std.HashMap String (String × String) := {}
@@ -421,7 +432,9 @@ private def documentCore (collect : Bool) (src : String) (resolve : FontResolver
   for _ in [0:max 1 maxPasses] do
     let st : St := { input := ts.reverse, groups := #[{}] }
     let action := passCore refs prevToc (if collect then ts else #[])
-    let ((pages, trace), s) ← (action.run (cfg, resolve)).run st
+    let ((pages, trace), s) ← match (action.run (cfg, resolve)).run st with
+      | .ok r => pure r
+      | .error e => throw { e with pos := sourcePos places e.pos }
     passes := passes + 1
     if !s.doc.documentMode then
       throw { message := "Not a document: \\documentclass is missing" }
@@ -440,15 +453,18 @@ private def documentCore (collect : Bool) (src : String) (resolve : FontResolver
     if same then break
   let some (pages, s, trace) := last | throw { message := "internal: no pass ran" }
   let pageOf := fun (key : String) =>
-    ((pages.find? (·.anchors.contains key)).map (·.text)).getD "??"
+    ((pages.findRev? (·.anchors.contains key)).map (·.text)).getD "??"
+  let mathFallbacks := s.mathFallbacks.map fun (p, why) => (sourcePos places p, why)
+  let unstable := s!"Label(s) may have changed: the references and page numbers are not stable \
+    after {passes} passes"
   return ⟨{
     pages, stable, fonts := s.fonts, passes,
     labels := s.doc.labels.map fun (k, t) => (k, t, pageOf k)
     toc := s.doc.toc.map fun e => (e.level, e.number, tokText e.title, pageOf e.anchor)
-    steps := s.doc.steps, probes := s.doc.probes, mathFallbacks := s.mathFallbacks
+    steps := s.doc.steps, probes := s.doc.probes, mathFallbacks
     warnings := s.warnings ++ s.doc.warnings ++
       (s.doc.undefinedRefs.map fun k => s!"Reference '{k}' undefined") ++
-      (fallbackWarning s.mathFallbacks).toArray },
+      (if stable then #[] else #[unstable]) ++ (fallbackWarning mathFallbacks).toArray },
       if track then trace.spans else #[], trace.masked, src⟩
 
 /-- Typesets a whole document (see the module docstring). The result is its pages, or an
