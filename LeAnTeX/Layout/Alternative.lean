@@ -30,6 +30,9 @@ private def visibleCommand (name : String) (custom : Bool) : Bool := Id.run do
       "\\KaTeX", "\\colon", "\\iff", "\\implies", "\\impliedby", "\\to", "\\gets",
       "\\,", "\\:", "\\;", "\\!", "\\ ", "\\quad", "\\qquad", "\\enspace",
       "\\thinspace", "\\medspace", "\\thickspace", "\\lbrace", "\\rbrace",
+      "\\lvertneqq", "\\gvertneqq", "\\ngeqq", "\\ngeqslant", "\\nleqq", "\\nleqslant",
+      "\\nshortmid", "\\nshortparallel", "\\nsubseteqq", "\\nsupseteqq", "\\varsubsetneq",
+      "\\varsubsetneqq", "\\varsupsetneq", "\\varsupsetneqq",
       "\\{", "\\}", "\\%", "\\&", "\\#", "\\_", "\\$"].contains name
   if let some fn := Tables.functions[name]? then
     return ["accent", "accentUnder", "xArrow", "mclass", "pmb", "cr", "delimsizing",
@@ -106,7 +109,9 @@ where
       | .sym _ _ .spacing "\\nobreakspace" => return "~"
       | .sym .text _ .spacing t => return if t == "\\ " || t == "~" then t else " "
       | .sym _ _ .spacing _ => return ""
-      | .sym _ _ _ "\\@not" => return "\\not "
+      | .sym _ _ _ "⋯" => return "\\cdots "
+      | .sym _ _ _ "…" => return "\\ldots "
+      | .sym _ _ _ "𝕜" => return "\\Bbbk "
       -- Recognize the actual slash overlay, regardless of its input alias. Only the
       -- drawing branch is authoritative. A different MathML branch is never inspected.
       | .mclass _ _ "mrel" #[.ordgroup _ _ #[.sym _ _ _ "\\in"] _,
@@ -118,7 +123,8 @@ where
       | .htmlmathml _ _ #[.htmlmathml _ _ #[
           .mclass _ _ "mrel" #[.lap _ _ "rlap" (.ordgroup _ _ #[.sym _ _ _ "\\@not"] _)] _,
           .sym _ _ .spacing "\\nobreak"] _, .sym _ _ _ "\\ni"] _ => return "\\notni "
-      | .sym _ _ _ t => return word t
+      -- a symbol that the parser knows by an internal name (`\@not`, `\@nleqq`)
+      | .sym _ _ _ t => return word (if t.startsWith "\\@" then "\\" ++ (t.drop 2).toString else t)
       | .ordgroup _ _ b _ =>
         let body ← row st fuel b
         return if body.isEmpty then "" else group body

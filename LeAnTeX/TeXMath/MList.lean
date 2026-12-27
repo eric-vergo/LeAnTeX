@@ -186,10 +186,10 @@ def rebox (b : Node) (w : Int) : Node :=
 /-- A rule of thickness `t` as wide as its box (TeX's `fraction_rule`). -/
 def fractionRule (t : Int) : Node := .rule none (some t) (some 0)
 
-/-- A box with a rule above it (TeX's `overbar`): kern `t`, a rule of thickness `t`, kern `k`,
+/-- A box with a rule above it (TeX's `overbar`): kern `above`, a rule of thickness `t`, kern `k`,
 and the box. -/
-def overbar (b : Node) (k t : Int) : Node :=
-  vpack #[.kern t .font, fractionRule t, .kern k .font, b]
+def overbar (b : Node) (k t : Int) (above : Int := t) : Node :=
+  vpack #[.kern above .font, fractionRule t, .kern k .font, b]
 
 /-- TeX's `math_glue`: glue in mu at the math unit `m`. Infinite stretch or shrink does not
 change. -/
@@ -540,7 +540,9 @@ def makeFraction (rec : Rec) (num den : Field) (thick : Option Int) (left right 
   return #[hpack #[ld, v, rd]]
 
 /-- A radical (rule 11, TeX's `make_radical`). The nucleus is cramped under a rule. The radical
-sign is a delimiter that is tall enough for the nucleus and the clearance. -/
+sign is a delimiter that is tall enough for the nucleus and the clearance. The height of the sign,
+or of the top piece of a built-up sign, is the thickness of the rule. The kern above the rule is the
+default rule thickness (LuaTeX; TeX82 takes the thickness of the rule). -/
 def makeRadical (rec : Rec) (nuc : Field) (d : Delim) (style : Style) : M Node := do
   let cs := style.size
   let x ← cleanBox rec nuc style.cramped
@@ -549,10 +551,23 @@ def makeRadical (rec : Rec) (nuc : Field) (d : Delim) (style : Style) : M Node :
   let mut clr := if style.isDisplay then t + (xh.natAbs : Int).tdiv 4
     else t + (t.natAbs : Int).tdiv 4
   let y ← varDelimiter d cs (x.height + x.depth + clr + t)
-  let delta := y.boxDepth - (x.height + x.depth + clr)
+  -- the rule is as thick as the sign is high above its baseline; the box of a built-up sign has
+  -- its whole size as its height (`extensible`), and its top piece gives the thickness
+  let rule := match y with
+    | .box true _ h _ _ _ l => (l[0]?.map Node.boxHeight).getD h
+    | y => y.boxHeight
+  let delta := y.boxHeight + y.boxDepth - rule - (x.height + x.depth + clr)
   if delta > 0 then clr := clr + half delta
-  let y := y.withShift (-(x.height + clr))
-  return hpack #[y, overbar x clr y.boxHeight]
+  let y := y.withShift (y.boxHeight - rule - (x.height + clr))
+  return hpack #[y, overbar x clr rule t]
+
+/-- The character whose skew places an accent over a nucleus: the nucleus itself, or the one under
+the accents that are the whole nucleus. LuaTeX looks through accents. TeX82 takes only a nucleus
+that is a character. -/
+def accentee : Field → Option (Nat × Nat)
+  | .mathChar f c | .textChar f c => some (f, c)
+  | .list #[.accent nuc _ _ _ _] => accentee nuc
+  | _ => none
 
 /-- A math accent (rule 12, TeX's `make_math_accent`). The accent is over the cramped nucleus,
 moved by the skew of the nucleus. It is the largest variant that is not wider than the
@@ -562,15 +577,15 @@ def makeAccent (rec : Rec) (nuc sup sub : Field) (fam code : Nat) (style : Style
     M (Field × Bool) := do
   let cs := style.size
   let some (fi, f, m) ← fetch fam code cs | return (nuc, false)
-  let s ← match nuc with
-    | .mathChar nf nc | .textChar nf nc => do
+  let s? ← match accentee nuc with
+    | some (nf, nc) => do
       match ← fetch nf nc cs with
       | some (_, g, _) =>
         let (k, walked) := g.skewSteps nc
         charge walked
-        pure k
-      | none => pure 0
-    | _ => pure 0
+        pure (some k)
+      | none => pure (some 0)
+    | none => pure none
   let mut x ← cleanBox rec nuc style.cramped
   let w := x.width
   let mut h := x.height
@@ -592,10 +607,9 @@ def makeAccent (rec : Rec) (nuc sup sub : Field) (fam code : Nat) (style : Style
     delta := delta + x.height - h
     h := x.height
     took := true
-  -- LuaTeX places an accent over a nucleus that is not a character 1sp further right than
-  -- TeX's rule gives (found against its lists)
-  let extra : Int := if nuc matches .mathChar .. || nuc matches .textChar .. then 0 else 1
-  let y := (charBox fi c cm).withShift (s + half (w - (cm.width + cm.italic)) + extra)
+  -- LuaTeX places an accent over a nucleus without a character to take the skew from 1sp further
+  -- right than TeX's rule gives (found against its lists)
+  let y := (charBox fi c cm).withShift (s?.getD 1 + half (w - (cm.width + cm.italic)))
   let y := y.withWidth 0
   let y := (vpack #[y, .kern (-delta) .font, x]).withWidth x.width
   let y := if y.height < h then

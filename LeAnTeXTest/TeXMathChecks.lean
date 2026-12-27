@@ -235,21 +235,35 @@ def endlessLayout : Option String :=
       | .error e => if (e.splitOn "do not end").length > 1 then none else some e
       | .ok l => some s!"laid out to {l.size} nodes"
 
-/-- The boxes `parity/mathbox-baseline.tsv` lists as TeX's that no longer are, or `none`
-without metric files. With `update` the file is rewritten from the current boxes. -/
+/-- The boxes that `parity/mathbox-baseline.tsv` lists as TeX's in a respect
+(`MathBoxChecks.holds`: the dimensions, the drawing, the whole list) in which they no longer are,
+and every box that has a character that is not TeX's (`MathBoxChecks.characterDiff`). The result is
+`none` without metric files. With `update` the file is rewritten from the current boxes. A
+character that is not TeX's is a failure in both cases. -/
 def baselineRegressions (update : Bool) : IO (Option (Array String)) := do
   let .ok bs ← MathBoxChecks.boxes | return none
   let key := fun (b : MathBoxChecks.Box) => s!"{b.size}\t{b.style}\t{b.formula}"
-  let exact := bs.filter fun b => MathBoxChecks.dimDiff b.ours b.theirs == 0
-  if update then
-    IO.FS.writeFile "parity/mathbox-baseline.tsv"
-      (String.join (exact.toList.map (key · ++ "\n")))
-    return some #[]
+  let wrong := bs.filterMap fun b => b.character.map fun c =>
+    s!"{b.formula} ({b.style}, {b.size}pt) has a character that is not TeX's: {c}"
   let path : System.FilePath := "parity/mathbox-baseline.tsv"
+  if update then
+    IO.FS.writeFile path (String.join (bs.toList.filterMap fun b =>
+      let h := MathBoxChecks.holds b
+      if h.isEmpty then none else some s!"{h}\t{key b}\n"))
+    return some wrong
   if !(← path.pathExists) then return some #[s!"{path} is missing"]
-  let want := ((← IO.FS.readFile path).splitOn "\n").filter (· ≠ "")
-  let have_ : Std.HashSet String := Std.HashSet.ofList (exact.toList.map key)
-  return some (want.filter (!have_.contains ·)).toArray
+  let now : Std.HashMap String String :=
+    Std.HashMap.ofList (bs.toList.map fun b => (key b, MathBoxChecks.holds b))
+  let mut lost := #[]
+  for l in (← IO.FS.readFile path).splitOn "\n" do
+    if l.isEmpty then continue
+    let want := (l.splitOn "\t").headD ""
+    let k := (l.drop (want.length + 1)).toString
+    let have_ := (now[k]?).getD ""
+    for (c, what) in [("b", "box"), ("d", "drawing"), ("l", "list")] do
+      if (want.splitOn c).length > 1 && (have_.splitOn c).length == 1 then
+        lost := lost.push s!"the {what} of {k} is no longer TeX's"
+  return some (wrong ++ lost)
 
 /-- Runs the checks; the failures. -/
 def run (update : Bool := false) : IO (Array String) := do
@@ -277,7 +291,7 @@ def run (update : Bool := false) : IO (Array String) := do
   match ← baselineRegressions update with
   | none => IO.println "  formula box baseline: skipped (no metric files)"
   | some regs =>
-    for g in regs do fails := fails.push s!"formula box no longer TeX's: {g}"
+    for g in regs do fails := fails.push s!"formula box: {g}"
     IO.println s!"  formula box baseline: {regs.size} regressions"
   return fails
 

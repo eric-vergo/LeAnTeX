@@ -455,7 +455,7 @@ def main (args : List String) : IO UInt32 := do
     | .ok bs =>
       for b in bs do
         IO.println s!"{b.construct} {b.style} {b.size}pt {b.formula} ours {repr b.ours} \
-          tex {repr b.theirs} {b.diff.getD ""}"
+          tex {repr b.theirs} {b.diff.getD ""}{(b.drawn.map (" drawn " ++ ·)).getD ""}"
     | .error e => IO.println e
     return 0
   if args == ["--math-boxes"] then

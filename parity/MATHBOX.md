@@ -1,64 +1,131 @@
 # Formula boxes against TeX
 
-Written by `lake exe leantex-test --update-doc` (`LeAnTeXTest/MathBoxChecks.lean`): every formula of `corpus/math-box/formulas.tsv` in text and display style, in the `article` class at 10, 11 and 12 points, laid out by the TeX-rule layout (`docs/math-boxes.md`) and compared with the box LuaLaTeX made for it (`fixtures/math-box/boxes-*pt.jsonl`, `tools/math-box-reference.sh`). A box counts in a column when its width, height and depth are all within that much of TeX's; *lists same* counts the boxes whose whole node list is TeX's in every field the recorder writes (every node's kind and subtype, a character's font, size and code, every dimension, glue's orders, a box's glue setting, the ratio within one part in a million; `sameNode`); a formula the TeX-rule layout refuses is laid out by the KaTeX-compatible layout and counted only in the columns of dimensions. The last column is the KaTeX-compatible layout's own boxes the same to the sp.
+Written by `lake exe leantex-test --update-doc` (`LeAnTeXTest/MathBoxChecks.lean`): every formula of `corpus/math-box/formulas.tsv` in text and display style, in the `article` class at 10, 11 and 12 points, laid out by the TeX-rule layout (`docs/math-boxes.md`) and compared with the box LuaLaTeX made for it (`fixtures/math-box/boxes-*pt.jsonl`, `tools/math-box-reference.sh`). A box counts in a column when its width, height and depth are all within that much of TeX's; *drawn same* counts the boxes whose characters (font, size, code) and rules are all at TeX's places, within 2 sp (`drawnDiff`); *lists same* counts the boxes whose whole node list is TeX's in every field the recorder writes (every node's kind and subtype, a character's font, size and code, every dimension, glue's orders, a box's glue setting, the ratio within one part in a million; `sameNode`); a formula the TeX-rule layout refuses is laid out by the KaTeX-compatible layout and counted only in the columns of dimensions. The last column is the KaTeX-compatible layout's own boxes the same to the sp.
 
-| Construct (style) | Boxes | TeX-rule layout | Same to the sp | Within 0.1 pt | Within 1 pt | Lists same | KaTeX layout same |
-|---|---|---|---|---|---|---|---|
-| ord (text) | 75 | 75 | 75 | 75 | 75 | 75 | 0 |
-| ord (display) | 75 | 75 | 75 | 75 | 75 | 75 | 0 |
-| bin-rel (text) | 60 | 60 | 60 | 60 | 60 | 60 | 0 |
-| bin-rel (display) | 60 | 60 | 60 | 60 | 60 | 60 | 0 |
-| sup (text) | 45 | 45 | 45 | 45 | 45 | 45 | 0 |
-| sup (display) | 45 | 45 | 45 | 45 | 45 | 45 | 0 |
-| sub (text) | 30 | 30 | 30 | 30 | 30 | 30 | 0 |
-| sub (display) | 30 | 30 | 30 | 30 | 30 | 30 | 0 |
-| subsup (text) | 24 | 24 | 24 | 24 | 24 | 24 | 0 |
-| subsup (display) | 24 | 24 | 24 | 24 | 24 | 24 | 0 |
-| frac (text) | 45 | 45 | 45 | 45 | 45 | 39 | 0 |
-| frac (display) | 45 | 45 | 45 | 45 | 45 | 39 | 0 |
-| sum-int (text) | 45 | 45 | 45 | 45 | 45 | 36 | 0 |
-| sum-int (display) | 45 | 45 | 45 | 45 | 45 | 36 | 0 |
-| limits-op (text) | 45 | 45 | 45 | 45 | 45 | 0 | 0 |
-| limits-op (display) | 45 | 45 | 45 | 45 | 45 | 0 | 0 |
-| sqrt (text) | 24 | 24 | 24 | 24 | 24 | 18 | 0 |
-| sqrt (display) | 24 | 24 | 24 | 24 | 24 | 18 | 0 |
-| delim (text) | 45 | 45 | 45 | 45 | 45 | 39 | 0 |
-| delim (display) | 45 | 45 | 45 | 45 | 45 | 39 | 0 |
-| accent (text) | 30 | 30 | 30 | 30 | 30 | 30 | 0 |
-| accent (display) | 30 | 30 | 30 | 30 | 30 | 30 | 0 |
-| font (text) | 30 | 30 | 30 | 30 | 30 | 30 | 0 |
-| font (display) | 30 | 30 | 30 | 30 | 30 | 30 | 0 |
-| text-in-math (text) | 12 | 12 | 12 | 12 | 12 | 12 | 0 |
-| text-in-math (display) | 12 | 12 | 12 | 12 | 12 | 12 | 0 |
-| spacing (text) | 24 | 24 | 24 | 24 | 24 | 6 | 0 |
-| spacing (display) | 24 | 24 | 24 | 24 | 24 | 6 | 0 |
-| matrix (text) | 18 | 18 | 18 | 18 | 18 | 0 | 0 |
-| matrix (display) | 18 | 18 | 18 | 18 | 18 | 0 | 0 |
-| mixed (text) | 75 | 75 | 75 | 75 | 75 | 45 | 0 |
-| mixed (display) | 75 | 75 | 75 | 75 | 75 | 45 | 0 |
-| gen-spacing (text) | 342 | 342 | 342 | 342 | 342 | 324 | 0 |
-| gen-spacing (display) | 342 | 342 | 342 | 342 | 342 | 324 | 0 |
-| gen-scripts (text) | 495 | 495 | 492 | 495 | 495 | 480 | 0 |
-| gen-scripts (display) | 495 | 495 | 492 | 495 | 495 | 480 | 0 |
-| gen-frac (text) | 225 | 225 | 222 | 222 | 222 | 165 | 0 |
-| gen-frac (display) | 225 | 225 | 222 | 222 | 222 | 165 | 0 |
-| gen-radical (text) | 186 | 186 | 186 | 186 | 186 | 132 | 0 |
-| gen-radical (display) | 186 | 186 | 186 | 186 | 186 | 132 | 0 |
-| gen-op (text) | 933 | 918 | 918 | 918 | 919 | 306 | 0 |
-| gen-op (display) | 933 | 918 | 918 | 918 | 919 | 306 | 0 |
-| gen-accent (text) | 786 | 684 | 684 | 739 | 755 | 636 | 0 |
-| gen-accent (display) | 786 | 684 | 684 | 739 | 755 | 636 | 0 |
-| gen-delim (text) | 1230 | 1230 | 1230 | 1230 | 1230 | 1095 | 1 |
-| gen-delim (display) | 1230 | 1230 | 1230 | 1230 | 1230 | 1095 | 1 |
-| gen-font (text) | 339 | 327 | 327 | 335 | 339 | 327 | 0 |
-| gen-font (display) | 339 | 327 | 327 | 335 | 339 | 327 | 0 |
-| gen-misc (text) | 990 | 831 | 833 | 847 | 894 | 555 | 4 |
-| gen-misc (display) | 990 | 831 | 833 | 853 | 891 | 555 | 4 |
-| doc (text) | 222 | 222 | 222 | 222 | 222 | 192 | 0 |
-| doc (display) | 222 | 222 | 222 | 222 | 222 | 192 | 0 |
-| **all** | 12750 | 12174 | 12166 | 12332 | 12459 | 9402 | 10 |
+| Construct (style) | Boxes | TeX-rule layout | Same to the sp | Within 0.1 pt | Within 1 pt | Drawn same | Lists same | KaTeX layout same |
+|---|---|---|---|---|---|---|---|---|
+| ord (text) | 75 | 75 | 75 | 75 | 75 | 75 | 75 | 0 |
+| ord (display) | 75 | 75 | 75 | 75 | 75 | 75 | 75 | 0 |
+| bin-rel (text) | 60 | 60 | 60 | 60 | 60 | 60 | 60 | 0 |
+| bin-rel (display) | 60 | 60 | 60 | 60 | 60 | 60 | 60 | 0 |
+| sup (text) | 45 | 45 | 45 | 45 | 45 | 45 | 45 | 0 |
+| sup (display) | 45 | 45 | 45 | 45 | 45 | 45 | 45 | 0 |
+| sub (text) | 30 | 30 | 30 | 30 | 30 | 30 | 30 | 0 |
+| sub (display) | 30 | 30 | 30 | 30 | 30 | 30 | 30 | 0 |
+| subsup (text) | 24 | 24 | 24 | 24 | 24 | 24 | 24 | 0 |
+| subsup (display) | 24 | 24 | 24 | 24 | 24 | 24 | 24 | 0 |
+| frac (text) | 45 | 45 | 45 | 45 | 45 | 45 | 39 | 0 |
+| frac (display) | 45 | 45 | 45 | 45 | 45 | 45 | 39 | 0 |
+| sum-int (text) | 45 | 45 | 45 | 45 | 45 | 45 | 36 | 0 |
+| sum-int (display) | 45 | 45 | 45 | 45 | 45 | 45 | 36 | 0 |
+| limits-op (text) | 45 | 45 | 45 | 45 | 45 | 45 | 0 | 0 |
+| limits-op (display) | 45 | 45 | 45 | 45 | 45 | 45 | 0 | 0 |
+| sqrt (text) | 24 | 24 | 24 | 24 | 24 | 24 | 18 | 0 |
+| sqrt (display) | 24 | 24 | 24 | 24 | 24 | 24 | 18 | 0 |
+| delim (text) | 45 | 45 | 45 | 45 | 45 | 45 | 39 | 0 |
+| delim (display) | 45 | 45 | 45 | 45 | 45 | 45 | 39 | 0 |
+| accent (text) | 30 | 30 | 30 | 30 | 30 | 30 | 30 | 0 |
+| accent (display) | 30 | 30 | 30 | 30 | 30 | 30 | 30 | 0 |
+| font (text) | 30 | 30 | 30 | 30 | 30 | 30 | 30 | 0 |
+| font (display) | 30 | 30 | 30 | 30 | 30 | 30 | 30 | 0 |
+| text-in-math (text) | 12 | 12 | 12 | 12 | 12 | 12 | 12 | 0 |
+| text-in-math (display) | 12 | 12 | 12 | 12 | 12 | 12 | 12 | 0 |
+| spacing (text) | 24 | 24 | 24 | 24 | 24 | 24 | 6 | 0 |
+| spacing (display) | 24 | 24 | 24 | 24 | 24 | 24 | 6 | 0 |
+| matrix (text) | 18 | 18 | 18 | 18 | 18 | 18 | 0 | 0 |
+| matrix (display) | 18 | 18 | 18 | 18 | 18 | 18 | 0 | 0 |
+| mixed (text) | 75 | 75 | 75 | 75 | 75 | 75 | 45 | 0 |
+| mixed (display) | 75 | 75 | 75 | 75 | 75 | 75 | 45 | 0 |
+| gen-spacing (text) | 342 | 342 | 342 | 342 | 342 | 342 | 324 | 0 |
+| gen-spacing (display) | 342 | 342 | 342 | 342 | 342 | 342 | 324 | 0 |
+| gen-scripts (text) | 495 | 495 | 495 | 495 | 495 | 495 | 483 | 0 |
+| gen-scripts (display) | 495 | 495 | 495 | 495 | 495 | 495 | 483 | 0 |
+| gen-frac (text) | 225 | 225 | 225 | 225 | 225 | 225 | 165 | 0 |
+| gen-frac (display) | 225 | 225 | 225 | 225 | 225 | 225 | 165 | 0 |
+| gen-radical (text) | 186 | 186 | 186 | 186 | 186 | 186 | 132 | 0 |
+| gen-radical (display) | 186 | 186 | 186 | 186 | 186 | 186 | 132 | 0 |
+| gen-op (text) | 933 | 918 | 918 | 918 | 919 | 918 | 306 | 0 |
+| gen-op (display) | 933 | 918 | 918 | 918 | 919 | 918 | 306 | 0 |
+| gen-accent (text) | 834 | 798 | 798 | 798 | 803 | 798 | 729 | 0 |
+| gen-accent (display) | 834 | 798 | 798 | 798 | 803 | 798 | 729 | 0 |
+| gen-delim (text) | 1230 | 1230 | 1230 | 1230 | 1230 | 1230 | 1095 | 1 |
+| gen-delim (display) | 1230 | 1230 | 1230 | 1230 | 1230 | 1230 | 1095 | 1 |
+| gen-font (text) | 339 | 327 | 327 | 335 | 339 | 327 | 327 | 0 |
+| gen-font (display) | 339 | 327 | 327 | 335 | 339 | 327 | 327 | 0 |
+| gen-misc (text) | 990 | 834 | 836 | 850 | 894 | 834 | 555 | 4 |
+| gen-misc (display) | 990 | 834 | 836 | 856 | 891 | 834 | 555 | 4 |
+| doc (text) | 222 | 222 | 222 | 222 | 222 | 222 | 192 | 0 |
+| doc (display) | 222 | 222 | 222 | 222 | 222 | 222 | 192 | 0 |
+| tall-radical (text) | 60 | 60 | 60 | 60 | 60 | 60 | 9 | 0 |
+| tall-radical (display) | 60 | 60 | 60 | 60 | 60 | 60 | 9 | 0 |
+| tall-delim (text) | 105 | 105 | 105 | 105 | 105 | 105 | 6 | 0 |
+| tall-delim (display) | 105 | 105 | 105 | 105 | 105 | 105 | 6 | 0 |
+| operator (text) | 39 | 36 | 36 | 36 | 36 | 36 | 15 | 0 |
+| operator (display) | 39 | 36 | 36 | 36 | 36 | 36 | 15 | 0 |
+| neg-space (text) | 15 | 15 | 15 | 15 | 15 | 15 | 0 | 0 |
+| neg-space (display) | 15 | 15 | 15 | 15 | 15 | 15 | 0 | 0 |
+| dots (text) | 120 | 120 | 120 | 120 | 120 | 120 | 33 | 0 |
+| dots (display) | 120 | 120 | 120 | 120 | 120 | 120 | 33 | 0 |
+| greek (text) | 51 | 51 | 51 | 51 | 51 | 51 | 45 | 0 |
+| greek (display) | 51 | 51 | 51 | 51 | 51 | 51 | 45 | 0 |
+| relation (text) | 78 | 78 | 78 | 78 | 78 | 78 | 66 | 0 |
+| relation (display) | 78 | 78 | 78 | 78 | 78 | 78 | 66 | 0 |
+| **all** | 13782 | 13338 | 13342 | 13392 | 13491 | 13338 | 9942 | 10 |
 
-The boxes the same to the sp: 12162 of the 12174 the TeX-rule layout builds, 4 of the 576 it refuses (those set by the KaTeX-compatible layout).
+The boxes the same to the sp: 13338 of the 13338 the TeX-rule layout builds, 4 of the 444 it refuses (those set by the KaTeX-compatible layout).
+
+## Lists that differ inside a box of TeX's size
+
+Of the 13338 boxes that the TeX-rule layout builds and that are TeX's to the sp, 3396 differ from TeX's in some field of their lists. The kinds of the first differences:
+
+| Boxes | First difference |
+|---|---|
+| 1836 | the subtype of a kern |
+| 670 | the size or the content of a box |
+| 480 | the subtype of a glue |
+| 312 | structure (glue for math) |
+| 30 | structure (kern for glue) |
+| 18 | structure (char for kern) |
+| 18 | structure (glue for kern) |
+| 12 | structure (math for nothing) |
+| 8 | structure (char for hbox) |
+| 6 | structure (hbox for kern) |
+| 6 | the size of a glue |
+
+Of these boxes, 0 are drawn differently: a character or a rule is at another place. Of all 13338 boxes that the TeX-rule layout builds, 0 have a character that is not TeX's.
+
+## Held-out formulas
+
+1113 formulas from the sources of other projects (`corpus/math-box/heldout.tsv`, `tools/math-box-heldout.py`), at 10 points in both styles. No formula of this list is in `formulas.tsv`. The TeX-rule layout builds 2200 of the 2226 boxes. 2200 of these are TeX's to the sp, 2200 are drawn as TeX draws them, and 1848 have TeX's whole list.
+
+| Formula | Style | Difference | First mark that differs, or why the layout refused it |
+|---|---|---|---|
+| `M \cong \bigoplus_{P} M(P).` | text | 45790 | not supported by the TeX-rule layout: symbol \cong |
+| `M \cong \bigoplus_{P} M(P).` | display | 438 | not supported by the TeX-rule layout: symbol \cong |
+| `(d + 1) (1 + y)^d - (d + 1)y^d = \sum_{i = 0}^d {d + 1 \choose i} \cdot i \cdot y^{i - 1}.` | text | 395573 | not supported by the TeX-rule layout: \over, \atop, \choose, \above or glue with plus or minus |
+| `(d + 1) (1 + y)^d - (d + 1)y^d = \sum_{i = 0}^d {d + 1 \choose i} \cdot i \cdot y^{i - 1}.` | display | 180075 | not supported by the TeX-rule layout: \over, \atop, \choose, \above or glue with plus or minus |
+| `(M/W)^* \cong \operatorname{ann}(W)` | text | 39372 | not supported by the TeX-rule layout: symbol \cong |
+| `(M/W)^* \cong \operatorname{ann}(W)` | display | 39372 | not supported by the TeX-rule layout: symbol \cong |
+| `\mathrm{Fun}(G^n, A) \cong \mathrm{Hom}(\bigoplus_{G^n} k[G], A)` | text | 187288 | not supported by the TeX-rule layout: symbol \cong |
+| `\mathrm{Fun}(G^n, A) \cong \mathrm{Hom}(\bigoplus_{G^n} k[G], A)` | display | 47830 | not supported by the TeX-rule layout: symbol \cong |
+| `\mathrm{H}^n(G, A) \cong \mathrm{Ext}^n(k, A),` | text | 96454 | not supported by the TeX-rule layout: symbol \cong |
+| `\mathrm{H}^n(G, A) \cong \mathrm{Ext}^n(k, A),` | display | 96454 | not supported by the TeX-rule layout: symbol \cong |
+| `\mathrm{H}^n(G, A) \cong \mathrm{Ext}^n(k, A)` | text | 96599 | not supported by the TeX-rule layout: symbol \cong |
+| `\mathrm{H}^n(G, A) \cong \mathrm{Ext}^n(k, A)` | display | 96599 | not supported by the TeX-rule layout: symbol \cong |
+| `\bigoplus_{G^n} A \cong (A \otimes_k \left(\bigoplus_{G^n} k[G]\right))_G` | text | 361760 | not supported by the TeX-rule layout: symbol \cong |
+| `\bigoplus_{G^n} A \cong (A \otimes_k \left(\bigoplus_{G^n} k[G]\right))_G` | display | 82554 | not supported by the TeX-rule layout: symbol \cong |
+| `\mathrm{H}_n(G, A) \cong \mathrm{Tor}_n(A, k),` | text | 96454 | not supported by the TeX-rule layout: symbol \cong |
+| `\mathrm{H}_n(G, A) \cong \mathrm{Tor}_n(A, k),` | display | 96454 | not supported by the TeX-rule layout: symbol \cong |
+| `\mathrm{H}_n(G, A) \cong \mathrm{Tor}_n(A, k)` | text | 96599 | not supported by the TeX-rule layout: symbol \cong |
+| `\mathrm{H}_n(G, A) \cong \mathrm{Tor}_n(A, k)` | display | 96599 | not supported by the TeX-rule layout: symbol \cong |
+| `K(S, n) := \{x(K^\times)^n \in K^\times / (K^\times)^n \ \mid \ \forall v \notin S, \ \mathrm{ord}_v(x) \equiv 0 \pmod n\}.` | text | 383560 | not supported by the TeX-rule layout: \notin |
+| `K(S, n) := \{x(K^\times)^n \in K^\times / (K^\times)^n \ \mid \ \forall v \notin S, \ \mathrm{ord}_v(x) \equiv 0 \pmod n\}.` | display | 19471 | not supported by the TeX-rule layout: \notin |
+| `R[X] / \langle X - x \rangle \cong R` | text | 53 | not supported by the TeX-rule layout: symbol \cong |
+| `R[X] / \langle X - x \rangle \cong R` | display | 53 | not supported by the TeX-rule layout: symbol \cong |
+| `R[X] / \langle x, X - y \rangle \cong R / \langle x \rangle` | text | 470 | not supported by the TeX-rule layout: symbol \cong |
+| `R[X] / \langle x, X - y \rangle \cong R / \langle x \rangle` | display | 470 | not supported by the TeX-rule layout: symbol \cong |
+| `R[X, Y] / \langle X - x, Y - y(X) \rangle \cong R` | text | 37138 | not supported by the TeX-rule layout: symbol \cong |
+| `R[X, Y] / \langle X - x, Y - y(X) \rangle \cong R` | display | 37138 | not supported by the TeX-rule layout: symbol \cong |
 
 ## Boxes that are not TeX's
 
@@ -174,8 +241,6 @@ The formula, style and size, the largest difference in sp, and the first node th
 | `x_{\binom{n}{k}}` | display | 10 | 0 | 2.0.0: char cmr10 655360 40 254863 491520 163840, TeX hbox 254863 491520 163840 shift 0 set 0 0 0 (3) |
 | `x^{\sqrt{\frac12}}_{\frac{\frac12}{3}}` | text | 10 | 0 | 2.2.1.0.0: hbox 78643 0 0 shift -81920 set 0 0 0.000000 (0), TeX hbox 380294 338135 174295 shift 0 set 0 0 0 (3) |
 | `x^{\sqrt{\frac12}}_{\frac{\frac12}{3}}` | display | 10 | 0 | 2.2.1.0.0: hbox 78643 0 0 shift -81920 set 0 0 0.000000 (0), TeX hbox 380294 338135 174295 shift 0 set 0 0 0 (3) |
-| `x^{\scriptscriptstyle\sqrt2}` | text | 10 | 2435 | 2: hbox 615320 306897 39133 shift -237825 set 0 0 0.000000 (2), TeX hbox 615320 304462 39133 shift -237825 set 0 0 0 (2) |
-| `x^{\scriptscriptstyle\sqrt2}` | display | 10 | 2435 | 2: hbox 615320 306897 39133 shift -270593 set 0 0 0.000000 (2), TeX hbox 615320 304462 39133 shift -270593 set 0 0 0 (2) |
 | `\lim_{n\to\infty}x_n` | text | 10 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
 | `\lim_{n\to\infty}x_n` | display | 10 | 0 | 1.0.1: kern 0 subtype 0, TeX kern 0 subtype 1 |
 | `F_{\mu\nu}^{\ \ \alpha}` | text | 10 | 0 | 2.0.0: glue 218235 109117 0 72745 0 subtype 0, TeX glue 218235 109117 0 72745 0 subtype 13 |
@@ -208,8 +273,8 @@ The formula, style and size, the largest difference in sp, and the first node th
 | `\genfrac{\{}{\}}{0pt}{1}{a}{b}` | display | 10 | 0 | 1.0: hbox 1048862 557059 229380 shift 0 set 0 0 0.000000 (1), TeX hbox 382295 557059 229380 shift 0 set 0 0 0 (1) |
 | `\genfrac{\langle}{\rangle}{0pt}{2}{a}{b}` | text | 10 | 0 | 1.0: hbox 763491 491520 163840 shift 0 set 0 0 0.000000 (1), TeX hbox 254863 491520 163840 shift 0 set 0 0 0 (1) |
 | `\genfrac{\langle}{\rangle}{0pt}{2}{a}{b}` | display | 10 | 0 | 1.0: hbox 763491 491520 163840 shift 0 set 0 0 0.000000 (1), TeX hbox 254863 491520 163840 shift 0 set 0 0 0 (1) |
-| `\genfrac{\|}{\|}{0.8pt}{3}{x+1}{y}` | text | 10 | 206804 | 1: hbox 976497 433634 238010 shift 0 set 0 0 0.000000 (1), TeX hbox 1183301 491520 238010 shift 0 set 0 0 0 (5) |
-| `\genfrac{\|}{\|}{0.8pt}{3}{x+1}{y}` | display | 10 | 206804 | 1: hbox 976497 433634 238010 shift 0 set 0 0 0.000000 (1), TeX hbox 1183301 491520 238010 shift 0 set 0 0 0 (5) |
+| `\genfrac{\|}{\|}{0.8pt}{3}{x+1}{y}` | text | 10 | 0 | 1.0: hbox 1183301 491520 238010 shift 0 set 0 0 0.000000 (1), TeX hbox 182045 491520 163840 shift 0 set 0 0 0 (1) |
+| `\genfrac{\|}{\|}{0.8pt}{3}{x+1}{y}` | display | 10 | 0 | 1.0: hbox 1183301 491520 238010 shift 0 set 0 0 0.000000 (1), TeX hbox 182045 491520 163840 shift 0 set 0 0 0 (1) |
 | `\genfrac{(}{]}{0pt}{}{a}{b}` | text | 10 | 0 | 1.0: hbox 857715 557059 229380 shift 0 set 0 0 0.000000 (3), TeX hbox 300375 557059 229380 shift 0 set 0 0 0 (1) |
 | `\genfrac{(}{]}{0pt}{}{a}{b}` | display | 10 | 0 | 1.0: hbox 1174722 950279 622600 shift 0 set 0 0 0.000000 (3), TeX hbox 482420 950279 622600 shift 0 set 0 0 0 (1) |
 | `\frac{1}{\frac{1}{\frac{1}{x}}}` | text | 10 | 0 | 1.0.1.4.0: hbox 78643 0 0 shift -114688 set 0 0 0.000000 (0), TeX hbox 573987 387287 431164 shift 0 set 0 0 0 (3) |
@@ -674,106 +739,60 @@ The formula, style and size, the largest difference in sp, and the first node th
 | `\exp\left(-x\right)` | display | 10 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
 | `\det\begin{pmatrix}a&b\\c&d\end{pmatrix}` | text | 10 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
 | `\det\begin{pmatrix}a&b\\c&d\end{pmatrix}` | display | 10 | 0 | 1.0.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
-| `\hat{\imath}` | text | 10 | 299 | not supported by the TeX-rule layout: htmlmathml |
-| `\hat{\imath}` | display | 10 | 299 | not supported by the TeX-rule layout: htmlmathml |
-| `\hat{\jmath}` | text | 10 | 20 | not supported by the TeX-rule layout: htmlmathml |
-| `\hat{\jmath}` | display | 10 | 20 | not supported by the TeX-rule layout: htmlmathml |
-| `\check{\imath}` | text | 10 | 299 | not supported by the TeX-rule layout: htmlmathml |
-| `\check{\imath}` | display | 10 | 299 | not supported by the TeX-rule layout: htmlmathml |
-| `\check{\jmath}` | text | 10 | 20 | not supported by the TeX-rule layout: htmlmathml |
-| `\check{\jmath}` | display | 10 | 20 | not supported by the TeX-rule layout: htmlmathml |
-| `\tilde{\imath}` | text | 10 | 299 | not supported by the TeX-rule layout: htmlmathml |
-| `\tilde{\imath}` | display | 10 | 299 | not supported by the TeX-rule layout: htmlmathml |
-| `\tilde{\jmath}` | text | 10 | 20 | not supported by the TeX-rule layout: htmlmathml |
-| `\tilde{\jmath}` | display | 10 | 20 | not supported by the TeX-rule layout: htmlmathml |
-| `\acute{\imath}` | text | 10 | 299 | not supported by the TeX-rule layout: htmlmathml |
-| `\acute{\imath}` | display | 10 | 299 | not supported by the TeX-rule layout: htmlmathml |
-| `\acute{\jmath}` | text | 10 | 20 | not supported by the TeX-rule layout: htmlmathml |
-| `\acute{\jmath}` | display | 10 | 20 | not supported by the TeX-rule layout: htmlmathml |
-| `\grave{\imath}` | text | 10 | 299 | not supported by the TeX-rule layout: htmlmathml |
-| `\grave{\imath}` | display | 10 | 299 | not supported by the TeX-rule layout: htmlmathml |
-| `\grave{\jmath}` | text | 10 | 20 | not supported by the TeX-rule layout: htmlmathml |
-| `\grave{\jmath}` | display | 10 | 20 | not supported by the TeX-rule layout: htmlmathml |
-| `\dot{\imath}` | text | 10 | 299 | not supported by the TeX-rule layout: htmlmathml |
-| `\dot{\imath}` | display | 10 | 299 | not supported by the TeX-rule layout: htmlmathml |
-| `\dot{\jmath}` | text | 10 | 20 | not supported by the TeX-rule layout: htmlmathml |
-| `\dot{\jmath}` | display | 10 | 20 | not supported by the TeX-rule layout: htmlmathml |
-| `\ddot{\imath}` | text | 10 | 299 | not supported by the TeX-rule layout: htmlmathml |
-| `\ddot{\imath}` | display | 10 | 299 | not supported by the TeX-rule layout: htmlmathml |
-| `\ddot{\jmath}` | text | 10 | 20 | not supported by the TeX-rule layout: htmlmathml |
-| `\ddot{\jmath}` | display | 10 | 20 | not supported by the TeX-rule layout: htmlmathml |
-| `\breve{\imath}` | text | 10 | 299 | not supported by the TeX-rule layout: htmlmathml |
-| `\breve{\imath}` | display | 10 | 299 | not supported by the TeX-rule layout: htmlmathml |
-| `\breve{\jmath}` | text | 10 | 20 | not supported by the TeX-rule layout: htmlmathml |
-| `\breve{\jmath}` | display | 10 | 20 | not supported by the TeX-rule layout: htmlmathml |
-| `\bar{\imath}` | text | 10 | 299 | not supported by the TeX-rule layout: htmlmathml |
-| `\bar{\imath}` | display | 10 | 299 | not supported by the TeX-rule layout: htmlmathml |
-| `\bar{\jmath}` | text | 10 | 20 | not supported by the TeX-rule layout: htmlmathml |
-| `\bar{\jmath}` | display | 10 | 20 | not supported by the TeX-rule layout: htmlmathml |
-| `\vec{\imath}` | text | 10 | 299 | not supported by the TeX-rule layout: htmlmathml |
-| `\vec{\imath}` | display | 10 | 299 | not supported by the TeX-rule layout: htmlmathml |
-| `\vec{\jmath}` | text | 10 | 291 | not supported by the TeX-rule layout: htmlmathml |
-| `\vec{\jmath}` | display | 10 | 291 | not supported by the TeX-rule layout: htmlmathml |
-| `\mathring{\imath}` | text | 10 | 299 | not supported by the TeX-rule layout: htmlmathml |
-| `\mathring{\imath}` | display | 10 | 299 | not supported by the TeX-rule layout: htmlmathml |
-| `\mathring{\jmath}` | text | 10 | 20 | not supported by the TeX-rule layout: htmlmathml |
-| `\mathring{\jmath}` | display | 10 | 20 | not supported by the TeX-rule layout: htmlmathml |
-| `\dddot x` | text | 10 | 132690 | not supported by the TeX-rule layout: raisebox |
-| `\dddot x` | display | 10 | 132690 | not supported by the TeX-rule layout: raisebox |
-| `\dddot{x}^2` | text | 10 | 141109 | not supported by the TeX-rule layout: raisebox |
-| `\dddot{x}^2` | display | 10 | 141109 | not supported by the TeX-rule layout: raisebox |
-| `\widehat{\widehat{x}}` | text | 10 | 0 | 1.0: hbox 0 473316 0 shift 5234 set 0 0 0.000000 (1), TeX hbox 0 473316 0 shift 23438 set 0 0 0 (1) |
-| `\widehat{\widehat{x}}` | display | 10 | 0 | 1.0: hbox 0 473316 0 shift 5234 set 0 0 0.000000 (1), TeX hbox 0 473316 0 shift 23438 set 0 0 0 (1) |
-| `\hat{\hat{x}}` | text | 10 | 0 | 1: vbox 374556 628054 0 shift 0 set 0 0 0.000000 (3), TeX vbox 410966 628054 0 shift 0 set 0 0 0 (3) |
-| `\hat{\hat{x}}` | display | 10 | 0 | 1: vbox 374556 628054 0 shift 0 set 0 0 0.000000 (3), TeX vbox 410966 628054 0 shift 0 set 0 0 0 (3) |
-| `\hat{\tilde{x}}` | text | 10 | 0 | 1: vbox 374556 610631 0 shift 0 set 0 0 0.000000 (3), TeX vbox 410966 610631 0 shift 0 set 0 0 0 (3) |
-| `\hat{\tilde{x}}` | display | 10 | 0 | 1: vbox 374556 610631 0 shift 0 set 0 0 0.000000 (3), TeX vbox 410966 610631 0 shift 0 set 0 0 0 (3) |
-| `\tilde{\hat{x}}` | text | 10 | 0 | 1: vbox 374556 610631 0 shift 0 set 0 0 0.000000 (3), TeX vbox 410966 610631 0 shift 0 set 0 0 0 (3) |
-| `\tilde{\hat{x}}` | display | 10 | 0 | 1: vbox 374556 610631 0 shift 0 set 0 0 0.000000 (3), TeX vbox 410966 610631 0 shift 0 set 0 0 0 (3) |
-| `\bar{\bar{x}}` | text | 10 | 0 | 1: vbox 374556 462028 0 shift 0 set 0 0 0.000000 (3), TeX vbox 410966 462028 0 shift 0 set 0 0 0 (3) |
-| `\bar{\bar{x}}` | display | 10 | 0 | 1: vbox 374556 462028 0 shift 0 set 0 0 0.000000 (3), TeX vbox 410966 462028 0 shift 0 set 0 0 0 (3) |
-| `\dot{\hat{x}}` | text | 10 | 0 | 1: vbox 374556 610631 0 shift 0 set 0 0 0.000000 (3), TeX vbox 410966 610631 0 shift 0 set 0 0 0 (3) |
-| `\dot{\hat{x}}` | display | 10 | 0 | 1: vbox 374556 610631 0 shift 0 set 0 0 0.000000 (3), TeX vbox 410966 610631 0 shift 0 set 0 0 0 (3) |
-| `\ddot{\vec{x}}` | text | 10 | 0 | 1: vbox 374556 623738 0 shift 0 set 0 0 0.000000 (3), TeX vbox 410966 623738 0 shift 0 set 0 0 0 (3) |
-| `\ddot{\vec{x}}` | display | 10 | 0 | 1: vbox 374556 623738 0 shift 0 set 0 0 0.000000 (3), TeX vbox 410966 623738 0 shift 0 set 0 0 0 (3) |
-| `\vec{\dot{x}}` | text | 10 | 0 | 1: vbox 374556 623738 0 shift 0 set 0 0 0.000000 (3), TeX vbox 410966 623738 0 shift 0 set 0 0 0 (3) |
-| `\vec{\dot{x}}` | display | 10 | 0 | 1: vbox 374556 623738 0 shift 0 set 0 0 0.000000 (3), TeX vbox 410966 623738 0 shift 0 set 0 0 0 (3) |
-| `\hat{\bar{A}}` | text | 10 | 0 | 1: vbox 491521 710701 0 shift 0 set 0 0 0.000000 (3), TeX vbox 673571 710701 0 shift 0 set 0 0 0 (3) |
-| `\hat{\bar{A}}` | display | 10 | 0 | 1: vbox 491521 710701 0 shift 0 set 0 0 0.000000 (3), TeX vbox 673571 710701 0 shift 0 set 0 0 0 (3) |
-| `\acute{\grave{x}}` | text | 10 | 0 | 1: vbox 374556 628054 0 shift 0 set 0 0 0.000000 (3), TeX vbox 410966 628054 0 shift 0 set 0 0 0 (3) |
-| `\acute{\grave{x}}` | display | 10 | 0 | 1: vbox 374556 628054 0 shift 0 set 0 0 0.000000 (3), TeX vbox 410966 628054 0 shift 0 set 0 0 0 (3) |
-| `\check{\breve{y}}` | text | 10 | 0 | 1: vbox 344824 584819 127431 shift 0 set 0 0 0.000000 (3), TeX vbox 417644 584819 127431 shift 0 set 0 0 0 (3) |
-| `\check{\breve{y}}` | display | 10 | 0 | 1: vbox 344824 584819 127431 shift 0 set 0 0 0.000000 (3), TeX vbox 417644 584819 127431 shift 0 set 0 0 0 (3) |
-| `\vec{\vec{v}}` | text | 10 | 0 | 1: vbox 341181 654268 0 shift 0 set 0 0 0.000000 (3), TeX vbox 377591 654268 0 shift 0 set 0 0 0 (3) |
-| `\vec{\vec{v}}` | display | 10 | 0 | 1: vbox 341181 654268 0 shift 0 set 0 0 0.000000 (3), TeX vbox 377591 654268 0 shift 0 set 0 0 0 (3) |
-| `\dot{\dot{x}}` | text | 10 | 0 | 1: vbox 374556 593208 0 shift 0 set 0 0 0.000000 (3), TeX vbox 410966 593208 0 shift 0 set 0 0 0 (3) |
-| `\dot{\dot{x}}` | display | 10 | 0 | 1: vbox 374556 593208 0 shift 0 set 0 0 0.000000 (3), TeX vbox 410966 593208 0 shift 0 set 0 0 0 (3) |
-| `\tilde{\tilde{f}}` | text | 10 | 0 | 1: vbox 391398 766151 127431 shift 0 set 0 0 0.000000 (3), TeX vbox 609858 766151 127431 shift 0 set 0 0 0 (3) |
-| `\tilde{\tilde{f}}` | display | 10 | 0 | 1: vbox 391398 766151 127431 shift 0 set 0 0 0.000000 (3), TeX vbox 609858 766151 127431 shift 0 set 0 0 0 (3) |
+| `\dddot x` | text | 10 | 132690 | not supported by the TeX-rule layout: \dddot |
+| `\dddot x` | display | 10 | 132690 | not supported by the TeX-rule layout: \dddot |
+| `\dddot{x}^2` | text | 10 | 141109 | not supported by the TeX-rule layout: \dddot |
+| `\dddot{x}^2` | display | 10 | 141109 | not supported by the TeX-rule layout: \dddot |
+| `\hat{\hat{x}}` | text | 10 | 0 | 1.2.2.1: kern 36410 subtype 0, TeX kern 36410 subtype 1 |
+| `\hat{\hat{x}}` | display | 10 | 0 | 1.2.2.1: kern 36410 subtype 0, TeX kern 36410 subtype 1 |
+| `\hat{\tilde{x}}` | text | 10 | 0 | 1.2.2.1: kern 36410 subtype 0, TeX kern 36410 subtype 1 |
+| `\hat{\tilde{x}}` | display | 10 | 0 | 1.2.2.1: kern 36410 subtype 0, TeX kern 36410 subtype 1 |
+| `\tilde{\hat{x}}` | text | 10 | 0 | 1.2.2.1: kern 36410 subtype 0, TeX kern 36410 subtype 1 |
+| `\tilde{\hat{x}}` | display | 10 | 0 | 1.2.2.1: kern 36410 subtype 0, TeX kern 36410 subtype 1 |
+| `\bar{\bar{x}}` | text | 10 | 0 | 1.2.2.1: kern 36410 subtype 0, TeX kern 36410 subtype 1 |
+| `\bar{\bar{x}}` | display | 10 | 0 | 1.2.2.1: kern 36410 subtype 0, TeX kern 36410 subtype 1 |
+| `\dot{\hat{x}}` | text | 10 | 0 | 1.2.2.1: kern 36410 subtype 0, TeX kern 36410 subtype 1 |
+| `\dot{\hat{x}}` | display | 10 | 0 | 1.2.2.1: kern 36410 subtype 0, TeX kern 36410 subtype 1 |
+| `\ddot{\vec{x}}` | text | 10 | 0 | 1.2.2.1: kern 36410 subtype 0, TeX kern 36410 subtype 1 |
+| `\ddot{\vec{x}}` | display | 10 | 0 | 1.2.2.1: kern 36410 subtype 0, TeX kern 36410 subtype 1 |
+| `\vec{\dot{x}}` | text | 10 | 0 | 1.2.2.1: kern 36410 subtype 0, TeX kern 36410 subtype 1 |
+| `\vec{\dot{x}}` | display | 10 | 0 | 1.2.2.1: kern 36410 subtype 0, TeX kern 36410 subtype 1 |
+| `\hat{\bar{A}}` | text | 10 | 0 | 1.2.2.1: kern 182050 subtype 0, TeX kern 182050 subtype 1 |
+| `\hat{\bar{A}}` | display | 10 | 0 | 1.2.2.1: kern 182050 subtype 0, TeX kern 182050 subtype 1 |
+| `\acute{\grave{x}}` | text | 10 | 0 | 1.2.2.1: kern 36410 subtype 0, TeX kern 36410 subtype 1 |
+| `\acute{\grave{x}}` | display | 10 | 0 | 1.2.2.1: kern 36410 subtype 0, TeX kern 36410 subtype 1 |
+| `\check{\breve{y}}` | text | 10 | 0 | 1.2.2.1: kern 72820 subtype 0, TeX kern 72820 subtype 1 |
+| `\check{\breve{y}}` | display | 10 | 0 | 1.2.2.1: kern 72820 subtype 0, TeX kern 72820 subtype 1 |
+| `\vec{\vec{v}}` | text | 10 | 0 | 1.2.2.1: kern 36410 subtype 0, TeX kern 36410 subtype 1 |
+| `\vec{\vec{v}}` | display | 10 | 0 | 1.2.2.1: kern 36410 subtype 0, TeX kern 36410 subtype 1 |
+| `\dot{\dot{x}}` | text | 10 | 0 | 1.2.2.1: kern 36410 subtype 0, TeX kern 36410 subtype 1 |
+| `\dot{\dot{x}}` | display | 10 | 0 | 1.2.2.1: kern 36410 subtype 0, TeX kern 36410 subtype 1 |
+| `\tilde{\tilde{f}}` | text | 10 | 0 | 1.2.2.1: kern 218460 subtype 0, TeX kern 218460 subtype 1 |
+| `\tilde{\tilde{f}}` | display | 10 | 0 | 1.2.2.1: kern 218460 subtype 0, TeX kern 218460 subtype 1 |
 | `\overrightarrow{AB}` | text | 10 | 101662 | not supported by the TeX-rule layout: accent \overrightarrow |
 | `\overrightarrow{AB}` | display | 10 | 101662 | not supported by the TeX-rule layout: accent \overrightarrow |
 | `\overleftarrow{AB}` | text | 10 | 101662 | not supported by the TeX-rule layout: accent \overleftarrow |
 | `\overleftarrow{AB}` | display | 10 | 101662 | not supported by the TeX-rule layout: accent \overleftarrow |
 | `\overrightarrow{x}` | text | 10 | 101667 | not supported by the TeX-rule layout: accent \overrightarrow |
 | `\overrightarrow{x}` | display | 10 | 101667 | not supported by the TeX-rule layout: accent \overrightarrow |
-| `\underrightarrow{AB}` | text | 10 | 16466 | not supported by the TeX-rule layout: accentUnder |
-| `\underrightarrow{AB}` | display | 10 | 16466 | not supported by the TeX-rule layout: accentUnder |
-| `\overbrace{a+b+c}^{3}` | text | 10 | 112724 | not supported by the TeX-rule layout: horizBrace |
-| `\overbrace{a+b+c}^{3}` | display | 10 | 112724 | not supported by the TeX-rule layout: horizBrace |
-| `\underbrace{a+b+c}_{3}` | text | 10 | 90878 | not supported by the TeX-rule layout: horizBrace |
-| `\underbrace{a+b+c}_{3}` | display | 10 | 90878 | not supported by the TeX-rule layout: horizBrace |
-| `\overbrace{x}` | text | 10 | 131084 | not supported by the TeX-rule layout: horizBrace |
-| `\overbrace{x}` | display | 10 | 131084 | not supported by the TeX-rule layout: horizBrace |
-| `\underbrace{x}` | text | 10 | 131084 | not supported by the TeX-rule layout: horizBrace |
-| `\underbrace{x}` | display | 10 | 131084 | not supported by the TeX-rule layout: horizBrace |
+| `\underrightarrow{AB}` | text | 10 | 16466 | not supported by the TeX-rule layout: \underrightarrow |
+| `\underrightarrow{AB}` | display | 10 | 16466 | not supported by the TeX-rule layout: \underrightarrow |
+| `\overbrace{a+b+c}^{3}` | text | 10 | 112724 | not supported by the TeX-rule layout: \overbrace |
+| `\overbrace{a+b+c}^{3}` | display | 10 | 112724 | not supported by the TeX-rule layout: \overbrace |
+| `\underbrace{a+b+c}_{3}` | text | 10 | 90878 | not supported by the TeX-rule layout: \underbrace |
+| `\underbrace{a+b+c}_{3}` | display | 10 | 90878 | not supported by the TeX-rule layout: \underbrace |
+| `\overbrace{x}` | text | 10 | 131084 | not supported by the TeX-rule layout: \overbrace |
+| `\overbrace{x}` | display | 10 | 131084 | not supported by the TeX-rule layout: \overbrace |
+| `\underbrace{x}` | text | 10 | 131084 | not supported by the TeX-rule layout: \underbrace |
+| `\underbrace{x}` | display | 10 | 131084 | not supported by the TeX-rule layout: \underbrace |
 | `\overset{a}{=}` | text | 10 | 0 | 1.0.3.0: char cmr10 655360 61 509726 240435 -87245, TeX kern 0 subtype 1 |
 | `\overset{a}{=}` | display | 10 | 0 | 1.0.3.0: char cmr10 655360 61 509726 240435 -87245, TeX kern 0 subtype 1 |
 | `\underset{a}{=}` | text | 10 | 0 | 1.0.0.0: char cmr10 655360 61 509726 240435 -87245, TeX kern 0 subtype 1 |
 | `\underset{a}{=}` | display | 10 | 0 | 1.0.0.0: char cmr10 655360 61 509726 240435 -87245, TeX kern 0 subtype 1 |
-| `\xrightarrow{a}` | text | 10 | 260762 | not supported by the TeX-rule layout: xArrow |
-| `\xrightarrow{a}` | display | 10 | 260762 | not supported by the TeX-rule layout: xArrow |
-| `\xleftarrow[b]{a}` | text | 10 | 260762 | not supported by the TeX-rule layout: xArrow |
-| `\xleftarrow[b]{a}` | display | 10 | 260762 | not supported by the TeX-rule layout: xArrow |
+| `\xrightarrow{a}` | text | 10 | 260762 | not supported by the TeX-rule layout: \xrightarrow |
+| `\xrightarrow{a}` | display | 10 | 260762 | not supported by the TeX-rule layout: \xrightarrow |
+| `\xleftarrow[b]{a}` | text | 10 | 260762 | not supported by the TeX-rule layout: \xleftarrow |
+| `\xleftarrow[b]{a}` | display | 10 | 260762 | not supported by the TeX-rule layout: \xleftarrow |
 | `\left( \begin{matrix}a&b\\c&d\end{matrix}\right)` | text | 10 | 0 | 1.2.0.3: hbox 996466 455111 0 shift 0 set 1 2 0.456604 (7), TeX hbox 996466 550500 235932 shift 0 set 1 2 0.456604 (10) |
 | `\left( \begin{matrix}a&b\\c&d\end{matrix}\right)` | display | 10 | 0 | 1.2.0.3: hbox 996466 455111 0 shift 0 set 1 2 0.456604 (7), TeX hbox 996466 550500 235932 shift 0 set 1 2 0.456604 (10) |
 | `\left( \begin{matrix}a&b&c\\d&e&f\\g&h&i\end{matrix}\right)` | text | 10 | 0 | 1.2.0.3: hbox 1032951 455111 0 shift 0 set 1 2 0.734962 (7), TeX hbox 1032951 550500 235932 shift 0 set 1 2 0.734962 (7) |
@@ -906,10 +925,10 @@ The formula, style and size, the largest difference in sp, and the first node th
 | `a\medspace b` | display | 10 | 0 | 2: glue 145632 72816 0 145632 0 subtype 99, TeX glue 145632 72816 0 145632 0 subtype 0 |
 | `a\thickspace b` | text | 10 | 0 | 2: glue 182040 182040 0 0 0 subtype 99, TeX glue 182040 182040 0 0 0 subtype 0 |
 | `a\thickspace b` | display | 10 | 0 | 2: glue 182040 182040 0 0 0 subtype 99, TeX glue 182040 182040 0 0 0 subtype 0 |
-| `a\negmedspace b` | text | 10 | 0 | 2: kern -145632 subtype 1, TeX glue -145632 -72816 0 -145632 0 subtype 0 |
-| `a\negmedspace b` | display | 10 | 0 | 2: kern -145632 subtype 1, TeX glue -145632 -72816 0 -145632 0 subtype 0 |
-| `a\negthickspace b` | text | 10 | 0 | 2: kern -182040 subtype 1, TeX glue -182040 -182040 0 0 0 subtype 0 |
-| `a\negthickspace b` | display | 10 | 0 | 2: kern -182040 subtype 1, TeX glue -182040 -182040 0 0 0 subtype 0 |
+| `a\negmedspace b` | text | 10 | 0 | 2: glue -145632 -72816 0 -145632 0 subtype 99, TeX glue -145632 -72816 0 -145632 0 subtype 0 |
+| `a\negmedspace b` | display | 10 | 0 | 2: glue -145632 -72816 0 -145632 0 subtype 99, TeX glue -145632 -72816 0 -145632 0 subtype 0 |
+| `a\negthickspace b` | text | 10 | 0 | 2: glue -182040 -182040 0 0 0 subtype 99, TeX glue -182040 -182040 0 0 0 subtype 0 |
+| `a\negthickspace b` | display | 10 | 0 | 2: glue -182040 -182040 0 0 0 subtype 99, TeX glue -182040 -182040 0 0 0 subtype 0 |
 | `a\mskip 5mu b` | text | 10 | 0 | 2: glue 182040 182040 0 0 0 subtype 99, TeX glue 182040 0 0 0 0 subtype 0 |
 | `a\mskip 5mu b` | display | 10 | 0 | 2: glue 182040 182040 0 0 0 subtype 99, TeX glue 182040 0 0 0 0 subtype 0 |
 | `\int f\,dx` | text | 10 | 0 | 5: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
@@ -976,8 +995,8 @@ The formula, style and size, the largest difference in sp, and the first node th
 | `a\bmod b\bmod c` | display | 10 | 0 | 2: kern 36408 subtype 1, TeX glue 0 0 0 0 0 subtype 98 |
 | `x\equiv y\pmod{m+n}` | text | 10 | 0 | 8: kern 291264 subtype 1, TeX kern 291264 subtype 3 |
 | `x\equiv y\pmod{m+n}` | display | 10 | 0 | 8: kern 291264 subtype 1, TeX kern 291264 subtype 3 |
-| `a\notin B` | text | 10 | 138217 | not supported by the TeX-rule layout: htmlmathml |
-| `a\notin B` | display | 10 | 138217 | not supported by the TeX-rule layout: htmlmathml |
+| `a\notin B` | text | 10 | 138217 | not supported by the TeX-rule layout: \notin |
+| `a\notin B` | display | 10 | 138217 | not supported by the TeX-rule layout: \notin |
 | `a\longrightarrow b` | text | 10 | 0 | 3.0: hbox 509726 0 0 shift 0 set 0 0 0.000000 (3), TeX hbox 0 0 0 shift 0 set 0 0 0 (0) |
 | `a\longrightarrow b` | display | 10 | 0 | 3.0: hbox 509726 0 0 shift 0 set 0 0 0.000000 (3), TeX hbox 0 0 0 shift 0 set 0 0 0 (0) |
 | `a\Longrightarrow b` | text | 10 | 0 | 4.0: kern -109224 subtype 1, TeX kern -109224 subtype 3 |
@@ -994,28 +1013,28 @@ The formula, style and size, the largest difference in sp, and the first node th
 | `a\Longleftarrow b` | display | 10 | 0 | 4.0: kern -109224 subtype 1, TeX kern -109224 subtype 3 |
 | `a\longmapsto b` | text | 10 | 0 | 4.0: hbox 509726 0 0 shift 0 set 0 0 0.000000 (3), TeX hbox 0 0 0 shift 0 set 0 0 0 (0) |
 | `a\longmapsto b` | display | 10 | 0 | 4.0: hbox 509726 0 0 shift 0 set 0 0 0.000000 (3), TeX hbox 0 0 0 shift 0 set 0 0 0 (0) |
-| `a\longleftrightarrow b` | text | 10 | 0 | 3: char cmsy10 655360 36 655361 240435 -87245, TeX char cmsy10 655360 32 655361 240435 -87245 |
-| `a\longleftrightarrow b` | display | 10 | 0 | 3: char cmsy10 655360 36 655361 240435 -87245, TeX char cmsy10 655360 32 655361 240435 -87245 |
+| `a\longleftrightarrow b` | text | 10 | 0 | 4.0: kern -109224 subtype 1, TeX kern -109224 subtype 3 |
+| `a\longleftrightarrow b` | display | 10 | 0 | 4.0: kern -109224 subtype 1, TeX kern -109224 subtype 3 |
 | `a\Longleftrightarrow b` | text | 10 | 0 | 4.0: kern -109224 subtype 1, TeX kern -109224 subtype 3 |
 | `a\Longleftrightarrow b` | display | 10 | 0 | 4.0: kern -109224 subtype 1, TeX kern -109224 subtype 3 |
 | `a\hookleftarrow b` | text | 10 | 0 | 4.0: kern -109224 subtype 1, TeX kern -109224 subtype 3 |
 | `a\hookleftarrow b` | display | 10 | 0 | 4.0: kern -109224 subtype 1, TeX kern -109224 subtype 3 |
 | `f\colon X\hookrightarrow Y` | text | 10 | 0 | 4: kern 72816 subtype 1, TeX glue 72816 0 0 0 0 subtype 0 |
 | `f\colon X\hookrightarrow Y` | display | 10 | 0 | 4: kern 72816 subtype 1, TeX glue 72816 0 0 0 0 subtype 0 |
-| `x\xrightarrow{f}y` | text | 10 | 238192 | not supported by the TeX-rule layout: xArrow |
-| `x\xrightarrow{f}y` | display | 10 | 238192 | not supported by the TeX-rule layout: xArrow |
-| `x\xrightarrow[g]{f}y` | text | 10 | 238192 | not supported by the TeX-rule layout: xArrow |
-| `x\xrightarrow[g]{f}y` | display | 10 | 238192 | not supported by the TeX-rule layout: xArrow |
+| `x\xrightarrow{f}y` | text | 10 | 238192 | not supported by the TeX-rule layout: \xrightarrow |
+| `x\xrightarrow{f}y` | display | 10 | 238192 | not supported by the TeX-rule layout: \xrightarrow |
+| `x\xrightarrow[g]{f}y` | text | 10 | 238192 | not supported by the TeX-rule layout: \xrightarrow |
+| `x\xrightarrow[g]{f}y` | display | 10 | 238192 | not supported by the TeX-rule layout: \xrightarrow |
 | `x\overset{f}{\longrightarrow}y` | text | 10 | 0 | 3.0.3.0: hbox 509726 0 0 shift 0 set 0 0 0.000000 (1), TeX kern 0 subtype 1 |
 | `x\overset{f}{\longrightarrow}y` | display | 10 | 0 | 3.0.3.0: hbox 509726 0 0 shift 0 set 0 0 0.000000 (1), TeX kern 0 subtype 1 |
-| `A\xleftarrow{\frac12}B` | text | 10 | 165067 | not supported by the TeX-rule layout: xArrow |
-| `A\xleftarrow{\frac12}B` | display | 10 | 165067 | not supported by the TeX-rule layout: xArrow |
+| `A\xleftarrow{\frac12}B` | text | 10 | 165067 | not supported by the TeX-rule layout: \xleftarrow |
+| `A\xleftarrow{\frac12}B` | display | 10 | 165067 | not supported by the TeX-rule layout: \xleftarrow |
 | `a\cong b` | text | 10 | 32768 | not supported by the TeX-rule layout: symbol \cong |
 | `a\cong b` | display | 10 | 32768 | not supported by the TeX-rule layout: symbol \cong |
 | `a\models b` | text | 10 | 14326 | not supported by the TeX-rule layout: symbol \models |
 | `a\models b` | display | 10 | 14326 | not supported by the TeX-rule layout: symbol \models |
-| `\hbar` | text | 10 | 23705 | not supported by the TeX-rule layout: symbol \hbar |
-| `\hbar` | display | 10 | 23705 | not supported by the TeX-rule layout: symbol \hbar |
+| `\hbar` | text | 10 | 0 | 1.1: kern -327672 subtype 1, TeX kern -327672 subtype 3 |
+| `\hbar` | display | 10 | 0 | 1.1: kern -327672 subtype 1, TeX kern -327672 subtype 3 |
 | `\checkmark` | text | 10 | 220 | not supported by the TeX-rule layout: symbol \checkmark |
 | `\checkmark` | display | 10 | 220 | not supported by the TeX-rule layout: symbol \checkmark |
 | `\begin{matrix}a&b\\c&d\end{matrix}` | text | 10 | 0 | 2.0.3: hbox 996466 455111 0 shift 0 set 1 2 0.456604 (7), TeX hbox 996466 550500 235932 shift 0 set 1 2 0.456604 (10) |
@@ -1096,12 +1115,12 @@ The formula, style and size, the largest difference in sp, and the first node th
 | `\begin{gathered}a\\bb\end{gathered}` | display | 10 | 218 | not supported by the TeX-rule layout: this array environment |
 | `\overset{\mathrm{def}}{=}` | text | 10 | 0 | 1.0.3.1: char cmr10 655360 61 509726 240435 -87245, TeX kern 0 subtype 1 |
 | `\overset{\mathrm{def}}{=}` | display | 10 | 0 | 1.0.3.1: char cmr10 655360 61 509726 240435 -87245, TeX kern 0 subtype 1 |
-| `\boxed{x}` | text | 10 | 52118 | not supported by the TeX-rule layout: enclose |
-| `\boxed{x}` | display | 10 | 52118 | not supported by the TeX-rule layout: enclose |
-| `\boxed{\frac12}` | text | 10 | 52429 | not supported by the TeX-rule layout: enclose |
-| `\boxed{\frac12}` | display | 10 | 52429 | not supported by the TeX-rule layout: enclose |
-| `\fbox{x}` | text | 10 | 52428 | not supported by the TeX-rule layout: enclose |
-| `\fbox{x}` | display | 10 | 52428 | not supported by the TeX-rule layout: enclose |
+| `\boxed{x}` | text | 10 | 52118 | not supported by the TeX-rule layout: \boxed |
+| `\boxed{x}` | display | 10 | 52118 | not supported by the TeX-rule layout: \boxed |
+| `\boxed{\frac12}` | text | 10 | 52429 | not supported by the TeX-rule layout: \boxed |
+| `\boxed{\frac12}` | display | 10 | 52429 | not supported by the TeX-rule layout: \boxed |
+| `\fbox{x}` | text | 10 | 52428 | not supported by the TeX-rule layout: \fbox |
+| `\fbox{x}` | display | 10 | 52428 | not supported by the TeX-rule layout: \fbox |
 | `\tfrac{1}{2}\,\cdot\,x` | text | 10 | 0 | 2: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
 | `\tfrac{1}{2}\,\cdot\,x` | display | 10 | 0 | 2: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
 | `\left(a\atop b\right)` | text | 10 | 42032 | not supported by the TeX-rule layout: \over, \atop, \choose, \above or glue with plus or minus |
@@ -1130,18 +1149,18 @@ The formula, style and size, the largest difference in sp, and the first node th
 | `\radical"270370{x}` | display | 10 | none | KaTeX parse error: Undefined control sequence: \radical at position 1: \̲r̲a̲d̲i̲c̲a̲l̲"270370{x} |
 | `\skew{3}\hat{x}` | text | 10 | none | KaTeX parse error: Undefined control sequence: \skew at position 1: \̲s̲k̲e̲w̲{3}\hat{x} |
 | `\skew{3}\hat{x}` | display | 10 | none | KaTeX parse error: Undefined control sequence: \skew at position 1: \̲s̲k̲e̲w̲{3}\hat{x} |
-| `\vcenter{\hbox{x}}` | text | 10 | 144 | not supported by the TeX-rule layout: vcenter |
-| `\vcenter{\hbox{x}}` | display | 10 | 144 | not supported by the TeX-rule layout: vcenter |
+| `\vcenter{\hbox{x}}` | text | 10 | 144 | not supported by the TeX-rule layout: \vcenter |
+| `\vcenter{\hbox{x}}` | display | 10 | 144 | not supported by the TeX-rule layout: \vcenter |
 | `\raise2pt\hbox{x}` | text | 10 | none | KaTeX parse error: Undefined control sequence: \raise at position 1: \̲r̲a̲i̲s̲e̲2pt\hbox{x} |
 | `\raise2pt\hbox{x}` | display | 10 | none | KaTeX parse error: Undefined control sequence: \raise at position 1: \̲r̲a̲i̲s̲e̲2pt\hbox{x} |
 | `\lower2pt\hbox{x}` | text | 10 | none | KaTeX parse error: Undefined control sequence: \lower at position 1: \̲l̲o̲w̲e̲r̲2pt\hbox{x} |
 | `\lower2pt\hbox{x}` | display | 10 | none | KaTeX parse error: Undefined control sequence: \lower at position 1: \̲l̲o̲w̲e̲r̲2pt\hbox{x} |
 | `\mathsurround=3pt a` | text | 10 | none | KaTeX parse error: Undefined control sequence: \mathsurround at position 1: \̲m̲a̲t̲h̲s̲u̲r̲r̲o̲u̲n̲d̲=3pt a |
 | `\mathsurround=3pt a` | display | 10 | none | KaTeX parse error: Undefined control sequence: \mathsurround at position 1: \̲m̲a̲t̲h̲s̲u̲r̲r̲o̲u̲n̲d̲=3pt a |
-| `\rule{1pt}{1em}` | text | 10 | 0 | not supported by the TeX-rule layout: rule |
-| `\rule{1pt}{1em}` | display | 10 | 0 | not supported by the TeX-rule layout: rule |
-| `\rule[-2pt]{3pt}{2pt}` | text | 10 | 0 | not supported by the TeX-rule layout: rule |
-| `\rule[-2pt]{3pt}{2pt}` | display | 10 | 0 | not supported by the TeX-rule layout: rule |
+| `\rule{1pt}{1em}` | text | 10 | 0 | not supported by the TeX-rule layout: \rule |
+| `\rule{1pt}{1em}` | display | 10 | 0 | not supported by the TeX-rule layout: \rule |
+| `\rule[-2pt]{3pt}{2pt}` | text | 10 | 0 | not supported by the TeX-rule layout: \rule |
+| `\rule[-2pt]{3pt}{2pt}` | display | 10 | 0 | not supported by the TeX-rule layout: \rule |
 | `x\hbox to 10pt{\hfil a}y` | text | 10 | none | KaTeX parse error: Undefined control sequence: \hfil at position 16: x\hbox to 10pt{\̲h̲f̲i̲l̲ ̲a}y |
 | `x\hbox to 10pt{\hfil a}y` | display | 10 | none | KaTeX parse error: Undefined control sequence: \hfil at position 16: x\hbox to 10pt{\̲h̲f̲i̲l̲ ̲a}y |
 | `\mathchar"0161` | text | 10 | none | KaTeX parse error: Undefined control sequence: \mathchar at position 1: \̲m̲a̲t̲h̲c̲h̲a̲r̲"0161 |
@@ -1182,6 +1201,218 @@ The formula, style and size, the largest difference in sp, and the first node th
 | `a+\cdots.` | display | 10 | 0 | 6: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
 | `\left(a,\dots\right)` | text | 10 | 0 | 1.5: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
 | `\left(a,\dots\right)` | display | 10 | 0 | 1.5: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `\sqrt{\begin{matrix}a\\b\\c\end{matrix}}` | text | 10 | 0 | 1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\begin{matrix}a\\b\\c\end{matrix}}` | display | 10 | 0 | 1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\begin{matrix}a\\b\\c\\d\end{matrix}}` | text | 10 | 0 | 1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\begin{matrix}a\\b\\c\\d\end{matrix}}` | display | 10 | 0 | 1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\begin{matrix}a\\b\\c\\d\\e\end{matrix}}` | text | 10 | 0 | 1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\begin{matrix}a\\b\\c\\d\\e\end{matrix}}` | display | 10 | 0 | 1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\begin{matrix}a\\b\\c\\d\\e\\f\end{matrix}}` | text | 10 | 0 | 1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\begin{matrix}a\\b\\c\\d\\e\\f\end{matrix}}` | display | 10 | 0 | 1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\begin{matrix}a\\b\\c\\d\\e\\f\\g\end{matrix}}` | text | 10 | 0 | 1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\begin{matrix}a\\b\\c\\d\\e\\f\\g\end{matrix}}` | display | 10 | 0 | 1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}}` | text | 10 | 0 | 1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}}` | display | 10 | 0 | 1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\sqrt{\sqrt{\dfrac{\dfrac ab}{c}}}}` | text | 10 | 0 | 1.1.3.1.3.1.3.0.1.0.0.0: hbox 78643 0 0 shift -163840 set 0 0 0.000000 (0), TeX hbox 503702 725524 449545 shift 0 set 0 0 0 (3) |
+| `\sqrt{\sqrt{\sqrt{\dfrac{\dfrac ab}{c}}}}` | display | 10 | 0 | 1.1.3.1.3.1.3.0.1.0.0.0: hbox 78643 0 0 shift -163840 set 0 0 0.000000 (0), TeX hbox 503702 725524 449545 shift 0 set 0 0 0 (3) |
+| `\sqrt{\sqrt{\dfrac{\dfrac ab}{\dfrac cd}}}` | text | 10 | 0 | 1.1.3.1.3.0.1.0.0.0: hbox 78643 0 0 shift -163840 set 0 0 0.000000 (0), TeX hbox 503702 725524 449545 shift 0 set 0 0 0 (3) |
+| `\sqrt{\sqrt{\dfrac{\dfrac ab}{\dfrac cd}}}` | display | 10 | 0 | 1.1.3.1.3.0.1.0.0.0: hbox 78643 0 0 shift -163840 set 0 0 0.000000 (0), TeX hbox 503702 725524 449545 shift 0 set 0 0 0 (3) |
+| `\sqrt[3]{\sum_{i=1}^{n} x_i^3}` | text | 10 | 0 | 1.0: kern 0 subtype 1, TeX kern 0 subtype 3 |
+| `\sqrt[3]{\sum_{i=1}^{n} x_i^3}` | display | 10 | 0 | 1.0: kern 0 subtype 1, TeX kern 0 subtype 3 |
+| `\sqrt[n]{\begin{matrix}a\\b\\c\\d\end{matrix}}` | text | 10 | 0 | 1.0: kern 0 subtype 1, TeX kern 0 subtype 3 |
+| `\sqrt[n]{\begin{matrix}a\\b\\c\\d\end{matrix}}` | display | 10 | 0 | 1.0: kern 0 subtype 1, TeX kern 0 subtype 3 |
+| `x^{\sqrt{\begin{matrix}a\\b\\c\end{matrix}}}` | text | 10 | 0 | 2.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `x^{\sqrt{\begin{matrix}a\\b\\c\end{matrix}}}` | display | 10 | 0 | 2.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `x^{y^{\sqrt{\begin{matrix}a\\b\\c\end{matrix}}}}` | text | 10 | 0 | 2.2.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `x^{y^{\sqrt{\begin{matrix}a\\b\\c\end{matrix}}}}` | display | 10 | 0 | 2.2.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `x_{\sqrt{\dfrac{\dfrac ab}{c}}}` | text | 10 | 0 | 2.1.3.0.1.0.0.0: hbox 78643 0 0 shift -163840 set 0 0 0.000000 (0), TeX hbox 503702 725524 449545 shift 0 set 0 0 0 (3) |
+| `x_{\sqrt{\dfrac{\dfrac ab}{c}}}` | display | 10 | 0 | 2.1.3.0.1.0.0.0: hbox 78643 0 0 shift -163840 set 0 0 0.000000 (0), TeX hbox 503702 725524 449545 shift 0 set 0 0 0 (3) |
+| `\sqrt{\int_0^1 \dfrac{\dfrac ab}{c}\,dx}+1` | text | 10 | 0 | 1.1.3.3.0.0.1.0.0.0: hbox 78643 0 0 shift -163840 set 0 0 0.000000 (0), TeX hbox 503702 725524 449545 shift 0 set 0 0 0 (3) |
+| `\sqrt{\int_0^1 \dfrac{\dfrac ab}{c}\,dx}+1` | display | 10 | 0 | 1.1.3.3.0.0.1.0.0.0: hbox 78643 0 0 shift -163840 set 0 0 0.000000 (0), TeX hbox 503702 725524 449545 shift 0 set 0 0 0 (3) |
+| `\frac{1}{\sqrt{\dfrac{\dfrac ab}{\dfrac cd}}}` | text | 10 | 0 | 1.0.1.4.1.3.0.1.0.0.0: hbox 78643 0 0 shift -163840 set 0 0 0.000000 (0), TeX hbox 503702 725524 449545 shift 0 set 0 0 0 (3) |
+| `\frac{1}{\sqrt{\dfrac{\dfrac ab}{\dfrac cd}}}` | display | 10 | 0 | 1.0.1.4.1.3.0.1.0.0.0: hbox 78643 0 0 shift -163840 set 0 0 0.000000 (0), TeX hbox 503702 725524 449545 shift 0 set 0 0 0 (3) |
+| `\left(\sqrt{\begin{matrix}a\\b\\c\\d\\e\end{matrix}}\right)^2` | text | 10 | 0 | 1.1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left(\sqrt{\begin{matrix}a\\b\\c\\d\\e\end{matrix}}\right)^2` | display | 10 | 0 | 1.1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\dfrac{\dfrac ab}{\dfrac cd}}^{2}_{i}` | text | 10 | 0 | 1.1.3.0.1.0.0.0: hbox 78643 0 0 shift -163840 set 0 0 0.000000 (0), TeX hbox 503702 725524 449545 shift 0 set 0 0 0 (3) |
+| `\sqrt{\dfrac{\dfrac ab}{\dfrac cd}}^{2}_{i}` | display | 10 | 0 | 1.1.3.0.1.0.0.0: hbox 78643 0 0 shift -163840 set 0 0 0.000000 (0), TeX hbox 503702 725524 449545 shift 0 set 0 0 0 (3) |
+| `\left(\begin{matrix}a\\b\\c\end{matrix}\right)` | text | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left(\begin{matrix}a\\b\\c\end{matrix}\right)` | display | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left(\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right)` | text | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left(\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right)` | display | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left(\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right)` | text | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left(\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right)` | display | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left[\begin{matrix}a\\b\\c\end{matrix}\right]` | text | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left[\begin{matrix}a\\b\\c\end{matrix}\right]` | display | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left[\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right]` | text | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left[\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right]` | display | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left[\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right]` | text | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left[\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right]` | display | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\{\begin{matrix}a\\b\\c\end{matrix}\right\}` | text | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\{\begin{matrix}a\\b\\c\end{matrix}\right\}` | display | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\{\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\}` | text | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\{\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\}` | display | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\{\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\}` | text | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\{\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\}` | display | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\|\begin{matrix}a\\b\\c\end{matrix}\right\|` | text | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\|\begin{matrix}a\\b\\c\end{matrix}\right\|` | display | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\|\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\|` | text | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\|\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\|` | display | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\|\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\|` | text | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\|\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\|` | display | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\\|\begin{matrix}a\\b\\c\end{matrix}\right\\|` | text | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\\|\begin{matrix}a\\b\\c\end{matrix}\right\\|` | display | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\\|\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\\|` | text | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\\|\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\\|` | display | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\\|\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\\|` | text | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\\|\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\\|` | display | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lfloor\begin{matrix}a\\b\\c\end{matrix}\right\rfloor` | text | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lfloor\begin{matrix}a\\b\\c\end{matrix}\right\rfloor` | display | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lfloor\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\rfloor` | text | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lfloor\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\rfloor` | display | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lfloor\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\rfloor` | text | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lfloor\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\rfloor` | display | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\uparrow\begin{matrix}a\\b\\c\end{matrix}\right\downarrow` | text | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\uparrow\begin{matrix}a\\b\\c\end{matrix}\right\downarrow` | display | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\uparrow\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\downarrow` | text | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\uparrow\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\downarrow` | display | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\uparrow\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\downarrow` | text | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\uparrow\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\downarrow` | display | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\Uparrow\begin{matrix}a\\b\\c\end{matrix}\right\Updownarrow` | text | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\Uparrow\begin{matrix}a\\b\\c\end{matrix}\right\Updownarrow` | display | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\Uparrow\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\Updownarrow` | text | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\Uparrow\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\Updownarrow` | display | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\Uparrow\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\Updownarrow` | text | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\Uparrow\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\Updownarrow` | display | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lmoustache\begin{matrix}a\\b\\c\end{matrix}\right\rmoustache` | text | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lmoustache\begin{matrix}a\\b\\c\end{matrix}\right\rmoustache` | display | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lmoustache\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\rmoustache` | text | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lmoustache\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\rmoustache` | display | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lmoustache\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\rmoustache` | text | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lmoustache\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\rmoustache` | display | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lgroup\begin{matrix}a\\b\\c\end{matrix}\right\rgroup` | text | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lgroup\begin{matrix}a\\b\\c\end{matrix}\right\rgroup` | display | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lgroup\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\rgroup` | text | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lgroup\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\rgroup` | display | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lgroup\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\rgroup` | text | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lgroup\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\rgroup` | display | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\langle\begin{matrix}a\\b\\c\end{matrix}\right\rangle` | text | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\langle\begin{matrix}a\\b\\c\end{matrix}\right\rangle` | display | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\langle\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\rangle` | text | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\langle\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\rangle` | display | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\langle\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\rangle` | text | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\langle\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\rangle` | display | 10 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\operatorname{max}_x f` | text | 10 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\operatorname{max}_x f` | display | 10 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\operatorname{lim}_{n} a_n` | text | 10 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\operatorname{lim}_{n} a_n` | display | 10 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\operatorname{sup}_x^y f` | text | 10 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\operatorname{sup}_x^y f` | display | 10 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\operatorname*{max}_x f` | text | 10 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\operatorname*{max}_x f` | display | 10 | 0 | 1.0.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\operatorname{det}_n A` | text | 10 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\operatorname{det}_n A` | display | 10 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\max_x f` | text | 10 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\max_x f` | display | 10 | 0 | 1.0.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\operatorname{tr}_n A` | text | 10 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\operatorname{tr}_n A` | display | 10 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `a\negthickspace b` | text | 10 | 0 | 2: glue -182040 -182040 0 0 0 subtype 99, TeX glue -182040 -182040 0 0 0 subtype 0 |
+| `a\negthickspace b` | display | 10 | 0 | 2: glue -182040 -182040 0 0 0 subtype 99, TeX glue -182040 -182040 0 0 0 subtype 0 |
+| `a\negmedspace b` | text | 10 | 0 | 2: glue -145632 -72816 0 -145632 0 subtype 99, TeX glue -145632 -72816 0 -145632 0 subtype 0 |
+| `a\negmedspace b` | display | 10 | 0 | 2: glue -145632 -72816 0 -145632 0 subtype 99, TeX glue -145632 -72816 0 -145632 0 subtype 0 |
+| `a\negthinspace b` | text | 10 | 0 | 2: glue -109224 0 0 0 0 subtype 99, TeX glue -109224 0 0 0 0 subtype 0 |
+| `a\negthinspace b` | display | 10 | 0 | 2: glue -109224 0 0 0 0 subtype 99, TeX glue -109224 0 0 0 0 subtype 0 |
+| `a\negthickspace\negmedspace b` | text | 10 | 0 | 2: glue -182040 -182040 0 0 0 subtype 99, TeX glue -182040 -182040 0 0 0 subtype 0 |
+| `a\negthickspace\negmedspace b` | display | 10 | 0 | 2: glue -182040 -182040 0 0 0 subtype 99, TeX glue -182040 -182040 0 0 0 subtype 0 |
+| `x_{a\negthickspace b}` | text | 10 | 0 | 2.1: glue -149175 -149175 0 0 0 subtype 99, TeX glue -149175 -149175 0 0 0 subtype 0 |
+| `x_{a\negthickspace b}` | display | 10 | 0 | 2.1: glue -149175 -149175 0 0 0 subtype 99, TeX glue -149175 -149175 0 0 0 subtype 0 |
+| `\sqrt[3]{a\cdots b}+(c\cdots)` | text | 10 | 0 | 1.0: kern 0 subtype 1, TeX kern 0 subtype 3 |
+| `\sqrt[3]{a\cdots b}+(c\cdots)` | display | 10 | 0 | 1.0: kern 0 subtype 1, TeX kern 0 subtype 3 |
+| `x_{a\cdots b}^{(c\cdots)}` | text | 10 | 0 | 2.0.3: glue 89505 0 0 0 0 subtype 99, TeX glue 89505 0 0 0 0 subtype 0 |
+| `x_{a\cdots b}^{(c\cdots)}` | display | 10 | 0 | 2.0.3: glue 89505 0 0 0 0 subtype 99, TeX glue 89505 0 0 0 0 subtype 0 |
+| `a\cdots\, b` | text | 10 | 0 | 4: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `a\cdots\, b` | display | 10 | 0 | 4: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `(a\ldots\,)` | text | 10 | 0 | 5: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `(a\ldots\,)` | display | 10 | 0 | 5: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `a\cdots\,` | text | 10 | 0 | 4: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `a\cdots\,` | display | 10 | 0 | 4: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `a\cdots` | text | 10 | 0 | 4: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `a\cdots` | display | 10 | 0 | 4: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `a+\cdots` | text | 10 | 0 | 6: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `a+\cdots` | display | 10 | 0 | 6: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `a\dots` | text | 10 | 0 | 4: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `a\dots` | display | 10 | 0 | 4: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `(a\dots)` | text | 10 | 0 | 5: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `(a\dots)` | display | 10 | 0 | 5: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `[a,\cdots]` | text | 10 | 0 | 6: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `[a,\cdots]` | display | 10 | 0 | 6: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `\{a,\dotsc\}` | text | 10 | 0 | 6: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `\{a,\dotsc\}` | display | 10 | 0 | 6: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `\langle a,\dotso\rangle` | text | 10 | 0 | 6: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `\langle a,\dotso\rangle` | display | 10 | 0 | 6: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `\lfloor a\cdots\rfloor^2` | text | 10 | 0 | 5: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `\lfloor a\cdots\rfloor^2` | display | 10 | 0 | 5: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `\left(a\cdots\right)+\cdots` | text | 10 | 0 | 1.4: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `\left(a\cdots\right)+\cdots` | display | 10 | 0 | 1.4: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `\{a\cdots\}_i` | text | 10 | 0 | 5: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `\{a\cdots\}_i` | display | 10 | 0 | 5: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `a\cdots\rbrace` | text | 10 | 0 | 4: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `a\cdots\rbrace` | display | 10 | 0 | 4: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `a\cdots\bigr)` | text | 10 | 0 | 4: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `a\cdots\bigr)` | display | 10 | 0 | 4: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `a\cdots\bigl(b` | text | 10 | 0 | 5.1: hbox 300375 26213 760226 shift -530846 set 0 0 0.000000 (1), TeX hbox 300375 557059 229380 shift 0 set 0 0 0 (3) |
+| `a\cdots\bigl(b` | display | 10 | 0 | 5.1: hbox 300375 26213 760226 shift -530846 set 0 0 0.000000 (1), TeX hbox 300375 557059 229380 shift 0 set 0 0 0 (3) |
+| `a\cdots,b` | text | 10 | 0 | 4: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `a\cdots,b` | display | 10 | 0 | 4: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `a\dotso,b` | text | 10 | 0 | 4: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `a\dotso,b` | display | 10 | 0 | 4: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `a\dotsc;b` | text | 10 | 0 | 4: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `a\dotsc;b` | display | 10 | 0 | 4: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `a\dotsb.` | text | 10 | 0 | 4: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `a\dotsb.` | display | 10 | 0 | 4: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `a\dotsm)` | text | 10 | 0 | 4: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `a\dotsm)` | display | 10 | 0 | 4: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `a\dotsi)` | text | 10 | 0 | 2: glue -109224 0 0 0 0 subtype 99, TeX glue -109224 0 0 0 0 subtype 0 |
+| `a\dotsi)` | display | 10 | 0 | 2: glue -109224 0 0 0 0 subtype 99, TeX glue -109224 0 0 0 0 subtype 0 |
+| `a\cdots)^2` | text | 10 | 0 | 4: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `a\cdots)^2` | display | 10 | 0 | 4: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `\frac{a\cdots}{(b\cdots)}` | text | 10 | 0 | 1.0.1.4.3: glue 89505 0 0 0 0 subtype 99, TeX glue 89505 0 0 0 0 subtype 0 |
+| `\frac{a\cdots}{(b\cdots)}` | display | 10 | 0 | 1.0.1.4.4: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `\left[\displaystyle a\cdots\right]` | text | 10 | 0 | 1.4: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `\left[\displaystyle a\cdots\right]` | display | 10 | 0 | 1.4: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `\begin{pmatrix}a&\cdots\\ \cdots&b\end{pmatrix}` | text | 10 | 0 | 1.2.0.3: hbox 1419943 291271 0 shift 0 set 0 0 0.000000 (7), TeX hbox 1419943 550500 235932 shift 0 set 0 0 0 (10) |
+| `\begin{pmatrix}a&\cdots\\ \cdots&b\end{pmatrix}` | display | 10 | 0 | 1.2.0.3: hbox 1419943 291271 0 shift 0 set 0 0 0.000000 (7), TeX hbox 1419943 550500 235932 shift 0 set 0 0 0 (10) |
+| `a_1\cdots a_n\cdots` | text | 10 | 0 | 10: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `a_1\cdots a_n\cdots` | display | 10 | 0 | 10: glue 109224 0 0 0 0 subtype 99, TeX glue 109224 0 0 0 0 subtype 0 |
+| `a\longleftrightarrow b` | text | 10 | 0 | 4.0: kern -109224 subtype 1, TeX kern -109224 subtype 3 |
+| `a\longleftrightarrow b` | display | 10 | 0 | 4.0: kern -109224 subtype 1, TeX kern -109224 subtype 3 |
+| `x\longmapsto y` | text | 10 | 0 | 4.0: hbox 509726 0 0 shift 0 set 0 0 0.000000 (3), TeX hbox 0 0 0 shift 0 set 0 0 0 (0) |
+| `x\longmapsto y` | display | 10 | 0 | 4.0: hbox 509726 0 0 shift 0 set 0 0 0.000000 (3), TeX hbox 0 0 0 shift 0 set 0 0 0 (0) |
+| `x\hookrightarrow y` | text | 10 | 0 | 4.0: kern -109224 subtype 1, TeX kern -109224 subtype 3 |
+| `x\hookrightarrow y` | display | 10 | 0 | 4.0: kern -109224 subtype 1, TeX kern -109224 subtype 3 |
+| `x\hookleftarrow y` | text | 10 | 0 | 4.0: kern -109224 subtype 1, TeX kern -109224 subtype 3 |
+| `x\hookleftarrow y` | display | 10 | 0 | 4.0: kern -109224 subtype 1, TeX kern -109224 subtype 3 |
+| `\hat{\hat{AB}}` | text | 10 | 0 | 1.2.2.1: kern 109230 subtype 0, TeX kern 109230 subtype 1 |
+| `\hat{\hat{AB}}` | display | 10 | 0 | 1.2.2.1: kern 109230 subtype 0, TeX kern 109230 subtype 1 |
+| `\hat{\hat{x}}^2` | text | 10 | 0 | 1.2.2.1: kern 36410 subtype 0, TeX kern 36410 subtype 1 |
+| `\hat{\hat{x}}^2` | display | 10 | 0 | 1.2.2.1: kern 36410 subtype 0, TeX kern 36410 subtype 1 |
+| `\bar{\hat{x}}_i` | text | 10 | 0 | 1.2.2.1: kern 36410 subtype 0, TeX kern 36410 subtype 1 |
+| `\bar{\hat{x}}_i` | display | 10 | 0 | 1.2.2.1: kern 36410 subtype 0, TeX kern 36410 subtype 1 |
+| `e^{\hat{\hat{x}}}` | text | 10 | 0 | 2.0.2.2.1: kern 28216 subtype 0, TeX kern 28216 subtype 1 |
+| `e^{\hat{\hat{x}}}` | display | 10 | 0 | 2.0.2.2.1: kern 28216 subtype 0, TeX kern 28216 subtype 1 |
+| `\hat{\bar{\dot{x}}}` | text | 10 | 0 | 1.2.2.2.1: kern 36410 subtype 0, TeX kern 36410 subtype 1 |
+| `\hat{\bar{\dot{x}}}` | display | 10 | 0 | 1.2.2.2.1: kern 36410 subtype 0, TeX kern 36410 subtype 1 |
+| `\hat{\bar{\mathbf{x}}}` | text | 10 | 0 | 1.2.2.1: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\hat{\bar{\mathbf{x}}}` | display | 10 | 0 | 1.2.2.1: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\hat{\bar{\mathcal{A}}}` | text | 10 | 0 | 1.2.2.1: kern 254870 subtype 0, TeX kern 254870 subtype 1 |
+| `\hat{\bar{\mathcal{A}}}` | display | 10 | 0 | 1.2.2.1: kern 254870 subtype 0, TeX kern 254870 subtype 1 |
+| `\hat{\hat{x_1}}` | text | 10 | 0 | 1.2.2.1: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\hat{\hat{x_1}}` | display | 10 | 0 | 1.2.2.1: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\ointop_C f` | text | 10 | none | KaTeX parse error: Undefined control sequence: \ointop at position 1: \̲o̲i̲n̲t̲o̲p̲_C f |
+| `\ointop_C f` | display | 10 | none | KaTeX parse error: Undefined control sequence: \ointop at position 1: \̲o̲i̲n̲t̲o̲p̲_C f |
+| `\hbar\omega` | text | 10 | 0 | 1.1: kern -327672 subtype 1, TeX kern -327672 subtype 3 |
+| `\hbar\omega` | display | 10 | 0 | 1.1: kern -327672 subtype 1, TeX kern -327672 subtype 3 |
+| `x^{\hbar}` | text | 10 | 0 | 2.1: kern -268515 subtype 1, TeX kern -268515 subtype 3 |
+| `x^{\hbar}` | display | 10 | 0 | 2.1: kern -268515 subtype 1, TeX kern -268515 subtype 3 |
 | `\frac{\sin x}{x}` | text | 11 | 0 | 1.0.1.0.0.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
 | `\frac{\sin x}{x}` | display | 11 | 0 | 1.0.1.0.0.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
 | `\frac{a}{\frac{b}{c}}` | text | 11 | 0 | 1.0.1.4.0: hbox 78643 0 0 shift -131072 set 0 0 0.000000 (0), TeX hbox 377150 487413 205608 shift 0 set 0 0 0 (3) |
@@ -1290,8 +1521,6 @@ The formula, style and size, the largest difference in sp, and the first node th
 | `x_{\binom{n}{k}}` | display | 11 | 0 | 2.0: hbox 279075 538214 179404 shift 1 set 0 0 0.000000 (1), TeX hbox 279075 538213 179405 shift 0 set 0 0 0 (1) |
 | `x^{\sqrt{\frac12}}_{\frac{\frac12}{3}}` | text | 11 | 0 | 2.2.1.0.0: hbox 78643 0 0 shift -98304 set 0 0 0.000000 (0), TeX hbox 397581 407675 183748 shift 0 set 0 0 0 (3) |
 | `x^{\sqrt{\frac12}}_{\frac{\frac12}{3}}` | display | 11 | 0 | 2.2.1.0.0: hbox 78643 0 0 shift -98304 set 0 0 0.000000 (0), TeX hbox 397581 407675 183748 shift 0 set 0 0 0 (3) |
-| `x^{\scriptscriptstyle\sqrt2}` | text | 11 | 1218 | 2: hbox 666276 365721 47811 shift -260418 set 0 0 0.000000 (2), TeX hbox 666276 364503 47811 shift -260418 set 0 0 0 (2) |
-| `x^{\scriptscriptstyle\sqrt2}` | display | 11 | 1218 | 2: hbox 666276 365721 47811 shift -296299 set 0 0 0.000000 (2), TeX hbox 666276 364503 47811 shift -296299 set 0 0 0 (2) |
 | `\lim_{n\to\infty}x_n` | text | 11 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
 | `\lim_{n\to\infty}x_n` | display | 11 | 0 | 1.0.1: kern 0 subtype 0, TeX kern 0 subtype 1 |
 | `F_{\mu\nu}^{\ \ \alpha}` | text | 11 | 0 | 2.0.0: glue 238967 119484 0 79656 0 subtype 0, TeX glue 238967 119484 0 79656 0 subtype 13 |
@@ -1324,8 +1553,8 @@ The formula, style and size, the largest difference in sp, and the first node th
 | `\genfrac{\{}{\}}{0pt}{1}{a}{b}` | display | 11 | 0 | 1.0: hbox 1133111 609979 251172 shift 0 set 0 0 0.000000 (1), TeX hbox 418612 609979 251172 shift 0 set 0 0 0 (1) |
 | `\genfrac{\langle}{\rangle}{0pt}{2}{a}{b}` | text | 11 | 0 | 1.0: hbox 823525 538213 205608 shift 0 set 0 0 0.000000 (1), TeX hbox 279075 538213 179405 shift 0 set 0 0 0 (1) |
 | `\genfrac{\langle}{\rangle}{0pt}{2}{a}{b}` | display | 11 | 0 | 1.0: hbox 823525 538213 205608 shift 0 set 0 0 0.000000 (1), TeX hbox 279075 538213 179405 shift 0 set 0 0 0 (1) |
-| `\genfrac{\|}{\|}{0.8pt}{3}{x+1}{y}` | text | 11 | 241392 | 1: hbox 1039738 484965 245291 shift 0 set 0 0 0.000000 (1), TeX hbox 1281130 538213 245291 shift 0 set 0 0 0 (5) |
-| `\genfrac{\|}{\|}{0.8pt}{3}{x+1}{y}` | display | 11 | 241392 | 1: hbox 1039738 484965 245291 shift 0 set 0 0 0.000000 (1), TeX hbox 1281130 538213 245291 shift 0 set 0 0 0 (5) |
+| `\genfrac{\|}{\|}{0.8pt}{3}{x+1}{y}` | text | 11 | 0 | 1.0: hbox 1281130 538213 245291 shift 0 set 0 0 0.000000 (1), TeX hbox 199339 538213 179405 shift 0 set 0 0 0 (1) |
+| `\genfrac{\|}{\|}{0.8pt}{3}{x+1}{y}` | display | 11 | 0 | 1.0: hbox 1281130 538213 245291 shift 0 set 0 0 0.000000 (1), TeX hbox 199339 538213 179405 shift 0 set 0 0 0 (1) |
 | `\genfrac{(}{]}{0pt}{}{a}{b}` | text | 11 | 0 | 1.0: hbox 923806 609979 251172 shift 0 set 0 0 0.000000 (3), TeX hbox 328910 609979 251172 shift 0 set 0 0 0 (1) |
 | `\genfrac{(}{]}{0pt}{}{a}{b}` | display | 11 | 0 | 1.0: hbox 1286320 1040555 681748 shift 0 set 0 0 0.000000 (3), TeX hbox 528249 1040555 681748 shift 0 set 0 0 0 (1) |
 | `\frac{1}{\frac{1}{\frac{1}{x}}}` | text | 11 | 0 | 1.0.1.4.0: hbox 78643 0 0 shift -131072 set 0 0 0.000000 (0), TeX hbox 589003 467751 480825 shift 0 set 0 0 0 (3) |
@@ -1790,106 +2019,60 @@ The formula, style and size, the largest difference in sp, and the first node th
 | `\exp\left(-x\right)` | display | 11 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
 | `\det\begin{pmatrix}a&b\\c&d\end{pmatrix}` | text | 11 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
 | `\det\begin{pmatrix}a&b\\c&d\end{pmatrix}` | display | 11 | 0 | 1.0.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
-| `\hat{\imath}` | text | 11 | 327 | not supported by the TeX-rule layout: htmlmathml |
-| `\hat{\imath}` | display | 11 | 327 | not supported by the TeX-rule layout: htmlmathml |
-| `\hat{\jmath}` | text | 11 | 22 | not supported by the TeX-rule layout: htmlmathml |
-| `\hat{\jmath}` | display | 11 | 22 | not supported by the TeX-rule layout: htmlmathml |
-| `\check{\imath}` | text | 11 | 327 | not supported by the TeX-rule layout: htmlmathml |
-| `\check{\imath}` | display | 11 | 327 | not supported by the TeX-rule layout: htmlmathml |
-| `\check{\jmath}` | text | 11 | 22 | not supported by the TeX-rule layout: htmlmathml |
-| `\check{\jmath}` | display | 11 | 22 | not supported by the TeX-rule layout: htmlmathml |
-| `\tilde{\imath}` | text | 11 | 327 | not supported by the TeX-rule layout: htmlmathml |
-| `\tilde{\imath}` | display | 11 | 327 | not supported by the TeX-rule layout: htmlmathml |
-| `\tilde{\jmath}` | text | 11 | 22 | not supported by the TeX-rule layout: htmlmathml |
-| `\tilde{\jmath}` | display | 11 | 22 | not supported by the TeX-rule layout: htmlmathml |
-| `\acute{\imath}` | text | 11 | 327 | not supported by the TeX-rule layout: htmlmathml |
-| `\acute{\imath}` | display | 11 | 327 | not supported by the TeX-rule layout: htmlmathml |
-| `\acute{\jmath}` | text | 11 | 22 | not supported by the TeX-rule layout: htmlmathml |
-| `\acute{\jmath}` | display | 11 | 22 | not supported by the TeX-rule layout: htmlmathml |
-| `\grave{\imath}` | text | 11 | 327 | not supported by the TeX-rule layout: htmlmathml |
-| `\grave{\imath}` | display | 11 | 327 | not supported by the TeX-rule layout: htmlmathml |
-| `\grave{\jmath}` | text | 11 | 22 | not supported by the TeX-rule layout: htmlmathml |
-| `\grave{\jmath}` | display | 11 | 22 | not supported by the TeX-rule layout: htmlmathml |
-| `\dot{\imath}` | text | 11 | 327 | not supported by the TeX-rule layout: htmlmathml |
-| `\dot{\imath}` | display | 11 | 327 | not supported by the TeX-rule layout: htmlmathml |
-| `\dot{\jmath}` | text | 11 | 22 | not supported by the TeX-rule layout: htmlmathml |
-| `\dot{\jmath}` | display | 11 | 22 | not supported by the TeX-rule layout: htmlmathml |
-| `\ddot{\imath}` | text | 11 | 327 | not supported by the TeX-rule layout: htmlmathml |
-| `\ddot{\imath}` | display | 11 | 327 | not supported by the TeX-rule layout: htmlmathml |
-| `\ddot{\jmath}` | text | 11 | 22 | not supported by the TeX-rule layout: htmlmathml |
-| `\ddot{\jmath}` | display | 11 | 22 | not supported by the TeX-rule layout: htmlmathml |
-| `\breve{\imath}` | text | 11 | 327 | not supported by the TeX-rule layout: htmlmathml |
-| `\breve{\imath}` | display | 11 | 327 | not supported by the TeX-rule layout: htmlmathml |
-| `\breve{\jmath}` | text | 11 | 22 | not supported by the TeX-rule layout: htmlmathml |
-| `\breve{\jmath}` | display | 11 | 22 | not supported by the TeX-rule layout: htmlmathml |
-| `\bar{\imath}` | text | 11 | 327 | not supported by the TeX-rule layout: htmlmathml |
-| `\bar{\imath}` | display | 11 | 327 | not supported by the TeX-rule layout: htmlmathml |
-| `\bar{\jmath}` | text | 11 | 22 | not supported by the TeX-rule layout: htmlmathml |
-| `\bar{\jmath}` | display | 11 | 22 | not supported by the TeX-rule layout: htmlmathml |
-| `\vec{\imath}` | text | 11 | 327 | not supported by the TeX-rule layout: htmlmathml |
-| `\vec{\imath}` | display | 11 | 327 | not supported by the TeX-rule layout: htmlmathml |
-| `\vec{\jmath}` | text | 11 | 318 | not supported by the TeX-rule layout: htmlmathml |
-| `\vec{\jmath}` | display | 11 | 318 | not supported by the TeX-rule layout: htmlmathml |
-| `\mathring{\imath}` | text | 11 | 327 | not supported by the TeX-rule layout: htmlmathml |
-| `\mathring{\imath}` | display | 11 | 327 | not supported by the TeX-rule layout: htmlmathml |
-| `\mathring{\jmath}` | text | 11 | 22 | not supported by the TeX-rule layout: htmlmathml |
-| `\mathring{\jmath}` | display | 11 | 22 | not supported by the TeX-rule layout: htmlmathml |
-| `\dddot x` | text | 11 | 142002 | not supported by the TeX-rule layout: raisebox |
-| `\dddot x` | display | 11 | 142002 | not supported by the TeX-rule layout: raisebox |
-| `\dddot{x}^2` | text | 11 | 143880 | not supported by the TeX-rule layout: raisebox |
-| `\dddot{x}^2` | display | 11 | 143880 | not supported by the TeX-rule layout: raisebox |
-| `\widehat{\widehat{x}}` | text | 11 | 0 | 1.0: hbox 0 518281 0 shift 5732 set 0 0 0.000000 (1), TeX hbox 0 518281 0 shift 25665 set 0 0 0 (1) |
-| `\widehat{\widehat{x}}` | display | 11 | 0 | 1.0: hbox 0 518281 0 shift 5732 set 0 0 0.000000 (1), TeX hbox 0 518281 0 shift 25665 set 0 0 0 (1) |
-| `\hat{\hat{x}}` | text | 11 | 0 | 1: vbox 410139 687718 0 shift 0 set 0 0 0.000000 (3), TeX vbox 450007 687718 0 shift 0 set 0 0 0 (3) |
-| `\hat{\hat{x}}` | display | 11 | 0 | 1: vbox 410139 687718 0 shift 0 set 0 0 0.000000 (3), TeX vbox 450007 687718 0 shift 0 set 0 0 0 (3) |
-| `\hat{\tilde{x}}` | text | 11 | 0 | 1: vbox 410139 668640 0 shift 0 set 0 0 0.000000 (3), TeX vbox 450007 668640 0 shift 0 set 0 0 0 (3) |
-| `\hat{\tilde{x}}` | display | 11 | 0 | 1: vbox 410139 668640 0 shift 0 set 0 0 0.000000 (3), TeX vbox 450007 668640 0 shift 0 set 0 0 0 (3) |
-| `\tilde{\hat{x}}` | text | 11 | 0 | 1: vbox 410139 668640 0 shift 0 set 0 0 0.000000 (3), TeX vbox 450007 668640 0 shift 0 set 0 0 0 (3) |
-| `\tilde{\hat{x}}` | display | 11 | 0 | 1: vbox 410139 668640 0 shift 0 set 0 0 0.000000 (3), TeX vbox 450007 668640 0 shift 0 set 0 0 0 (3) |
-| `\bar{\bar{x}}` | text | 11 | 0 | 1: vbox 410139 505920 0 shift 0 set 0 0 0.000000 (3), TeX vbox 450007 505920 0 shift 0 set 0 0 0 (3) |
-| `\bar{\bar{x}}` | display | 11 | 0 | 1: vbox 410139 505920 0 shift 0 set 0 0 0.000000 (3), TeX vbox 450007 505920 0 shift 0 set 0 0 0 (3) |
-| `\dot{\hat{x}}` | text | 11 | 0 | 1: vbox 410139 668640 0 shift 0 set 0 0 0.000000 (3), TeX vbox 450007 668640 0 shift 0 set 0 0 0 (3) |
-| `\dot{\hat{x}}` | display | 11 | 0 | 1: vbox 410139 668640 0 shift 0 set 0 0 0.000000 (3), TeX vbox 450007 668640 0 shift 0 set 0 0 0 (3) |
-| `\ddot{\vec{x}}` | text | 11 | 0 | 1: vbox 410139 682992 0 shift 0 set 0 0 0.000000 (3), TeX vbox 450007 682992 0 shift 0 set 0 0 0 (3) |
-| `\ddot{\vec{x}}` | display | 11 | 0 | 1: vbox 410139 682992 0 shift 0 set 0 0 0.000000 (3), TeX vbox 450007 682992 0 shift 0 set 0 0 0 (3) |
-| `\vec{\dot{x}}` | text | 11 | 0 | 1: vbox 410139 682992 0 shift 0 set 0 0 0.000000 (3), TeX vbox 450007 682992 0 shift 0 set 0 0 0 (3) |
-| `\vec{\dot{x}}` | display | 11 | 0 | 1: vbox 410139 682992 0 shift 0 set 0 0 0.000000 (3), TeX vbox 450007 682992 0 shift 0 set 0 0 0 (3) |
-| `\hat{\bar{A}}` | text | 11 | 0 | 1: vbox 538215 778217 0 shift 0 set 0 0 0.000000 (3), TeX vbox 737559 778217 0 shift 0 set 0 0 0 (3) |
-| `\hat{\bar{A}}` | display | 11 | 0 | 1: vbox 538215 778217 0 shift 0 set 0 0 0.000000 (3), TeX vbox 737559 778217 0 shift 0 set 0 0 0 (3) |
-| `\acute{\grave{x}}` | text | 11 | 0 | 1: vbox 410139 687718 0 shift 0 set 0 0 0.000000 (3), TeX vbox 450007 687718 0 shift 0 set 0 0 0 (3) |
-| `\acute{\grave{x}}` | display | 11 | 0 | 1: vbox 410139 687718 0 shift 0 set 0 0 0.000000 (3), TeX vbox 450007 687718 0 shift 0 set 0 0 0 (3) |
-| `\check{\breve{y}}` | text | 11 | 0 | 1: vbox 377582 640376 139537 shift 0 set 0 0 0.000000 (3), TeX vbox 457318 640376 139537 shift 0 set 0 0 0 (3) |
-| `\check{\breve{y}}` | display | 11 | 0 | 1: vbox 377582 640376 139537 shift 0 set 0 0 0.000000 (3), TeX vbox 457318 640376 139537 shift 0 set 0 0 0 (3) |
-| `\vec{\vec{v}}` | text | 11 | 0 | 1: vbox 373594 716422 0 shift 0 set 0 0 0.000000 (3), TeX vbox 413462 716422 0 shift 0 set 0 0 0 (3) |
-| `\vec{\vec{v}}` | display | 11 | 0 | 1: vbox 373594 716422 0 shift 0 set 0 0 0.000000 (3), TeX vbox 413462 716422 0 shift 0 set 0 0 0 (3) |
-| `\dot{\dot{x}}` | text | 11 | 0 | 1: vbox 410139 649562 0 shift 0 set 0 0 0.000000 (3), TeX vbox 450007 649562 0 shift 0 set 0 0 0 (3) |
-| `\dot{\dot{x}}` | display | 11 | 0 | 1: vbox 410139 649562 0 shift 0 set 0 0 0.000000 (3), TeX vbox 450007 649562 0 shift 0 set 0 0 0 (3) |
-| `\tilde{\tilde{f}}` | text | 11 | 0 | 1: vbox 428580 838934 139537 shift 0 set 0 0 0.000000 (3), TeX vbox 667792 838934 139537 shift 0 set 0 0 0 (3) |
-| `\tilde{\tilde{f}}` | display | 11 | 0 | 1: vbox 428580 838934 139537 shift 0 set 0 0 0.000000 (3), TeX vbox 667792 838934 139537 shift 0 set 0 0 0 (3) |
+| `\dddot x` | text | 11 | 142002 | not supported by the TeX-rule layout: \dddot |
+| `\dddot x` | display | 11 | 142002 | not supported by the TeX-rule layout: \dddot |
+| `\dddot{x}^2` | text | 11 | 143880 | not supported by the TeX-rule layout: \dddot |
+| `\dddot{x}^2` | display | 11 | 143880 | not supported by the TeX-rule layout: \dddot |
+| `\hat{\hat{x}}` | text | 11 | 0 | 1.2.2.1: kern 39868 subtype 0, TeX kern 39868 subtype 1 |
+| `\hat{\hat{x}}` | display | 11 | 0 | 1.2.2.1: kern 39868 subtype 0, TeX kern 39868 subtype 1 |
+| `\hat{\tilde{x}}` | text | 11 | 0 | 1.2.2.1: kern 39868 subtype 0, TeX kern 39868 subtype 1 |
+| `\hat{\tilde{x}}` | display | 11 | 0 | 1.2.2.1: kern 39868 subtype 0, TeX kern 39868 subtype 1 |
+| `\tilde{\hat{x}}` | text | 11 | 0 | 1.2.2.1: kern 39868 subtype 0, TeX kern 39868 subtype 1 |
+| `\tilde{\hat{x}}` | display | 11 | 0 | 1.2.2.1: kern 39868 subtype 0, TeX kern 39868 subtype 1 |
+| `\bar{\bar{x}}` | text | 11 | 0 | 1.2.2.1: kern 39868 subtype 0, TeX kern 39868 subtype 1 |
+| `\bar{\bar{x}}` | display | 11 | 0 | 1.2.2.1: kern 39868 subtype 0, TeX kern 39868 subtype 1 |
+| `\dot{\hat{x}}` | text | 11 | 0 | 1.2.2.1: kern 39868 subtype 0, TeX kern 39868 subtype 1 |
+| `\dot{\hat{x}}` | display | 11 | 0 | 1.2.2.1: kern 39868 subtype 0, TeX kern 39868 subtype 1 |
+| `\ddot{\vec{x}}` | text | 11 | 0 | 1.2.2.1: kern 39868 subtype 0, TeX kern 39868 subtype 1 |
+| `\ddot{\vec{x}}` | display | 11 | 0 | 1.2.2.1: kern 39868 subtype 0, TeX kern 39868 subtype 1 |
+| `\vec{\dot{x}}` | text | 11 | 0 | 1.2.2.1: kern 39868 subtype 0, TeX kern 39868 subtype 1 |
+| `\vec{\dot{x}}` | display | 11 | 0 | 1.2.2.1: kern 39868 subtype 0, TeX kern 39868 subtype 1 |
+| `\hat{\bar{A}}` | text | 11 | 0 | 1.2.2.1: kern 199344 subtype 0, TeX kern 199344 subtype 1 |
+| `\hat{\bar{A}}` | display | 11 | 0 | 1.2.2.1: kern 199344 subtype 0, TeX kern 199344 subtype 1 |
+| `\acute{\grave{x}}` | text | 11 | 0 | 1.2.2.1: kern 39868 subtype 0, TeX kern 39868 subtype 1 |
+| `\acute{\grave{x}}` | display | 11 | 0 | 1.2.2.1: kern 39868 subtype 0, TeX kern 39868 subtype 1 |
+| `\check{\breve{y}}` | text | 11 | 0 | 1.2.2.1: kern 79736 subtype 0, TeX kern 79736 subtype 1 |
+| `\check{\breve{y}}` | display | 11 | 0 | 1.2.2.1: kern 79736 subtype 0, TeX kern 79736 subtype 1 |
+| `\vec{\vec{v}}` | text | 11 | 0 | 1.2.2.1: kern 39868 subtype 0, TeX kern 39868 subtype 1 |
+| `\vec{\vec{v}}` | display | 11 | 0 | 1.2.2.1: kern 39868 subtype 0, TeX kern 39868 subtype 1 |
+| `\dot{\dot{x}}` | text | 11 | 0 | 1.2.2.1: kern 39868 subtype 0, TeX kern 39868 subtype 1 |
+| `\dot{\dot{x}}` | display | 11 | 0 | 1.2.2.1: kern 39868 subtype 0, TeX kern 39868 subtype 1 |
+| `\tilde{\tilde{f}}` | text | 11 | 0 | 1.2.2.1: kern 239212 subtype 0, TeX kern 239212 subtype 1 |
+| `\tilde{\tilde{f}}` | display | 11 | 0 | 1.2.2.1: kern 239212 subtype 0, TeX kern 239212 subtype 1 |
 | `\overrightarrow{AB}` | text | 11 | 111320 | not supported by the TeX-rule layout: accent \overrightarrow |
 | `\overrightarrow{AB}` | display | 11 | 111320 | not supported by the TeX-rule layout: accent \overrightarrow |
 | `\overleftarrow{AB}` | text | 11 | 111320 | not supported by the TeX-rule layout: accent \overleftarrow |
 | `\overleftarrow{AB}` | display | 11 | 111320 | not supported by the TeX-rule layout: accent \overleftarrow |
 | `\overrightarrow{x}` | text | 11 | 111325 | not supported by the TeX-rule layout: accent \overrightarrow |
 | `\overrightarrow{x}` | display | 11 | 111325 | not supported by the TeX-rule layout: accent \overrightarrow |
-| `\underrightarrow{AB}` | text | 11 | 21088 | not supported by the TeX-rule layout: accentUnder |
-| `\underrightarrow{AB}` | display | 11 | 21088 | not supported by the TeX-rule layout: accentUnder |
-| `\overbrace{a+b+c}^{3}` | text | 11 | 100227 | not supported by the TeX-rule layout: horizBrace |
-| `\overbrace{a+b+c}^{3}` | display | 11 | 100227 | not supported by the TeX-rule layout: horizBrace |
-| `\underbrace{a+b+c}_{3}` | text | 11 | 76307 | not supported by the TeX-rule layout: horizBrace |
-| `\underbrace{a+b+c}_{3}` | display | 11 | 76307 | not supported by the TeX-rule layout: horizBrace |
-| `\overbrace{x}` | text | 11 | 143534 | not supported by the TeX-rule layout: horizBrace |
-| `\overbrace{x}` | display | 11 | 143534 | not supported by the TeX-rule layout: horizBrace |
-| `\underbrace{x}` | text | 11 | 143534 | not supported by the TeX-rule layout: horizBrace |
-| `\underbrace{x}` | display | 11 | 143534 | not supported by the TeX-rule layout: horizBrace |
+| `\underrightarrow{AB}` | text | 11 | 21088 | not supported by the TeX-rule layout: \underrightarrow |
+| `\underrightarrow{AB}` | display | 11 | 21088 | not supported by the TeX-rule layout: \underrightarrow |
+| `\overbrace{a+b+c}^{3}` | text | 11 | 100227 | not supported by the TeX-rule layout: \overbrace |
+| `\overbrace{a+b+c}^{3}` | display | 11 | 100227 | not supported by the TeX-rule layout: \overbrace |
+| `\underbrace{a+b+c}_{3}` | text | 11 | 76307 | not supported by the TeX-rule layout: \underbrace |
+| `\underbrace{a+b+c}_{3}` | display | 11 | 76307 | not supported by the TeX-rule layout: \underbrace |
+| `\overbrace{x}` | text | 11 | 143534 | not supported by the TeX-rule layout: \overbrace |
+| `\overbrace{x}` | display | 11 | 143534 | not supported by the TeX-rule layout: \overbrace |
+| `\underbrace{x}` | text | 11 | 143534 | not supported by the TeX-rule layout: \underbrace |
+| `\underbrace{x}` | display | 11 | 143534 | not supported by the TeX-rule layout: \underbrace |
 | `\overset{a}{=}` | text | 11 | 0 | 1.0.3.0: char cmr10 717619 61 558150 263276 -95534, TeX kern 0 subtype 1 |
 | `\overset{a}{=}` | display | 11 | 0 | 1.0.3.0: char cmr10 717619 61 558150 263276 -95534, TeX kern 0 subtype 1 |
 | `\underset{a}{=}` | text | 11 | 0 | 1.0.0.0: char cmr10 717619 61 558150 263276 -95534, TeX kern 0 subtype 1 |
 | `\underset{a}{=}` | display | 11 | 0 | 1.0.0.0: char cmr10 717619 61 558150 263276 -95534, TeX kern 0 subtype 1 |
-| `\xrightarrow{a}` | text | 11 | 325023 | not supported by the TeX-rule layout: xArrow |
-| `\xrightarrow{a}` | display | 11 | 325023 | not supported by the TeX-rule layout: xArrow |
-| `\xleftarrow[b]{a}` | text | 11 | 325023 | not supported by the TeX-rule layout: xArrow |
-| `\xleftarrow[b]{a}` | display | 11 | 325023 | not supported by the TeX-rule layout: xArrow |
+| `\xrightarrow{a}` | text | 11 | 325023 | not supported by the TeX-rule layout: \xrightarrow |
+| `\xrightarrow{a}` | display | 11 | 325023 | not supported by the TeX-rule layout: \xrightarrow |
+| `\xleftarrow[b]{a}` | text | 11 | 325023 | not supported by the TeX-rule layout: \xleftarrow |
+| `\xleftarrow[b]{a}` | display | 11 | 325023 | not supported by the TeX-rule layout: \xleftarrow |
 | `\left( \begin{matrix}a&b\\c&d\end{matrix}\right)` | text | 11 | 0 | 1.2.0.3: hbox 1028871 498346 0 shift 0 set 1 2 0.499977 (7), TeX hbox 1028871 623900 267389 shift 0 set 1 2 0.499977 (10) |
 | `\left( \begin{matrix}a&b\\c&d\end{matrix}\right)` | display | 11 | 0 | 1.2.0.3: hbox 1028871 498346 0 shift 0 set 1 2 0.499977 (7), TeX hbox 1028871 623900 267389 shift 0 set 1 2 0.499977 (10) |
 | `\left( \begin{matrix}a&b&c\\d&e&f\\g&h&i\end{matrix}\right)` | text | 11 | 0 | 1.2.0.3: hbox 1068822 498346 0 shift 0 set 1 2 0.804779 (7), TeX hbox 1068822 623900 267389 shift 0 set 1 2 0.804779 (7) |
@@ -2022,10 +2205,10 @@ The formula, style and size, the largest difference in sp, and the first node th
 | `a\medspace b` | display | 11 | 0 | 2: glue 159468 79734 0 159468 0 subtype 99, TeX glue 159468 79734 0 159468 0 subtype 0 |
 | `a\thickspace b` | text | 11 | 0 | 2: glue 199335 199335 0 0 0 subtype 99, TeX glue 199335 199335 0 0 0 subtype 0 |
 | `a\thickspace b` | display | 11 | 0 | 2: glue 199335 199335 0 0 0 subtype 99, TeX glue 199335 199335 0 0 0 subtype 0 |
-| `a\negmedspace b` | text | 11 | 0 | 2: kern -159468 subtype 1, TeX glue -159468 -79734 0 -159468 0 subtype 0 |
-| `a\negmedspace b` | display | 11 | 0 | 2: kern -159468 subtype 1, TeX glue -159468 -79734 0 -159468 0 subtype 0 |
-| `a\negthickspace b` | text | 11 | 0 | 2: kern -199335 subtype 1, TeX glue -199335 -199335 0 0 0 subtype 0 |
-| `a\negthickspace b` | display | 11 | 0 | 2: kern -199335 subtype 1, TeX glue -199335 -199335 0 0 0 subtype 0 |
+| `a\negmedspace b` | text | 11 | 0 | 2: glue -159468 -79734 0 -159468 0 subtype 99, TeX glue -159468 -79734 0 -159468 0 subtype 0 |
+| `a\negmedspace b` | display | 11 | 0 | 2: glue -159468 -79734 0 -159468 0 subtype 99, TeX glue -159468 -79734 0 -159468 0 subtype 0 |
+| `a\negthickspace b` | text | 11 | 0 | 2: glue -199335 -199335 0 0 0 subtype 99, TeX glue -199335 -199335 0 0 0 subtype 0 |
+| `a\negthickspace b` | display | 11 | 0 | 2: glue -199335 -199335 0 0 0 subtype 99, TeX glue -199335 -199335 0 0 0 subtype 0 |
 | `a\mskip 5mu b` | text | 11 | 0 | 2: glue 199335 199335 0 0 0 subtype 99, TeX glue 199335 0 0 0 0 subtype 0 |
 | `a\mskip 5mu b` | display | 11 | 0 | 2: glue 199335 199335 0 0 0 subtype 99, TeX glue 199335 0 0 0 0 subtype 0 |
 | `\int f\,dx` | text | 11 | 0 | 5: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
@@ -2092,8 +2275,8 @@ The formula, style and size, the largest difference in sp, and the first node th
 | `a\bmod b\bmod c` | display | 11 | 0 | 2: kern 39867 subtype 1, TeX glue 0 0 0 0 0 subtype 98 |
 | `x\equiv y\pmod{m+n}` | text | 11 | 0 | 8: kern 318936 subtype 1, TeX kern 318936 subtype 3 |
 | `x\equiv y\pmod{m+n}` | display | 11 | 0 | 8: kern 318936 subtype 1, TeX kern 318936 subtype 3 |
-| `a\notin B` | text | 11 | 151348 | not supported by the TeX-rule layout: htmlmathml |
-| `a\notin B` | display | 11 | 151348 | not supported by the TeX-rule layout: htmlmathml |
+| `a\notin B` | text | 11 | 151348 | not supported by the TeX-rule layout: \notin |
+| `a\notin B` | display | 11 | 151348 | not supported by the TeX-rule layout: \notin |
 | `a\longrightarrow b` | text | 11 | 0 | 3.0: hbox 558150 0 0 shift 0 set 0 0 0.000000 (3), TeX hbox 0 0 0 shift 0 set 0 0 0 (0) |
 | `a\longrightarrow b` | display | 11 | 0 | 3.0: hbox 558150 0 0 shift 0 set 0 0 0.000000 (3), TeX hbox 0 0 0 shift 0 set 0 0 0 (0) |
 | `a\Longrightarrow b` | text | 11 | 0 | 4.0: kern -119601 subtype 1, TeX kern -119601 subtype 3 |
@@ -2110,28 +2293,28 @@ The formula, style and size, the largest difference in sp, and the first node th
 | `a\Longleftarrow b` | display | 11 | 0 | 4.0: kern -119601 subtype 1, TeX kern -119601 subtype 3 |
 | `a\longmapsto b` | text | 11 | 0 | 4.0: hbox 558150 0 0 shift 0 set 0 0 0.000000 (3), TeX hbox 0 0 0 shift 0 set 0 0 0 (0) |
 | `a\longmapsto b` | display | 11 | 0 | 4.0: hbox 558150 0 0 shift 0 set 0 0 0.000000 (3), TeX hbox 0 0 0 shift 0 set 0 0 0 (0) |
-| `a\longleftrightarrow b` | text | 11 | 0 | 3: char cmsy10 717619 36 717621 263276 -95534, TeX char cmsy10 717619 32 717621 263276 -95534 |
-| `a\longleftrightarrow b` | display | 11 | 0 | 3: char cmsy10 717619 36 717621 263276 -95534, TeX char cmsy10 717619 32 717621 263276 -95534 |
+| `a\longleftrightarrow b` | text | 11 | 0 | 4.0: kern -119601 subtype 1, TeX kern -119601 subtype 3 |
+| `a\longleftrightarrow b` | display | 11 | 0 | 4.0: kern -119601 subtype 1, TeX kern -119601 subtype 3 |
 | `a\Longleftrightarrow b` | text | 11 | 0 | 4.0: kern -119601 subtype 1, TeX kern -119601 subtype 3 |
 | `a\Longleftrightarrow b` | display | 11 | 0 | 4.0: kern -119601 subtype 1, TeX kern -119601 subtype 3 |
 | `a\hookleftarrow b` | text | 11 | 0 | 4.0: kern -119601 subtype 1, TeX kern -119601 subtype 3 |
 | `a\hookleftarrow b` | display | 11 | 0 | 4.0: kern -119601 subtype 1, TeX kern -119601 subtype 3 |
 | `f\colon X\hookrightarrow Y` | text | 11 | 0 | 4: kern 79734 subtype 1, TeX glue 79734 0 0 0 0 subtype 0 |
 | `f\colon X\hookrightarrow Y` | display | 11 | 0 | 4: kern 79734 subtype 1, TeX glue 79734 0 0 0 0 subtype 0 |
-| `x\xrightarrow{f}y` | text | 11 | 295648 | not supported by the TeX-rule layout: xArrow |
-| `x\xrightarrow{f}y` | display | 11 | 295648 | not supported by the TeX-rule layout: xArrow |
-| `x\xrightarrow[g]{f}y` | text | 11 | 295648 | not supported by the TeX-rule layout: xArrow |
-| `x\xrightarrow[g]{f}y` | display | 11 | 295648 | not supported by the TeX-rule layout: xArrow |
+| `x\xrightarrow{f}y` | text | 11 | 295648 | not supported by the TeX-rule layout: \xrightarrow |
+| `x\xrightarrow{f}y` | display | 11 | 295648 | not supported by the TeX-rule layout: \xrightarrow |
+| `x\xrightarrow[g]{f}y` | text | 11 | 295648 | not supported by the TeX-rule layout: \xrightarrow |
+| `x\xrightarrow[g]{f}y` | display | 11 | 295648 | not supported by the TeX-rule layout: \xrightarrow |
 | `x\overset{f}{\longrightarrow}y` | text | 11 | 0 | 3.0.3.0: hbox 558150 0 0 shift 0 set 0 0 0.000000 (1), TeX kern 0 subtype 1 |
 | `x\overset{f}{\longrightarrow}y` | display | 11 | 0 | 3.0.3.0: hbox 558150 0 0 shift 0 set 0 0 0.000000 (1), TeX kern 0 subtype 1 |
-| `A\xleftarrow{\frac12}B` | text | 11 | 223686 | not supported by the TeX-rule layout: xArrow |
-| `A\xleftarrow{\frac12}B` | display | 11 | 223686 | not supported by the TeX-rule layout: xArrow |
+| `A\xleftarrow{\frac12}B` | text | 11 | 223686 | not supported by the TeX-rule layout: \xleftarrow |
+| `A\xleftarrow{\frac12}B` | display | 11 | 223686 | not supported by the TeX-rule layout: \xleftarrow |
 | `a\cong b` | text | 11 | 32768 | not supported by the TeX-rule layout: symbol \cong |
 | `a\cong b` | display | 11 | 32768 | not supported by the TeX-rule layout: symbol \cong |
 | `a\models b` | text | 11 | 15690 | not supported by the TeX-rule layout: symbol \models |
 | `a\models b` | display | 11 | 15690 | not supported by the TeX-rule layout: symbol \models |
-| `\hbar` | text | 11 | 25955 | not supported by the TeX-rule layout: symbol \hbar |
-| `\hbar` | display | 11 | 25955 | not supported by the TeX-rule layout: symbol \hbar |
+| `\hbar` | text | 11 | 0 | 1.1: kern -358803 subtype 1, TeX kern -358803 subtype 3 |
+| `\hbar` | display | 11 | 0 | 1.1: kern -358803 subtype 1, TeX kern -358803 subtype 3 |
 | `\checkmark` | text | 11 | 240 | not supported by the TeX-rule layout: symbol \checkmark |
 | `\checkmark` | display | 11 | 240 | not supported by the TeX-rule layout: symbol \checkmark |
 | `\begin{matrix}a&b\\c&d\end{matrix}` | text | 11 | 0 | 2.0.3: hbox 1028871 498346 0 shift 0 set 1 2 0.499977 (7), TeX hbox 1028871 623900 267389 shift 0 set 1 2 0.499977 (10) |
@@ -2212,12 +2395,12 @@ The formula, style and size, the largest difference in sp, and the first node th
 | `\begin{gathered}a\\bb\end{gathered}` | display | 11 | 20808 | not supported by the TeX-rule layout: this array environment |
 | `\overset{\mathrm{def}}{=}` | text | 11 | 0 | 1.0.3.1: char cmr10 717619 61 558150 263276 -95534, TeX kern 0 subtype 1 |
 | `\overset{\mathrm{def}}{=}` | display | 11 | 0 | 1.0.3.1: char cmr10 717619 61 558150 263276 -95534, TeX kern 0 subtype 1 |
-| `\boxed{x}` | text | 11 | 21172 | not supported by the TeX-rule layout: enclose |
-| `\boxed{x}` | display | 11 | 21172 | not supported by the TeX-rule layout: enclose |
-| `\boxed{\frac12}` | text | 11 | 21520 | not supported by the TeX-rule layout: enclose |
-| `\boxed{\frac12}` | display | 11 | 21520 | not supported by the TeX-rule layout: enclose |
-| `\fbox{x}` | text | 11 | 21168 | not supported by the TeX-rule layout: enclose |
-| `\fbox{x}` | display | 11 | 21168 | not supported by the TeX-rule layout: enclose |
+| `\boxed{x}` | text | 11 | 21172 | not supported by the TeX-rule layout: \boxed |
+| `\boxed{x}` | display | 11 | 21172 | not supported by the TeX-rule layout: \boxed |
+| `\boxed{\frac12}` | text | 11 | 21520 | not supported by the TeX-rule layout: \boxed |
+| `\boxed{\frac12}` | display | 11 | 21520 | not supported by the TeX-rule layout: \boxed |
+| `\fbox{x}` | text | 11 | 21168 | not supported by the TeX-rule layout: \fbox |
+| `\fbox{x}` | display | 11 | 21168 | not supported by the TeX-rule layout: \fbox |
 | `\tfrac{1}{2}\,\cdot\,x` | text | 11 | 0 | 2: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
 | `\tfrac{1}{2}\,\cdot\,x` | display | 11 | 0 | 2: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
 | `\left(a\atop b\right)` | text | 11 | 15691 | not supported by the TeX-rule layout: \over, \atop, \choose, \above or glue with plus or minus |
@@ -2246,18 +2429,18 @@ The formula, style and size, the largest difference in sp, and the first node th
 | `\radical"270370{x}` | display | 11 | none | KaTeX parse error: Undefined control sequence: \radical at position 1: \̲r̲a̲d̲i̲c̲a̲l̲"270370{x} |
 | `\skew{3}\hat{x}` | text | 11 | none | KaTeX parse error: Undefined control sequence: \skew at position 1: \̲s̲k̲e̲w̲{3}\hat{x} |
 | `\skew{3}\hat{x}` | display | 11 | none | KaTeX parse error: Undefined control sequence: \skew at position 1: \̲s̲k̲e̲w̲{3}\hat{x} |
-| `\vcenter{\hbox{x}}` | text | 11 | 157 | not supported by the TeX-rule layout: vcenter |
-| `\vcenter{\hbox{x}}` | display | 11 | 157 | not supported by the TeX-rule layout: vcenter |
+| `\vcenter{\hbox{x}}` | text | 11 | 157 | not supported by the TeX-rule layout: \vcenter |
+| `\vcenter{\hbox{x}}` | display | 11 | 157 | not supported by the TeX-rule layout: \vcenter |
 | `\raise2pt\hbox{x}` | text | 11 | none | KaTeX parse error: Undefined control sequence: \raise at position 1: \̲r̲a̲i̲s̲e̲2pt\hbox{x} |
 | `\raise2pt\hbox{x}` | display | 11 | none | KaTeX parse error: Undefined control sequence: \raise at position 1: \̲r̲a̲i̲s̲e̲2pt\hbox{x} |
 | `\lower2pt\hbox{x}` | text | 11 | none | KaTeX parse error: Undefined control sequence: \lower at position 1: \̲l̲o̲w̲e̲r̲2pt\hbox{x} |
 | `\lower2pt\hbox{x}` | display | 11 | none | KaTeX parse error: Undefined control sequence: \lower at position 1: \̲l̲o̲w̲e̲r̲2pt\hbox{x} |
 | `\mathsurround=3pt a` | text | 11 | none | KaTeX parse error: Undefined control sequence: \mathsurround at position 1: \̲m̲a̲t̲h̲s̲u̲r̲r̲o̲u̲n̲d̲=3pt a |
 | `\mathsurround=3pt a` | display | 11 | none | KaTeX parse error: Undefined control sequence: \mathsurround at position 1: \̲m̲a̲t̲h̲s̲u̲r̲r̲o̲u̲n̲d̲=3pt a |
-| `\rule{1pt}{1em}` | text | 11 | 6226 | not supported by the TeX-rule layout: rule |
-| `\rule{1pt}{1em}` | display | 11 | 6226 | not supported by the TeX-rule layout: rule |
-| `\rule[-2pt]{3pt}{2pt}` | text | 11 | 18678 | not supported by the TeX-rule layout: rule |
-| `\rule[-2pt]{3pt}{2pt}` | display | 11 | 18678 | not supported by the TeX-rule layout: rule |
+| `\rule{1pt}{1em}` | text | 11 | 6226 | not supported by the TeX-rule layout: \rule |
+| `\rule{1pt}{1em}` | display | 11 | 6226 | not supported by the TeX-rule layout: \rule |
+| `\rule[-2pt]{3pt}{2pt}` | text | 11 | 18678 | not supported by the TeX-rule layout: \rule |
+| `\rule[-2pt]{3pt}{2pt}` | display | 11 | 18678 | not supported by the TeX-rule layout: \rule |
 | `x\hbox to 10pt{\hfil a}y` | text | 11 | none | KaTeX parse error: Undefined control sequence: \hfil at position 16: x\hbox to 10pt{\̲h̲f̲i̲l̲ ̲a}y |
 | `x\hbox to 10pt{\hfil a}y` | display | 11 | none | KaTeX parse error: Undefined control sequence: \hfil at position 16: x\hbox to 10pt{\̲h̲f̲i̲l̲ ̲a}y |
 | `\mathchar"0161` | text | 11 | none | KaTeX parse error: Undefined control sequence: \mathchar at position 1: \̲m̲a̲t̲h̲c̲h̲a̲r̲"0161 |
@@ -2298,6 +2481,218 @@ The formula, style and size, the largest difference in sp, and the first node th
 | `a+\cdots.` | display | 11 | 0 | 6: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
 | `\left(a,\dots\right)` | text | 11 | 0 | 1.5: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
 | `\left(a,\dots\right)` | display | 11 | 0 | 1.5: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `\sqrt{\begin{matrix}a\\b\\c\end{matrix}}` | text | 11 | 0 | 1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\begin{matrix}a\\b\\c\end{matrix}}` | display | 11 | 0 | 1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\begin{matrix}a\\b\\c\\d\end{matrix}}` | text | 11 | 0 | 1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\begin{matrix}a\\b\\c\\d\end{matrix}}` | display | 11 | 0 | 1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\begin{matrix}a\\b\\c\\d\\e\end{matrix}}` | text | 11 | 0 | 1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\begin{matrix}a\\b\\c\\d\\e\end{matrix}}` | display | 11 | 0 | 1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\begin{matrix}a\\b\\c\\d\\e\\f\end{matrix}}` | text | 11 | 0 | 1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\begin{matrix}a\\b\\c\\d\\e\\f\end{matrix}}` | display | 11 | 0 | 1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\begin{matrix}a\\b\\c\\d\\e\\f\\g\end{matrix}}` | text | 11 | 0 | 1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\begin{matrix}a\\b\\c\\d\\e\\f\\g\end{matrix}}` | display | 11 | 0 | 1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}}` | text | 11 | 0 | 1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}}` | display | 11 | 0 | 1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\sqrt{\sqrt{\dfrac{\dfrac ab}{c}}}}` | text | 11 | 0 | 1.1.3.1.3.1.3.0.1.0.0.0: hbox 78643 0 0 shift -179404 set 0 0 0.000000 (0), TeX hbox 536612 794448 492251 shift 0 set 0 0 0 (3) |
+| `\sqrt{\sqrt{\sqrt{\dfrac{\dfrac ab}{c}}}}` | display | 11 | 0 | 1.1.3.1.3.1.3.0.1.0.0.0: hbox 78643 0 0 shift -179404 set 0 0 0.000000 (0), TeX hbox 536612 794448 492251 shift 0 set 0 0 0 (3) |
+| `\sqrt{\sqrt{\dfrac{\dfrac ab}{\dfrac cd}}}` | text | 11 | 0 | 1.1.3.1.3.0.1.0.0.0: hbox 78643 0 0 shift -179404 set 0 0 0.000000 (0), TeX hbox 536612 794448 492251 shift 0 set 0 0 0 (3) |
+| `\sqrt{\sqrt{\dfrac{\dfrac ab}{\dfrac cd}}}` | display | 11 | 0 | 1.1.3.1.3.0.1.0.0.0: hbox 78643 0 0 shift -179404 set 0 0 0.000000 (0), TeX hbox 536612 794448 492251 shift 0 set 0 0 0 (3) |
+| `\sqrt[3]{\sum_{i=1}^{n} x_i^3}` | text | 11 | 0 | 1.0: kern 0 subtype 1, TeX kern 0 subtype 3 |
+| `\sqrt[3]{\sum_{i=1}^{n} x_i^3}` | display | 11 | 0 | 1.0: kern 0 subtype 1, TeX kern 0 subtype 3 |
+| `\sqrt[n]{\begin{matrix}a\\b\\c\\d\end{matrix}}` | text | 11 | 0 | 1.0: kern 0 subtype 1, TeX kern 0 subtype 3 |
+| `\sqrt[n]{\begin{matrix}a\\b\\c\\d\end{matrix}}` | display | 11 | 0 | 1.0: kern 0 subtype 1, TeX kern 0 subtype 3 |
+| `x^{\sqrt{\begin{matrix}a\\b\\c\end{matrix}}}` | text | 11 | 0 | 2.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `x^{\sqrt{\begin{matrix}a\\b\\c\end{matrix}}}` | display | 11 | 0 | 2.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `x^{y^{\sqrt{\begin{matrix}a\\b\\c\end{matrix}}}}` | text | 11 | 0 | 2.2.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `x^{y^{\sqrt{\begin{matrix}a\\b\\c\end{matrix}}}}` | display | 11 | 0 | 2.2.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `x_{\sqrt{\dfrac{\dfrac ab}{c}}}` | text | 11 | 0 | 2.1.3.0.1.0.0.0: hbox 78643 0 0 shift -179404 set 0 0 0.000000 (0), TeX hbox 536612 794448 492251 shift 0 set 0 0 0 (3) |
+| `x_{\sqrt{\dfrac{\dfrac ab}{c}}}` | display | 11 | 0 | 2.1.3.0.1.0.0.0: hbox 78643 0 0 shift -179404 set 0 0 0.000000 (0), TeX hbox 536612 794448 492251 shift 0 set 0 0 0 (3) |
+| `\sqrt{\int_0^1 \dfrac{\dfrac ab}{c}\,dx}+1` | text | 11 | 0 | 1.1.3.3.0.0.1.0.0.0: hbox 78643 0 0 shift -179404 set 0 0 0.000000 (0), TeX hbox 536612 794448 492251 shift 0 set 0 0 0 (3) |
+| `\sqrt{\int_0^1 \dfrac{\dfrac ab}{c}\,dx}+1` | display | 11 | 0 | 1.1.3.3.0.0.1.0.0.0: hbox 78643 0 0 shift -179404 set 0 0 0.000000 (0), TeX hbox 536612 794448 492251 shift 0 set 0 0 0 (3) |
+| `\frac{1}{\sqrt{\dfrac{\dfrac ab}{\dfrac cd}}}` | text | 11 | 0 | 1.0.1.4.1.3.0.1.0.0.0: hbox 78643 0 0 shift -179404 set 0 0 0.000000 (0), TeX hbox 536612 794448 492251 shift 0 set 0 0 0 (3) |
+| `\frac{1}{\sqrt{\dfrac{\dfrac ab}{\dfrac cd}}}` | display | 11 | 0 | 1.0.1.4.1.3.0.1.0.0.0: hbox 78643 0 0 shift -179404 set 0 0 0.000000 (0), TeX hbox 536612 794448 492251 shift 0 set 0 0 0 (3) |
+| `\left(\sqrt{\begin{matrix}a\\b\\c\\d\\e\end{matrix}}\right)^2` | text | 11 | 0 | 1.1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left(\sqrt{\begin{matrix}a\\b\\c\\d\\e\end{matrix}}\right)^2` | display | 11 | 0 | 1.1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\dfrac{\dfrac ab}{\dfrac cd}}^{2}_{i}` | text | 11 | 0 | 1.1.3.0.1.0.0.0: hbox 78643 0 0 shift -179404 set 0 0 0.000000 (0), TeX hbox 536612 794448 492251 shift 0 set 0 0 0 (3) |
+| `\sqrt{\dfrac{\dfrac ab}{\dfrac cd}}^{2}_{i}` | display | 11 | 0 | 1.1.3.0.1.0.0.0: hbox 78643 0 0 shift -179404 set 0 0 0.000000 (0), TeX hbox 536612 794448 492251 shift 0 set 0 0 0 (3) |
+| `\left(\begin{matrix}a\\b\\c\end{matrix}\right)` | text | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left(\begin{matrix}a\\b\\c\end{matrix}\right)` | display | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left(\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right)` | text | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left(\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right)` | display | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left(\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right)` | text | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left(\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right)` | display | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left[\begin{matrix}a\\b\\c\end{matrix}\right]` | text | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left[\begin{matrix}a\\b\\c\end{matrix}\right]` | display | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left[\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right]` | text | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left[\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right]` | display | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left[\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right]` | text | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left[\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right]` | display | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\{\begin{matrix}a\\b\\c\end{matrix}\right\}` | text | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\{\begin{matrix}a\\b\\c\end{matrix}\right\}` | display | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\{\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\}` | text | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\{\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\}` | display | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\{\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\}` | text | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\{\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\}` | display | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\|\begin{matrix}a\\b\\c\end{matrix}\right\|` | text | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\|\begin{matrix}a\\b\\c\end{matrix}\right\|` | display | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\|\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\|` | text | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\|\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\|` | display | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\|\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\|` | text | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\|\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\|` | display | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\\|\begin{matrix}a\\b\\c\end{matrix}\right\\|` | text | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\\|\begin{matrix}a\\b\\c\end{matrix}\right\\|` | display | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\\|\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\\|` | text | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\\|\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\\|` | display | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\\|\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\\|` | text | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\\|\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\\|` | display | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lfloor\begin{matrix}a\\b\\c\end{matrix}\right\rfloor` | text | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lfloor\begin{matrix}a\\b\\c\end{matrix}\right\rfloor` | display | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lfloor\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\rfloor` | text | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lfloor\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\rfloor` | display | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lfloor\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\rfloor` | text | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lfloor\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\rfloor` | display | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\uparrow\begin{matrix}a\\b\\c\end{matrix}\right\downarrow` | text | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\uparrow\begin{matrix}a\\b\\c\end{matrix}\right\downarrow` | display | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\uparrow\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\downarrow` | text | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\uparrow\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\downarrow` | display | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\uparrow\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\downarrow` | text | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\uparrow\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\downarrow` | display | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\Uparrow\begin{matrix}a\\b\\c\end{matrix}\right\Updownarrow` | text | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\Uparrow\begin{matrix}a\\b\\c\end{matrix}\right\Updownarrow` | display | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\Uparrow\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\Updownarrow` | text | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\Uparrow\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\Updownarrow` | display | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\Uparrow\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\Updownarrow` | text | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\Uparrow\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\Updownarrow` | display | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lmoustache\begin{matrix}a\\b\\c\end{matrix}\right\rmoustache` | text | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lmoustache\begin{matrix}a\\b\\c\end{matrix}\right\rmoustache` | display | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lmoustache\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\rmoustache` | text | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lmoustache\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\rmoustache` | display | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lmoustache\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\rmoustache` | text | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lmoustache\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\rmoustache` | display | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lgroup\begin{matrix}a\\b\\c\end{matrix}\right\rgroup` | text | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lgroup\begin{matrix}a\\b\\c\end{matrix}\right\rgroup` | display | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lgroup\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\rgroup` | text | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lgroup\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\rgroup` | display | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lgroup\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\rgroup` | text | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lgroup\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\rgroup` | display | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\langle\begin{matrix}a\\b\\c\end{matrix}\right\rangle` | text | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\langle\begin{matrix}a\\b\\c\end{matrix}\right\rangle` | display | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\langle\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\rangle` | text | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\langle\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\rangle` | display | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\langle\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\rangle` | text | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\langle\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\rangle` | display | 11 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\operatorname{max}_x f` | text | 11 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\operatorname{max}_x f` | display | 11 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\operatorname{lim}_{n} a_n` | text | 11 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\operatorname{lim}_{n} a_n` | display | 11 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\operatorname{sup}_x^y f` | text | 11 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\operatorname{sup}_x^y f` | display | 11 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\operatorname*{max}_x f` | text | 11 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\operatorname*{max}_x f` | display | 11 | 0 | 1.0.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\operatorname{det}_n A` | text | 11 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\operatorname{det}_n A` | display | 11 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\max_x f` | text | 11 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\max_x f` | display | 11 | 0 | 1.0.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\operatorname{tr}_n A` | text | 11 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\operatorname{tr}_n A` | display | 11 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `a\negthickspace b` | text | 11 | 0 | 2: glue -199335 -199335 0 0 0 subtype 99, TeX glue -199335 -199335 0 0 0 subtype 0 |
+| `a\negthickspace b` | display | 11 | 0 | 2: glue -199335 -199335 0 0 0 subtype 99, TeX glue -199335 -199335 0 0 0 subtype 0 |
+| `a\negmedspace b` | text | 11 | 0 | 2: glue -159468 -79734 0 -159468 0 subtype 99, TeX glue -159468 -79734 0 -159468 0 subtype 0 |
+| `a\negmedspace b` | display | 11 | 0 | 2: glue -159468 -79734 0 -159468 0 subtype 99, TeX glue -159468 -79734 0 -159468 0 subtype 0 |
+| `a\negthinspace b` | text | 11 | 0 | 2: glue -119601 0 0 0 0 subtype 99, TeX glue -119601 0 0 0 0 subtype 0 |
+| `a\negthinspace b` | display | 11 | 0 | 2: glue -119601 0 0 0 0 subtype 99, TeX glue -119601 0 0 0 0 subtype 0 |
+| `a\negthickspace\negmedspace b` | text | 11 | 0 | 2: glue -199335 -199335 0 0 0 subtype 99, TeX glue -199335 -199335 0 0 0 subtype 0 |
+| `a\negthickspace\negmedspace b` | display | 11 | 0 | 2: glue -199335 -199335 0 0 0 subtype 99, TeX glue -199335 -199335 0 0 0 subtype 0 |
+| `x_{a\negthickspace b}` | text | 11 | 0 | 2.1: glue -154740 -154740 0 0 0 subtype 99, TeX glue -154740 -154740 0 0 0 subtype 0 |
+| `x_{a\negthickspace b}` | display | 11 | 0 | 2.1: glue -154740 -154740 0 0 0 subtype 99, TeX glue -154740 -154740 0 0 0 subtype 0 |
+| `\sqrt[3]{a\cdots b}+(c\cdots)` | text | 11 | 0 | 1.0: kern 0 subtype 1, TeX kern 0 subtype 3 |
+| `\sqrt[3]{a\cdots b}+(c\cdots)` | display | 11 | 0 | 1.0: kern 0 subtype 1, TeX kern 0 subtype 3 |
+| `x_{a\cdots b}^{(c\cdots)}` | text | 11 | 0 | 2.0.3: glue 92844 0 0 0 0 subtype 99, TeX glue 92844 0 0 0 0 subtype 0 |
+| `x_{a\cdots b}^{(c\cdots)}` | display | 11 | 0 | 2.0.3: glue 92844 0 0 0 0 subtype 99, TeX glue 92844 0 0 0 0 subtype 0 |
+| `a\cdots\, b` | text | 11 | 0 | 4: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `a\cdots\, b` | display | 11 | 0 | 4: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `(a\ldots\,)` | text | 11 | 0 | 5: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `(a\ldots\,)` | display | 11 | 0 | 5: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `a\cdots\,` | text | 11 | 0 | 4: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `a\cdots\,` | display | 11 | 0 | 4: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `a\cdots` | text | 11 | 0 | 4: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `a\cdots` | display | 11 | 0 | 4: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `a+\cdots` | text | 11 | 0 | 6: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `a+\cdots` | display | 11 | 0 | 6: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `a\dots` | text | 11 | 0 | 4: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `a\dots` | display | 11 | 0 | 4: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `(a\dots)` | text | 11 | 0 | 5: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `(a\dots)` | display | 11 | 0 | 5: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `[a,\cdots]` | text | 11 | 0 | 6: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `[a,\cdots]` | display | 11 | 0 | 6: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `\{a,\dotsc\}` | text | 11 | 0 | 6: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `\{a,\dotsc\}` | display | 11 | 0 | 6: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `\langle a,\dotso\rangle` | text | 11 | 0 | 6: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `\langle a,\dotso\rangle` | display | 11 | 0 | 6: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `\lfloor a\cdots\rfloor^2` | text | 11 | 0 | 5: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `\lfloor a\cdots\rfloor^2` | display | 11 | 0 | 5: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `\left(a\cdots\right)+\cdots` | text | 11 | 0 | 1.4: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `\left(a\cdots\right)+\cdots` | display | 11 | 0 | 1.4: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `\{a\cdots\}_i` | text | 11 | 0 | 5: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `\{a\cdots\}_i` | display | 11 | 0 | 5: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `a\cdots\rbrace` | text | 11 | 0 | 4: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `a\cdots\rbrace` | display | 11 | 0 | 4: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `a\cdots\bigr)` | text | 11 | 0 | 4: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `a\cdots\bigr)` | display | 11 | 0 | 4: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `a\cdots\bigl(b` | text | 11 | 0 | 5.1: hbox 328910 28704 832447 shift -581275 set 0 0 0.000000 (1), TeX hbox 328910 609979 251172 shift 0 set 0 0 0 (3) |
+| `a\cdots\bigl(b` | display | 11 | 0 | 5.1: hbox 328910 28704 832447 shift -581275 set 0 0 0.000000 (1), TeX hbox 328910 609979 251172 shift 0 set 0 0 0 (3) |
+| `a\cdots,b` | text | 11 | 0 | 4: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `a\cdots,b` | display | 11 | 0 | 4: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `a\dotso,b` | text | 11 | 0 | 4: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `a\dotso,b` | display | 11 | 0 | 4: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `a\dotsc;b` | text | 11 | 0 | 4: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `a\dotsc;b` | display | 11 | 0 | 4: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `a\dotsb.` | text | 11 | 0 | 4: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `a\dotsb.` | display | 11 | 0 | 4: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `a\dotsm)` | text | 11 | 0 | 4: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `a\dotsm)` | display | 11 | 0 | 4: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `a\dotsi)` | text | 11 | 0 | 2: glue -119601 0 0 0 0 subtype 99, TeX glue -119601 0 0 0 0 subtype 0 |
+| `a\dotsi)` | display | 11 | 0 | 2: glue -119601 0 0 0 0 subtype 99, TeX glue -119601 0 0 0 0 subtype 0 |
+| `a\cdots)^2` | text | 11 | 0 | 4: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `a\cdots)^2` | display | 11 | 0 | 4: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `\frac{a\cdots}{(b\cdots)}` | text | 11 | 0 | 1.0.1.4.3: glue 92844 0 0 0 0 subtype 99, TeX glue 92844 0 0 0 0 subtype 0 |
+| `\frac{a\cdots}{(b\cdots)}` | display | 11 | 0 | 1.0.1.4.4: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `\left[\displaystyle a\cdots\right]` | text | 11 | 0 | 1.4: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `\left[\displaystyle a\cdots\right]` | display | 11 | 0 | 1.4: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `\begin{pmatrix}a&\cdots\\ \cdots&b\end{pmatrix}` | text | 11 | 0 | 1.2.0.3: hbox 1492579 318942 0 shift 0 set 0 0 0.000000 (7), TeX hbox 1492579 623900 267389 shift 0 set 0 0 0 (10) |
+| `\begin{pmatrix}a&\cdots\\ \cdots&b\end{pmatrix}` | display | 11 | 0 | 1.2.0.3: hbox 1492579 318942 0 shift 0 set 0 0 0.000000 (7), TeX hbox 1492579 623900 267389 shift 0 set 0 0 0 (10) |
+| `a_1\cdots a_n\cdots` | text | 11 | 0 | 10: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `a_1\cdots a_n\cdots` | display | 11 | 0 | 10: glue 119601 0 0 0 0 subtype 99, TeX glue 119601 0 0 0 0 subtype 0 |
+| `a\longleftrightarrow b` | text | 11 | 0 | 4.0: kern -119601 subtype 1, TeX kern -119601 subtype 3 |
+| `a\longleftrightarrow b` | display | 11 | 0 | 4.0: kern -119601 subtype 1, TeX kern -119601 subtype 3 |
+| `x\longmapsto y` | text | 11 | 0 | 4.0: hbox 558150 0 0 shift 0 set 0 0 0.000000 (3), TeX hbox 0 0 0 shift 0 set 0 0 0 (0) |
+| `x\longmapsto y` | display | 11 | 0 | 4.0: hbox 558150 0 0 shift 0 set 0 0 0.000000 (3), TeX hbox 0 0 0 shift 0 set 0 0 0 (0) |
+| `x\hookrightarrow y` | text | 11 | 0 | 4.0: kern -119601 subtype 1, TeX kern -119601 subtype 3 |
+| `x\hookrightarrow y` | display | 11 | 0 | 4.0: kern -119601 subtype 1, TeX kern -119601 subtype 3 |
+| `x\hookleftarrow y` | text | 11 | 0 | 4.0: kern -119601 subtype 1, TeX kern -119601 subtype 3 |
+| `x\hookleftarrow y` | display | 11 | 0 | 4.0: kern -119601 subtype 1, TeX kern -119601 subtype 3 |
+| `\hat{\hat{AB}}` | text | 11 | 0 | 1.2.2.1: kern 119606 subtype 0, TeX kern 119606 subtype 1 |
+| `\hat{\hat{AB}}` | display | 11 | 0 | 1.2.2.1: kern 119606 subtype 0, TeX kern 119606 subtype 1 |
+| `\hat{\hat{x}}^2` | text | 11 | 0 | 1.2.2.1: kern 39868 subtype 0, TeX kern 39868 subtype 1 |
+| `\hat{\hat{x}}^2` | display | 11 | 0 | 1.2.2.1: kern 39868 subtype 0, TeX kern 39868 subtype 1 |
+| `\bar{\hat{x}}_i` | text | 11 | 0 | 1.2.2.1: kern 39868 subtype 0, TeX kern 39868 subtype 1 |
+| `\bar{\hat{x}}_i` | display | 11 | 0 | 1.2.2.1: kern 39868 subtype 0, TeX kern 39868 subtype 1 |
+| `e^{\hat{\hat{x}}}` | text | 11 | 0 | 2.0.2.2.1: kern 30948 subtype 0, TeX kern 30948 subtype 1 |
+| `e^{\hat{\hat{x}}}` | display | 11 | 0 | 2.0.2.2.1: kern 30948 subtype 0, TeX kern 30948 subtype 1 |
+| `\hat{\bar{\dot{x}}}` | text | 11 | 0 | 1.2.2.2.1: kern 39868 subtype 0, TeX kern 39868 subtype 1 |
+| `\hat{\bar{\dot{x}}}` | display | 11 | 0 | 1.2.2.2.1: kern 39868 subtype 0, TeX kern 39868 subtype 1 |
+| `\hat{\bar{\mathbf{x}}}` | text | 11 | 0 | 1.2.2.1: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\hat{\bar{\mathbf{x}}}` | display | 11 | 0 | 1.2.2.1: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\hat{\bar{\mathcal{A}}}` | text | 11 | 0 | 1.2.2.1: kern 279082 subtype 0, TeX kern 279082 subtype 1 |
+| `\hat{\bar{\mathcal{A}}}` | display | 11 | 0 | 1.2.2.1: kern 279082 subtype 0, TeX kern 279082 subtype 1 |
+| `\hat{\hat{x_1}}` | text | 11 | 0 | 1.2.2.1: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\hat{\hat{x_1}}` | display | 11 | 0 | 1.2.2.1: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\ointop_C f` | text | 11 | none | KaTeX parse error: Undefined control sequence: \ointop at position 1: \̲o̲i̲n̲t̲o̲p̲_C f |
+| `\ointop_C f` | display | 11 | none | KaTeX parse error: Undefined control sequence: \ointop at position 1: \̲o̲i̲n̲t̲o̲p̲_C f |
+| `\hbar\omega` | text | 11 | 0 | 1.1: kern -358803 subtype 1, TeX kern -358803 subtype 3 |
+| `\hbar\omega` | display | 11 | 0 | 1.1: kern -358803 subtype 1, TeX kern -358803 subtype 3 |
+| `x^{\hbar}` | text | 11 | 0 | 2.1: kern -278532 subtype 1, TeX kern -278532 subtype 3 |
+| `x^{\hbar}` | display | 11 | 0 | 2.1: kern -278532 subtype 1, TeX kern -278532 subtype 3 |
 | `\frac{\sin x}{x}` | text | 12 | 0 | 1.0.1.0.0.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
 | `\frac{\sin x}{x}` | display | 12 | 0 | 1.0.1.0.0.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
 | `\frac{a}{\frac{b}{c}}` | text | 12 | 0 | 1.0.1.4.0: hbox 78643 0 0 shift -131072 set 0 0 0.000000 (0), TeX hbox 377150 487413 205608 shift 0 set 0 0 0 (3) |
@@ -2406,8 +2801,6 @@ The formula, style and size, the largest difference in sp, and the first node th
 | `x_{\binom{n}{k}}` | display | 12 | 0 | 2.0.0: char cmr12 786432 40 299460 589824 196608, TeX hbox 299460 589824 196608 shift 0 set 0 0 0 (3) |
 | `x^{\sqrt{\frac12}}_{\frac{\frac12}{3}}` | text | 12 | 0 | 2.2.1.0.0: hbox 78643 0 0 shift -98304 set 0 0 0.000000 (0), TeX hbox 397581 407675 183748 shift 0 set 0 0 0 (3) |
 | `x^{\sqrt{\frac12}}_{\frac{\frac12}{3}}` | display | 12 | 0 | 2.2.1.0.0: hbox 78643 0 0 shift -98304 set 0 0 0.000000 (0), TeX hbox 397581 407675 183748 shift 0 set 0 0 0 (3) |
-| `x^{\scriptscriptstyle\sqrt2}` | text | 12 | 1218 | 2: hbox 666276 365721 47811 shift -285390 set 0 0 0.000000 (2), TeX hbox 666276 364503 47811 shift -285390 set 0 0 0 (2) |
-| `x^{\scriptscriptstyle\sqrt2}` | display | 12 | 1218 | 2: hbox 666276 365721 47811 shift -324711 set 0 0 0.000000 (2), TeX hbox 666276 364503 47811 shift -324711 set 0 0 0 (2) |
 | `\lim_{n\to\infty}x_n` | text | 12 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
 | `\lim_{n\to\infty}x_n` | display | 12 | 0 | 1.0.1: kern 0 subtype 0, TeX kern 0 subtype 1 |
 | `F_{\mu\nu}^{\ \ \alpha}` | text | 12 | 0 | 2.0.0: glue 261882 130941 0 87294 0 subtype 0, TeX glue 261882 130941 0 87294 0 subtype 13 |
@@ -2440,8 +2833,8 @@ The formula, style and size, the largest difference in sp, and the first node th
 | `\genfrac{\{}{\}}{0pt}{1}{a}{b}` | display | 12 | 0 | 1.0: hbox 1213395 668471 275256 shift 0 set 0 0 0.000000 (1), TeX hbox 458754 668471 275256 shift 0 set 0 0 0 (1) |
 | `\genfrac{\langle}{\rangle}{0pt}{2}{a}{b}` | text | 12 | 0 | 1.0: hbox 877045 589824 205608 shift 0 set 0 0 0.000000 (1), TeX hbox 305835 589824 196608 shift 0 set 0 0 0 (1) |
 | `\genfrac{\langle}{\rangle}{0pt}{2}{a}{b}` | display | 12 | 0 | 1.0: hbox 877045 589824 205608 shift 0 set 0 0 0.000000 (1), TeX hbox 305835 589824 196608 shift 0 set 0 0 0 (1) |
-| `\genfrac{\|}{\|}{0.8pt}{3}{x+1}{y}` | text | 12 | 279622 | 1: hbox 1039738 484965 245291 shift 0 set 0 0 0.000000 (1), TeX hbox 1319360 589824 245291 shift 0 set 0 0 0 (5) |
-| `\genfrac{\|}{\|}{0.8pt}{3}{x+1}{y}` | display | 12 | 279622 | 1: hbox 1039738 484965 245291 shift 0 set 0 0 0.000000 (1), TeX hbox 1319360 589824 245291 shift 0 set 0 0 0 (5) |
+| `\genfrac{\|}{\|}{0.8pt}{3}{x+1}{y}` | text | 12 | 0 | 1.0: hbox 1319360 589824 245291 shift 0 set 0 0 0.000000 (1), TeX hbox 218454 589824 196608 shift 0 set 0 0 0 (1) |
+| `\genfrac{\|}{\|}{0.8pt}{3}{x+1}{y}` | display | 12 | 0 | 1.0: hbox 1319360 589824 245291 shift 0 set 0 0 0.000000 (1), TeX hbox 218454 589824 196608 shift 0 set 0 0 0 (1) |
 | `\genfrac{(}{]}{0pt}{}{a}{b}` | text | 12 | 0 | 1.0: hbox 984018 668471 275256 shift 0 set 0 0 0.000000 (3), TeX hbox 360450 668471 275256 shift 0 set 0 0 0 (1) |
 | `\genfrac{(}{]}{0pt}{}{a}{b}` | display | 12 | 0 | 1.0: hbox 1398192 1140335 747120 shift 0 set 0 0 0.000000 (3), TeX hbox 578904 1140335 747120 shift 0 set 0 0 0 (1) |
 | `\frac{1}{\frac{1}{\frac{1}{x}}}` | text | 12 | 0 | 1.0.1.4.0: hbox 78643 0 0 shift -131072 set 0 0 0.000000 (0), TeX hbox 589003 467751 480825 shift 0 set 0 0 0 (3) |
@@ -2906,106 +3299,60 @@ The formula, style and size, the largest difference in sp, and the first node th
 | `\exp\left(-x\right)` | display | 12 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
 | `\det\begin{pmatrix}a&b\\c&d\end{pmatrix}` | text | 12 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
 | `\det\begin{pmatrix}a&b\\c&d\end{pmatrix}` | display | 12 | 0 | 1.0.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
-| `\hat{\imath}` | text | 12 | 7474 | not supported by the TeX-rule layout: htmlmathml |
-| `\hat{\imath}` | display | 12 | 7474 | not supported by the TeX-rule layout: htmlmathml |
-| `\hat{\jmath}` | text | 12 | 4804 | not supported by the TeX-rule layout: htmlmathml |
-| `\hat{\jmath}` | display | 12 | 4804 | not supported by the TeX-rule layout: htmlmathml |
-| `\check{\imath}` | text | 12 | 7474 | not supported by the TeX-rule layout: htmlmathml |
-| `\check{\imath}` | display | 12 | 7474 | not supported by the TeX-rule layout: htmlmathml |
-| `\check{\jmath}` | text | 12 | 4804 | not supported by the TeX-rule layout: htmlmathml |
-| `\check{\jmath}` | display | 12 | 4804 | not supported by the TeX-rule layout: htmlmathml |
-| `\tilde{\imath}` | text | 12 | 7474 | not supported by the TeX-rule layout: htmlmathml |
-| `\tilde{\imath}` | display | 12 | 7474 | not supported by the TeX-rule layout: htmlmathml |
-| `\tilde{\jmath}` | text | 12 | 4804 | not supported by the TeX-rule layout: htmlmathml |
-| `\tilde{\jmath}` | display | 12 | 4804 | not supported by the TeX-rule layout: htmlmathml |
-| `\acute{\imath}` | text | 12 | 7474 | not supported by the TeX-rule layout: htmlmathml |
-| `\acute{\imath}` | display | 12 | 7474 | not supported by the TeX-rule layout: htmlmathml |
-| `\acute{\jmath}` | text | 12 | 4804 | not supported by the TeX-rule layout: htmlmathml |
-| `\acute{\jmath}` | display | 12 | 4804 | not supported by the TeX-rule layout: htmlmathml |
-| `\grave{\imath}` | text | 12 | 7474 | not supported by the TeX-rule layout: htmlmathml |
-| `\grave{\imath}` | display | 12 | 7474 | not supported by the TeX-rule layout: htmlmathml |
-| `\grave{\jmath}` | text | 12 | 4804 | not supported by the TeX-rule layout: htmlmathml |
-| `\grave{\jmath}` | display | 12 | 4804 | not supported by the TeX-rule layout: htmlmathml |
-| `\dot{\imath}` | text | 12 | 7474 | not supported by the TeX-rule layout: htmlmathml |
-| `\dot{\imath}` | display | 12 | 7474 | not supported by the TeX-rule layout: htmlmathml |
-| `\dot{\jmath}` | text | 12 | 4804 | not supported by the TeX-rule layout: htmlmathml |
-| `\dot{\jmath}` | display | 12 | 4804 | not supported by the TeX-rule layout: htmlmathml |
-| `\ddot{\imath}` | text | 12 | 7474 | not supported by the TeX-rule layout: htmlmathml |
-| `\ddot{\imath}` | display | 12 | 7474 | not supported by the TeX-rule layout: htmlmathml |
-| `\ddot{\jmath}` | text | 12 | 4804 | not supported by the TeX-rule layout: htmlmathml |
-| `\ddot{\jmath}` | display | 12 | 4804 | not supported by the TeX-rule layout: htmlmathml |
-| `\breve{\imath}` | text | 12 | 7474 | not supported by the TeX-rule layout: htmlmathml |
-| `\breve{\imath}` | display | 12 | 7474 | not supported by the TeX-rule layout: htmlmathml |
-| `\breve{\jmath}` | text | 12 | 4804 | not supported by the TeX-rule layout: htmlmathml |
-| `\breve{\jmath}` | display | 12 | 4804 | not supported by the TeX-rule layout: htmlmathml |
-| `\bar{\imath}` | text | 12 | 7474 | not supported by the TeX-rule layout: htmlmathml |
-| `\bar{\imath}` | display | 12 | 7474 | not supported by the TeX-rule layout: htmlmathml |
-| `\bar{\jmath}` | text | 12 | 4804 | not supported by the TeX-rule layout: htmlmathml |
-| `\bar{\jmath}` | display | 12 | 4804 | not supported by the TeX-rule layout: htmlmathml |
-| `\vec{\imath}` | text | 12 | 7474 | not supported by the TeX-rule layout: htmlmathml |
-| `\vec{\imath}` | display | 12 | 7474 | not supported by the TeX-rule layout: htmlmathml |
-| `\vec{\jmath}` | text | 12 | 4804 | not supported by the TeX-rule layout: htmlmathml |
-| `\vec{\jmath}` | display | 12 | 4804 | not supported by the TeX-rule layout: htmlmathml |
-| `\mathring{\imath}` | text | 12 | 7474 | not supported by the TeX-rule layout: htmlmathml |
-| `\mathring{\imath}` | display | 12 | 7474 | not supported by the TeX-rule layout: htmlmathml |
-| `\mathring{\jmath}` | text | 12 | 4804 | not supported by the TeX-rule layout: htmlmathml |
-| `\mathring{\jmath}` | display | 12 | 4804 | not supported by the TeX-rule layout: htmlmathml |
-| `\dddot x` | text | 12 | 151402 | not supported by the TeX-rule layout: raisebox |
-| `\dddot x` | display | 12 | 151402 | not supported by the TeX-rule layout: raisebox |
-| `\dddot{x}^2` | text | 12 | 160832 | not supported by the TeX-rule layout: raisebox |
-| `\dddot{x}^2` | display | 12 | 127827 | not supported by the TeX-rule layout: raisebox |
-| `\widehat{\widehat{x}}` | text | 12 | 0 | 1.0: hbox 0 567979 0 shift 340 set 0 0 0.000000 (1), TeX hbox 0 567979 0 shift 21729 set 0 0 0 (1) |
-| `\widehat{\widehat{x}}` | display | 12 | 0 | 1.0: hbox 0 567979 0 shift 340 set 0 0 0.000000 (1), TeX hbox 0 567979 0 shift 21729 set 0 0 0 (1) |
-| `\hat{\hat{x}}` | text | 12 | 0 | 1: vbox 437586 753661 0 shift 0 set 0 0 0.000000 (3), TeX vbox 480366 753661 0 shift 0 set 0 0 0 (3) |
-| `\hat{\hat{x}}` | display | 12 | 0 | 1: vbox 437586 753661 0 shift 0 set 0 0 0.000000 (3), TeX vbox 480366 753661 0 shift 0 set 0 0 0 (3) |
-| `\hat{\tilde{x}}` | text | 12 | 0 | 1: vbox 437586 729478 0 shift 0 set 0 0 0.000000 (3), TeX vbox 480366 729478 0 shift 0 set 0 0 0 (3) |
-| `\hat{\tilde{x}}` | display | 12 | 0 | 1: vbox 437586 729478 0 shift 0 set 0 0 0.000000 (3), TeX vbox 480366 729478 0 shift 0 set 0 0 0 (3) |
-| `\tilde{\hat{x}}` | text | 12 | 0 | 1: vbox 437586 729478 0 shift 0 set 0 0 0.000000 (3), TeX vbox 480366 729478 0 shift 0 set 0 0 0 (3) |
-| `\tilde{\hat{x}}` | display | 12 | 0 | 1: vbox 437586 729478 0 shift 0 set 0 0 0.000000 (3), TeX vbox 480366 729478 0 shift 0 set 0 0 0 (3) |
-| `\bar{\bar{x}}` | text | 12 | 0 | 1: vbox 437586 549769 0 shift 0 set 0 0 0.000000 (3), TeX vbox 480366 549769 0 shift 0 set 0 0 0 (3) |
-| `\bar{\bar{x}}` | display | 12 | 0 | 1: vbox 437586 549769 0 shift 0 set 0 0 0.000000 (3), TeX vbox 480366 549769 0 shift 0 set 0 0 0 (3) |
-| `\dot{\hat{x}}` | text | 12 | 0 | 1: vbox 437586 729478 0 shift 0 set 0 0 0.000000 (3), TeX vbox 480366 729478 0 shift 0 set 0 0 0 (3) |
-| `\dot{\hat{x}}` | display | 12 | 0 | 1: vbox 437586 729478 0 shift 0 set 0 0 0.000000 (3), TeX vbox 480366 729478 0 shift 0 set 0 0 0 (3) |
-| `\ddot{\vec{x}}` | text | 12 | 0 | 1: vbox 437586 743896 0 shift 0 set 0 0 0.000000 (3), TeX vbox 480366 743896 0 shift 0 set 0 0 0 (3) |
-| `\ddot{\vec{x}}` | display | 12 | 0 | 1: vbox 437586 743896 0 shift 0 set 0 0 0.000000 (3), TeX vbox 480366 743896 0 shift 0 set 0 0 0 (3) |
-| `\vec{\dot{x}}` | text | 12 | 0 | 1: vbox 437586 743896 0 shift 0 set 0 0 0.000000 (3), TeX vbox 480366 743896 0 shift 0 set 0 0 0 (3) |
-| `\vec{\dot{x}}` | display | 12 | 0 | 1: vbox 437586 743896 0 shift 0 set 0 0 0.000000 (3), TeX vbox 480366 743896 0 shift 0 set 0 0 0 (3) |
-| `\hat{\bar{A}}` | text | 12 | 0 | 1: vbox 577257 850507 0 shift 0 set 0 0 0.000000 (3), TeX vbox 791157 850507 0 shift 0 set 0 0 0 (3) |
-| `\hat{\bar{A}}` | display | 12 | 0 | 1: vbox 577257 850507 0 shift 0 set 0 0 0.000000 (3), TeX vbox 791157 850507 0 shift 0 set 0 0 0 (3) |
-| `\acute{\grave{x}}` | text | 12 | 0 | 1: vbox 437586 753661 0 shift 0 set 0 0 0.000000 (3), TeX vbox 480366 753661 0 shift 0 set 0 0 0 (3) |
-| `\acute{\grave{x}}` | display | 12 | 0 | 1: vbox 437586 753661 0 shift 0 set 0 0 0.000000 (3), TeX vbox 480366 753661 0 shift 0 set 0 0 0 (3) |
-| `\check{\breve{y}}` | text | 12 | 0 | 1: vbox 403679 701779 152916 shift 0 set 0 0 0.000000 (3), TeX vbox 489239 701779 152916 shift 0 set 0 0 0 (3) |
-| `\check{\breve{y}}` | display | 12 | 0 | 1: vbox 403679 701779 152916 shift 0 set 0 0 0.000000 (3), TeX vbox 489239 701779 152916 shift 0 set 0 0 0 (3) |
-| `\vec{\vec{v}}` | text | 12 | 0 | 1: vbox 400493 782497 0 shift 0 set 0 0 0.000000 (3), TeX vbox 443273 782497 0 shift 0 set 0 0 0 (3) |
-| `\vec{\vec{v}}` | display | 12 | 0 | 1: vbox 400493 782497 0 shift 0 set 0 0 0.000000 (3), TeX vbox 443273 782497 0 shift 0 set 0 0 0 (3) |
-| `\dot{\dot{x}}` | text | 12 | 0 | 1: vbox 437586 705295 0 shift 0 set 0 0 0.000000 (3), TeX vbox 480366 705295 0 shift 0 set 0 0 0 (3) |
-| `\dot{\dot{x}}` | display | 12 | 0 | 1: vbox 437586 705295 0 shift 0 set 0 0 0.000000 (3), TeX vbox 480366 705295 0 shift 0 set 0 0 0 (3) |
-| `\tilde{\tilde{f}}` | text | 12 | 0 | 1: vbox 463527 912824 152916 shift 0 set 0 0 0.000000 (3), TeX vbox 720207 912824 152916 shift 0 set 0 0 0 (3) |
-| `\tilde{\tilde{f}}` | display | 12 | 0 | 1: vbox 463527 912824 152916 shift 0 set 0 0 0.000000 (3), TeX vbox 720207 912824 152916 shift 0 set 0 0 0 (3) |
+| `\dddot x` | text | 12 | 151402 | not supported by the TeX-rule layout: \dddot |
+| `\dddot x` | display | 12 | 151402 | not supported by the TeX-rule layout: \dddot |
+| `\dddot{x}^2` | text | 12 | 160832 | not supported by the TeX-rule layout: \dddot |
+| `\dddot{x}^2` | display | 12 | 127827 | not supported by the TeX-rule layout: \dddot |
+| `\hat{\hat{x}}` | text | 12 | 0 | 1.2.2.1: kern 42780 subtype 0, TeX kern 42780 subtype 1 |
+| `\hat{\hat{x}}` | display | 12 | 0 | 1.2.2.1: kern 42780 subtype 0, TeX kern 42780 subtype 1 |
+| `\hat{\tilde{x}}` | text | 12 | 0 | 1.2.2.1: kern 42780 subtype 0, TeX kern 42780 subtype 1 |
+| `\hat{\tilde{x}}` | display | 12 | 0 | 1.2.2.1: kern 42780 subtype 0, TeX kern 42780 subtype 1 |
+| `\tilde{\hat{x}}` | text | 12 | 0 | 1.2.2.1: kern 42780 subtype 0, TeX kern 42780 subtype 1 |
+| `\tilde{\hat{x}}` | display | 12 | 0 | 1.2.2.1: kern 42780 subtype 0, TeX kern 42780 subtype 1 |
+| `\bar{\bar{x}}` | text | 12 | 0 | 1.2.2.1: kern 42780 subtype 0, TeX kern 42780 subtype 1 |
+| `\bar{\bar{x}}` | display | 12 | 0 | 1.2.2.1: kern 42780 subtype 0, TeX kern 42780 subtype 1 |
+| `\dot{\hat{x}}` | text | 12 | 0 | 1.2.2.1: kern 42780 subtype 0, TeX kern 42780 subtype 1 |
+| `\dot{\hat{x}}` | display | 12 | 0 | 1.2.2.1: kern 42780 subtype 0, TeX kern 42780 subtype 1 |
+| `\ddot{\vec{x}}` | text | 12 | 0 | 1.2.2.1: kern 42780 subtype 0, TeX kern 42780 subtype 1 |
+| `\ddot{\vec{x}}` | display | 12 | 0 | 1.2.2.1: kern 42780 subtype 0, TeX kern 42780 subtype 1 |
+| `\vec{\dot{x}}` | text | 12 | 0 | 1.2.2.1: kern 42780 subtype 0, TeX kern 42780 subtype 1 |
+| `\vec{\dot{x}}` | display | 12 | 0 | 1.2.2.1: kern 42780 subtype 0, TeX kern 42780 subtype 1 |
+| `\hat{\bar{A}}` | text | 12 | 0 | 1.2.2.1: kern 213900 subtype 0, TeX kern 213900 subtype 1 |
+| `\hat{\bar{A}}` | display | 12 | 0 | 1.2.2.1: kern 213900 subtype 0, TeX kern 213900 subtype 1 |
+| `\acute{\grave{x}}` | text | 12 | 0 | 1.2.2.1: kern 42780 subtype 0, TeX kern 42780 subtype 1 |
+| `\acute{\grave{x}}` | display | 12 | 0 | 1.2.2.1: kern 42780 subtype 0, TeX kern 42780 subtype 1 |
+| `\check{\breve{y}}` | text | 12 | 0 | 1.2.2.1: kern 85560 subtype 0, TeX kern 85560 subtype 1 |
+| `\check{\breve{y}}` | display | 12 | 0 | 1.2.2.1: kern 85560 subtype 0, TeX kern 85560 subtype 1 |
+| `\vec{\vec{v}}` | text | 12 | 0 | 1.2.2.1: kern 42780 subtype 0, TeX kern 42780 subtype 1 |
+| `\vec{\vec{v}}` | display | 12 | 0 | 1.2.2.1: kern 42780 subtype 0, TeX kern 42780 subtype 1 |
+| `\dot{\dot{x}}` | text | 12 | 0 | 1.2.2.1: kern 42780 subtype 0, TeX kern 42780 subtype 1 |
+| `\dot{\dot{x}}` | display | 12 | 0 | 1.2.2.1: kern 42780 subtype 0, TeX kern 42780 subtype 1 |
+| `\tilde{\tilde{f}}` | text | 12 | 0 | 1.2.2.1: kern 256680 subtype 0, TeX kern 256680 subtype 1 |
+| `\tilde{\tilde{f}}` | display | 12 | 0 | 1.2.2.1: kern 256680 subtype 0, TeX kern 256680 subtype 1 |
 | `\overrightarrow{AB}` | text | 12 | 121993 | not supported by the TeX-rule layout: accent \overrightarrow |
 | `\overrightarrow{AB}` | display | 12 | 121993 | not supported by the TeX-rule layout: accent \overrightarrow |
 | `\overleftarrow{AB}` | text | 12 | 121993 | not supported by the TeX-rule layout: accent \overleftarrow |
 | `\overleftarrow{AB}` | display | 12 | 121993 | not supported by the TeX-rule layout: accent \overleftarrow |
 | `\overrightarrow{x}` | text | 12 | 121999 | not supported by the TeX-rule layout: accent \overrightarrow |
 | `\overrightarrow{x}` | display | 12 | 121999 | not supported by the TeX-rule layout: accent \overrightarrow |
-| `\underrightarrow{AB}` | text | 12 | 27025 | not supported by the TeX-rule layout: accentUnder |
-| `\underrightarrow{AB}` | display | 12 | 27025 | not supported by the TeX-rule layout: accentUnder |
-| `\overbrace{a+b+c}^{3}` | text | 12 | 56753 | not supported by the TeX-rule layout: horizBrace |
-| `\overbrace{a+b+c}^{3}` | display | 12 | 56753 | not supported by the TeX-rule layout: horizBrace |
-| `\underbrace{a+b+c}_{3}` | text | 12 | 56753 | not supported by the TeX-rule layout: horizBrace |
-| `\underbrace{a+b+c}_{3}` | display | 12 | 56753 | not supported by the TeX-rule layout: horizBrace |
-| `\overbrace{x}` | text | 12 | 157301 | not supported by the TeX-rule layout: horizBrace |
-| `\overbrace{x}` | display | 12 | 157301 | not supported by the TeX-rule layout: horizBrace |
-| `\underbrace{x}` | text | 12 | 157301 | not supported by the TeX-rule layout: horizBrace |
-| `\underbrace{x}` | display | 12 | 157301 | not supported by the TeX-rule layout: horizBrace |
+| `\underrightarrow{AB}` | text | 12 | 27025 | not supported by the TeX-rule layout: \underrightarrow |
+| `\underrightarrow{AB}` | display | 12 | 27025 | not supported by the TeX-rule layout: \underrightarrow |
+| `\overbrace{a+b+c}^{3}` | text | 12 | 56753 | not supported by the TeX-rule layout: \overbrace |
+| `\overbrace{a+b+c}^{3}` | display | 12 | 56753 | not supported by the TeX-rule layout: \overbrace |
+| `\underbrace{a+b+c}_{3}` | text | 12 | 56753 | not supported by the TeX-rule layout: \underbrace |
+| `\underbrace{a+b+c}_{3}` | display | 12 | 56753 | not supported by the TeX-rule layout: \underbrace |
+| `\overbrace{x}` | text | 12 | 157301 | not supported by the TeX-rule layout: \overbrace |
+| `\overbrace{x}` | display | 12 | 157301 | not supported by the TeX-rule layout: \overbrace |
+| `\underbrace{x}` | text | 12 | 157301 | not supported by the TeX-rule layout: \underbrace |
+| `\underbrace{x}` | display | 12 | 157301 | not supported by the TeX-rule layout: \underbrace |
 | `\overset{a}{=}` | text | 12 | 0 | 1.0.3.0: char cmr12 786432 61 598920 283824 -109392, TeX kern 0 subtype 1 |
 | `\overset{a}{=}` | display | 12 | 0 | 1.0.3.0: char cmr12 786432 61 598920 283824 -109392, TeX kern 0 subtype 1 |
 | `\underset{a}{=}` | text | 12 | 0 | 1.0.0.0: char cmr12 786432 61 598920 283824 -109392, TeX kern 0 subtype 1 |
 | `\underset{a}{=}` | display | 12 | 0 | 1.0.0.0: char cmr12 786432 61 598920 283824 -109392, TeX kern 0 subtype 1 |
-| `\xrightarrow{a}` | text | 12 | 368824 | not supported by the TeX-rule layout: xArrow |
-| `\xrightarrow{a}` | display | 12 | 368824 | not supported by the TeX-rule layout: xArrow |
-| `\xleftarrow[b]{a}` | text | 12 | 368824 | not supported by the TeX-rule layout: xArrow |
-| `\xleftarrow[b]{a}` | display | 12 | 368824 | not supported by the TeX-rule layout: xArrow |
+| `\xrightarrow{a}` | text | 12 | 368824 | not supported by the TeX-rule layout: \xrightarrow |
+| `\xrightarrow{a}` | display | 12 | 368824 | not supported by the TeX-rule layout: \xrightarrow |
+| `\xleftarrow[b]{a}` | text | 12 | 368824 | not supported by the TeX-rule layout: \xleftarrow |
+| `\xleftarrow[b]{a}` | display | 12 | 368824 | not supported by the TeX-rule layout: \xleftarrow |
 | `\left( \begin{matrix}a&b\\c&d\end{matrix}\right)` | text | 12 | 0 | 1.2.0.3: hbox 1055490 546132 0 shift 0 set 1 2 0.554871 (7), TeX hbox 1055490 665187 285084 shift 0 set 1 2 0.554871 (10) |
 | `\left( \begin{matrix}a&b\\c&d\end{matrix}\right)` | display | 12 | 0 | 1.2.0.3: hbox 1055490 546132 0 shift 0 set 1 2 0.554871 (7), TeX hbox 1055490 665187 285084 shift 0 set 1 2 0.554871 (10) |
 | `\left( \begin{matrix}a&b&c\\d&e&f\\g&h&i\end{matrix}\right)` | text | 12 | 0 | 1.2.0.3: hbox 1098634 546132 0 shift 0 set 1 2 0.884033 (7), TeX hbox 1098634 665187 285084 shift 0 set 1 2 0.884033 (7) |
@@ -3138,10 +3485,10 @@ The formula, style and size, the largest difference in sp, and the first node th
 | `a\medspace b` | display | 12 | 0 | 2: glue 174760 87380 0 174760 0 subtype 99, TeX glue 174760 87380 0 174760 0 subtype 0 |
 | `a\thickspace b` | text | 12 | 0 | 2: glue 218450 218450 0 0 0 subtype 99, TeX glue 218450 218450 0 0 0 subtype 0 |
 | `a\thickspace b` | display | 12 | 0 | 2: glue 218450 218450 0 0 0 subtype 99, TeX glue 218450 218450 0 0 0 subtype 0 |
-| `a\negmedspace b` | text | 12 | 0 | 2: kern -174760 subtype 1, TeX glue -174760 -87380 0 -174760 0 subtype 0 |
-| `a\negmedspace b` | display | 12 | 0 | 2: kern -174760 subtype 1, TeX glue -174760 -87380 0 -174760 0 subtype 0 |
-| `a\negthickspace b` | text | 12 | 0 | 2: kern -218450 subtype 1, TeX glue -218450 -218450 0 0 0 subtype 0 |
-| `a\negthickspace b` | display | 12 | 0 | 2: kern -218450 subtype 1, TeX glue -218450 -218450 0 0 0 subtype 0 |
+| `a\negmedspace b` | text | 12 | 0 | 2: glue -174760 -87380 0 -174760 0 subtype 99, TeX glue -174760 -87380 0 -174760 0 subtype 0 |
+| `a\negmedspace b` | display | 12 | 0 | 2: glue -174760 -87380 0 -174760 0 subtype 99, TeX glue -174760 -87380 0 -174760 0 subtype 0 |
+| `a\negthickspace b` | text | 12 | 0 | 2: glue -218450 -218450 0 0 0 subtype 99, TeX glue -218450 -218450 0 0 0 subtype 0 |
+| `a\negthickspace b` | display | 12 | 0 | 2: glue -218450 -218450 0 0 0 subtype 99, TeX glue -218450 -218450 0 0 0 subtype 0 |
 | `a\mskip 5mu b` | text | 12 | 0 | 2: glue 218450 218450 0 0 0 subtype 99, TeX glue 218450 0 0 0 0 subtype 0 |
 | `a\mskip 5mu b` | display | 12 | 0 | 2: glue 218450 218450 0 0 0 subtype 99, TeX glue 218450 0 0 0 0 subtype 0 |
 | `\int f\,dx` | text | 12 | 0 | 5: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
@@ -3208,8 +3555,8 @@ The formula, style and size, the largest difference in sp, and the first node th
 | `a\bmod b\bmod c` | display | 12 | 0 | 2: kern 43690 subtype 1, TeX glue 0 0 0 0 0 subtype 98 |
 | `x\equiv y\pmod{m+n}` | text | 12 | 0 | 8: kern 349520 subtype 1, TeX kern 349520 subtype 3 |
 | `x\equiv y\pmod{m+n}` | display | 12 | 0 | 8: kern 349520 subtype 1, TeX kern 349520 subtype 3 |
-| `a\notin B` | text | 12 | 165861 | not supported by the TeX-rule layout: htmlmathml |
-| `a\notin B` | display | 12 | 165861 | not supported by the TeX-rule layout: htmlmathml |
+| `a\notin B` | text | 12 | 165861 | not supported by the TeX-rule layout: \notin |
+| `a\notin B` | display | 12 | 165861 | not supported by the TeX-rule layout: \notin |
 | `a\longrightarrow b` | text | 12 | 0 | 3.0: hbox 611671 0 0 shift 0 set 0 0 0.000000 (3), TeX hbox 0 0 0 shift 0 set 0 0 0 (0) |
 | `a\longrightarrow b` | display | 12 | 0 | 3.0: hbox 611671 0 0 shift 0 set 0 0 0.000000 (3), TeX hbox 0 0 0 shift 0 set 0 0 0 (0) |
 | `a\Longrightarrow b` | text | 12 | 0 | 4.0: kern -131070 subtype 1, TeX kern -131070 subtype 3 |
@@ -3226,28 +3573,28 @@ The formula, style and size, the largest difference in sp, and the first node th
 | `a\Longleftarrow b` | display | 12 | 0 | 4.0: kern -131070 subtype 1, TeX kern -131070 subtype 3 |
 | `a\longmapsto b` | text | 12 | 0 | 4.0: hbox 611671 0 0 shift 0 set 0 0 0.000000 (3), TeX hbox 0 0 0 shift 0 set 0 0 0 (0) |
 | `a\longmapsto b` | display | 12 | 0 | 4.0: hbox 611671 0 0 shift 0 set 0 0 0.000000 (3), TeX hbox 0 0 0 shift 0 set 0 0 0 (0) |
-| `a\longleftrightarrow b` | text | 12 | 0 | 3: char cmsy10 786432 36 786434 288522 -104694, TeX char cmsy10 786432 32 786434 288522 -104694 |
-| `a\longleftrightarrow b` | display | 12 | 0 | 3: char cmsy10 786432 36 786434 288522 -104694, TeX char cmsy10 786432 32 786434 288522 -104694 |
+| `a\longleftrightarrow b` | text | 12 | 0 | 4.0: kern -131070 subtype 1, TeX kern -131070 subtype 3 |
+| `a\longleftrightarrow b` | display | 12 | 0 | 4.0: kern -131070 subtype 1, TeX kern -131070 subtype 3 |
 | `a\Longleftrightarrow b` | text | 12 | 0 | 4.0: kern -131070 subtype 1, TeX kern -131070 subtype 3 |
 | `a\Longleftrightarrow b` | display | 12 | 0 | 4.0: kern -131070 subtype 1, TeX kern -131070 subtype 3 |
 | `a\hookleftarrow b` | text | 12 | 0 | 4.0: kern -131070 subtype 1, TeX kern -131070 subtype 3 |
 | `a\hookleftarrow b` | display | 12 | 0 | 4.0: kern -131070 subtype 1, TeX kern -131070 subtype 3 |
 | `f\colon X\hookrightarrow Y` | text | 12 | 0 | 4: kern 87380 subtype 1, TeX glue 87380 0 0 0 0 subtype 0 |
 | `f\colon X\hookrightarrow Y` | display | 12 | 0 | 4: kern 87380 subtype 1, TeX glue 87380 0 0 0 0 subtype 0 |
-| `x\xrightarrow{f}y` | text | 12 | 390972 | not supported by the TeX-rule layout: xArrow |
-| `x\xrightarrow{f}y` | display | 12 | 390972 | not supported by the TeX-rule layout: xArrow |
-| `x\xrightarrow[g]{f}y` | text | 12 | 390972 | not supported by the TeX-rule layout: xArrow |
-| `x\xrightarrow[g]{f}y` | display | 12 | 390972 | not supported by the TeX-rule layout: xArrow |
+| `x\xrightarrow{f}y` | text | 12 | 390972 | not supported by the TeX-rule layout: \xrightarrow |
+| `x\xrightarrow{f}y` | display | 12 | 390972 | not supported by the TeX-rule layout: \xrightarrow |
+| `x\xrightarrow[g]{f}y` | text | 12 | 390972 | not supported by the TeX-rule layout: \xrightarrow |
+| `x\xrightarrow[g]{f}y` | display | 12 | 390972 | not supported by the TeX-rule layout: \xrightarrow |
 | `x\overset{f}{\longrightarrow}y` | text | 12 | 0 | 3.0.3.0: hbox 611671 0 0 shift 0 set 0 0 0.000000 (1), TeX kern 0 subtype 1 |
 | `x\overset{f}{\longrightarrow}y` | display | 12 | 0 | 3.0.3.0: hbox 611671 0 0 shift 0 set 0 0 0.000000 (1), TeX kern 0 subtype 1 |
-| `A\xleftarrow{\frac12}B` | text | 12 | 348665 | not supported by the TeX-rule layout: xArrow |
-| `A\xleftarrow{\frac12}B` | display | 12 | 348665 | not supported by the TeX-rule layout: xArrow |
+| `A\xleftarrow{\frac12}B` | text | 12 | 348665 | not supported by the TeX-rule layout: \xleftarrow |
+| `A\xleftarrow{\frac12}B` | display | 12 | 348665 | not supported by the TeX-rule layout: \xleftarrow |
 | `a\cong b` | text | 12 | 32768 | not supported by the TeX-rule layout: symbol \cong |
 | `a\cong b` | display | 12 | 32768 | not supported by the TeX-rule layout: symbol \cong |
 | `a\models b` | text | 12 | 4388 | not supported by the TeX-rule layout: symbol \models |
 | `a\models b` | display | 12 | 4388 | not supported by the TeX-rule layout: symbol \models |
-| `\hbar` | text | 12 | 18607 | not supported by the TeX-rule layout: symbol \hbar |
-| `\hbar` | display | 12 | 18607 | not supported by the TeX-rule layout: symbol \hbar |
+| `\hbar` | text | 12 | 0 | 1.1: kern -393210 subtype 1, TeX kern -393210 subtype 3 |
+| `\hbar` | display | 12 | 0 | 1.1: kern -393210 subtype 1, TeX kern -393210 subtype 3 |
 | `\checkmark` | text | 12 | 264 | not supported by the TeX-rule layout: symbol \checkmark |
 | `\checkmark` | display | 12 | 264 | not supported by the TeX-rule layout: symbol \checkmark |
 | `\begin{matrix}a&b\\c&d\end{matrix}` | text | 12 | 0 | 2.0.3: hbox 1055490 546132 0 shift 0 set 1 2 0.554871 (7), TeX hbox 1055490 665187 285084 shift 0 set 1 2 0.554871 (10) |
@@ -3328,12 +3675,12 @@ The formula, style and size, the largest difference in sp, and the first node th
 | `\begin{gathered}a\\bb\end{gathered}` | display | 12 | 19954 | not supported by the TeX-rule layout: this array environment |
 | `\overset{\mathrm{def}}{=}` | text | 12 | 0 | 1.0.3.1: char cmr12 786432 61 598920 283824 -109392, TeX kern 0 subtype 1 |
 | `\overset{\mathrm{def}}{=}` | display | 12 | 0 | 1.0.3.1: char cmr12 786432 61 598920 283824 -109392, TeX kern 0 subtype 1 |
-| `\boxed{x}` | text | 12 | 44568 | not supported by the TeX-rule layout: enclose |
-| `\boxed{x}` | display | 12 | 44568 | not supported by the TeX-rule layout: enclose |
-| `\boxed{\frac12}` | text | 12 | 65868 | not supported by the TeX-rule layout: enclose |
-| `\boxed{\frac12}` | display | 12 | 65868 | not supported by the TeX-rule layout: enclose |
-| `\fbox{x}` | text | 12 | 44564 | not supported by the TeX-rule layout: enclose |
-| `\fbox{x}` | display | 12 | 44564 | not supported by the TeX-rule layout: enclose |
+| `\boxed{x}` | text | 12 | 44568 | not supported by the TeX-rule layout: \boxed |
+| `\boxed{x}` | display | 12 | 44568 | not supported by the TeX-rule layout: \boxed |
+| `\boxed{\frac12}` | text | 12 | 65868 | not supported by the TeX-rule layout: \boxed |
+| `\boxed{\frac12}` | display | 12 | 65868 | not supported by the TeX-rule layout: \boxed |
+| `\fbox{x}` | text | 12 | 44564 | not supported by the TeX-rule layout: \fbox |
+| `\fbox{x}` | display | 12 | 44564 | not supported by the TeX-rule layout: \fbox |
 | `\tfrac{1}{2}\,\cdot\,x` | text | 12 | 0 | 2: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
 | `\tfrac{1}{2}\,\cdot\,x` | display | 12 | 0 | 2: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
 | `\left(a\atop b\right)` | text | 12 | 26258 | not supported by the TeX-rule layout: \over, \atop, \choose, \above or glue with plus or minus |
@@ -3362,18 +3709,18 @@ The formula, style and size, the largest difference in sp, and the first node th
 | `\radical"270370{x}` | display | 12 | none | KaTeX parse error: Undefined control sequence: \radical at position 1: \̲r̲a̲d̲i̲c̲a̲l̲"270370{x} |
 | `\skew{3}\hat{x}` | text | 12 | none | KaTeX parse error: Undefined control sequence: \skew at position 1: \̲s̲k̲e̲w̲{3}\hat{x} |
 | `\skew{3}\hat{x}` | display | 12 | none | KaTeX parse error: Undefined control sequence: \skew at position 1: \̲s̲k̲e̲w̲{3}\hat{x} |
-| `\vcenter{\hbox{x}}` | text | 12 | 173 | not supported by the TeX-rule layout: vcenter |
-| `\vcenter{\hbox{x}}` | display | 12 | 173 | not supported by the TeX-rule layout: vcenter |
+| `\vcenter{\hbox{x}}` | text | 12 | 173 | not supported by the TeX-rule layout: \vcenter |
+| `\vcenter{\hbox{x}}` | display | 12 | 173 | not supported by the TeX-rule layout: \vcenter |
 | `\raise2pt\hbox{x}` | text | 12 | none | KaTeX parse error: Undefined control sequence: \raise at position 1: \̲r̲a̲i̲s̲e̲2pt\hbox{x} |
 | `\raise2pt\hbox{x}` | display | 12 | none | KaTeX parse error: Undefined control sequence: \raise at position 1: \̲r̲a̲i̲s̲e̲2pt\hbox{x} |
 | `\lower2pt\hbox{x}` | text | 12 | none | KaTeX parse error: Undefined control sequence: \lower at position 1: \̲l̲o̲w̲e̲r̲2pt\hbox{x} |
 | `\lower2pt\hbox{x}` | display | 12 | none | KaTeX parse error: Undefined control sequence: \lower at position 1: \̲l̲o̲w̲e̲r̲2pt\hbox{x} |
 | `\mathsurround=3pt a` | text | 12 | none | KaTeX parse error: Undefined control sequence: \mathsurround at position 1: \̲m̲a̲t̲h̲s̲u̲r̲r̲o̲u̲n̲d̲=3pt a |
 | `\mathsurround=3pt a` | display | 12 | none | KaTeX parse error: Undefined control sequence: \mathsurround at position 1: \̲m̲a̲t̲h̲s̲u̲r̲r̲o̲u̲n̲d̲=3pt a |
-| `\rule{1pt}{1em}` | text | 12 | 13107 | not supported by the TeX-rule layout: rule |
-| `\rule{1pt}{1em}` | display | 12 | 13107 | not supported by the TeX-rule layout: rule |
-| `\rule[-2pt]{3pt}{2pt}` | text | 12 | 39322 | not supported by the TeX-rule layout: rule |
-| `\rule[-2pt]{3pt}{2pt}` | display | 12 | 39322 | not supported by the TeX-rule layout: rule |
+| `\rule{1pt}{1em}` | text | 12 | 13107 | not supported by the TeX-rule layout: \rule |
+| `\rule{1pt}{1em}` | display | 12 | 13107 | not supported by the TeX-rule layout: \rule |
+| `\rule[-2pt]{3pt}{2pt}` | text | 12 | 39322 | not supported by the TeX-rule layout: \rule |
+| `\rule[-2pt]{3pt}{2pt}` | display | 12 | 39322 | not supported by the TeX-rule layout: \rule |
 | `x\hbox to 10pt{\hfil a}y` | text | 12 | none | KaTeX parse error: Undefined control sequence: \hfil at position 16: x\hbox to 10pt{\̲h̲f̲i̲l̲ ̲a}y |
 | `x\hbox to 10pt{\hfil a}y` | display | 12 | none | KaTeX parse error: Undefined control sequence: \hfil at position 16: x\hbox to 10pt{\̲h̲f̲i̲l̲ ̲a}y |
 | `\mathchar"0161` | text | 12 | none | KaTeX parse error: Undefined control sequence: \mathchar at position 1: \̲m̲a̲t̲h̲c̲h̲a̲r̲"0161 |
@@ -3414,3 +3761,215 @@ The formula, style and size, the largest difference in sp, and the first node th
 | `a+\cdots.` | display | 12 | 0 | 6: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
 | `\left(a,\dots\right)` | text | 12 | 0 | 1.5: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
 | `\left(a,\dots\right)` | display | 12 | 0 | 1.5: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `\sqrt{\begin{matrix}a\\b\\c\end{matrix}}` | text | 12 | 0 | 1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\begin{matrix}a\\b\\c\end{matrix}}` | display | 12 | 0 | 1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\begin{matrix}a\\b\\c\\d\end{matrix}}` | text | 12 | 0 | 1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\begin{matrix}a\\b\\c\\d\end{matrix}}` | display | 12 | 0 | 1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\begin{matrix}a\\b\\c\\d\\e\end{matrix}}` | text | 12 | 0 | 1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\begin{matrix}a\\b\\c\\d\\e\end{matrix}}` | display | 12 | 0 | 1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\begin{matrix}a\\b\\c\\d\\e\\f\end{matrix}}` | text | 12 | 0 | 1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\begin{matrix}a\\b\\c\\d\\e\\f\end{matrix}}` | display | 12 | 0 | 1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\begin{matrix}a\\b\\c\\d\\e\\f\\g\end{matrix}}` | text | 12 | 0 | 1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\begin{matrix}a\\b\\c\\d\\e\\f\\g\end{matrix}}` | display | 12 | 0 | 1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}}` | text | 12 | 0 | 1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}}` | display | 12 | 0 | 1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\sqrt{\sqrt{\dfrac{\dfrac ab}{c}}}}` | text | 12 | 0 | 1.1.3.1.3.1.3.0.1.0.0.0: hbox 78643 0 0 shift -196608 set 0 0 0.000000 (0), TeX hbox 561511 870630 539454 shift 0 set 0 0 0 (3) |
+| `\sqrt{\sqrt{\sqrt{\dfrac{\dfrac ab}{c}}}}` | display | 12 | 0 | 1.1.3.1.3.1.3.0.1.0.0.0: hbox 78643 0 0 shift -196608 set 0 0 0.000000 (0), TeX hbox 561511 870630 539454 shift 0 set 0 0 0 (3) |
+| `\sqrt{\sqrt{\dfrac{\dfrac ab}{\dfrac cd}}}` | text | 12 | 0 | 1.1.3.1.3.0.1.0.0.0: hbox 78643 0 0 shift -196608 set 0 0 0.000000 (0), TeX hbox 561511 870630 539454 shift 0 set 0 0 0 (3) |
+| `\sqrt{\sqrt{\dfrac{\dfrac ab}{\dfrac cd}}}` | display | 12 | 0 | 1.1.3.1.3.0.1.0.0.0: hbox 78643 0 0 shift -196608 set 0 0 0.000000 (0), TeX hbox 561511 870630 539454 shift 0 set 0 0 0 (3) |
+| `\sqrt[3]{\sum_{i=1}^{n} x_i^3}` | text | 12 | 0 | 1.0: kern 0 subtype 1, TeX kern 0 subtype 3 |
+| `\sqrt[3]{\sum_{i=1}^{n} x_i^3}` | display | 12 | 0 | 1.0: kern 0 subtype 1, TeX kern 0 subtype 3 |
+| `\sqrt[n]{\begin{matrix}a\\b\\c\\d\end{matrix}}` | text | 12 | 0 | 1.0: kern 0 subtype 1, TeX kern 0 subtype 3 |
+| `\sqrt[n]{\begin{matrix}a\\b\\c\\d\end{matrix}}` | display | 12 | 0 | 1.0: kern 0 subtype 1, TeX kern 0 subtype 3 |
+| `x^{\sqrt{\begin{matrix}a\\b\\c\end{matrix}}}` | text | 12 | 0 | 2.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `x^{\sqrt{\begin{matrix}a\\b\\c\end{matrix}}}` | display | 12 | 0 | 2.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `x^{y^{\sqrt{\begin{matrix}a\\b\\c\end{matrix}}}}` | text | 12 | 0 | 2.2.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `x^{y^{\sqrt{\begin{matrix}a\\b\\c\end{matrix}}}}` | display | 12 | 0 | 2.2.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `x_{\sqrt{\dfrac{\dfrac ab}{c}}}` | text | 12 | 0 | 2.1.3.0.1.0.0.0: hbox 78643 0 0 shift -196608 set 0 0 0.000000 (0), TeX hbox 561511 870630 539454 shift 0 set 0 0 0 (3) |
+| `x_{\sqrt{\dfrac{\dfrac ab}{c}}}` | display | 12 | 0 | 2.1.3.0.1.0.0.0: hbox 78643 0 0 shift -196608 set 0 0 0.000000 (0), TeX hbox 561511 870630 539454 shift 0 set 0 0 0 (3) |
+| `\sqrt{\int_0^1 \dfrac{\dfrac ab}{c}\,dx}+1` | text | 12 | 0 | 1.1.3.3.0.0.1.0.0.0: hbox 78643 0 0 shift -196608 set 0 0 0.000000 (0), TeX hbox 561511 870630 539454 shift 0 set 0 0 0 (3) |
+| `\sqrt{\int_0^1 \dfrac{\dfrac ab}{c}\,dx}+1` | display | 12 | 0 | 1.1.3.3.0.0.1.0.0.0: hbox 78643 0 0 shift -196608 set 0 0 0.000000 (0), TeX hbox 561511 870630 539454 shift 0 set 0 0 0 (3) |
+| `\frac{1}{\sqrt{\dfrac{\dfrac ab}{\dfrac cd}}}` | text | 12 | 0 | 1.0.1.4.1.3.0.1.0.0.0: hbox 78643 0 0 shift -196608 set 0 0 0.000000 (0), TeX hbox 561511 870630 539454 shift 0 set 0 0 0 (3) |
+| `\frac{1}{\sqrt{\dfrac{\dfrac ab}{\dfrac cd}}}` | display | 12 | 0 | 1.0.1.4.1.3.0.1.0.0.0: hbox 78643 0 0 shift -196608 set 0 0 0.000000 (0), TeX hbox 561511 870630 539454 shift 0 set 0 0 0 (3) |
+| `\left(\sqrt{\begin{matrix}a\\b\\c\\d\\e\end{matrix}}\right)^2` | text | 12 | 0 | 1.1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left(\sqrt{\begin{matrix}a\\b\\c\\d\\e\end{matrix}}\right)^2` | display | 12 | 0 | 1.1.1.3.1.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\sqrt{\dfrac{\dfrac ab}{\dfrac cd}}^{2}_{i}` | text | 12 | 0 | 1.1.3.0.1.0.0.0: hbox 78643 0 0 shift -196608 set 0 0 0.000000 (0), TeX hbox 561511 870630 539454 shift 0 set 0 0 0 (3) |
+| `\sqrt{\dfrac{\dfrac ab}{\dfrac cd}}^{2}_{i}` | display | 12 | 0 | 1.1.3.0.1.0.0.0: hbox 78643 0 0 shift -196608 set 0 0 0.000000 (0), TeX hbox 561511 870630 539454 shift 0 set 0 0 0 (3) |
+| `\left(\begin{matrix}a\\b\\c\end{matrix}\right)` | text | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left(\begin{matrix}a\\b\\c\end{matrix}\right)` | display | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left(\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right)` | text | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left(\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right)` | display | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left(\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right)` | text | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left(\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right)` | display | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left[\begin{matrix}a\\b\\c\end{matrix}\right]` | text | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left[\begin{matrix}a\\b\\c\end{matrix}\right]` | display | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left[\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right]` | text | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left[\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right]` | display | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left[\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right]` | text | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left[\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right]` | display | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\{\begin{matrix}a\\b\\c\end{matrix}\right\}` | text | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\{\begin{matrix}a\\b\\c\end{matrix}\right\}` | display | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\{\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\}` | text | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\{\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\}` | display | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\{\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\}` | text | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\{\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\}` | display | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\|\begin{matrix}a\\b\\c\end{matrix}\right\|` | text | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\|\begin{matrix}a\\b\\c\end{matrix}\right\|` | display | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\|\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\|` | text | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\|\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\|` | display | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\|\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\|` | text | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\|\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\|` | display | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\\|\begin{matrix}a\\b\\c\end{matrix}\right\\|` | text | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\\|\begin{matrix}a\\b\\c\end{matrix}\right\\|` | display | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\\|\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\\|` | text | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\\|\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\\|` | display | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\\|\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\\|` | text | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\\|\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\\|` | display | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lfloor\begin{matrix}a\\b\\c\end{matrix}\right\rfloor` | text | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lfloor\begin{matrix}a\\b\\c\end{matrix}\right\rfloor` | display | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lfloor\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\rfloor` | text | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lfloor\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\rfloor` | display | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lfloor\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\rfloor` | text | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lfloor\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\rfloor` | display | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\uparrow\begin{matrix}a\\b\\c\end{matrix}\right\downarrow` | text | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\uparrow\begin{matrix}a\\b\\c\end{matrix}\right\downarrow` | display | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\uparrow\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\downarrow` | text | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\uparrow\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\downarrow` | display | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\uparrow\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\downarrow` | text | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\uparrow\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\downarrow` | display | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\Uparrow\begin{matrix}a\\b\\c\end{matrix}\right\Updownarrow` | text | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\Uparrow\begin{matrix}a\\b\\c\end{matrix}\right\Updownarrow` | display | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\Uparrow\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\Updownarrow` | text | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\Uparrow\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\Updownarrow` | display | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\Uparrow\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\Updownarrow` | text | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\Uparrow\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\Updownarrow` | display | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lmoustache\begin{matrix}a\\b\\c\end{matrix}\right\rmoustache` | text | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lmoustache\begin{matrix}a\\b\\c\end{matrix}\right\rmoustache` | display | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lmoustache\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\rmoustache` | text | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lmoustache\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\rmoustache` | display | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lmoustache\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\rmoustache` | text | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lmoustache\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\rmoustache` | display | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lgroup\begin{matrix}a\\b\\c\end{matrix}\right\rgroup` | text | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lgroup\begin{matrix}a\\b\\c\end{matrix}\right\rgroup` | display | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lgroup\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\rgroup` | text | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lgroup\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\rgroup` | display | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lgroup\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\rgroup` | text | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\lgroup\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\rgroup` | display | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\langle\begin{matrix}a\\b\\c\end{matrix}\right\rangle` | text | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\langle\begin{matrix}a\\b\\c\end{matrix}\right\rangle` | display | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\langle\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\rangle` | text | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\langle\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\rangle` | display | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\langle\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\rangle` | text | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\left\langle\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\rangle` | display | 12 | 0 | 1.2.0.1.6: glue 0 65536 2 0 0 subtype 0, TeX math 0 |
+| `\operatorname{max}_x f` | text | 12 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\operatorname{max}_x f` | display | 12 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\operatorname{lim}_{n} a_n` | text | 12 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\operatorname{lim}_{n} a_n` | display | 12 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\operatorname{sup}_x^y f` | text | 12 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\operatorname{sup}_x^y f` | display | 12 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\operatorname*{max}_x f` | text | 12 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\operatorname*{max}_x f` | display | 12 | 0 | 1.0.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\operatorname{det}_n A` | text | 12 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\operatorname{det}_n A` | display | 12 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\max_x f` | text | 12 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\max_x f` | display | 12 | 0 | 1.0.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\operatorname{tr}_n A` | text | 12 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\operatorname{tr}_n A` | display | 12 | 0 | 1.0: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `a\negthickspace b` | text | 12 | 0 | 2: glue -218450 -218450 0 0 0 subtype 99, TeX glue -218450 -218450 0 0 0 subtype 0 |
+| `a\negthickspace b` | display | 12 | 0 | 2: glue -218450 -218450 0 0 0 subtype 99, TeX glue -218450 -218450 0 0 0 subtype 0 |
+| `a\negmedspace b` | text | 12 | 0 | 2: glue -174760 -87380 0 -174760 0 subtype 99, TeX glue -174760 -87380 0 -174760 0 subtype 0 |
+| `a\negmedspace b` | display | 12 | 0 | 2: glue -174760 -87380 0 -174760 0 subtype 99, TeX glue -174760 -87380 0 -174760 0 subtype 0 |
+| `a\negthinspace b` | text | 12 | 0 | 2: glue -131070 0 0 0 0 subtype 99, TeX glue -131070 0 0 0 0 subtype 0 |
+| `a\negthinspace b` | display | 12 | 0 | 2: glue -131070 0 0 0 0 subtype 99, TeX glue -131070 0 0 0 0 subtype 0 |
+| `a\negthickspace\negmedspace b` | text | 12 | 0 | 2: glue -218450 -218450 0 0 0 subtype 99, TeX glue -218450 -218450 0 0 0 subtype 0 |
+| `a\negthickspace\negmedspace b` | display | 12 | 0 | 2: glue -218450 -218450 0 0 0 subtype 99, TeX glue -218450 -218450 0 0 0 subtype 0 |
+| `x_{a\negthickspace b}` | text | 12 | 0 | 2.1: glue -154740 -154740 0 0 0 subtype 99, TeX glue -154740 -154740 0 0 0 subtype 0 |
+| `x_{a\negthickspace b}` | display | 12 | 0 | 2.1: glue -154740 -154740 0 0 0 subtype 99, TeX glue -154740 -154740 0 0 0 subtype 0 |
+| `\sqrt[3]{a\cdots b}+(c\cdots)` | text | 12 | 0 | 1.0: kern 0 subtype 1, TeX kern 0 subtype 3 |
+| `\sqrt[3]{a\cdots b}+(c\cdots)` | display | 12 | 0 | 1.0: kern 0 subtype 1, TeX kern 0 subtype 3 |
+| `x_{a\cdots b}^{(c\cdots)}` | text | 12 | 0 | 2.0.3: glue 92844 0 0 0 0 subtype 99, TeX glue 92844 0 0 0 0 subtype 0 |
+| `x_{a\cdots b}^{(c\cdots)}` | display | 12 | 0 | 2.0.3: glue 92844 0 0 0 0 subtype 99, TeX glue 92844 0 0 0 0 subtype 0 |
+| `a\cdots\, b` | text | 12 | 0 | 4: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `a\cdots\, b` | display | 12 | 0 | 4: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `(a\ldots\,)` | text | 12 | 0 | 5: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `(a\ldots\,)` | display | 12 | 0 | 5: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `a\cdots\,` | text | 12 | 0 | 4: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `a\cdots\,` | display | 12 | 0 | 4: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `a\cdots` | text | 12 | 0 | 4: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `a\cdots` | display | 12 | 0 | 4: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `a+\cdots` | text | 12 | 0 | 6: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `a+\cdots` | display | 12 | 0 | 6: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `a\dots` | text | 12 | 0 | 4: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `a\dots` | display | 12 | 0 | 4: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `(a\dots)` | text | 12 | 0 | 5: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `(a\dots)` | display | 12 | 0 | 5: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `[a,\cdots]` | text | 12 | 0 | 6: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `[a,\cdots]` | display | 12 | 0 | 6: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `\{a,\dotsc\}` | text | 12 | 0 | 6: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `\{a,\dotsc\}` | display | 12 | 0 | 6: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `\langle a,\dotso\rangle` | text | 12 | 0 | 6: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `\langle a,\dotso\rangle` | display | 12 | 0 | 6: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `\lfloor a\cdots\rfloor^2` | text | 12 | 0 | 5: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `\lfloor a\cdots\rfloor^2` | display | 12 | 0 | 5: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `\left(a\cdots\right)+\cdots` | text | 12 | 0 | 1.4: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `\left(a\cdots\right)+\cdots` | display | 12 | 0 | 1.4: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `\{a\cdots\}_i` | text | 12 | 0 | 5: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `\{a\cdots\}_i` | display | 12 | 0 | 5: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `a\cdots\rbrace` | text | 12 | 0 | 4: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `a\cdots\rbrace` | display | 12 | 0 | 4: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `a\cdots\bigr)` | text | 12 | 0 | 4: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `a\cdots\bigr)` | display | 12 | 0 | 4: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `a\cdots\bigl(b` | text | 12 | 0 | 5.1: hbox 360450 31456 912271 shift -637015 set 0 0 0.000000 (1), TeX hbox 360450 668471 275256 shift 0 set 0 0 0 (3) |
+| `a\cdots\bigl(b` | display | 12 | 0 | 5.1: hbox 360450 31456 912271 shift -637015 set 0 0 0.000000 (1), TeX hbox 360450 668471 275256 shift 0 set 0 0 0 (3) |
+| `a\cdots,b` | text | 12 | 0 | 4: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `a\cdots,b` | display | 12 | 0 | 4: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `a\dotso,b` | text | 12 | 0 | 4: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `a\dotso,b` | display | 12 | 0 | 4: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `a\dotsc;b` | text | 12 | 0 | 4: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `a\dotsc;b` | display | 12 | 0 | 4: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `a\dotsb.` | text | 12 | 0 | 4: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `a\dotsb.` | display | 12 | 0 | 4: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `a\dotsm)` | text | 12 | 0 | 4: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `a\dotsm)` | display | 12 | 0 | 4: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `a\dotsi)` | text | 12 | 0 | 2: glue -131070 0 0 0 0 subtype 99, TeX glue -131070 0 0 0 0 subtype 0 |
+| `a\dotsi)` | display | 12 | 0 | 2: glue -131070 0 0 0 0 subtype 99, TeX glue -131070 0 0 0 0 subtype 0 |
+| `a\cdots)^2` | text | 12 | 0 | 4: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `a\cdots)^2` | display | 12 | 0 | 4: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `\frac{a\cdots}{(b\cdots)}` | text | 12 | 0 | 1.0.1.4.3: glue 92844 0 0 0 0 subtype 99, TeX glue 92844 0 0 0 0 subtype 0 |
+| `\frac{a\cdots}{(b\cdots)}` | display | 12 | 0 | 1.0.1.4.4: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `\left[\displaystyle a\cdots\right]` | text | 12 | 0 | 1.4: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `\left[\displaystyle a\cdots\right]` | display | 12 | 0 | 1.4: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `\begin{pmatrix}a&\cdots\\ \cdots&b\end{pmatrix}` | text | 12 | 0 | 1.2.0.3: hbox 1572862 349526 0 shift 0 set 0 0 0.000000 (7), TeX hbox 1572862 665187 285084 shift 0 set 0 0 0 (10) |
+| `\begin{pmatrix}a&\cdots\\ \cdots&b\end{pmatrix}` | display | 12 | 0 | 1.2.0.3: hbox 1572862 349526 0 shift 0 set 0 0 0.000000 (7), TeX hbox 1572862 665187 285084 shift 0 set 0 0 0 (10) |
+| `a_1\cdots a_n\cdots` | text | 12 | 0 | 10: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `a_1\cdots a_n\cdots` | display | 12 | 0 | 10: glue 131070 0 0 0 0 subtype 99, TeX glue 131070 0 0 0 0 subtype 0 |
+| `a\longleftrightarrow b` | text | 12 | 0 | 4.0: kern -131070 subtype 1, TeX kern -131070 subtype 3 |
+| `a\longleftrightarrow b` | display | 12 | 0 | 4.0: kern -131070 subtype 1, TeX kern -131070 subtype 3 |
+| `x\longmapsto y` | text | 12 | 0 | 4.0: hbox 611671 0 0 shift 0 set 0 0 0.000000 (3), TeX hbox 0 0 0 shift 0 set 0 0 0 (0) |
+| `x\longmapsto y` | display | 12 | 0 | 4.0: hbox 611671 0 0 shift 0 set 0 0 0.000000 (3), TeX hbox 0 0 0 shift 0 set 0 0 0 (0) |
+| `x\hookrightarrow y` | text | 12 | 0 | 4.0: kern -131070 subtype 1, TeX kern -131070 subtype 3 |
+| `x\hookrightarrow y` | display | 12 | 0 | 4.0: kern -131070 subtype 1, TeX kern -131070 subtype 3 |
+| `x\hookleftarrow y` | text | 12 | 0 | 4.0: kern -131070 subtype 1, TeX kern -131070 subtype 3 |
+| `x\hookleftarrow y` | display | 12 | 0 | 4.0: kern -131070 subtype 1, TeX kern -131070 subtype 3 |
+| `\hat{\hat{AB}}` | text | 12 | 0 | 1.2.2.1: kern 128340 subtype 0, TeX kern 128340 subtype 1 |
+| `\hat{\hat{AB}}` | display | 12 | 0 | 1.2.2.1: kern 128340 subtype 0, TeX kern 128340 subtype 1 |
+| `\hat{\hat{x}}^2` | text | 12 | 0 | 1.2.2.1: kern 42780 subtype 0, TeX kern 42780 subtype 1 |
+| `\hat{\hat{x}}^2` | display | 12 | 0 | 1.2.2.1: kern 42780 subtype 0, TeX kern 42780 subtype 1 |
+| `\bar{\hat{x}}_i` | text | 12 | 0 | 1.2.2.1: kern 42780 subtype 0, TeX kern 42780 subtype 1 |
+| `\bar{\hat{x}}_i` | display | 12 | 0 | 1.2.2.1: kern 42780 subtype 0, TeX kern 42780 subtype 1 |
+| `e^{\hat{\hat{x}}}` | text | 12 | 0 | 2.0.2.2.1: kern 30948 subtype 0, TeX kern 30948 subtype 1 |
+| `e^{\hat{\hat{x}}}` | display | 12 | 0 | 2.0.2.2.1: kern 30948 subtype 0, TeX kern 30948 subtype 1 |
+| `\hat{\bar{\dot{x}}}` | text | 12 | 0 | 1.2.2.2.1: kern 42780 subtype 0, TeX kern 42780 subtype 1 |
+| `\hat{\bar{\dot{x}}}` | display | 12 | 0 | 1.2.2.2.1: kern 42780 subtype 0, TeX kern 42780 subtype 1 |
+| `\hat{\bar{\mathbf{x}}}` | text | 12 | 0 | 1.2.2.1: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\hat{\bar{\mathbf{x}}}` | display | 12 | 0 | 1.2.2.1: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\hat{\bar{\mathcal{A}}}` | text | 12 | 0 | 1.2.2.1: kern 305844 subtype 0, TeX kern 305844 subtype 1 |
+| `\hat{\bar{\mathcal{A}}}` | display | 12 | 0 | 1.2.2.1: kern 305844 subtype 0, TeX kern 305844 subtype 1 |
+| `\hat{\hat{x_1}}` | text | 12 | 0 | 1.2.2.1: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\hat{\hat{x_1}}` | display | 12 | 0 | 1.2.2.1: kern 0 subtype 0, TeX kern 0 subtype 1 |
+| `\ointop_C f` | text | 12 | none | KaTeX parse error: Undefined control sequence: \ointop at position 1: \̲o̲i̲n̲t̲o̲p̲_C f |
+| `\ointop_C f` | display | 12 | none | KaTeX parse error: Undefined control sequence: \ointop at position 1: \̲o̲i̲n̲t̲o̲p̲_C f |
+| `\hbar\omega` | text | 12 | 0 | 1.1: kern -393210 subtype 1, TeX kern -393210 subtype 3 |
+| `\hbar\omega` | display | 12 | 0 | 1.1: kern -393210 subtype 1, TeX kern -393210 subtype 3 |
+| `x^{\hbar}` | text | 12 | 0 | 2.1: kern -278532 subtype 1, TeX kern -278532 subtype 3 |
+| `x^{\hbar}` | display | 12 | 0 | 2.1: kern -278532 subtype 1, TeX kern -278532 subtype 3 |

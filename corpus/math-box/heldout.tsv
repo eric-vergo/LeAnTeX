@@ -1,0 +1,1113 @@
+mathlib	S^1
+mathlib	f\colon S^1\to S^1
+mathlib	\tilde f\colon \mathbb R\to \mathbb R
+mathlib	\tilde f(x + 1) = \tilde f(x)+1
+mathlib	I : J
+mathlib	R
+mathlib	h + \dfrac{a_0} {b_0 + \dfrac{a_1} {b_1 + \dfrac{a_2} {b_2 + \dfrac{a_3} {b_3 + \dots}}}}
+mathlib	h + \dfrac{1} {b_0 + \dfrac{1} {b_1 + \dfrac{1} {b_2 + \dfrac{1} {b_3 + \dots}}}}
+mathlib	c = h + \dfrac{a_0} {b_0 + \dfrac{a_1} {b_1 + \dfrac{a_2} {b_2 + \dfrac{a_3} {b_3 + \dots}}}}
+mathlib	h + \cfrac{\rho_0} {1 - \cfrac{\rho_1} {1 + \rho_1 - \cfrac{\rho_2} {1 + \rho_2 - \cfrac{\rho_3} {1 + \rho_3 - \dots}}}}
+mathlib	A_n = h + \sum_{i = 0}^{n - 1} \prod_{j = 0}^i \rho_j
+mathlib	\dfrac{A_n}{B_n} = h + \sum_{i = 0}^{n - 1} \prod_{j = 0}^i \rho_j
+mathlib	\sum_{i=0}^{n-1} x^i
+mathlib	\sum_{i=0}^{n-1} x^i y^{n-1-i}
+mathlib	\sum_{i=m}^{n-1} x^i=\frac{x^n-x^m}{x-1}
+mathlib	\sum_{i=m}^{n-1} x^iy^{n - 1 - i}=\frac{x^n-y^{n-m}x^m}{x-y}
+mathlib	Gal(L/K)
+mathlib	R^{\times}
+mathlib	{a\,b\,c} = (a * b) * c - (a * c) * b + a * (b * c).
+mathlib	J = \left[\begin{array}{cc} 0_l & 1_l\\ 1_l & 0_l \end{array}\right]
+mathlib	M(I) := \bigcup_{i : \mathbb{N}} \text{torsionBySet A M } I ^ i.
+mathlib	M \cong \bigoplus_{P} M(P).
+mathlib	X_n
+mathlib	P \in R[X]
+mathlib	P
+mathlib	x \in X
+mathlib	\sum_{i=0}^{n-1} \left\lfloor x + \frac{i}{n} \right\rfloor = \lfloor n x \rfloor.
+mathlib	d(f(a)) = f' (a) d a.
+mathlib	(d + 1) (1 + y)^d - (d + 1)y^d = \sum_{i = 0}^d {d + 1 \choose i} \cdot i \cdot y^{i - 1}.
+mathlib	R[X]
+mathlib	\sum_{i \in \mathbb{Z}} a_i T ^ i
+mathlib	f'(r) = \prod_{a}(x-a)
+mathlib	I_i
+mathlib	i^2 = a + bi
+mathlib	b = 0
+mathlib	j^2 = c
+mathlib	T(ab) = (Ta)b, T(ab) = a(Tb).
+mathlib	x^n-y^n = (x-y) \sum x^ky^{n-1-k}
+mathlib	\sum_{i= 0}^n a_iX^n, n\geq 0, a_i\in R
+mathlib	\sum_{i= 0}^n a_iX^n + \sum_{i= 0}^n b_iX^n= \sum_{i= 0}^n (a_i + b_i)X^n.
+mathlib	Xa = \varphi (a)X
+mathlib	(\text{ofAdd } 1) \cdot a := \varphi(a)
+mathlib	\mathbb{F}_q
+mathlib	q
+mathlib	\varphi(a) = a^q
+mathlib	a \circ b = \frac{1}{2}(ab + ba)
+mathlib	(r + m)^n = r^n + nr^{n-1}m
+mathlib	\prod_{i=0}^n (r_i + m_i)
+mathlib	r_0\cdots r_{i-1}m_ir_{i+1}\cdots r_n
+mathlib	r + m
+mathlib	r^{-1} - r^{-1}mr^{-1}
+mathlib	\begin{pmatrix} u^2 & 0 & r \cr u^2s & u^3 & t \cr 0 & 0 & 1 \end{pmatrix}.
+mathlib	Spec
+mathlib	V
+mathlib	U
+mathlib	Spec R
+mathlib	(n+1)
+mathlib	y_i
+mathlib	d_0
+mathlib	v
+mathlib	F
+mathlib	v(x) \leq v(y)
+mathlib	w(x) \leq w(y)
+mathlib	\frac{\log (v(a))}{\log (w(a))}
+mathlib	0 \neq a\in F
+mathlib	v(a) \neq 1
+mathlib	\sum_{k=0}^{\infty} \; \binom{a}{k} \; x^k = 1 + a x + \frac{a(a-1)}{2!} x^2 + \frac{a(a-1)(a-2)}{3!} x^3 + \cdots
+mathlib	\mathbb{K}
+mathlib	f (x + y + z) = \sum_{n} p_n (y + z)^n = \sum_{n, k} \binom{n}{k} p_n y^{n-k} z^k = \sum_{k} \Bigl(\sum_{n} \binom{n}{k} p_n y^{n-k}\Bigr) z^k.
+mathlib	\sum_{n} \binom{n}{k} p_n y^{n-k}
+mathlib	q_n = - (p_1)^{-n} \sum_{k=0}^{n-1} \sum_{i_1 + \dotsc + i_k = n} q_k (p_{i_1}, \dotsc, p_{i_k}).
+mathlib	q_n = - (p_1)^{-1} \sum_{k=2}^n \sum_{i_1 + \dotsc + i_k = n} p_k (q_{i_1}, \dotsc, q_{i_k}).
+mathlib	S_n = \sum_{k=1}^n Q_k a^k
+mathlib	S_n \leq Q_1 a + C' \sum_{k=2}^n (r S_{n-1})^k.
+mathlib	S_n \leq Q_1 a + C' (r S_{n-1})^2 / (1- r S_{n-1})
+mathlib	S_{n-1} \leq K a
+mathlib	S_n \leq Q_1 a + 2 C' r^2 K^2 a^2
+mathlib	f(n) = n ^ {1 + O(g(n))}
+mathlib	f = o(g)
+mathlib	f = O(g)
+mathlib	\operatorname{gauge}_{K, U} (f(x)) = o(\operatorname{gauge}_{K, V} (g(x)))
+mathlib	\operatorname{gauge}_{K, U} (f(x)) = O(\operatorname{gauge}_{K, V} (g(x)))
+mathlib	f=O(g)
+mathlib	g=O(f)
+mathlib	\operatorname{gauge}_{K, U} (f(x)) \le \operatorname{gauge}_{K, V} (g(x))
+mathlib	C^k
+mathlib	C^n
+mathlib	C^{k+(0)}
+mathlib	C^0
+mathlib	D^k f
+mathlib	D^mf
+mathlib	\widehat{v_i}
+mathlib	[V_i, V_j]
+mathlib	V_i
+mathlib	V_j
+mathlib	\widehat{V_i(x)}
+mathlib	[V_i, V_{j + 1}]
+mathlib	V_{j + 1}
+mathlib	[V_i, V_j](x) = 0
+mathlib	(a, b)
+mathlib	a < b
+mathlib	[a, b]
+mathlib	f(a) = f(b)
+mathlib	f'(c)=0
+mathlib	P_n f
+mathlib	f^{(n+1)}
+mathlib	\int_{x_0}^x \frac{f^{(k+1)}(t) (x - t)^k}{k!} = \frac{f^{(k)}(t) (x - t)^k}{k!} |_{x_0}^x -\int_{x_0}^x \frac{f^{(k)}(t) (x - t)^{k-1}}{(k-1)!}.
+mathlib	C^1
+mathlib	\frac{\partial f}{\partial \bar z}
+mathlib	F(z)=f(c+e^{z})
+mathlib	[\ln r, \ln R]\times [0, 2\pi]
+mathlib	\oint_{|z-c|=r}\frac{f(z)\,dz}{z-c}=\oint_{|z-c|=R}\frac{f(z)\,dz}{z-c}
+mathlib	\frac{f(z)}{z-c}
+mathlib	\oint_{|z-c|=R}\frac{f(z)\,dz}{z-c}=2\pi if(c)
+mathlib	\oint_{|z-c|=R} f(z)\,dz=0.
+mathlib	\oint_{|z-c|=R} \frac{f(z)\,dz}{z-w}=\oint_{|z-c|=R} \frac{f(w)\,dz}{z-w}= \left(\oint_{|z-c|=R} \frac{dz}{z-w}\right)f(w).
+mathlib	2i\frac{\partial f}{\partial \bar z}=i\frac{\partial f}{\partial x}-\frac{\partial f}{\partial y}
+mathlib	\oint_{|z-c|=R} \frac{f(z)}{z-c}\,dz
+mathlib	\oint_{|z-c|=R}f(z)\,dz
+mathlib	\oint_{|z-c|=R}\frac{f(z)}{z-w}dz=2\pi i\,f(w)
+mathlib	P'
+mathlib	f(z) - f(c)=o((z-c)^{-1})
+mathlib	\frac{d}{dz}[(cz+d)^k] = k \cdot c \cdot (cz+d)^{k-1}
+mathlib	L^p
+mathlib	L^2
+mathlib	T
+mathlib	\sqrt{det(T^{H}T)}
+mathlib	T^{H}
+mathlib	\mathbb{R}^m \to \mathbb{R}^n
+mathlib	det(T^{H}T)
+mathlib	\langle x, y\rangle = \sum \langle x_i, y_i \rangle.
+mathlib	\langle x, y\rangle = \langle x_1, y_1 \rangle + \langle x_2, y_2 \rangle.
+mathlib	L^\infty
+mathlib	L_\infty
+mathlib	\|A\|_\infty = \operatorname{sup}_i (\sum_j \|A_{ij}\|)
+mathlib	\|A\| = \sqrt{\sum_{i,j} \|A_{ij}\|^2}
+mathlib	\sum_{i\in s} w_i=1
+mathlib	w_i=\frac{1}{n}
+mathlib	\frac{1}{p}+\frac{1}{q}=1
+mathlib	L_p
+mathlib	L_q
+mathlib	a_ib_i
+mathlib	\|a\|_p=\sqrt[p]{\sum_{i\in s} a_i^p}
+mathlib	\|a+b\|_p\le \|a\|_p+\|b\|_p
+mathlib	\|a\|_p
+mathlib	\sum_{i\in s}a_ib_i
+mathlib	\|b\|_q\le 1
+mathlib	p=1
+mathlib	L^1
+mathlib	d(x, y) = \left(\sum d(x_i, y_i)^p\right)^{1/p}.
+mathlib	d(x, y) = \left(d(x_1, y_1)^p + d(x_2, y_2)^p\right)^{1/p}.
+mathlib	Hom(\bigwedge^{n+1} M, N) \to Hom(M, Hom(\bigwedge^n M, N))
+mathlib	f(v_i, v_j; v_0, \dots, \hat{v_i}, \dots, \hat{v_j}, \dots, v_{n+1}) - f(v_j, v_i; v_0, \dots, \hat{v_i}, \dots, \hat{v_j}, \dots, v_{n+1})
+mathlib	\hat{v_i}
+mathlib	\hat{v_j}
+mathlib	\|x\| = \|P x\| + \|(1 - P) x\|
+mathlib	\|x\| = max(\|P x\|,\|(1 - P) x\|)
+mathlib	E
+mathlib	\begin{pmatrix} \texttt{equiv} & 0 \cr 0 & 0 \end{pmatrix}
+mathlib	\dot x=v(t, x)
+mathlib	\alpha(t) = x_0 + \int_{t_0}^t f(\tau, \alpha(\tau))\,\mathrm{d}\tau.
+mathlib	(K \max(t_{\mathrm{max}}, t_{\mathrm{min}})^n / n!
+mathlib	[a, b)
+mathlib	(a, b]
+mathlib	[0,1)
+mathlib	J_a(x)
+mathlib	J_a(0) = 0
+mathlib	a \ne 0
+mathlib	a = 0
+mathlib	J_0(0) = 1
+mathlib	z^{a_1}e^{b_1 * z} = o\left(z^{a_1}e^{b_1 * z}\right)
+mathlib	\arctan z = -\frac i2 \log \frac{1 + zi}{1 - zi}
+mathlib	\arctan z = \frac{(-1)^n}{2n + 1} z^{2n + 1},\ |z|<1
+mathlib	\exp (ux)
+mathlib	u
+mathlib	\frac{d}{dt}e^{x(t)} = \int_0^1 e^{sx(t)} \left(\frac{d}{dt}e^{x(t)}\right) e^{(1-s)x(t)} ds
+mathlib	\Gamma_{\mathbb{R}}(s) = \pi ^ {-s / 2} \Gamma (s / 2)
+mathlib	\Gamma_{\mathbb{C}}(s) = 2 (2 \pi) ^ {-s} \Gamma (s).
+mathlib	(1 + \|x\|^2)^{1/2}
+mathlib	1 + \|x\|
+mathlib	(1 + \|x\|^2)^{-r/2}
+mathlib	(1 + |x|)^{-r}
+mathlib	\frac{1}{2} * \log(\frac{1+x}{1-x})
+mathlib	_2\mathrm{F}_1(a\ b\ c : \mathbb{K}, x : \mathbb{A}) = \sum_{n=0}^{\infty}\frac{(a)_n(b)_n}{(c)_n} \frac{x^n}{n!} \,,
+mathlib	(a)_n
+mathlib	\lim_{x\to\infty}\frac{P(x)}{e^x}=0
+mathlib	e^{cx}
+mathlib	\sum_j \frac{(a)^n (b)^n}{\Gamma(c + n) n!} z^ n,
+mathlib	g_p(x)=p(x^{-1})f(x)
+mathlib	g_p(x)
+mathlib	g_p'=g_{x^2(p-p')}
+mathlib	g_p
+mathlib	P(x^{-1})
+mathlib	[0, 1]
+mathlib	\sqrt{2\pi n}(\frac{n}{e})^n
+mathlib	\frac{n!}{\sqrt{2n}(\frac{n}{e})^n}
+mathlib	\log(1 + x)
+mathlib	a = \sqrt{\pi}
+mathlib	\left|exp^{a\left(e^{z}+e^{-z}\right)}\right| \le e^{a\cos b \exp^{|re z|}}.
+mathlib	\sin \pi z = \pi z \prod_{n = 1}^\infty \left(1 - \frac{z ^ 2}{n ^ 2}\right)
+mathlib	f n = o(a ^ n)
+mathlib	-R < a < R
+mathlib	0 < a < R
+mathlib	f n = O(a ^ n)
+mathlib	O(n)
+mathlib	\begin{cases} -1 & \text{if } r < 0, \\ ~~\, 0 & \text{if } r = 0, \\ ~~\, 1 & \text{if } r > 0. \end{cases}
+mathlib	\{-1, 0, 1\}
+mathlib	Hom_C(X, Y) = Hom_D(FX, FY)
+mathlib	\lim_{(j_1,j_2)} G(K_1(j_1), K_2(j_2)) \simeq G(\lim K_1, \lim K_2)
+mathlib	\mathrm{colim}_{(j_1,j_2)} G(K_1(j_1),K_2(j_2)) \simeq G(\mathrm{colim} K_1,\mathrm{colim} K_2)
+mathlib	\exists_f
+mathlib	B_1, \ldots, B_k
+mathlib	x \in \bigcup_i B_i
+mathlib	C_x
+mathlib	B_i
+mathlib	\sum_i |B_i| = \sum_x |C_x|
+mathlib	f(i, c)
+mathlib	i
+mathlib	P_n
+mathlib	f(i, c) = 1
+mathlib	p(n)
+mathlib	f(i, 1) = 1
+mathlib	f(i, c) = 0
+mathlib	c > 1
+mathlib	c < m
+mathlib	f(0, c)
+mathlib	f(i, 0)
+mathlib	f(i, 0) = 1
+mathlib	f(0, c) = 0
+mathlib	c \ne 0
+mathlib	\prod_{i=1,i\nmid m}^\infty\frac{1}{1-X^i}=\prod_{i=0}^\infty (1+X^{i+1}+\cdots+X^{(m-1)(i+1)})
+mathlib	\prod_{i \in p} \sum_{j = 0}^{\infty} X^{ij}
+mathlib	\prod_{i = 1}^{\infty} \sum_{j = 0}^{m - 1} X^{ij}
+mathlib	k(3k-1)/2
+mathlib	k
+mathlib	k = 0, 1, -1, 2, -2, \cdots
+mathlib	\prod_{n = 0}^{\infty} (1 - x^{n + 1}) = \sum_{k=-\infty}^{\infty} (-1)^k x^{a_k}
+mathlib	a_k = k(3k - 1)/2
+mathlib	\phi(x) = \sum_{k=-\infty}^{\infty}(-1)^k x^{k (3k - 1) / 2}
+mathlib	\sum_{k=-\infty}^{\infty}(-1)^k x^{k * (3k - 1) / 2}
+mathlib	a_{k, n} = x^{(k+1)n} \prod_{i=0}^{n} (1 - x^{k + i + 1})
+mathlib	A_k = \sum_{n=0}^{\infty} a_{k, n}
+mathlib	b_{k, n} = x^{(k+1)n} (x^{2k + n + 3} - 1) \prod_{i=0}^{n-1} (1 - x^{k + i + 2})
+mathlib	a_{k,n} + x^{3k + 5}a_{k + 1, n} = b_{k, n+1} - b_{k, n}
+mathlib	A_k = 1 - x^{2k + 3} - x^{3k + 5}A_{k + 1}
+mathlib	A_0
+mathlib	\prod_{n = 0}^{\infty} (1 - x^{n + 1}) = 1 - x - x^2 A_0
+mathlib	\prod_{n = 0}^{\infty} (1 - x^{n + 1}) = \left(\sum_{k=0}^{j} (-1)^k \left(x^{k(3k+1)/2} - x^{(k+1)(3k+2)/2}\right) \right) + (-1)^{j+1}x^{(j+1)(3j+4)/2}A_j
+mathlib	\prod_{n = 0}^{\infty} (1 - x^{n + 1}) = \sum_{k=0}^{\infty} (-1)^k \left(x^{k(3k+1)/2} - x^{(k+1)(3k+2)/2}\right)
+mathlib	X_1, X_2, \dots, X_n
+mathlib	S
+mathlib	x_1, x_2, \dots, x_n
+mathlib	x_i\in X_i
+mathlib	K_r(t)
+mathlib	x \in \mathbb{R}
+mathlib	x^{\top} L x = \sum_{i \sim j} (x_{i}-x_{j})^{2}
+mathlib	\sim
+mathlib	\varepsilon(x) = 1 / \log x
+mathlib	\sum_i a_i\,(b_i)^p = 1
+mathlib	S_n^m
+mathlib	\prod_{i\in s}\beta_i
+mathlib	\prod_{\mathtt{i : \iota}}\beta_i
+mathlib	a \in s
+mathlib	O(\log(\nu_p(n)))
+mathlib	O(\log(\log(n)))
+mathlib	x^n = a
+mathlib	X \times_Y Z
+mathlib	X \times_Y X
+mathlib	\Delta: X \to X \times_Y X
+mathlib	\Delta(X) \subseteq X \times_Y X
+mathlib	X_i, Y_i, Z_i
+mathlib	X_1 \times_{Y_1} Z_1 \to X_2 \times_{Y_2} Z_2
+mathlib	(X \times_Y Z) \times_Z (X \times_Y Z) \to X \times_Y X
+mathlib	(X \times_Y Z) \times_X (X \times_Y Z) \to Z \times_Y Z
+mathlib	\frac{1}{n}\sum_{k=0}^{n-1}g(f^{[k]}(x)),
+mathlib	\tau(f)=\lim_{n\to\infty}{f^n(x)-x}{n}
+mathlib	\frac{f^n(x)-x}{n}
+mathlib	G
+mathlib	[F : F^G] = |G|
+mathlib	E / E^G
+mathlib	E / F
+mathlib	|\text{Aut}(E/F)| = [E : F]
+mathlib	E / K / F
+mathlib	K
+mathlib	F / K / k
+mathlib	X_{f,1}, \dots, X_{f,\deg f}
+mathlib	f - \prod_i (X - X_{f,i})
+mathlib	X_{f,1}, \dots, X_{f,n}
+mathlib	X_{f_i}
+mathlib	[E:F]_s [K:E]_s = [K:F]_s
+mathlib	[E:F]_i [K:E]_i = [K:F]_i
+mathlib	[E:F] [K:E]_s = [K:F]_s
+mathlib	[K:F]_i = [K:E]_i
+mathlib	[K:F]_s = [K:E]_s
+mathlib	[E:F] [K:E]_i = [K:F]_i
+mathlib	K_X
+mathlib	[E:F]_s
+mathlib	[E:F]_i
+mathlib	\operatorname{Emb}_F(E)
+mathlib	F = \mathbb{Q}
+mathlib	E = \mathbb{Q}( \mu_{p^\infty} )
+mathlib	\operatorname{Emb}_F (E)
+mathlib	\operatorname{Gal}(E/F)
+mathlib	\mathbb{Z}_p^\times
+mathlib	[E:F]
+mathlib	1/n
+mathlib	O
+mathlib	OG : GN = n : 1
+mathlib	h * b / n
+mathlib	h
+mathlib	(n-d)
+mathlib	(n-1)
+mathlib	(n - 1)
+mathlib	Hom(TM, V)
+mathlib	Hom(TM, E)
+mathlib	C_i
+mathlib	M = (M_{i,i'})_{i, i' \in B}
+mathlib	M
+mathlib	M_{i,i'} = 1
+mathlib	i = i'
+mathlib	\langle \{s_i\}_{i \in B} \vert \{(s_i s_{i'})^{M_{i, i'}}\}_{i, i' \in B} \rangle.
+mathlib	s_i
+mathlib	W
+mathlib	s_i \in W
+mathlib	f \colon B \to G
+mathlib	W \to G
+mathlib	B
+mathlib	(i_1, \ldots, i_\ell)
+mathlib	s_{i_1} \cdots s_{i_\ell} \in W
+mathlib	S = \{s_i : i \in B\} \subseteq W
+mathlib	M : B \times B \to \mathbb{N}
+mathlib	\{\alpha_i : i \in B\}
+mathlib	\langle \cdot, \cdot \rangle \colon V \times V \to \mathbb{R}
+mathlib	\langle \alpha_i, \alpha_{i'}\rangle = - \cos(\pi / M_{i,i'}),
+mathlib	GL(V)
+mathlib	D
+mathlib	I
+mathlib	i, i' \in B
+mathlib	(s_i s_{i'})^{M_{i, i'}}
+mathlib	\{s_i\}_{i \in B}
+mathlib	M_{i, i'} = 0
+mathlib	s_{i'}
+mathlib	t = u s_i u^{-1}
+mathlib	u \in W
+mathlib	w \in W
+mathlib	\ell(t w) < \ell(w)
+mathlib	\ell(w t) > \ell(w)
+mathlib	w s_i w^{-1}
+mathlib	\ell (w t) < \ell(w)
+mathlib	\ell (t w) < \ell(w)
+mathlib	s_{i_1} \cdots s_{i_\ell}
+mathlib	s_{i_\ell}\cdots s_{i_1}\cdots s_{i_\ell}, \ldots, s_{i_{\ell}}s_{i_{\ell - 1}}s_{i_{\ell - 2}}s_{i_{\ell - 1}}s_{i_\ell}, \ldots, s_{i_{\ell}}s_{i_{\ell - 1}}s_{i_\ell}, s_{i_\ell}.
+mathlib	s_{i_1}, s_{i_1}s_{i_2}s_{i_1}, s_{i_1}s_{i_2}s_{i_3}s_{i_2}s_{i_1}, \ldots, s_{i_1}\cdots s_{i_\ell}\cdots s_{i_1}.
+mathlib	\ell(w)
+mathlib	w = s_{i_1} \cdots s_{i_\ell}.
+mathlib	w_1, w_2 \in W
+mathlib	\ell (w_1 w_2) \leq \ell (w_1) + \ell (w_2)
+mathlib	\ell (w_1 w_2)
+mathlib	\ell (w_1) + \ell (w_2)
+mathlib	i \in B
+mathlib	\ell(s_i w) < \ell(w)
+mathlib	\ell(s_i w) + 1 = \ell(w)
+mathlib	\ell(s_i w) = \ell(w) + 1
+mathlib	\ell(w s_i) < \ell(w)
+mathlib	M_{i,i'}
+mathlib	A_n
+mathlib	A_5
+mathlib	(04)(13)
+mathlib	2n
+mathlib	n(n+3)
+mathlib	n + n + n + n*n
+mathlib	n \ne 1
+mathlib	n \ne 2
+mathlib	r^{n/2}
+mathlib	D_0
+mathlib	\langle a, x | a^{2n} = 1, x^2 = a^n, x^{-1}ax=a^{-1}\rangle
+mathlib	a^i
+mathlib	x * a^i
+mathlib	(f \wedge g)(u_1, \ldots, u_{m+n}) = \sum_{\operatorname{shuffle}(m, n)} \operatorname{sign}(\sigma) f(u_{\sigma(1)}, \ldots, u_{\sigma(m)}) g(u_{\sigma(m+1)}, \ldots, u_{\sigma(m+n)}),
+mathlib	\operatorname{shuffle}(m, n)
+mathlib	[1, m+n]
+mathlib	\sigma(1) < \cdots < \sigma(m)
+mathlib	\sigma(m+1) < \cdots < \sigma(m+n)
+mathlib	\sigma
+mathlib	f(v_i, v_j; v_0, \dots, \hat{v_i}, \dots, \hat{v_j}-) - f(v_j, v_i; v_0, \dots, \hat{v_i}, \dots, \hat{v_j}-)
+mathlib	aba
+mathlib	{-1}^n
+mathlib	\lambda_B
+mathlib	\bar \lambda_B
+mathlib	v^{-1} = \frac{v}{Q(v)}
+mathlib	aba^{-1}
+mathlib	a^{-1}ba
+mathlib	M, N
+mathlib	M^* \otimes M \to R
+mathlib	M \otimes M^* \to R
+mathlib	R^3
+mathlib	\operatorname{rank}_F(A) = \operatorname{rank}_F(K) * \operatorname{rank}_K(A)
+mathlib	M \to R
+mathlib	\operatorname{ker}(\iota^* : V^* \to W^*) = \operatorname{ann}(W)
+mathlib	L_1, ..., L_n, K
+mathlib	\bigcap_{i=1}^n \mathrm{ker}(L_i) \subseteq \mathrm{ker}(K)
+mathlib	L_1, ..., L_n
+mathlib	\operatorname{im}(q^* : (V/W)^* \to V^*) = \operatorname{ann}(W)
+mathlib	(M/W)^* \cong \operatorname{ann}(W)
+mathlib	S/\langle f \rangle
+mathlib	t I - M
+mathlib	\det (t I - M)
+mathlib	GL(n, R)
+mathlib	[a, -b; b, a]
+mathlib	GL_2(R)
+mathlib	PGL(n, R)
+mathlib	J(I)
+mathlib	SL(n, R)
+mathlib	Q(rm) = rQ(m)r^*
+mathlib	r^*
+mathlib	(r_1 r_2)^m z
+mathlib	r_1
+mathlib	r_2
+mathlib	z \in M
+mathlib	x, y \in M
+mathlib	f, g \in M^*
+mathlib	f(x) = g(y) = 2
+mathlib	r_1, r_2 \colon M \to M
+mathlib	r_1z = z - f(z) x
+mathlib	r_2 z = z - g(z) y
+mathlib	r_1 r_2
+mathlib	f(z) = 2 \langle x, z \rangle / \langle x, x \rangle
+mathlib	g(z) = 2 \langle y, z\rangle / \langle y, y\rangle
+mathlib	\cos^{-1}\left(\frac{f(y) g(x) - 2}{2}\right)
+mathlib	t = f(y) g(x) - 2
+mathlib	(r_1 r_2)^m
+mathlib	(r_1 r_2)^m x
+mathlib	z = x
+mathlib	r_2 (r_1 r_2)^m x
+mathlib	2^l
+mathlib	l
+mathlib	r \mapsto r \cdot x
+mathlib	r \cdot x \mapsto r
+mathlib	M^{\otimes n}
+mathlib	A \hat\otimes_R B
+mathlib	(a \otimes b) \cdot (a' \otimes b') = (-1)^{\deg a' \deg b} (a \cdot a') \otimes (b \cdot b')
+mathlib	a \otimes b
+mathlib	(-1)^{\deg a' \deg b} (b \otimes a)
+mathlib	(-1)^{\deg a' \deg b}
+mathlib	M \otimes N
+mathlib	\sum_{i} m_i \otimes n_i
+mathlib	\sum_{i \in \iota} m_i \otimes n_i
+mathlib	\kappa
+mathlib	(y_j)_{j \in \kappa}
+mathlib	(a_{ij})_{i \in \iota, j \in \kappa}
+mathlib	n_i = \sum_j a_{ij} y_j
+mathlib	j
+mathlib	\sum_i a_{ij} m_i = 0.
+mathlib	\sum_i m_i \otimes n_i
+mathlib	\sum_i m_i \otimes n_i = 0
+mathlib	m_i
+mathlib	M' \subseteq M
+mathlib	M' \otimes N \to M \otimes N
+mathlib	M = R
+mathlib	\oint_{|z-c|=|R|} f(z)\,dz
+mathlib	\sum_{n=0}^{\infty} \oint_{|z-c|=R} \left(\frac{w-c}{z - c}\right)^n \frac{1}{z-c}f(z)\,dz
+mathlib	\oint_{|z-c|=R} f(z)\,dz
+mathlib	|w-c| < R
+mathlib	\int_0^1 \omega(\gamma(t))(\gamma'(t))
+mathlib	(t, t + T]
+mathlib	(t, t + 1]
+mathlib	\vec{x}\mapsto \int\!\!\cdots\!\!\int f(\vec{x}[\vec{y}])dy_{i_1}\cdots dy_{i_k}.
+mathlib	\vec{x}[\vec{y}]
+mathlib	x_{i_j}
+mathlib	y_{i_j}
+mathlib	1 \le j \le k
+mathlib	[0,1]
+mathlib	(A_n)_{n \in \mathbb{N}}
+mathlib	s(A_{n + 1})
+mathlib	i \setminus \bigcup_{k \le n} A_k
+mathlib	i \setminus \bigcup_{k = 0}^\infty A_k
+mathlib	(A_n)
+mathlib	\forall x, \exists y, \neg y \le x
+mathlib	\forall x, \exists y, \neg x \le y
+mathlib	\forall x, \forall y, x < y \to \exists z, x < z \wedge z < y
+mathlib	A_r
+mathlib	D_{r+2}
+mathlib	E_{r+3}
+mathlib	E_6
+mathlib	E_7
+mathlib	E_8
+mathlib	n \mapsto \prod_{p \mid n} f(p)
+mathlib	(B_0, B_1, B_2, \ldots)=(1, -1/2, 1/6, 0, -1/30, \ldots)
+mathlib	x/\tan(x)
+mathlib	\coth(x)
+mathlib	1 \leq n
+mathlib	\zeta(2n)=\sum_{t\geq1}t^{-2n}=(-1)^{n+1}\frac{(2\pi)^{2n}B_{2n}}{2(2n)!}.
+mathlib	\sum B_n\frac{t^n}{n!}=\frac{t}{1-e^{-t}}
+mathlib	B_1=-1/2
+mathlib	B_n^-
+mathlib	B_0=1
+mathlib	B_n
+mathlib	B_n = 1 - \sum_{k < n} \binom{n}{k}\frac{B_k}{n+1-k}
+mathlib	\sum_{k=0}^{n-1} k^p = \sum_{i=0}^p B_i\binom{p+1}{i}\frac{n^{p+1-i}}{p+1}.
+mathlib	\sum_{k=1}^{n} k^p = \sum_{i=0}^p (-1)^iB_i\binom{p+1}{i}\frac{n^{p+1-i}}{p+1}.
+mathlib	k \ge 0
+mathlib	B_{2k} + \sum_{p \text{ prime}, (p - 1) \mid 2k} \frac{1}{p} \in \mathbb{Z}.
+mathlib	B_{2k} + \sum_{p - 1 \mid 2k} \frac{1}{p}
+mathlib	B_k
+mathlib	k^\mathrm{th}
+mathlib	\pi(x)
+mathlib	\xi
+mathlib	x/y
+mathlib	\left|\xi - \frac{x}{y}\right| < \frac{1}{y^2} \,.
+mathlib	\left|\xi - \frac{x}{y}\right| < \frac{1}{2y^2} \,,
+mathlib	|\xi - x/y| < 1/(2y^2)
+mathlib	|\xi - x/y| < 1/(y(2y-1))
+mathlib	y \ge 2
+mathlib	-\frac{1}{2} < \xi - x < 1
+mathlib	y = 1
+mathlib	\prod_p \frac{1}{1 - p^{-s}} = \lim_{n \to \infty} \prod_{p < n} \frac{1}{1 - p^{-s}} = \zeta(s)
+mathlib	> 1
+mathlib	n=4
+mathlib	\log(n + 1) \le H_n \le 1 + \log(n)
+mathlib	Z(t) = \frac{\Lambda(1/2 + it)}{|\Gamma_{\mathbb{R}}(1/2 + it)|}.
+mathlib	\Bigl(\frac{a}{p}\Bigr)
+mathlib	\Bigl(\frac{a}{b}\Bigr)
+mathlib	\omega^{(q+1)/2}=-1
+mathlib	0 < a_1 < \dots a_n
+mathlib	\max_{i, j} \frac{a_i}{\gcd(a_i, a_j)} \ge n
+mathlib	a_i
+mathlib	D = \frac{1}{2\pi i} \frac{d}{dz}
+mathlib	\partial_k := D - \frac{k}{12} E_2
+mathlib	\partial_k F := D F - \frac{k}{12} E_2 F
+mathlib	\gamma \in SL(2, \mathbb{Z})
+mathlib	\theta(\tau) = \sum_{n \in \mathbb{Z}} \exp (i \pi n ^ 2 \tau),
+mathlib	\theta(z, \tau) = \sum_{n \in \mathbb{Z}} \exp (2 i \pi n z + i \pi n ^ 2 \tau),
+mathlib	\delta(S) = \lim_{s \to 1^+} \frac{\sum_{\mathfrak p \in S} \operatorname{N} \mathfrak p^{-s}} {\sum_{\mathfrak p} \operatorname{N} \mathfrak p^{-s}},
+mathlib	\sum_{\mathfrak p \in S} \operatorname{N} \mathfrak p^{-s}
+mathlib	\frac{\sum_{\mathfrak p \in S} \operatorname{N} \mathfrak p^{-s}} {\sum_{\mathfrak p} \operatorname{N} \mathfrak p^{-s}},
+mathlib	s \to 1^+
+mathlib	\prod_v K_v
+mathlib	x^2 - d y^2 = 1
+mathlib	d = a^2 - 1
+mathlib	a > 1
+mathlib	y \ne 0
+mathlib	x > 1
+mathlib	y > 0
+mathlib	\nu(n)
+mathlib	\frac{\omega(n)}{n}
+mathlib	\nu
+mathlib	\mu^{+}
+mathlib	S = \sum_{l \mid P, l \le \sqrt{y}} g(l)
+mathlib	\sum_{i=0}^\infty\frac{1}{m^{i!}}.
+mathlib	1 < m
+mathlib	m \in \mathbb{N}
+mathlib	2 \le m
+mathlib	m = 2
+mathlib	m \in \mathbb{R}
+mathlib	\sum_{i=0}^k\frac{1}{m^{i!}}.
+mathlib	\sum_{i=k+1}^\infty\frac{1}{m^{i!}}.
+mathlib	\zeta(2k) = \frac{(-1)^{(k + 1)} 2 ^ {2k - 1} \pi^{2k} B_{2 k}}{(2 k)!}.
+mathlib	\lim_{x\to+\infty}|x|_m=+\infty
+mathlib	\lim_{x\to+\infty}|x|=+\infty
+mathlib	\lim_{x\to-\infty}|x|=+\infty
+mathlib	x_k
+mathlib	f^k(x_0)
+mathlib	y_k
+mathlib	k < n
+mathlib	x_n < y_n
+mathlib	J
+mathlib	s(x)=\{f_1(g)^{-1} (f_2(g)(x)) | g \in G\}
+mathlib	(X_i)_{i \in \iota}
+mathlib	i \ne j
+mathlib	\mathrm{Cov}(X_i, X_j) = 0
+mathlib	(X, Y)
+mathlib	Y
+mathlib	\mathrm{Cov}(X, Y) = 0
+mathlib	((X_{i,j})_{j \in \kappa_i})_{i \in \iota}
+mathlib	i_1 \ne i_2 \in \iota
+mathlib	j_1 \in \kappa_{i_1}, j_2 \in \kappa_{i_2}
+mathlib	\mathrm{Cov}(X_{i_1, j_1}, X_{i_2, j_2}) = 0
+mathlib	((X_i)_{i \in \iota}, (Y_j)_{j \in \kappa})
+mathlib	(Y_j)_{j \in \kappa}
+mathlib	i \in \iota, j \in \kappa
+mathlib	\mathrm{Cov}(X_i, Y_j) = 0
+mathlib	((X^t_s)_{s \in S_t})_{t \in T}
+mathlib	t_1, t_2 \in T
+mathlib	t_1 \ne t_2
+mathlib	s_1 \in S_{t_1}
+mathlib	s_2 \in S_{t_2}
+mathlib	\mathrm{Cov}(X^{t_1}_{s_1}, X^{t_2}_{s_2} = 0
+mathlib	(X_s)_{s \in S}
+mathlib	(Y_t)_{t \in T}
+mathlib	s \in S
+mathlib	t \in T
+mathlib	\mathrm{Cov}(X_s, Y_t) = 0
+mathlib	X^{t_1}_{s_1}
+mathlib	X^{t_2}_{s_2}
+mathlib	X_s
+mathlib	Y_t
+mathlib	(X_1, ..., X_p)
+mathlib	(Y_1, ..., Y_q)
+mathlib	g
+mathlib	P[f(X_1, ..., X_p) g(Y_1, ..., Y_q)] = P[f(X_1, ..., X_p)] * P[g(Y_1, ..., Y_q)].
+mathlib	P[f(X) g(Y)] = P[f(X)] * P[g(Y)].
+mathlib	P[\mathbb{I}_A f(X_1, ..., X_p)] = P(A) P[f(X_1, ..., X_p)].
+mathlib	P[\mathbb{I}_A f(X)] = P(A) P[f(X)].
+mathlib	A \in \mathcal{A}
+mathlib	s_1, ..., s_p \in S, t_1, ..., t_q \in T
+mathlib	P[f(X_{s_1}, ..., X_{s_p}) g(Y_{t_1}, ..., Y_{t_q})] = P[f(X_{s_1}, ..., X_{s_p})] * P[g(Y_{t_1}, ..., Y_{t_q})].
+mathlib	s_1, ..., s_p \in S
+mathlib	P[\mathbb{I}_A f(X_{s_1}, ..., X_{s_p})] = P(A) P[f(X_{s_1}, ..., X_{s_p})].
+mathlib	(X_{s_1}, ..., X_{s_p})
+mathlib	t_1, ..., t_q \in T
+mathlib	(Y_{t_1}, ..., Y_{t_q})
+mathlib	(Y_s)_{s \in S}
+mathlib	((X^s_t)_{t \in T_s})_{s \in S}
+mathlib	s_1, ..., s_n
+mathlib	t^{s_i}_1, ..., t^{s_i}_{p_i}
+mathlib	(X^{s_1}_{t^{s_1}_1}, ..., X^{s_1}_{t^{s_1}_{p_1}}), ..., (X^{s_n}_{t^{s_n}_1}, ..., X^{s_n}_{t^{s_n}_{p_n}})
+mathlib	X = Y = \{\varnothing\}
+mathlib	\kappa(\cdot | \varnothing) = 2\delta_{\varnothing}
+mathlib	\eta(\cdot | \varnothing) = (1/2)\delta_{\varnothing}
+mathlib	\kappa(\cdot | \varnothing) = 2\delta_ {\varnothing}
+mathlib	(\mathcal{F}_n)
+mathlib	(s_n)
+mathlib	s_n \in \mathcal{F}_n
+mathlib	limsup_n s_n
+mathlib	\sum_n \mathbb{P}[s_n \mid \mathcal{F}_n] = \infty
+mathlib	f_n := \sum_{k < n} \big(\mathbf{1}_{s_{k + 1}} - \mathbb{P}[s_{k + 1} \mid \mathcal{F}_k]\big).
+mathlib	\pm \infty
+mathlib	\limsup_n s_n = \{\sum_n \mathbf{1}_{s_n} = \infty\}
+mathlib	(x_n)
+mathlib	\limsup_{n \to \infty} |x_n| < \infty
+mathlib	a < b \in \mathbb{Q}
+mathlib	\limsup_{n \to \infty} |f_n(\omega)| < \infty
+mathlib	(f_n(\omega))
+mathlib	(f_n)
+mathlib	\mathbb{E} \limsup_{n \to \infty} |f_n| \le \limsup_{n \to \infty} \mathbb{E}|f_n| < \infty
+mathlib	\limsup_{n \to \infty} |f_n| < \infty
+mathlib	\mathcal{F}_\infty
+mathlib	f_n
+mathlib	\mathcal{F}_n
+mathlib	\mathcal{F}_n \le \mathcal{F}_\infty
+mathlib	|g| \le \liminf_{n \to \infty} |f_n|
+mathlib	\mathbb{E}|g| \le \mathbb{E} \limsup_{n \to \infty} |f_n| \le \limsup_{n \to \infty} \mathbb{E}|f_n| < \infty
+mathlib	|f_n(\omega)|
+mathlib	f_n(\omega) \to \pm \infty
+mathlib	\limsup f_n(\omega)
+mathlib	\liminf f_n(\omega)
+mathlib	\liminf |f_n(\omega)| < \infty
+mathlib	m \ge n
+mathlib	\|f_n - \mathbb{E}[g \mid \mathcal{F}_n]\|_1 = \|\mathbb{E}[f_m - g \mid \mathcal{F}_n]\|_1 \le \|f_m - g\|_1.
+mathlib	m \to \infty
+mathlib	f_n := \mathbb{E}[h \mid \mathcal{F}_n]
+mathlib	(f_n)_n
+mathlib	\epsilon > 0
+mathlib	\delta > 0
+mathlib	\mathbb{E}|h|\mathbf{1}_A < \epsilon
+mathlib	\lambda
+mathlib	\mu(|f_n| \ge \lambda) \le \lambda^{-1}\mathbb{E}|f_n| \le \lambda^{-1}\mathbb{E}|h| < \delta,
+mathlib	\mathbb{E}|f_n|\mathbf{1}_{|f_n| \ge \lambda} \le \mathbb{E}|h|\mathbf{1}_{|f_n| \ge \lambda} < \epsilon,
+mathlib	f_n \to h
+mathlib	h = g
+mathlib	s \in \mathcal{F}_n
+mathlib	\mathbb{E}g\mathbf{1}_s = \mathbb{E}[\mathbb{E}[g \mid \mathcal{F}_n]\mathbf{1}_s] = \mathbb{E}[\mathbb{E}[h \mid \mathcal{F}_n]\mathbf{1}_s] = \mathbb{E}h\mathbf{1}_s
+mathlib	\mathbb{E}[g \mid \mathcal{F}_n] = \mathbb{E}[h \mid \mathcal{F}_n]
+mathlib	s \in \mathcal{F}_\infty
+mathlib	(f_n)_{n \in \mathbb{N}}
+mathlib	U_N(a, b)
+mathlib	(b - a) \mathbb{E}[U_N(a, b)] \le \mathbb{E}[(f_N - a)^+].
+mathlib	\sigma_n := \inf \{n \ge \tau_n \mid f_n \le a\} \wedge N;
+mathlib	\tau_{n + 1} := \inf \{n \ge \sigma_n \mid f_n \ge b\} \wedge N.
+mathlib	U_N(a, b) := \sup \{n \mid \tau_n < N\}
+mathlib	a < b \in \mathbb{R}
+mathlib	0 \le f_0
+mathlib	a \le f_N
+mathlib	(b - a) \mathbb{E}[U_N(a, b)] \le \mathbb{E}[f_N].
+mathlib	(C_n)
+mathlib	(C_{n + 1})
+mathlib	(C \bullet f)_n := \sum_{k \le n} C_{k + 1}(f_{k + 1} - f_k)
+mathlib	C_n := \sum_{k \le n} \mathbf{1}_{[\sigma_k, \tau_{k + 1})}(n)
+mathlib	(1 - C_n)
+mathlib	(1 - C) \bullet f
+mathlib	0 \le \mathbb{E}[((1 - C) \bullet f)_0] \le \mathbb{E}[((1 - C) \bullet f)_N]
+mathlib	\mathbb{E}[(C \bullet f)_N] \le \mathbb{E}[(1 \bullet f)_N] = \mathbb{E}[f_N] - \mathbb{E}[f_0].
+mathlib	k < U_N(a, b)
+mathlib	f_{\tau_{k + 1}} - f_{\sigma_k} \ge b - a
+mathlib	k > U_N(a, b)
+mathlib	f_{\tau_{k + 1}} = f_{\sigma_k} = f_N
+mathlib	f_{\tau_{U_N(a, b) + 1}} - f_{\sigma_{U_N(a, b)}} = f_N - a \ge 0
+mathlib	(b - a) \mathbb{E}[U_N(a, b)] \le \mathbb{E}[(C \bullet f)_N] \le \mathbb{E}[f_N] - \mathbb{E}[f_0] \le \mathbb{E}[f_N],
+mathlib	((f_n - a)^+)_n
+mathlib	(b - a) \sup_N \mathbb{E}[U_N(a, b)] \le \sup_N \mathbb{E}[f_N].
+mathlib	U_N(a, b) = \sum_{i = 1}^N \mathbf{1}_{\{U_N(a, b) < N\}}
+mathlib	\{U_N(a, b) < N\}
+mathlib	V, W
+mathlib	Hom_k(V, W)
+mathlib	Coind_G^H(A)
+mathlib	Hom(k[H], A)
+mathlib	0 \to \mathrm{Fun}(G^0, A) \to \mathrm{Fun}(G^1, A) \to \mathrm{Fun}(G^2, A) \to \dots
+mathlib	d^n
+mathlib	f: G^n \to A
+mathlib	(g_0, \dots, g_n)
+mathlib	\rho(g_0)(f(g_1, \dots, g_n))
+mathlib	+ \sum_{i = 0}^{n - 1} (-1)^{i + 1}\cdot f(g_0, \dots, g_ig_{i + 1}, \dots, g_n)
+mathlib	+ (-1)^{n + 1}\cdot f(g_0, \dots, g_{n - 1})
+mathlib	\mathrm{Fun}(G^n, A) \cong \mathrm{Hom}(\bigoplus_{G^n} k[G], A)
+mathlib	k[G]
+mathlib	\mathrm{Hom}(P, A)
+mathlib	\mathrm{H}^n(G, A) \cong \mathrm{Ext}^n(k, A),
+mathlib	\mathrm{Ext}
+mathlib	\mathrm{Fun}(G^n, A)
+mathlib	\mathrm{H}^n(G, A).
+mathlib	\mathrm{Hom}(P, A),
+mathlib	\mathrm{H}^n(G, A),
+mathlib	\mathrm{H}^n(G, A) \cong \mathrm{Ext}^n(k, A)
+mathlib	H^1(Aut_K(L), L^\times)
+mathlib	H^1
+mathlib	L/K
+mathlib	N_{L/K}(x) = 1,
+mathlib	f: Aut_K(L) \to L^\times
+mathlib	H^n(Gal(L/K), L)
+mathlib	\dots \to \bigoplus_{G^2} A \to \bigoplus_{G^1} A \to \bigoplus_{G^0} A
+mathlib	d_n
+mathlib	a\cdot (g_0, \dots, g_n)
+mathlib	\rho(g_0^{-1})(a)\cdot (g_1, \dots, g_n)
+mathlib	+ \sum_{i = 0}^{n - 1}(-1)^{i + 1}a\cdot (g_0, \dots, g_ig_{i + 1}, \dots, g_n)
+mathlib	+ (-1)^{n + 1}a\cdot (g_0, \dots, g_{n - 1})
+mathlib	\bigoplus_{G^n} A \cong (A \otimes_k \left(\bigoplus_{G^n} k[G]\right))_G
+mathlib	(A \otimes_k P)_G
+mathlib	\mathrm{H}_n(G, A) \cong \mathrm{Tor}_n(A, k),
+mathlib	\mathrm{Tor}
+mathlib	(A, B) \mapsto (A \otimes_k B)_G.
+mathlib	(A, B) \mapsto (A \otimes_k B)_G
+mathlib	\bigoplus_{G^n} A
+mathlib	\mathrm{H}_n(G, A).
+mathlib	\mathrm{H}_n(G, A),
+mathlib	\mathrm{H}_n(G, A) \cong \mathrm{Tor}_n(A, k)
+mathlib	\dots \to \bigoplus_{G^1} A \to \bigoplus_{G^0} A \to 0
+mathlib	Ind_G^H(A)
+mathlib	K(S, n)
+mathlib	K^\times
+mathlib	K(S, n) := \{x(K^\times)^n \in K^\times / (K^\times)^n \ \mid \ \forall v \notin S, \ \mathrm{ord}_v(x) \equiv 0 \pmod n\}.
+mathlib	1 \to R_S^\times / (R_S^\times)^n \to K(S, n) \to \mathrm{Cl}_S(R)[n] \to 0,
+mathlib	R_S^\times
+mathlib	\mathrm{Cl}_S(R)
+mathlib	H^1(K, \mu_n)
+mathlib	\mu_n
+mathlib	K^\times / (K^\times)^n
+mathlib	\sum_{i \in \iota} f_i x_i = 0
+mathlib	x_i = \sum_j a_{ij} y_j
+mathlib	\sum_i f_i a_{ij} = 0.
+mathlib	R^l
+mathlib	f \in R^l
+mathlib	x \colon R^l \to M
+mathlib	x(f) = 0
+mathlib	R^k
+mathlib	a \colon R^l \to R^k
+mathlib	y \colon R^k \to M
+mathlib	x = y \circ a
+mathlib	a(f) = 0
+mathlib	f \colon K \to N
+mathlib	x \colon N \to M
+mathlib	x \circ f = 0
+mathlib	a \colon N \to R^k
+mathlib	a \circ f = 0
+mathlib	K = R
+mathlib	N = R^l
+mathlib	\sum_i f_i x_i = 0
+mathlib	(f_i)_{i \in \iota}
+mathlib	(x_i)_{i \in \iota}
+mathlib	\sum_i f_i x_i
+mathlib	I \subseteq R
+mathlib	I \otimes M \to M
+mathlib	\sum_i f_i \otimes x_i
+mathlib	R \otimes M
+mathlib	f \in N
+mathlib	F(X, Y)
+mathlib	F(F(X, Y), Z) = F(X, F(Y, Z))
+mathlib	F(X,Y) = F(Y,X)
+mathlib	x +_F y = F(x, y)
+mathlib	F(X,0)
+mathlib	F(0,X)
+mathlib	R \to S \to T
+mathlib	H_1(L_{T/R}) \to H_1(L_{T/S}) \to T \otimes_S \Omega_{S/R} \to \Omega_{T/R} \to \Omega_{T/S} \to 0
+mathlib	T \otimes_S H_1(L_{S/R}) \to H_1(L_{T/R}) \to H_1(L_{T/S})
+mathlib	H_1(L_{T/R}) \to H_1(L_{T/S}) \to T \otimes_S \Omega_{S/R}
+mathlib	H_1(L_{T/S}) \to T \otimes_S \Omega_{S/R} \to \Omega_{T/R}
+mathlib	\bigcap_{\mathfrak{p} \in S} R_{\mathfrak{p}} = R
+mathlib	\mathfrak{p} \in S
+mathlib	R_{\mathfrak{p}}
+mathlib	\sum_i c_i X_i
+mathlib	R[X_1\dots,X_n]
+mathlib	\sum_i c_i X_i Y_i
+mathlib	R[X_1\dots,X_n,Y_1,\dots,Y_n]
+mathlib	\sum c_i X_i ^ 2
+mathlib	X^2-Y
+mathlib	X^2
+mathlib	X^2-1
+mathlib	X^2-Y^2
+mathlib	X^2+Y^2
+mathlib	\sum_{i=1}^n X_i Y_i
+mathlib	lm(f)
+mathlib	lm(g)
+mathlib	lc(f)
+mathlib	lc(g)
+mathlib	lcm(lm(f),lm(g))
+mathlib	sPoly(f,g) := (lcm(lm(f),lm(g)) / lm(f)) * lc(g) * f - (lcm(lm(f),lm(g)) / lm(g)) * lc(f) * g.
+mathlib	(lcm(lm(f),lm(g)) / lm(f))
+mathlib	lcm(lm(f),lm(g)) / lm(g)
+mathlib	sPoly'(f,g) := (lcm(lm(f),lm(g)) / (lm(f) * lc(f))) * f - (lcm(lm(f),lm(g)) / (lm(g) * lc(g))) * g,
+mathlib	sPoly(f,g) = lc(f) * lc(g) * sPoly'(f,g).
+mathlib	R[x_1,\dots,x_n]
+mathlib	c\prod_i X_i^{a_i}
+mathlib	\text{Norm}_{A/R} = \text{Norm}_{A/S} \circ \text{Norm}_{S/R}
+mathlib	\mathbb{B}_{dR}^+
+mathlib	\mathbb{B}_{dR}
+mathlib	R = \mathcal{O}_{\mathbb{C}_p}
+mathlib	C_n(2x) = 2T_n(x)
+mathlib	S_n(2x) = U_n(x)
+mathlib	x \in R
+mathlib	R[X] / \langle X - x \rangle \cong R
+mathlib	y \in R
+mathlib	R[X] / \langle x, X - y \rangle \cong R / \langle x \rangle
+mathlib	y(X) \in R[X]
+mathlib	R[X, Y] / \langle X - x, Y - y(X) \rangle \cong R
+mathlib	e^{aX} * e^{bX} = e^{(a + b)X}
+mathlib	e^{x} * e^{-x} = 1
+mathlib	(e^{X})^k = e^{kX}
+mathlib	\sum_{k = 0}^{n - 1} (e^{X})^k = \sum_{p = 0}^{\infty} \sum_{k = 0}^{n - 1} \frac{k^p}{p!}X^p
+mathlib	\prod_{k=1}^{n-1} (1 - \mu^k) = n \,;
+mathlib	\mathfrak{p}_0 < \dots < \mathfrak{p}_n
+mathlib	x \in \mathfrak{p}_n
+mathlib	\mathfrak{q}_0 < \dots < \mathfrak{q}_n
+mathlib	x \in \mathfrak{q}_1
+mathlib	\mathfrak{p}_0 = \mathfrak{q}_0
+mathlib	\mathfrak{p}_n = \mathfrak{q}_n
+mathlib	M_A
+mathlib	N_A
+mathlib	\text{Trace}_{T/R} = \text{Trace}_{S/R} \circ \text{Trace}_{T/S}
+mathlib	w_x
+mathlib	V^{m+n}\left(F^n(w_x) \cdot F^m(w_y)\right)
+mathlib	t_n > 0
+mathlib	x_n \in A
+mathlib	t_n \to 0
+mathlib	t_n x_n \to v
+mathlib	I^n M
+mathlib	(i-1)
+mathlib	(-1)
+mathlib	\pi(E_0) \ne A
+mathlib	E_0 \subsetneq E
+mathlib	\rho
+mathlib	\rho(G)
+mathlib	A \setminus \rho(E \setminus G)
+mathlib	U_1
+mathlib	U_2
+mathlib	\overline{U_1}
+mathlib	\overline{U_2}
+mathlib	I^N
+mathlib	f(a)=f(b)
+mathlib	\{K \mid K \subseteq U\}
+mathlib	\{K \mid K \cap U \ne \emptyset\}
+blueprint	d : \mathbb{N} \to \{0, 1\}
+blueprint	x = \sum_{k \geq 0} d_k / 2^{k+1} \in [0, 1]
+blueprint	0.0111\ldots = 0.1000\ldots
+blueprint	f : \mathbb{N} \to \alpha
+blueprint	f(n + p) = f(n)
+blueprint	n \geq N
+blueprint	T_d(n) = \sum_{k \geq 0} \frac{d_{n+k}}{2^{k+1}}.
+blueprint	d_k \leq 1
+blueprint	T_d(0) = x
+blueprint	T_d(n+1) = 2\,T_d(n) - d_n
+blueprint	0 \leq T_d(n) \leq 1
+blueprint	\sum_k 2^{-(k+1)} = 1
+blueprint	T_d(n) = 1
+blueprint	d_{n+k} = 1
+blueprint	T_d(n) = 0
+blueprint	d_{n+k} = 0
+blueprint	d_{n+k_0} = 0
+blueprint	T_d(n) \leq 1 - 2^{-(k_0+1)} < 1
+blueprint	i < j
+blueprint	T_d(i) = T_d(j)
+blueprint	d_i = d_j
+blueprint	T_d(i+1) = T_d(j+1)
+blueprint	d_i \neq d_j
+blueprint	d_i = 0
+blueprint	d_j = 1
+blueprint	T = T_d(i) = T_d(j)
+blueprint	T_d(i+1) = 2T
+blueprint	T_d(j+1) = 2T - 1
+blueprint	T = 1/2
+blueprint	T_d(i+1) = 1
+blueprint	T_d(j+1) = 0
+blueprint	i+1
+blueprint	j + 1 > i + 1
+blueprint	T_d(j+1) = 1
+blueprint	d_i = 1
+blueprint	d_j = 0
+blueprint	T_d(i+1) = 0
+blueprint	j+1
+blueprint	2^n x - T_d(n) = \sum_{k < n} d_k\, 2^{\,n-1-k}
+blueprint	T_d(n)
+blueprint	x = a / b
+blueprint	b \geq 1
+blueprint	b\, T_d(n) = 2^n a - b \sum_{k<n} d_k 2^{n-1-k}
+blueprint	[0, b]
+blueprint	T_d(n) \in \{0, 1/b, \ldots, 1\}
+blueprint	x = \sum_k d_k / 2^{k+1}
+blueprint	p > 0
+blueprint	T_d(i+k) = T_d(j+k)
+blueprint	d_{i+k} = d_{j+k}
+blueprint	p = j - i
+blueprint	\sum_k d_k / 2^{k+1}
+blueprint	p_1 = 2 < p_2 = 3 < p_3 = 5 < \cdots
+blueprint	k \geq 2
+blueprint	b_k = 1
+blueprint	p_k \equiv 3 \pmod 4
+blueprint	b_k = 0
+blueprint	p_k \equiv 1 \pmod 4
+blueprint	b_2 b_3 \cdots b_n
+blueprint	1, 2, 5, 11, 22, 44, 89, 179, \ldots
+blueprint	A362583(n) / 2^{n-1}
+blueprint	0.b_2 b_3 b_4 \cdots
+blueprint	\rho = \sum_{k \geq 2} \frac{b_k}{2^{k-1}} = 0.70040013796579773\ldots,
+blueprint	\chi_4
+blueprint	(b_k)
+blueprint	4
+blueprint	\chi = \chi_4
+blueprint	\chi(p_k) = 1 - 2 b_k
+blueprint	S(n) = \sum_{k < n} \chi(p_{k+2})
+blueprint	S(n) = c\, n + O(1)
+blueprint	\chi
+blueprint	c \neq 0
+blueprint	c = 0
+blueprint	L(s, \chi) = \exp\Big( \sum_p \chi(p)\, p^{-s} + \sum_p \sum_{m \geq 2} \frac{\chi(p)^m p^{-ms}}{m} \Big), \qquad \operatorname{Re} s > 1,
+blueprint	L(\cdot, \chi)
+blueprint	L(1, \chi) \neq 0
+blueprint	\sum_p 1/p
+blueprint	\sum_p \chi(p) p^{-\sigma} = c \sum_p p^{-\sigma} + O(1)
+blueprint	\sigma > 1
+blueprint	\pm\infty
+blueprint	\sigma \to 1^+
+blueprint	L(\sigma, \chi)
+blueprint	S(n)
+blueprint	\sum_p \chi(p) p^{-s}
+blueprint	\operatorname{Re} s > 0
+blueprint	\operatorname{Re} s > 1/2
+blueprint	\sigma \to 1/2^+
+blueprint	\sum_p p^{-2\sigma}/2
+blueprint	+\infty
+blueprint	|L(\sigma, \chi)| \to \infty
+blueprint	1/2
+blueprint	\sum_{p \leq x} \chi_4(p)
+blueprint	p_{k+2}
+blueprint	q_k = p_{k+2}
+blueprint	q_0 = 3
+blueprint	d_k = b_{k+2}
+blueprint	q_k
+blueprint	\operatorname{Re} s > 1
+blueprint	f(N), \ldots, f(N+p-1)
+blueprint	a : \mathbb{N} \to \mathbb{Z}
+blueprint	C
+blueprint	\Big| \sum_{k < n} a_k - c\, n \Big| \leq C \qquad \text{for all } n.
+blueprint	S(n) = \sum_{k<n} a_k
+blueprint	a_{n+p} = a_n
+blueprint	c = (S(N+p) - S(N)) / p
+blueprint	S(n+p) - S(n) = S(N+p) - S(N) = c\,p
+blueprint	n \mapsto S(n) - c\,n
+blueprint	S(n) = \sum_{j<n} a_j
+blueprint	\sum_{k \leq n} a_k w_k = S(n+1)\, w_n + \sum_{k < n} S(k+1)\, (w_k - w_{k+1}).
+blueprint	e : \mathbb{N} \to \mathbb{R}
+blueprint	f : \mathbb{N} \to \mathbb{R}
+blueprint	\sum_k e_k f_k
+blueprint	2 C f_0
+blueprint	|\sum_{k \leq n} e_k f_k| \leq C f_n + C \sum_{k<n} (f_k - f_{k+1}) = C f_0
+blueprint	f_k - f_{k+1}
+blueprint	a : \mathbb{N} \to \mathbb{C}
+blueprint	q : \mathbb{N} \to \mathbb{N}
+blueprint	A(s) = \sum_{k \geq 0} S(k+1)\, \big( q_k^{-s} - q_{k+1}^{-s} \big).
+blueprint	1 \leq x \leq y
+blueprint	0 < \delta \leq \operatorname{Re} s
+blueprint	\big| x^{-s} - y^{-s} \big| \leq \frac{|s|}{\delta}\, \big( x^{-\delta} - y^{-\delta} \big).
+blueprint	y^{-s} - x^{-s} = -s \int_x^y t^{-s-1}\, dt
+blueprint	|t^{-s-1}| = t^{-\operatorname{Re} s - 1} \leq t^{-\delta - 1}
+blueprint	t \geq 1
+blueprint	q_0 > 0
+blueprint	|S(n)| \leq C
+blueprint	C \frac{|s|}{\delta} (q_k^{-\delta} - q_{k+1}^{-\delta})
+blueprint	q_k^{-\delta}
+blueprint	q_0^{-\delta}
+blueprint	\delta = \operatorname{Re} s
+blueprint	s_0
+blueprint	\operatorname{Re} s_0 > 0
+blueprint	\delta = \operatorname{Re} s_0 / 2
+blueprint	|s| \leq |s_0| + 1
+blueprint	\sum_k q_k^{\,r}
+blueprint	r < -1
+blueprint	\sum_k a_k q_k^{-s}
+blueprint	q_k \geq k + 1
+blueprint	\sum_k (k+1)^r
+blueprint	A(s) = \sum_k a_k q_k^{-s}
+blueprint	S(n+1)\, q_n^{-s}
+blueprint	q_n \to \infty
+blueprint	k \geq 0
+blueprint	k \mapsto q_k
+blueprint	q_k \equiv 1
+blueprint	q_k \equiv 3 \pmod 4
+blueprint	q_k \neq 2
+blueprint	p_1 = 2
+blueprint	3
+blueprint	d_k = 1
+blueprint	d_k = 0
+blueprint	\rho = \sum_{k \geq 0} \frac{d_k}{2^{k+1}}.
+blueprint	d_k \in \{0, 1\}
+blueprint	q_k \equiv 1 \pmod 4
+blueprint	0 \leq \rho \leq 1
+blueprint	T_d(0)
+blueprint	a_n = \sum_{k < n} d_k\, 2^{\,n-1-k}
+blueprint	d_0 d_1 \cdots d_{n-1}
+blueprint	A362583(n+1)
+blueprint	2
+blueprint	a_n / 2^n \to \rho
+blueprint	a_n / 2^n = \sum_{k<n} d_k / 2^{k+1}
+blueprint	\chi_4(q_k) = 1 - 2 d_k
+blueprint	\chi_4(n) = 1
+blueprint	n \equiv 1
+blueprint	\chi_4(n) = -1
+blueprint	n \equiv 3 \pmod 4
+blueprint	H
+blueprint	\operatorname{Re} s > \sigma_0 > 1/2
+blueprint	2 q_k^{-2\sigma_0}
+blueprint	|H(s)| \leq M
+blueprint	\operatorname{Re} s \geq 1
+blueprint	M = 2 \sum_k q_k^{-2}
+blueprint	\sigma > 1/2
+blueprint	\operatorname{Re} H(\sigma) \geq \tfrac{1}{2} \sum_k q_k^{-2\sigma} - 2 \sum_k q_k^{-3/2}.
+blueprint	z_k(\sigma)
+blueprint	z_k(\sigma)^2 = q_k^{-2\sigma}
+blueprint	\chi(q_k)^2 = 1
+blueprint	H(\sigma)
+blueprint	z_k^2 / 2
+blueprint	2|z_k|^3 = 2 q_k^{-3\sigma} \leq 2 q_k^{-3/2}
+blueprint	\operatorname{Re} H(\sigma) \to +\infty
+blueprint	\sum_k q_k^{-2\sigma} \to +\infty
+blueprint	2\sigma \to 1^+
+blueprint	\sum_k q_k^{-3/2}
+blueprint	\sum_p F(p) = F(2) + \sum_{k \geq 0} F(q_k)
+blueprint	k \mapsto p_{k+1}
+blueprint	k = 0
+blueprint	\sum_k 1/q_k
+blueprint	p = 2
+blueprint	\sum_k q_k^{-\sigma} \to +\infty
+blueprint	\sum_{k<N} 1/q_k > M + 1
+blueprint	\sum_{k<N} q_k^{-\sigma}
+blueprint	z_k(s) = \chi(q_k)\, q_k^{-s}
+blueprint	|z_k(s)| = q_k^{-\operatorname{Re} s}
+blueprint	|z_k(s)| \leq 3/4
+blueprint	|\chi(q_k)| = 1
+blueprint	q_k \geq 3
+blueprint	q_k^{-\operatorname{Re} s} \leq 3^{-1/2} < 3/4
+blueprint	|z| \leq 3/4
+blueprint	1 - z
+blueprint	|{-\log(1-z)} - z| \leq 2|z|^2
+blueprint	|{-\log(1-z)} - z - z^2/2| \leq 2|z|^3
+blueprint	\log(1-z)^{-1}
+blueprint	\big| \log(1-z)^{-1} - \sum_{j \leq n} z^j/j \big| \leq |z|^{n+1} (1-|z|)^{-1} / (n+1)
+blueprint	(1 - |z|)^{-1} \leq 4
+blueprint	G(s) = \sum_k z_k(s) = \sum_k \chi(q_k)\, q_k^{-s}
+blueprint	H(s) = \sum_k \big( -\log(1 - z_k(s)) - z_k(s) \big)
+blueprint	\sum_{m \geq 2} \chi(q_k)^m q_k^{-ms} / m
+blueprint	1/2 < \sigma_0 \leq \operatorname{Re} s
+blueprint	H(s)
+blueprint	z = z_k(s)
+blueprint	|z_k(s)|^2 = q_k^{-2 \operatorname{Re} s} \leq q_k^{-2\sigma_0}
+blueprint	G(s)
+blueprint	\chi(q_k)
+blueprint	2 q_k^{-2 \operatorname{Re} s}
+blueprint	\exp\big( G(s) + H(s) \big) = L(s, \chi).
+blueprint	\exp\big( \sum_p -\log(1 - \chi(p) p^{-s}) \big) = L(s, \chi)
+blueprint	\chi(2) = 0
+blueprint	z_k + \big( -\log(1 - z_k) - z_k \big)
+blueprint	\chi(n) = 1
+blueprint	\chi(n) = -1
+blueprint	\chi(n) = 0
+blueprint	\chi(n)
+blueprint	\chi(3) = -1 \neq 1
+blueprint	\chi(q_k) = 1 - 2 d_k \in \{1, -1\}
+blueprint	S(n) = \sum_{k < n} \chi_4(q_k) \in \mathbb{Z}
+blueprint	c\,n + O(1)
+blueprint	\exp(G + H) = L(\cdot, \chi)
+blueprint	\exp(F(\sigma)) = L(\sigma, \chi)
+blueprint	\sigma > x
+blueprint	\exp(\operatorname{Re} F(\sigma)) \to |L(x, \chi)|
+blueprint	\sigma \to x^+
+blueprint	|\exp w| = \exp(\operatorname{Re} w)
+blueprint	\big\| \sum_{j<n} \chi(q_j) \big\| \leq C
+blueprint	A(s)
+blueprint	a_k = \chi(q_k)
+blueprint	\exp\big( A(s) + H(s) \big) = L(s, \chi)
+blueprint	A = G
+blueprint	\exp\big( \operatorname{Re} A(\sigma) + \operatorname{Re} H(\sigma) \big) = |L(\sigma, \chi)| \to |L(1/2, \chi)| < \infty
+blueprint	\operatorname{Re} A(\sigma) \to \operatorname{Re} A(1/2)
+blueprint	|S(n) - c\,n| \leq C
+blueprint	\Big| \operatorname{Re} G(\sigma) - c \sum_k q_k^{-\sigma} \Big| \leq 2C.
+blueprint	\operatorname{Re} G(\sigma) - c \sum_k q_k^{-\sigma} = \sum_k (\chi(q_k) - c)\, q_k^{-\sigma}
+blueprint	\chi(q_k) - c
+blueprint	q_k^{-\sigma}
+blueprint	3^{-\sigma} \leq 1
+blueprint	F(\sigma) = G(\sigma) + H(\sigma)
+blueprint	\exp F(\sigma) = L(\sigma, \chi)
+blueprint	\exp(\operatorname{Re} F(\sigma)) \to |L(1, \chi)|
+blueprint	\operatorname{Re} F(\sigma)
+blueprint	|\operatorname{Re} F(\sigma)| \geq |c| \sum_k q_k^{-\sigma} - 2C - M \to +\infty
+blueprint	\rho = \sum_{k \geq 0} \frac{[\,p_{k+2} \equiv 3 \pmod 4\,]}{2^{k+1}}.
+blueprint	k \mapsto \chi_4(q_k) = 1 - 2 d_k
+blueprint	S(n) = c\,n + O(1)

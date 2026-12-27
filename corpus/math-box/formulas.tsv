@@ -2123,3 +2123,175 @@ gen-misc	a+\cdots.
 gen-misc	x_1,\dots;
 gen-misc	1,2,\ldots.
 gen-misc	\left(a,\dots\right)
+tall-radical	\sqrt{\sum_{i=1}^{n} x_i^2}
+tall-radical	\sqrt{\prod_{k=1}^{n} \frac{1}{k}}
+tall-radical	\sqrt{\frac{\displaystyle\sum_{i=1}^n x_i^2}{\displaystyle\sum_{i=1}^n y_i^2}}
+tall-radical	\sqrt{\begin{matrix}a\\b\\c\end{matrix}}
+tall-radical	\sqrt{\begin{matrix}a\\b\\c\\d\end{matrix}}
+tall-radical	\sqrt{\begin{matrix}a\\b\\c\\d\\e\end{matrix}}
+tall-radical	\sqrt{\begin{matrix}a\\b\\c\\d\\e\\f\end{matrix}}
+tall-radical	\sqrt{\begin{matrix}a\\b\\c\\d\\e\\f\\g\end{matrix}}
+tall-radical	\sqrt{\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}}
+tall-radical	\sqrt{\sqrt{\sqrt{\dfrac{\dfrac ab}{c}}}}
+tall-radical	\sqrt{\sqrt{\dfrac{\dfrac ab}{\dfrac cd}}}
+tall-radical	\sqrt[3]{\sum_{i=1}^{n} x_i^3}
+tall-radical	\sqrt[n]{\begin{matrix}a\\b\\c\\d\end{matrix}}
+tall-radical	x^{\sqrt{\begin{matrix}a\\b\\c\end{matrix}}}
+tall-radical	x^{y^{\sqrt{\begin{matrix}a\\b\\c\end{matrix}}}}
+tall-radical	x_{\sqrt{\dfrac{\dfrac ab}{c}}}
+tall-radical	\sqrt{\int_0^1 \dfrac{\dfrac ab}{c}\,dx}+1
+tall-radical	\frac{1}{\sqrt{\dfrac{\dfrac ab}{\dfrac cd}}}
+tall-radical	\left(\sqrt{\begin{matrix}a\\b\\c\\d\\e\end{matrix}}\right)^2
+tall-radical	\sqrt{\dfrac{\dfrac ab}{\dfrac cd}}^{2}_{i}
+tall-delim	\left(\begin{matrix}a\\b\\c\end{matrix}\right)
+tall-delim	\left(\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right)
+tall-delim	\left(\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right)
+tall-delim	\left[\begin{matrix}a\\b\\c\end{matrix}\right]
+tall-delim	\left[\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right]
+tall-delim	\left[\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right]
+tall-delim	\left\{\begin{matrix}a\\b\\c\end{matrix}\right\}
+tall-delim	\left\{\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\}
+tall-delim	\left\{\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\}
+tall-delim	\left|\begin{matrix}a\\b\\c\end{matrix}\right|
+tall-delim	\left|\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right|
+tall-delim	\left|\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right|
+tall-delim	\left\|\begin{matrix}a\\b\\c\end{matrix}\right\|
+tall-delim	\left\|\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\|
+tall-delim	\left\|\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\|
+tall-delim	\left\lfloor\begin{matrix}a\\b\\c\end{matrix}\right\rfloor
+tall-delim	\left\lfloor\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\rfloor
+tall-delim	\left\lfloor\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\rfloor
+tall-delim	\left\uparrow\begin{matrix}a\\b\\c\end{matrix}\right\downarrow
+tall-delim	\left\uparrow\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\downarrow
+tall-delim	\left\uparrow\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\downarrow
+tall-delim	\left\Uparrow\begin{matrix}a\\b\\c\end{matrix}\right\Updownarrow
+tall-delim	\left\Uparrow\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\Updownarrow
+tall-delim	\left\Uparrow\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\Updownarrow
+tall-delim	\left\lmoustache\begin{matrix}a\\b\\c\end{matrix}\right\rmoustache
+tall-delim	\left\lmoustache\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\rmoustache
+tall-delim	\left\lmoustache\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\rmoustache
+tall-delim	\left\lgroup\begin{matrix}a\\b\\c\end{matrix}\right\rgroup
+tall-delim	\left\lgroup\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\rgroup
+tall-delim	\left\lgroup\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\rgroup
+tall-delim	\left\langle\begin{matrix}a\\b\\c\end{matrix}\right\rangle
+tall-delim	\left\langle\begin{matrix}a\\b\\c\\d\\e\end{matrix}\right\rangle
+tall-delim	\left\langle\begin{matrix}a\\b\\c\\d\\e\\f\\g\\h\end{matrix}\right\rangle
+tall-delim	\left|\frac ab\right|
+tall-delim	\left\|\frac ab\right\|
+operator	\smallint f
+operator	\smallint_0^1 f
+operator	\smallint\limits_0^1 f
+operator	\int\smallint_a^b x
+operator	\operatorname{max}_x f
+operator	\operatorname{lim}_{n} a_n
+operator	\operatorname{sup}_x^y f
+operator	\operatorname*{max}_x f
+operator	\operatorname{det}_n A
+operator	\max_x f
+operator	\operatorname{tr}_n A
+neg-space	a\negthickspace b
+neg-space	a\negmedspace b
+neg-space	a\negthinspace b
+neg-space	a\negthickspace\negmedspace b
+neg-space	x_{a\negthickspace b}
+dots	\sqrt[3]{a\cdots b}+(c\cdots)
+dots	x_{a\cdots b}^{(c\cdots)}
+dots	a\cdots\rightarrow b
+dots	a\cdots\, b
+dots	(a\ldots\,)
+dots	a\cdots\,
+dots	a\cdots
+dots	a+\cdots
+dots	a\ldots
+dots	a\dots
+dots	(a\dots)
+dots	[a,\cdots]
+dots	\{a,\dotsc\}
+dots	\langle a,\dotso\rangle
+dots	\lfloor a\cdots\rfloor^2
+dots	\left(a\cdots\right)+\cdots
+dots	\{a\cdots\}_i
+dots	a\cdots\rbrace
+dots	a\cdots\bigr)
+dots	a\cdots\bigl(b
+dots	a\cdots,b
+dots	a\dotso,b
+dots	a\dotsc,b
+dots	a\dotsc;b
+dots	a\dots;b
+dots	a\dotsb.
+dots	a\dotsm)
+dots	a\dotsi)
+dots	a\cdots)^2
+dots	{a\cdots}
+dots	{a\cdots})
+dots	\frac{a\cdots}{(b\cdots)}
+dots	\left[\displaystyle a\cdots\right]
+dots	\begin{pmatrix}a&\cdots\\ \cdots&b\end{pmatrix}
+dots	a\cdots^2)
+dots	\dots\langle
+dots	\int\cdots\int f
+dots	a_1\cdots a_n\cdots
+dots	(\ldots)
+dots	a\mathellipsis)
+greek	\varGamma x
+greek	\varDelta x
+greek	\varTheta x
+greek	\varLambda x
+greek	\varXi x
+greek	\varPi x
+greek	\varSigma x
+greek	\varUpsilon x
+greek	\varPhi x
+greek	\varPsi x
+greek	\varOmega x
+greek	\varGamma+\varDelta x+\Gamma
+greek	x_{\varOmega}^{\varPhi}
+greek	\hat{\varGamma}
+greek	\mathnormal{\Gamma\Omega}
+relation	a\npreceq b
+relation	a\nsucceq b
+relation	a\longleftrightarrow b
+relation	x\mapsto y
+relation	x\longmapsto y
+relation	x\hookrightarrow y
+relation	x\hookleftarrow y
+relation	\widehat{ABCDEFG}
+relation	\widetilde{ABCDEFG}
+gen-accent	\widehat{\hat{x}}
+gen-accent	\hat{\widehat{x}}
+gen-accent	\widehat{\bar{A}_1}
+gen-accent	\widehat{{\hat{f}}}
+gen-accent	\widehat{\hat{f}^2}
+gen-accent	\widehat{\mathbf{x}}
+gen-accent	\widetilde{\overline{A}}
+gen-accent	\widehat{\mathcal{A}}
+gen-accent	\hat{\hat{AB}}
+gen-accent	\hat{\hat{x}}^2
+gen-accent	\bar{\hat{x}}_i
+gen-accent	e^{\hat{\hat{x}}}
+gen-accent	\hat{\bar{\dot{x}}}
+gen-accent	\hat{\bar{\mathbf{x}}}
+gen-accent	\hat{\bar{\mathcal{A}}}
+gen-accent	\hat{\hat{x_1}}
+operator	\intop_a^b
+operator	\ointop_C f
+relation	a\lvertneqq b
+relation	a\gvertneqq b
+relation	a\ngeqq b
+relation	a\ngeqslant b
+relation	a\nleqq b
+relation	a\nleqslant b
+relation	a\nshortmid b
+relation	a\nshortparallel b
+relation	a\nsubseteqq b
+relation	a\nsupseteqq b
+relation	a\varsubsetneq b
+relation	a\varsubsetneqq b
+relation	a\varsupsetneq b
+relation	a\varsupsetneqq b
+relation	\ulcorner x\urcorner
+relation	\llcorner x\lrcorner
+relation	\Bbbk+\mathbb{k}
+greek	\hbar\omega
+greek	x^{\hbar}

@@ -1051,7 +1051,7 @@ private def texFormulaTree (at_ : Tok) (src : String) (display penalties : Bool)
   let tf : Option TextFont := (resolve v.key).map fun i => { info := i, size, index := 0 }
   let bskip := v.baselineSkip.width
   let ctx : LeAnTeX.TeXMath.FrontCtx :=
-    { source := src, displayMath := display, quad := size,
+    { source := src, displayMath := display, dollar := at_.isChar '$' 3, quad := size,
       xHeight := (tf.map fun t => (LeAnTeX.TeXMath.MathFont.otf t).param 5).getD 0,
       space := (tf.map (·.space)).getD {},
       strutHeight := LeAnTeX.TeXMath.xnOverD bskip 45875 65536,
@@ -1062,7 +1062,10 @@ private def texFormulaTree (at_ : Tok) (src : String) (display penalties : Bool)
     let l ← LeAnTeX.TeXMath.toMathList tree ctx
     LeAnTeX.TeXMath.mlistToHlist LeAnTeX.TeXMath.maxNesting l style penalties
   match (run.run env).run {} with
-  | .ok (h, _) => return some (h, fs, MathAlternative.spelling src settings tree)
+  | .ok (h, st) =>
+    -- a list with a character that cannot be drawn is refused: the drawing never leaves it out
+    if let some why := LeAnTeX.TeXMath.drawFault fs h st.warnings then note why; return none
+    return some (h, fs, MathAlternative.spelling src settings tree)
   | .error e => note e; return none
 
 /-- A formula laid out by the TeX-rule layout at the current size, as TeX's `mlist_to_hlist`

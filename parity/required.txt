@@ -134,6 +134,7 @@ corpus/katex-screenshots.jsonl
 corpus/katex-spec.jsonl
 corpus/katex-support-table.jsonl
 corpus/math-box/formulas.tsv
+corpus/math-box/heldout.tsv
 corpus/mathlib.jsonl
 fixtures/blueprint-rokicki.jsonl
 fixtures/doc-heldout-2/blind-01.json
@@ -276,6 +277,7 @@ fixtures/layout/mathlib.jsonl
 fixtures/math-box/boxes-10pt.jsonl
 fixtures/math-box/boxes-11pt.jsonl
 fixtures/math-box/boxes-12pt.jsonl
+fixtures/math-box/heldout-10pt.jsonl
 fixtures/mathlib.jsonl
 parity/baseline.tsv
 parity/doc-baseline.tsv
