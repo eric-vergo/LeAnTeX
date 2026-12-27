@@ -160,7 +160,7 @@ known. -/
       return true
     if name == "proof" then
       beginProof at_
-      setEnd #[csT "leantex@qed" at_, csT "leantex@endlist" at_]
+      setEnd #[csT "leantex@endproof" at_, csT "leantex@endlist" at_]
       return true
     if ["align", "align*", "gather", "gather*", "multline", "multline*", "flalign", "flalign*",
         "alignat", "alignat*"].contains name then
@@ -359,6 +359,12 @@ def closeGroup (at_ : Tok) : M Unit := do
         | .intertext =>
           modifyDoc fun d => { d with aligns := d.aligns.modify (d.aligns.size - 1) fun a =>
                                       { a with texts := a.texts.push content } }
+        | .qedSymbol =>
+          let line := content.findSome? fun n => match n with
+            | .hbox _ _ _ _ nodes _ => nodes.find? (fun n => n matches .box ..)
+            | _ => none
+          modifyDoc fun d => { d with proofs := d.proofs.modify (d.proofs.size - 1) fun p =>
+                                      { p with symbol := line } }
         | _ => pure ()
   if (← docSt).pageFormatSet then
     let before ← pageFormat
@@ -475,7 +481,46 @@ def docCommand (t : Tok) (name : String) : M Bool := do
     openFrame .intertext
     modify fun s => { s with noIndent := true }
   | "leantex@alignrows" => alignRows t
-  | "leantex@qed" | "qed" => qed t
+  | "protect" => pure ()
+  | "qed" => qed t
+  | "leantex@endproof" => endProof t
+  | "leantex@openbox" => push (← openBox)
+  | "leantex@qedframe" =>
+    -- opens the list of a `\qedsymbol`; the group closes it (`closeGroup`)
+    openFrame .qedSymbol
+    modify fun s => { s with noIndent := true }
+  | "qedhere" => qedHere t
+  | "[" => if d.documentMode then bracketDisplay t else return false
+  | "DeclareMathOperator" =>
+    let star ← readStar
+    let name ← readMacroName t
+    let body ← readArg t
+    if (← vars).macros.contains name then failAt t s!"Command \\{name} already defined"
+    let body := textToks t (if star then "\\operatorname*" else "\\operatorname") ++
+      #[Tok.char '{' 1 t.pos] ++ body ++ #[Tok.char '}' 2 t.pos]
+    modifyVars fun v => { v with macros := v.macros.insert name { params := 0, body } }
+  | "numberwithin" =>
+    let style ← readOptional?
+    let name ← readWord t
+    let within ← readWord t
+    needCounter t name
+    needCounter t within
+    if name == within || ((← docSt).counters.allWithin name).contains within then
+      failAt t s!"Counter '{within}' is within '{name}' already"
+    modifyDoc fun d => { d with counters := d.counters.addReset name within }
+    let body := #[csT ("the" ++ within) t] ++ textToks t "." ++
+      style.getD #[csT "arabic" t] ++ textToks t ("{" ++ name ++ "}")
+    modifyVars fun v => { v with macros := v.macros.insert ("the" ++ name) { params := 0, body } }
+  | "part" => part t
+  | "leantex@afterpart" => afterPart t
+  | "leantex@nobreakv" => pushV (.penalty 10000)
+  | "appendix" =>
+    endParagraph
+    for c in ["section", "subsection"] do setCounter c 0
+    let body := tokenize "\\Alph{section}"
+    modifyVars fun v => { v with macros := v.macros.insert "thesection" { params := 0, body } }
+  | "S" | "textsection" => addChar '§'
+  | "P" | "textparagraph" => addChar '¶'
   | "color" =>
     let c ← readColor t
     flushRun
@@ -498,6 +543,20 @@ def docCommand (t : Tok) (name : String) : M Bool := do
     let c := if model == "named" then Color.eval? d.colors value else Color.ofModel? model value
     let some c := c | failAt t s!"Bad color '{value}' of the model '{model}'"
     modifyDoc fun d => { d with colors := d.colors.insert name c }
+  | "url" | "nolinkurl" | "path" =>
+    let pkgs := d.packages
+    if !(pkgs.contains "hyperref" || (pkgs.contains "url" && name != "nolinkurl")) then
+      return false
+    addressText (urlText (← readArg t))
+  | "href" =>
+    if !d.packages.contains "hyperref" then return false
+    let _ ← readArg t
+    let body ← readArg t
+    startParagraph
+    inject t (#[Tok.char '{' 1 t.pos] ++ body ++ #[Tok.char '}' 2 t.pos])
+  | "hypersetup" =>
+    if !d.packages.contains "hyperref" then return false
+    let _ ← readArg t
   | "leantex@null" =>
     if (← get).hmode then push (.box 0 0 0 0 #[]) else appendV (.hbox 0 0 0 0 #[] {})
   | "\uE001" =>

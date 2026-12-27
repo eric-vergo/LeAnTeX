@@ -94,11 +94,14 @@ def step (t : Tok) : M Unit :=
       match ← next? with
       | some u@(.char '$' 3 _) =>
         let _ := u
-        displayFormula t (← readFormula t (·.isChar '$' 3) true)
+        let (src, here) ← takeQedHere (← readFormula t (·.isChar '$' 3) true)
+        displayFormula t src (after := ← if here then qedInFormula else pure #[])
       | some u =>
         unread #[u]
         startParagraph
-        inlineFormula t (← readFormula t (·.isChar '$' 3) false)
+        let (src, here) ← takeQedHere (← readFormula t (·.isChar '$' 3) false)
+        inlineFormula t src
+        if here then for n in ← qedInFormula do push n
       | none => failAt t "Missing $ inserted (formula not closed)"
     | 10 => addSpace
     | 13 => do

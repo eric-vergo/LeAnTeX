@@ -40,6 +40,7 @@ corpus/doc/align-pairs.tex
 corpus/doc/align-rows.tex
 corpus/doc/align-tight.tex
 corpus/doc/align.tex
+corpus/doc/appendix.tex
 corpus/doc/article.tex
 corpus/doc/bib-labels.tex
 corpus/doc/bib-long.tex
@@ -106,6 +107,8 @@ corpus/doc/mixed.tex
 corpus/doc/newenvironment.tex
 corpus/doc/newpage.tex
 corpus/doc/nopagebreak.tex
+corpus/doc/numberwithin.tex
+corpus/doc/operators.tex
 corpus/doc/options-11pt.tex
 corpus/doc/options-12pt-a4.tex
 corpus/doc/options-12pt.tex
@@ -115,6 +118,8 @@ corpus/doc/pages-long.tex
 corpus/doc/pages-numbering.tex
 corpus/doc/pagestyle-change.tex
 corpus/doc/pagestyle-empty.tex
+corpus/doc/part.tex
+corpus/doc/proof-qed.tex
 corpus/doc/quote-nested.tex
 corpus/doc/quote.tex
 corpus/doc/refs-caption.tex
@@ -142,6 +147,7 @@ corpus/doc/title.tex
 corpus/doc/toc-none.tex
 corpus/doc/toc-pages.tex
 corpus/doc/toc.tex
+corpus/doc/url.tex
 corpus/doc/verbatim-lines.tex
 corpus/doc/verbatim-mixed.tex
 corpus/doc/verbatim-star.tex
@@ -193,6 +199,7 @@ fixtures/doc/align-pairs.json
 fixtures/doc/align-rows.json
 fixtures/doc/align-tight.json
 fixtures/doc/align.json
+fixtures/doc/appendix.json
 fixtures/doc/article.json
 fixtures/doc/bib-labels.json
 fixtures/doc/bib-long.json
@@ -258,6 +265,8 @@ fixtures/doc/mixed.json
 fixtures/doc/newenvironment.json
 fixtures/doc/newpage.json
 fixtures/doc/nopagebreak.json
+fixtures/doc/numberwithin.json
+fixtures/doc/operators.json
 fixtures/doc/options-11pt.json
 fixtures/doc/options-12pt-a4.json
 fixtures/doc/options-12pt.json
@@ -267,6 +276,8 @@ fixtures/doc/pages-long.json
 fixtures/doc/pages-numbering.json
 fixtures/doc/pagestyle-change.json
 fixtures/doc/pagestyle-empty.json
+fixtures/doc/part.json
+fixtures/doc/proof-qed.json
 fixtures/doc/quote-nested.json
 fixtures/doc/quote.json
 fixtures/doc/refs-caption.json
@@ -294,6 +305,7 @@ fixtures/doc/title.json
 fixtures/doc/toc-none.json
 fixtures/doc/toc-pages.json
 fixtures/doc/toc.json
+fixtures/doc/url.json
 fixtures/doc/verbatim-lines.json
 fixtures/doc/verbatim-mixed.json
 fixtures/doc/verbatim-star.json

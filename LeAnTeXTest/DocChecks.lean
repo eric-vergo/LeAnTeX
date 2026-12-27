@@ -468,14 +468,16 @@ def fixtureToc (j : Json) : Array (Nat × String × String × String) := Id.run 
     if !(s.startsWith "\\contentsline") then continue
     let g := fixtureLabels.groups s
     let level := match (g[0]?.getD "").trimAscii.toString with
-      | "section" => 1 | "subsection" => 2 | "subsubsection" => 3 | "paragraph" => 4
+      | "part" => 0 | "section" => 1 | "subsection" => 2 | "subsubsection" => 3 | "paragraph" => 4
       | _ => 5
     let title := g[1]?.getD ""
     let (num, text) := if title.startsWith "\\numberline " then
         let rest := (title.drop "\\numberline ".length).toString
         let n := (fixtureLabels.groups rest)[0]?.getD ""
         (n, (rest.drop (n.length + 2)).toString)
-      else ("", title)
+      else match level, title.splitOn "\\hspace  {1em}" with
+        | 0, [n, text] => (n, text)
+        | _, _ => ("", title)
     out := out.push (level, num, text, (g[2]?.getD "").trimAscii.toString)
   return out
 
@@ -653,7 +655,7 @@ def compare (name : String) (resolve : FontResolver) : IO Outcome := do
         o := o.add s!"contents: {l'} {n'} '{tocTitle t'}' p. {p'}, LuaLaTeX {l} {n} \
           '{tocTitle t}' p. {p}"
     -- counter steps of the counters both know
-    let known := ["section", "subsection", "subsubsection", "equation", "figure", "table",
+    let known := ["part", "section", "subsection", "subsubsection", "equation", "figure", "table",
       "footnote", "enumi", "enumii", "enumiii", "enumiv"]
     let fs := (((fx.get? "counters").bind Json.getArr?).getD #[]).filterMap fun c =>
       match c.getArr? with

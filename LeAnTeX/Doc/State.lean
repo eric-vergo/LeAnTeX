@@ -66,6 +66,8 @@ inductive FrameKind where
   | title
   /-- The text of an `\intertext` in an alignment. -/
   | intertext
+  /-- The end mark of a proof (`\qedsymbol`), set once for the displays in the proof. -/
+  | qedSymbol
   deriving Inhabited, BEq, Repr
 
 /-- The parameters of a list environment at one level (LaTeX's `\list`, its `\@listi` …
@@ -142,6 +144,14 @@ structure FloatItem where
   unskip : Option Glue := none
   /-- `true` if the float began in a paragraph directly after a space. -/
   spaceBefore : Bool := false
+  deriving Inhabited
+
+/-- An open `proof` of `amsthm`. -/
+structure OpenProof where
+  /-- `true` until the end mark is set, by a `\qedhere` or by the end of the proof. -/
+  pending : Bool := true
+  /-- The box of a `\qedsymbol` that the source defines. -/
+  symbol : Option HNode := none
   deriving Inhabited
 
 /-- An alignment of amsmath whose body was read and whose `\intertext`s are being set. -/
@@ -397,6 +407,8 @@ structure DocState where
   tables : Array Table := #[]
   /-- The alignments whose `\intertext`s are being set, innermost last. -/
   aligns : Array OpenAlign := #[]
+  /-- The open proofs, innermost last. -/
+  proofs : Array OpenProof := #[]
   /-- The colors that `\definecolor` defined, by name. -/
   colors : Std.HashMap String Color := {}
   /-- The undefined control sequences and environments read so far: the message and the position

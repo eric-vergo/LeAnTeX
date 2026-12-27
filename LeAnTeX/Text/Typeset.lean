@@ -914,9 +914,7 @@ def endParagraph (display : Bool := false) : M Unit := do
   if !s.hmode || !s.boxes.isEmpty then return
   let v ← vars
   -- A vertical adjustment is itself paragraph material, even after a display.
-  let empty := s.hlist.isEmpty && !s.adjust.any fun (_, n) => match n with
-    | .glue .. => true
-    | _ => false
+  let empty := s.hlist.isEmpty && s.adjust.all fun (_, n) => n.silent
   let mut items := s.hlist
   if let some (.glue ..) := items.back? then items := items.pop
   items := items.push (.penalty 10000) |>.push (.glue v.parFillSkip 15)
@@ -1286,13 +1284,19 @@ is the display width, with the formula centered and the number flush right. If n
 placement is that of TeX's `\eqno`: the formula moves left when the number will come nearer
 than its own width. -/
 def displayFormula (at_ : Tok) (src : String) (eqno : Option HNode := none)
-    (fullWidth : Bool := false) : M Unit := do
+    (fullWidth : Bool := false) (after : Array HNode := #[]) : M Unit := do
   startDisplayParagraph (at_.isCs "[")
   let wasH := (← get).hmode
   if wasH then endParagraph (display := true)
   let n ← formula at_ src true
   let v ← vars
-  let (w, h, d) := match n with | .math w h d _ _ => (w, h, d) | _ => (0, 0, 0)
+  let n := if after.isEmpty then n else
+    let content := #[n] ++ after
+    let (w, _, _, h, d) := measure content
+    .box w h d 0 content
+  let (w, h, d) := match n with
+    | .math w h d _ _ | .box w h d _ _ => (w, h, d)
+    | _ => (0, 0, 0)
   modify fun s => { s with cursor := s.cursor + 10 * 65536 }
   let y ← stack h d
   let line : Line :=

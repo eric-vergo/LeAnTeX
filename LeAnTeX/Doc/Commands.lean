@@ -42,7 +42,8 @@ cannot reach these commands.
   theorem it is again the label of the section. The page of the label is the page that the
   anchor falls on. `\ref`, `\pageref` and `\eqref` give the answer of the previous pass, or
   `??` with a warning, as LaTeX does on its first run. The table of contents sets the title of a
-  heading without its `\label` and `\footnote`. (LaTeX sets the note a second time there.)
+  heading without its `\label` and `\footnote`. (In LaTeX a `\footnote` in a heading needs
+  `\protect`, and its note is set a second time with the contents.)
 * **The page counter**: the pages are made after the source is read. Thus `\setcounter{page}`,
   `\pagenumbering`, `\pagestyle`, `\thispagestyle` and a new `\thepage` leave a `PageOp` in the
   vertical list, and the numbering of the pages carries them out. A use of the counter (`\thepage`,
@@ -365,9 +366,10 @@ def setSize (name : String) : M Bool := do
 with. -/
 def startClass : M Unit := do
   let cp ← classP
-  for c in ["part", "section", "equation", "figure", "table", "footnote", "mpfootnote",
+  for c in ["section", "equation", "figure", "table", "footnote", "mpfootnote",
       "page", "enumi", "enumii", "enumiii", "enumiv"] do
     defineCounter c
+  defineCounter "part" none (some "\\Roman{part}")
   defineCounter "subsection" (some "section") (some "\\thesection.\\arabic{subsection}")
   defineCounter "subsubsection" (some "subsection")
     (some "\\thesubsection.\\arabic{subsubsection}")
@@ -431,6 +433,11 @@ def usePackage (at_ : Tok) : M Unit := do
     if !knownPackages.contains n then
       modifyDoc fun d => { d with warnings := d.warnings.push s!"Package '{n}' is not available" }
     modifyDoc fun d => { d with packages := d.packages.push n }
+    if n == "amsthm" then
+      let body := #[csT "leantex@openbox" at_]
+      modifyVars fun v =>
+        if v.macros.contains "qedsymbol" then v
+        else { v with macros := v.macros.insert "qedsymbol" { params := 0, body } }
 
 /-! ### Headings -/
 
@@ -540,6 +547,38 @@ def runIn (at_ : Tok) : M Unit := do
     #[Tok.char '}' 2 p, csT "hskip" at_] ++ textToks at_ "1em" ++
     #[csT "leantex@ignorespaces" at_])
 
+/-- `\part` and `\part*` of the article class: `\addvspace{4ex}`, "Part I" in `\Large` and the
+title in `\huge`, both bold and ragged right, then `3ex`. -/
+def part (at_ : Tok) : M Unit := do
+  endParagraph
+  addVSpace (← exSkip (4000, 0, 0))
+  let star ← readStar
+  let short ← readOptional?
+  let title ← readArg at_
+  let lb := Tok.char '{' 1 at_.pos
+  let rb := Tok.char '}' 2 at_.pos
+  let mut head := #[csT "begingroup" at_, csT "parindent" at_] ++ textToks at_ "0pt " ++
+    #[csT "raggedright" at_, csT "interlinepenalty" at_] ++ textToks at_ "10000 " ++
+    #[csT "normalfont" at_]
+  if !star then
+    refStepCounter at_ "part"
+    let number ← theCounter at_ "part"
+    let anchor ← newAnchor
+    pushV (.label anchor)
+    let shown := contentsTitle (short.getD title)
+    modifyDoc fun d => { d with toc := d.toc.push { level := 0, number, title := shown, anchor } }
+    head := head ++ #[csT "Large" at_, csT "bfseries" at_] ++ textToks at_ ("Part~" ++ number) ++
+      #[csT "par" at_, csT "leantex@nobreakv" at_]
+  inject at_ (head ++ #[csT "huge" at_, csT "bfseries" at_] ++ title ++
+    #[csT "par" at_, csT "endgroup" at_, csT "leantex@afterpart" at_, lb, rb])
+
+/-- After a `\part`: `\nobreak`, `\vskip 3ex` and LaTeX's `\@afterheading`. -/
+def afterPart (at_ : Tok) : M Unit := do
+  let _ ← readArg at_
+  pushV (.penalty 10000)
+  pushV (.glue (← exSkip (3000, 0, 0)) 0)
+  modifyDoc fun d => { d with noBreak := true, afterHeading := true }
+
 /-! ### The table of contents -/
 
 /-- `\tableofcontents`: an unnumbered section "Contents" and the entries of the previous pass
@@ -564,6 +603,7 @@ def tocLine (at_ : Tok) : M Unit := do
   let num ← readArg at_
   let title ← readArg at_
   let page ← readArg at_
+  if level == 0 then partLine num title page; return
   let (indent, numWidth) := match level with
     | 1 => ("0em", "1.5em") | 2 => ("1.5em", "2.3em") | _ => ("3.8em", "3.2em")
   let p := at_.pos
@@ -597,5 +637,22 @@ def tocLine (at_ : Tok) : M Unit := do
     #[csT "leantex@hskipleft" at_] ++ numBox ++ title ++
     #[csT "nobreak" at_] ++ leaders ++ #[csT "nobreak" at_] ++ pageBox ++
     #[csT "par" at_, csT "endgroup" at_])
+where
+  /-- The line of a `\part` (`\l@part`). -/
+  partLine (num title page : Array Tok) : M Unit := do
+    let lb := Tok.char '{' 1 at_.pos
+    let rb := Tok.char '}' 2 at_.pos
+    addPenalty (-300)
+    let (em, _) ← fontUnits
+    addVSpace { width := texTimes em 2 16384, stretch := 65536 }
+    inject at_ (#[csT "begingroup" at_, csT "parindent" at_] ++ textToks at_ "0pt " ++
+      #[csT "rightskip" at_] ++ textToks at_ "1.55em " ++
+      #[csT "parfillskip" at_] ++ textToks at_ "-1.55em " ++
+      #[lb, csT "leantex@startpar" at_, csT "large" at_, csT "bfseries" at_] ++ num ++
+      #[csT "hspace" at_, lb] ++ textToks at_ "1em" ++ #[rb] ++ title ++
+      #[csT "hfil" at_, csT "hbox" at_] ++ textToks at_ "to 1.55em" ++ #[lb, csT "hss" at_] ++
+      page ++ #[csT "kern" at_] ++ textToks at_ "-1pt" ++ #[csT "kern" at_] ++
+      textToks at_ "1pt " ++ #[rb, rb, csT "par" at_, csT "leantex@nobreakv" at_,
+        csT "endgroup" at_])
 
 end LeAnTeX.Text.Typeset

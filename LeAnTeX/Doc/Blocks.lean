@@ -135,17 +135,41 @@ def beginProof (at_ : Tok) : M Unit := do
   let title ← readOptional?
   let p := at_.pos
   let t := title.getD (textToks at_ "Proof")
+  endParagraph
   beginList at_ (fun l => { l with topSep := { width := 6 * 65536, stretch := 6 * 65536 } })
     (trivial := true)
   modifyVars fun v =>
     let k : FontKey := { v.key with bold := false, shape := .upright, family := .roman }
     { v with key := k }
-  inject at_ (#[csT "item" at_, Tok.char '[' 12 p, csT "hskip" at_, csT "labelsep" at_,
+  modifyDoc fun d => { d with proofs := d.proofs.push {} }
+  -- a symbol of the source is set now, in a list of its own, for a `\qedhere` in a display
+  let own := match (← vars).macros["qedsymbol"]? with
+    | some m => m.body.size != 1 || !m.body.all (·.isCs "leantex@openbox")
+    | none => false
+  let symbol := if !own then #[] else
+    #[csT "begingroup" at_, csT "leantex@qedframe" at_, csT "hbox" at_, Tok.char '{' 1 p,
+      csT "qedsymbol" at_, Tok.char '}' 2 p, csT "endgroup" at_]
+  inject at_ (symbol ++ #[csT "item" at_, Tok.char '[' 12 p, csT "hskip" at_, csT "labelsep" at_,
     Tok.char '{' 1 p, csT "itshape" at_] ++ t ++ textToks at_ "." ++
     #[Tok.char '}' 2 p, Tok.char ']' 12 p])
 
+/-- amsthm's `\openbox`: a box `.77778em` wide with a frame of rules of 0.4 pt around a space of
+`.6em` in its middle, `.675em` high. -/
+def openBox : M HNode := do
+  let em := (← vars).key.size
+  let w := texTimes em 0 50972
+  let h := texTimes em 0 44237
+  let inner := texTimes em 0 39322
+  let r : Int := 26214
+  let side := (w - inner - 2 * r) / 2
+  let bar ← ruleNode inner r 0
+  let post ← ruleNode r h 0
+  return .box w h 0 0 #[.kern side .explicit, post,
+    .box inner h 0 0 #[bar, .kern (-inner) .explicit, .box inner r 0 (-(h - r)) #[bar]],
+    post, .kern (w - inner - 2 * r - side) .explicit]
+
 /-- The end mark of a proof (`\qed`): `\penalty9999`, an empty box, `\nobreak\hfill\quad` and
-□. -/
+`\qedsymbol` (`openBox`, if the source does not define another). -/
 def qed (at_ : Tok) : M Unit := do
   startParagraph
   flushRun
@@ -158,14 +182,59 @@ def qed (at_ : Tok) : M Unit := do
   push (.glue { stretch := 65536, stretchOrder := 2 } 0)
   let em := (← vars).key.size
   push (.glue { width := em } 0)
-  let w := texTimes em 0 50972
-  let h := texTimes em 0 44237
-  let r : Int := 26214
-  push (.box w h 0 0 #[.glue { width := (w - 5 * r / 2) / 2 } 0, .rule r h 0,
-    .box (w - 2 * r) h 0 0 #[.rule (w - 2 * r) r 0, .box 0 (h - r) 0 0 #[],
-      .kern (-(w - 2 * r)) .explicit, .box (w - 2 * r) h 0 (-(h - r)) #[.rule (w - 2 * r) r 0]],
-    .rule r h 0])
-  let _ := at_
+  if (← vars).macros.contains "qedsymbol" then
+    inject at_ #[csT "hbox" at_, Tok.char '{' 1 at_.pos, csT "qedsymbol" at_,
+      Tok.char '}' 2 at_.pos]
+  else push (← openBox)
+
+/-- The end of a proof: its end mark, if no `\qedhere` set it. -/
+def endProof (at_ : Tok) : M Unit := do
+  let pending := (((← docSt).proofs.back?).map (·.pending)).getD true
+  modifyDoc fun d => { d with proofs := d.proofs.pop }
+  if pending then qed at_
+
+/-- Takes `\qedhere` out of the source of a formula. The second part of the result is `true` if
+there was one in an open proof, whose end then has no mark. -/
+def takeQedHere (src : String) : M (String × Bool) := do
+  let parts := src.splitOn "\\qedhere"
+  let some first := parts.head? | return (src, false)
+  let mut out := first
+  let mut found := false
+  for p in parts.drop 1 do
+    if (p.toList.headD ' ').isAlpha then out := out ++ "\\qedhere" ++ p
+    else
+      out := out ++ p
+      found := true
+  if !found then return (src, false)
+  if (← docSt).proofs.isEmpty then return (out, false)
+  dropQed
+  return (out, true)
+where
+  /-- Notes that the innermost proof has its end mark. -/
+  dropQed : M Unit := modifyDoc fun d =>
+    { d with proofs := d.proofs.modify (d.proofs.size - 1) fun p => { p with pending := false } }
+
+/-- `\qedhere` in text: the end mark here, and not at the end of the proof. -/
+def qedHere (at_ : Tok) : M Unit := do
+  if (← docSt).proofs.isEmpty then return
+  takeQedHere.dropQed
+  qed at_
+
+/-- The box of the end mark, for a display of the innermost proof. -/
+def qedBox : M HNode := do
+  match ((← docSt).proofs.back?).bind (·.symbol) with
+  | some b => return b
+  | none => openBox
+
+/-- The end mark inside a formula, where amsthm has no better place for it: `\quad` and the
+symbol. -/
+def qedInFormula : M (Array HNode) :=
+  return #[.glue { width := (← vars).key.size } 0, ← qedBox]
+
+/-- `\[…\]` in a document. A `\qedhere` goes to the place of an equation number. -/
+def bracketDisplay (at_ : Tok) : M Unit := do
+  let (src, here) ← takeQedHere (← readFormula at_ (·.isCs "]") false)
+  displayFormula at_ src (← if here then some <$> qedBox else pure none)
 
 /-! ### Equations -/
 
@@ -261,6 +330,7 @@ def numberBox (num : String) : M HNode := do
 /-- An equation environment (see the module docstring). -/
 def equationEnv (at_ : Tok) (name : String) : M Unit := do
   let (src, labels, nonum) ← readEnvBody at_ name
+  let (src, here) ← takeQedHere src
   let (src, tag) := if name == "equation" || name == "equation*" then extractTag src
     else (src, none)
   let numbered := (!name.endsWith "*" || tag.isSome) && name != "displaymath" && !nonum
@@ -285,9 +355,30 @@ def equationEnv (at_ : Tok) (name : String) : M Unit := do
   else for l in labels do addLabel l (← vars).currentLabel
   -- the group the environment opened ends with it
   if name == "displaymath" then startDisplayParagraph true
-  displayFormula at_ src eqno (fullWidth := ams)
+  if here then
+    let mark ← qedBox
+    let v ← vars
+    match eqno with
+    | none => displayFormula at_ src (some mark)
+    | some b =>
+      let b := if ams then underNumber v b mark else
+        -- without amsmath the mark comes before the number
+        let content := #[mark, HNode.glue { width := v.key.size } 0, b]
+        let (w, _, _, h, d) := measure content
+        HNode.box w h d 0 content
+      displayFormula at_ src (some b) (fullWidth := ams)
+  else displayFormula at_ src eqno (fullWidth := ams)
   modifyDoc fun d => { d with envs := d.envs.pop }
   endGroup at_
+where
+  /-- The number `b` with the end mark `mark` on a line below it, both at the right. -/
+  underNumber (v : Vars) (b mark : HNode) : HNode :=
+    let w := max b.width mark.width
+    let gap := v.baselineSkip.width - b.depth - mark.height
+    let gap := if gap < v.lineSkipLimit then v.lineSkip.width else gap
+    let y := b.depth + gap + mark.height
+    .box w b.height (y + mark.depth) 0 #[.kern (w - b.width) .explicit, b,
+      .kern (-mark.width) .explicit, .box mark.width mark.height mark.depth y #[mark]]
 
 /-! ### amsmath's alignments -/
 
@@ -555,14 +646,24 @@ def alignRows (at_ : Tok) : M Unit := do
     texTimes v.baselineSkip.width 0 19661)
   -- the cells, laid out
   let mut laid : Array (Array HNode) := #[]
+  let mut marks : Array Bool := #[]
   for r in rows do
+    let mut mark := false
     let mut cs := #[]
     for h : k in [0:r.cells.size] do
-      let cell := r.cells[k]
+      let (cell, here) ← takeQedHere r.cells[k]
       let src := if columns && k % 2 == 1 then "{}" ++ cell else cell
       -- An empty alignment cell has a position but no formula or glyph.
       if cell.trimAscii.isEmpty then cs := cs.push (.box 0 0 0 0 #[])
       else cs := cs.push (← formula at_ src true)
+      if here then
+        -- amsthm has a place for the mark in the unnumbered `align*` and `gather*` only
+        if name == "align*" || name == "gather*" then mark := true
+        else
+          let content := (cs.back?.toArray ++ (← qedInFormula))
+          let (w, _, _, h, d) := measure content
+          cs := cs.pop.push (.box w h d 0 content)
+    marks := marks.push mark
     laid := laid.push cs
   -- the numbers
   let mut tags : Array (Option HNode) := #[]
@@ -582,7 +683,7 @@ def alignRows (at_ : Tok) : M Unit := do
       tags := tags.push (some (← numberBox num))
     else
       for l in labels do addLabel l (← vars).currentLabel
-      tags := tags.push none
+      tags := tags.push (← if marks.getD i false then some <$> qedBox else pure none)
   -- the columns, in pairs
   let ncols := laid.foldl (init := 2 * a.pairs.getD 0) fun m cs => max m cs.size
   let ncols := ncols + ncols % 2
@@ -716,9 +817,14 @@ def eqnArray (at_ : Tok) (name : String) : M Unit := do
   for r in rows do
     let mut cs := #[]
     for h : k in [0:r.cells.size] do
-      let cell := r.cells[k]
-      cs := cs.push (← if cell.trimAscii.isEmpty then pure (HNode.box 0 0 0 0 #[])
-        else formula at_ ("{" ++ cell ++ "}") (k != 1))
+      let (cell, here) ← takeQedHere r.cells[k]
+      let n ← if cell.trimAscii.isEmpty then pure (HNode.box 0 0 0 0 #[])
+        else formula at_ ("{" ++ cell ++ "}") (k != 1)
+      if here then
+        let content := #[n] ++ (← qedInFormula)
+        let (w, _, _, h, d) := measure content
+        cs := cs.push (.box w h d 0 content)
+      else cs := cs.push n
     let num ← theCounter at_ "equation"
     for l in r.labels do addLabel l num
     let tag ← if star || !r.numbered then pure none else some <$> numberBox num
@@ -787,6 +893,50 @@ def eqnArray (at_ : Tok) (name : String) : M Unit := do
   if let some t ← nextNonSpace? then unread #[t]
   modifyDoc fun d => { d with envs := d.envs.pop }
   endGroup at_
+
+/-! ### Addresses -/
+
+/-- The text of `\url`: the source of the argument without its spaces, with U+E002 as `%`. -/
+def urlText (ts : Array Tok) : Array Char := Id.run do
+  let mut out := #[]
+  for t in ts do
+    for c in t.text.toList do
+      if !c.isWhitespace then out := out.push (if c == '\uE002' then '%' else c)
+  return out
+
+/-- An address in typewriter characters, with the line breaks of `url.sty`. There, an address is a
+formula in which these characters have the classes of operators:
+
+* `:` is a relation, with a penalty of 500 after it
+* `.@\/!_|;>])},?&'+=#%` are binary operators, with a penalty of 700 after them
+* `(`, `[`, `{` and `<` are opening delimiters, and the others are ordinary.
+
+As in each formula, an operator at the start, or after an operator, a relation or an opening
+delimiter, is ordinary, and so is an operator before a relation. There is no penalty at the
+end. -/
+def addressText (cs : Array Char) : M Unit := do
+  startParagraph
+  let tf ← fontFor { (← vars).key with family := .mono }
+  push (.kern 0 .explicit)
+  -- the classes: 0 ordinary, 1 operator, 2 relation, 3 opening
+  let mut classes : Array Nat := #[]
+  for c in cs do
+    let k := if c == ':' then 2 else if "([{<".contains c then 3
+      else if ".@\\/!_|;>]),?&'+=#%".contains c then 1 else 0
+    let last := classes.back?.getD 3
+    if k == 1 && last != 0 then classes := classes.push 0
+    else
+      if k == 2 && last == 1 then classes := classes.pop.push 0
+      classes := classes.push k
+  for h : i in [0:cs.size] do
+    for n in tf.shape #[cs[i]] do push n
+    if i + 1 < cs.size then
+      match classes.getD i 0 with
+      | 1 => push (.penalty 700)
+      | 2 => if classes.getD (i + 1) 0 != 2 then push (.penalty 500)
+      | _ => pure ()
+  push (.kern 0 .explicit)
+  modify fun s => { s with sf := 1000 }
 
 /-! ### Verbatim -/
 
