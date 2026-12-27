@@ -224,7 +224,9 @@ def typesetLabel (fonts : Fonts) (text : String) (style : LabelStyle := {}) :
   -- a line of a paragraph that is wider than the paragraph (a word that cannot be broken)
   let tooWide := match style.width with
     | some w =>
-      if d.lines.any (fun (l, _) => l.natural > w) && !d.warnings.any (·.startsWith "overfull")
+      -- a line whose glue shrinks to its width fits
+      let wide := fun (l : Text.Line) => l.natural > w && !(l.glue.sign == 2 && l.excess == 0)
+      if d.lines.any (fun (l, _) => wide l) && !d.warnings.any (·.startsWith "overfull")
       then #[s!"overfull line: a line is wider than the width of {w} sp"] else #[]
     | none => #[]
   return { source := text, typeset := text, style, list, fonts := fonts.set

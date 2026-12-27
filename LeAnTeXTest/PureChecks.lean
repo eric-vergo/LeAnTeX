@@ -555,6 +555,9 @@ def pieceChecks : Array (String × Bool) := Id.run do
       namesOf "$\\sin x$" == ["\\sin", "@0/0", "@0/1", "@0/2", "x"]),
     ("pieces: the letters of `\\text` are leaves of its group",
       namesOf "$\\text{ab}$" == ["\\text{ab}", "a", "b"] && src "$\\text{ab}$" "b" == some (8, 9)),
+    ("pieces: a formula in the text of a formula does not end it",
+      namesOf "$x\\text{ if $y$}z$ w" == ["x", "\\text{ if $y$}", "i", "f", "$y$", "y", "z", "w"] &&
+        src "$x\\text{ if $y$}z$ w" "z" == some (16, 17) && wf "$x\\text{ if $y$}z$ w"),
     ("pieces: a space is not a piece, and a group with a space has the box of its leaves",
       namesOf "$x\\text{ if }y$" == ["x", "\\text{ if }", "i", "f", "y"] &&
         (match pieceOf "$xxxx\\text{ if }y$" "\\text{ if }", pieceOf "$xxxx\\text{ if }y$" "i",
