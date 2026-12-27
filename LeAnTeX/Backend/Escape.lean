@@ -18,7 +18,7 @@ The back ends write numbers from integers, thus the output is the same on every 
   function is used for text and for attribute values (it escapes quotes in both).
   `LeAnTeX.Backend.Proofs` proves that the result has no `<`, `>`, `"` or `'`. It also proves
   that if you decode the five entities, you get the input back without the dropped characters.
-  Thus every `&` that is written starts an entity.
+  A third theorem states that every `&` in the result starts one of the five entities.
 * **Colors** (`cssColor?`): `#` and 3, 4, 6 or 8 hexadecimal digits, or a name of ASCII
   letters (at most 32). Anything else is no color, thus the item takes the surrounding color.
   A browser does the same with a color that it cannot read.
@@ -27,7 +27,7 @@ The back ends write numbers from integers, thus the output is the same on every 
 
 ## Main definitions
 
-* `xmlChar`, `escapeChar`, `escapeList`, `escape`, `unescapeList`.
+* `xmlChar`, `escapeChar`, `entities`, `escapeList`, `escape`, `unescapeList`.
 * `escapeContent`: the content of an element, which can begin with a combining mark.
 * `cssColor?`.
 * `fixed`, `ptText`, `bpText`, `spOf`.
@@ -53,6 +53,11 @@ def escapeChar (c : Char) : List Char :=
   | '"' => ['&', 'q', 'u', 'o', 't', ';']
   | '\'' => ['&', '#', '3', '9', ';']
   | c => if xmlChar c then [c] else []
+
+/-- The five entities that `escapeChar` writes: `&lt;`, `&gt;`, `&amp;`, `&quot;` and `&#39;`. -/
+def entities : List (List Char) :=
+  [['&', 'l', 't', ';'], ['&', 'g', 't', ';'], ['&', 'a', 'm', 'p', ';'],
+    ['&', 'q', 'u', 'o', 't', ';'], ['&', '#', '3', '9', ';']]
 
 /-- A list of characters escaped, character by character. -/
 def escapeList : List Char → List Char
@@ -162,16 +167,19 @@ def terminalUnsafe (c : Char) : Bool :=
     (0x2066 ≤ v && v ≤ 0x2069) || v == 0x3164 || (0xFE00 ≤ v && v ≤ 0xFE0F) || v == 0xFEFF ||
     v == 0xFFA0 || (0xFFF9 ≤ v && v ≤ 0xFFFB)
 
-/-- The text with each `terminalUnsafe` character and the backslash written as escapes (`\\n`,
-`\\t`, `\\\\`, `\\u{..}` in hexadecimal). The command-line programs print this text for each
-string that comes from their input (messages that quote the source, file names, warnings).
-Thus the source cannot forge or hide a line of their output. -/
-def terminalText (s : String) : String :=
-  s.foldl (init := "") fun out c =>
-    if c == '\n' then out ++ "\\n" else if c == '\t' then out ++ "\\t"
-    else if c == '\\' then out ++ "\\\\"
-    else if terminalUnsafe c then
-      out ++ "\\u{" ++ String.ofList (Nat.toDigits 16 c.val.toNat) ++ "}"
-    else out.push c
+/-- One character, as `terminalText` writes it. -/
+def terminalChar (c : Char) : List Char :=
+  if terminalUnsafe c then
+    let digits := Nat.toDigits 16 c.toNat
+    '<' :: 'U' :: '+' :: (List.replicate (4 - digits.length) '0' ++ digits ++ ['>'])
+  else [c]
+
+/-- The text with each `terminalUnsafe` character written as its code point (`<U+000A>` for a line
+feed). All other characters stay, the backslash also, so that a command such as `\url` has its
+usual spelling. The command-line programs print this text for each string that comes from their
+input (messages that quote the source, file names, warnings). Thus the source cannot add a line to
+their output or hide one. The result does not tell a character from its code point written in the
+source. -/
+def terminalText (s : String) : String := String.ofList (s.toList.flatMap terminalChar)
 
 end LeAnTeX.Backend

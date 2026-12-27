@@ -18,4 +18,6 @@ open LeAnTeX.Backend
 #print axioms escape_no_quot
 #print axioms escape_no_apos
 #print axioms unescape_escape
+#print axioms escape_amp
+#print axioms terminalText_safe
 #print axioms exists_def_of_mem_picture_body

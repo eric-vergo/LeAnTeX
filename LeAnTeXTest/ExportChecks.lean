@@ -156,6 +156,12 @@ def failureChecks (scratch : System.FilePath) (fontArgs : Array String) :
   IO.FS.writeFile src (pagesDoc 2)
   let _ ← render (#["--document"] ++ fontArgs ++ #[src.toString, out.toString])
   IO.FS.writeFile src (pagesDoc 3)
+  let noMetrics := scratch / "no-metrics"
+  IO.FS.createDirAll noMetrics
+  let (st, err) ← renderOut (#["--document"] ++ fontArgs ++
+    #["--tfm", noMetrics.toString, src.toString, out.toString])
+  r := r.push ("export: a warning says that the --tfm folders have no metric files",
+    st == 0 && err.contains "the --tfm folders have no metric files")
   let left := fun (o : System.FilePath) => do
     let ns ← names o
     return ns.any (fun n => n.startsWith ".leantex-export")

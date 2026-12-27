@@ -398,6 +398,10 @@ def writeExport (out : System.FilePath) (files : Array (String × ByteArray))
   release
   return left
 
+/-- A number of things in words: `1 page`, `2 pages`. -/
+def count (n : Nat) (one : String) (many : String := one ++ "s") : String :=
+  s!"{n} {if n == 1 then one else many}"
+
 /-- Typesets a document into a directory (see the module docstring). -/
 def renderDocument (fonts : Fonts) (a : Args) (src out : String) : IO UInt32 := do
   let .ok source ← readSource src
@@ -407,6 +411,10 @@ def renderDocument (fonts : Fonts) (a : Args) (src out : String) : IO UInt32 := 
   let dirs ← if a.tfm.isEmpty then TeXMath.texLiveTfmDirs else pure (a.tfm.map (⟨·⟩))
   let (tfms, refused) ← TeXMath.readTfmDirs dirs
   for r in refused do IO.eprintln s!"warning: metric file refused: {r}"
+  if tfms.isEmpty && !a.tfm.isEmpty then
+    IO.eprintln s!"{terminalText src}: warning: the --tfm folders have no metric files \
+      ({terminalText (", ".intercalate a.tfm.toList)}); the KaTeX-compatible layout sets the \
+      formulas"
   let cfg : Text.Settings := { images := fun p => images[p]?, mathTfms := tfms }
   let title := (System.FilePath.mk src).fileStem.getD "document"
   match Doc.typesetDocumentWithSources source fonts.resolver cfg,
@@ -449,7 +457,8 @@ def renderDocument (fonts : Fonts) (a : Args) (src out : String) : IO UInt32 := 
       IO.eprintln s!"{terminalText path.toString}: warning: left in place: {why}, so it is not \
         removed as a stale page"
     for w in documentWarnings fonts.set r do IO.eprintln s!"{terminalText src}: warning: {terminalText w}"
-    IO.println s!"{terminalText src}: {r.pages.size} pages, {r.passes} passes"
+    IO.println s!"{terminalText src}: {count r.pages.size "page"}, \
+      {count r.passes "pass" "passes"}"
     return 0
   | .error e, _ | _, .error e =>
     IO.eprintln s!"{terminalText src}: error at character {e.pos}: {terminalText e.message}"

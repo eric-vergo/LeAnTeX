@@ -266,7 +266,7 @@ def cases : Array Case := #[
     files := fun _ => #[("mid.png", paddedPng (1 <<< 20)), ("img.tex",
       ("\\documentclass{article}\\usepackage{graphicx}\\begin{document}" ++
         rep "\\includegraphics[width=1cm]{mid.png}\n" 400 ++ "\\end{document}").toUTF8)],
-    status := 0, expect := "pages, 1 passes", maxRss := 300 <<< 20 },
+    status := 0, expect := "pages, 1 pass", maxRss := 300 <<< 20 },
   { name := "images: a path spelt with ./ is refused (one spelling per file)",
     exe := "leantex-render", args := #["--document", "--fonts", fontDir, "@/alias.tex", "@/o3"],
     files := fun _ => #[("mid.png", paddedPng 1000), ("alias.tex",
@@ -291,7 +291,7 @@ def cases : Array Case := #[
   { name := "messages: control and bidirectional characters of the source are printed escaped",
     exe := "leantex-typeset", args := #["--test-fonts", "@/ctrl.tex"],
     files := fun _ => #[("ctrl.tex", "ctrl \u001b[31m $x\u000B\u202E$".toUTF8)],
-    expect := "\\u{b}" }]
+    expect := "<U+000B>" }]
 
 /-- Whether the text has a character `terminalUnsafe` refuses, other than line feeds. -/
 def hasUnsafe (s : String) : Bool := s.any fun c => c != '\n' && terminalUnsafe c
@@ -341,6 +341,8 @@ def checks : Array (String × Bool) :=
     ("json: arrays nested 200000 deep are refused, not recursed into",
       (Json.parse (rep "[" 200000 ++ rep "]" 200000)).toOption.isNone &&
       (Json.parse (rep "[" 100 ++ rep "]" 100)).toOption.isSome),
+    ("terminal: a backslash of the source is printed as it is, a line feed is not",
+      terminalText "a \\url\nb" == "a \\url<U+000A>b"),
     ("terminal: no character terminalText lets through is unsafe",
       !(terminalText everyChar).any terminalUnsafe)]
 
