@@ -110,9 +110,10 @@ What LeAnTeX does today, and what comes next.
   repeated passes inside the engine, lists, quotations, centring, verbatim, theorems and
   proofs, equations with amsmath's `\tag`, amsmath's alignments row by row, accents, rules,
   lengths, the title and abstract, `tabular`, `\includegraphics` of PNG and SVG,
+  colors, `\part` and `\appendix`, `\numberwithin`, `eqnarray`, `\url` and `\href` as text,
   bibliographies (`thebibliography`, `\bibitem`, `\cite`). Against LuaLaTeX
-  (`tools/doc-reference.sh`, `parity/DOC.md`), line by line to the sp: the 87 reference and
-  regression documents agree on 1,810 of 1,810 lines. All ten fresh documents agree on
+  (`tools/doc-reference.sh`, `parity/DOC.md`), line by line to the sp: the 111 reference and
+  regression documents agree on 2,169 of 2,169 lines. All ten fresh documents agree on
   398 of 398 lines. The two held-out sets are also regression tests. The first matches on
   18 of 20 documents and 466 of 469 lines (195 by position alone). The second matches on
   10 of 10 documents and 400 of 400 lines (170 by position alone). The tests check lines
@@ -123,7 +124,7 @@ What LeAnTeX does today, and what comes next.
   (`tools/list-params.sh`). Paged SVG and HTML (`leantex-render --document`),
   `examples/article/`. Theorems: the pages' boxes have the sizes of the vertical list's boxes
   in order (checked by the page builder on its result, so true by construction), counters,
-  references, image paths. 582 mutated documents end in pages or an error.
+  references, image paths. 726 mutated documents end in pages or an error.
 - TeX-rule math layout (`LeAnTeX/TeXMath*`, `docs/math-boxes.md`): a TFM reader in pure Lean
   (checked as TeX checks a file, scaled as TeX scales it, fuzzed), TeX's Appendix G with TeX's
   rounding and LuaTeX's five differences, LaTeX's math codes recorded from LuaLaTeX, the
@@ -144,8 +145,8 @@ What LeAnTeX does today, and what comes next.
 
 1. The constructs the TeX-rule layout refuses (`docs/math-boxes.md`): `\over` and its
    relatives (the parser's tree would have to keep them apart), arrays with rules and script
-   cells, extensible arrows and braces, `\boldsymbol`, `\notin`; amsmath's `\intertext`,
-   `split`, `alignat`, and a number that does not fit beside its row.
+   cells, extensible arrows and braces, `\boldsymbol`, `\notin`; amsmath's
+   `split`.
 2. Combining marks with font anchors (`docs/documents.md`).
 3. Speed: the parser's macro and symbol lookups dominate parsing; in the display list, class
    tests (`Box.hasClass`) and style lookups.

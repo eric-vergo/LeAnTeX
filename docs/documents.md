@@ -3,7 +3,7 @@
 LeAnTeX's document layer typesets whole LaTeX documents of the `article` class into pages by
 LaTeX's own constructions: TeX's vertical lists and page builder, LaTeX's output routine with
 its floats and footnotes, sectioning, counters, cross-references, the table of contents, lists,
-theorems, tables and figures. The tests compare the lines of 127 articles with
+theorems, tables and figures. The tests compare the lines of 151 articles with
 LuaLaTeX's recorded pages to the scaled point. All four sets are regression tests. Lines with
 a formula are checked by position alone, including when the KaTeX-compatible layout supplies
 the formula. See *Agreement with LuaLaTeX* below.
@@ -14,6 +14,7 @@ open LeAnTeX.Doc
 
 match typesetDocument src resolver { images := fun path => myImages[path]? } with
 | .ok doc => doc.pages            -- each page: its boxes, where everything goes, its number
+                                  -- doc.warnings, doc.stable: what to look at before use
 | .error e => …                    -- e.message, e.pos (character offset in the source)
 ```
 
@@ -32,33 +33,47 @@ example with the library, and its HTML loads the fonts from the repository's `fo
 * **Class**: `\documentclass[10pt|11pt|12pt, letterpaper|a4paper]{article}` (one-sided, one
   column; `twocolumn` is an error); the class's page layout, sizes and spacing for each option,
   taken from LuaLaTeX (`fixtures/doc/class/`). Packages: `amsmath`, `amssymb`, `amsthm`,
-  `graphicx` change what they change here; others are reported and ignored.
+  `graphicx`, `color`, `xcolor`, `url`, `hyperref`, `verbatim` change what they change here;
+  others are reported and ignored.
 * **Structure**: `\title`, `\author` (`\and`), `\date` (`\today` is `Settings.today`: output never
-  depends on the clock), `\thanks`, `\maketitle`; `abstract`; `\section` … `\subparagraph` with
-  starred forms and an optional short title, numbered to the third level; `\tableofcontents`.
+  depends on the clock), `\thanks`, `\maketitle`; `abstract`; `\part`, `\section` … `\subparagraph` with
+  starred forms and an optional short title, numbered to the third level; `\appendix`;
+  `\tableofcontents`.
 * **Counters**: `\newcounter{x}[y]`, `\setcounter`, `\addtocounter`, `\stepcounter`,
   `\refstepcounter`, `\value`, `\the\value`, `\the<x>` (redefinable), `\arabic`, `\roman`,
-  `\Roman`, `\alph`, `\Alph`, `\fnsymbol`.
+  `\Roman`, `\alph`, `\Alph`, `\fnsymbol`; `\numberwithin{x}{y}` of amsmath. The page is
+  the counter `page`: `\setcounter{page}`, `\thepage` and `\pagenumbering` act on the page
+  that they are on, and `\pageref` and the table of contents print what the page prints.
 * **References**: `\label`, `\ref`, `\pageref`, `\eqref`, resolved by repeated passes inside the
-  engine (no auxiliary files): the front end runs until labels and contents stop changing, at
-  most four times. An undefined reference prints a bold `??` and is reported in the warnings.
+  engine (no auxiliary files): the front end runs until labels, page numbers and contents stop
+  changing, at most eight times. If they still change in the last pass, `DocResult.stable` is
+  `false` and a warning says so. An undefined reference prints a bold `??` and is reported in the
+  warnings, as is a second label with the same key.
+* **Links**: `\url`, `\path`, `\nolinkurl` and `\href` set their text as `url` and `hyperref` do.
+  The pages have no link.
+* **Colors**: `\textcolor`, `\color` and `\definecolor` with the models `rgb`, `RGB`, `HTML`,
+  `gray` and `cmyk`, the base names of `xcolor` and mixtures such as `blue!30!white`. The color
+  applies to text, formulas and rules. `\definecolor` is global. A color in a formula is a name
+  or `#rrggbb`. There is no `\colorbox` in text.
 * **Lengths**: `\newlength`, `\setlength`, `\addtolength` of user lengths and of the layout's
   (`\parindent`, `\parskip`, `\textwidth`, `\baselineskip`, …).
 * **Lists**: `itemize`, `enumerate`, `description` nested to six levels in all, `itemize` and `enumerate` to four each (counted apart, as LaTeX counts them), with the class's labels
   and indents; `\item[label]`.
 * **Environments**: `quote`, `quotation`, `verse`, `center`, `flushleft`, `flushright`, `\centering`,
-  `\raggedright`, `\raggedleft`, `verbatim`, `\verb`, `\newenvironment`, `\renewenvironment`,
+  `\raggedright`, `\raggedleft`, `verbatim`, `\verb`, `\verb*`, `comment`, `\newenvironment`, `\renewenvironment`,
   `\newtheorem` (kernel and `amsthm` styles `plain`, `definition`, `remark`), `proof` with its end
-  mark, `equation`, `equation*`, `displaymath`, `\[ \]`, `align`, `align*`, `gather`, `gather*`, `multline`,
-  `multline*` (see *amsmath's alignments*).
+  mark (`\qedsymbol`, `\qedhere`), `equation`, `equation*`, `displaymath`, `\[ \]`, `eqnarray`, and
+  `align`, `flalign`, `alignat`, `gather`, `multline` with their starred forms (see *amsmath's
+  alignments*).
+* **Formulas**: `\DeclareMathOperator` and its starred form.
 * **Text**: everything the text layer sets (`docs/text.md`), `\footnote`, `\emph` nesting,
   accents `\'` `` \` `` `\^` `\"` `\~` `\=` `\.` `\u` `\v` `\H` `\c` `\r` `\k` (composed through the
   font when it has the character, else built as TeX's `\accent` builds it), `\i`, `\j`, `\aa`,
-  `\ae`, `\oe`, `\o`, `\ss`, `\l` and their capitals, `\rule`, `\hrule`, `\vrule`.
+  `\ae`, `\oe`, `\o`, `\ss`, `\l` and their capitals, `\S`, `\P`, `\rule`, `\hrule`, `\vrule`.
 * **Tables**: `tabular` with `l`, `c`, `r`, `p{w}`, `|`, `@{}`, `\hline`, `\multicolumn`, `\\[d]`,
   positions `[t]`, `[c]`, `[b]`.
 * **Floats**: `figure`, `table` (and starred) with `[htbp]`, `\caption`; `\includegraphics` of PNG
-  and SVG files with `width`, `height`, `scale`.
+  and SVG files with `width`, `height`, `scale` (a positive number) and `keepaspectratio`.
 * **Line breaks**: `\linebreak[n]`, `\nolinebreak[n]` (LaTeX's penalties), `\newline`, `\\`.
 * **Bibliographies**: `thebibliography{widest}` (an unnumbered section "References" and a list
   whose labels are as wide as `[widest]`, set `\sloppy`, with `\clubpenalty` and
@@ -68,7 +83,12 @@ example with the library, and its HTML loads the fonts from the repository's `fo
   same passes as labels; an unknown key prints a bold `?` and is reported. No BibTeX.
 * **Pages**: `\newpage`, `\clearpage`, `\pagebreak[n]`, `\nopagebreak[n]`, `\vfill`, `\vskip`,
   `\vspace`, `\smallskip`, `\medskip`, `\bigskip`, `\addvspace`; `\pagestyle` and
-  `\thispagestyle` with `plain` (centred page number in the foot) and `empty`.
+  `\thispagestyle` with `plain` (centred page number in the foot) and `empty`; `\pagenumbering`.
+
+An error has the character offset in the source, also after verbatim text. A run goes on after an
+undefined command or environment, so that one error names all of them (at most 50). A character
+that the font of the text does not have gets a warning, and `Backend.documentWarnings` names each
+character of text and formulas that no font has.
 
 ## How it works
 
@@ -181,7 +201,7 @@ Four sets, which must be read together (`lake test` prints each row; `lake exe l
 
 | Set | Documents agreeing | Lines at the same place (to the sp) | Of them with a formula (position only) | Within 1 pt | Page breaks matched by line text: confirmed / matched by count / undetermined, of all |
 |---|---|---|---|---|---|
-| reference and regression documents: 87 written to cover the features, the math ones included, or to hold a difference that was corrected (tuned on) | 87 / 87 | 1810 / 1810 | 88 | 1810 | 12 / 0 / 8, of 20 |
+| reference and regression documents: 111 written to cover the features, the math ones included, or to hold a difference that was corrected (tuned on) | 111 / 111 | 2169 / 2169 | 215 | 2169 | 32 / 0 / 8, of 40 |
 | fresh documents written blind | 10 / 10 | 398 / 398 | 74 | 398 | 8 / 1 / 1, of 10 |
 | first held-out set | 18 / 20 | 466 / 469 | 195 | 467 | 3 / 0 / 0, of 3 |
 | second held-out set | 10 / 10 | 400 / 400 | 170 | 400 | 5 / 3 / 2, of 10 |
@@ -271,7 +291,7 @@ the semicolon, the regression document written for it:
 | The date in the fixture is November 15, 2026. The engine fixes `\today` at January 1, 2000. The baselines coincide. | `held-13` line 3 | Fixed test date |
 | The display containing `\notin` starts 30,288 sp to the right at the same baseline. | `held-13` line 15 | Warned KaTeX-compatible fallback |
 | `\u{S}` uses a raised spacing breve over S. LuaLaTeX uses S and a combining breve with font anchors. The text differs at the same position. | `held-14` line 5 | Combining-mark positioning unsupported |
-| `\intertext`, `split`, `alignat`, `flalign` | — | not modelled |
+| `split` | — | not modelled |
 
 Formulas are set by the TeX-rule layout when the Computer Modern metric files are installed
 (`docs/math-boxes.md`), inline formulas breaking after relations and binary operations as in
@@ -297,31 +317,34 @@ Their lines agree in position. This result does not establish identical glyphs o
 
 ## amsmath's alignments
 
-`align`, `align*`, `gather`, `gather*`, `multline` and `multline*` are displays whose rows are
-boxes of their own: `\predisplaypenalty` and `\abovedisplayskip` (never the short skip), then
+`align`, `flalign`, `alignat`, `gather`, `multline` and their starred forms are displays whose rows
+are boxes of their own: `\predisplaypenalty` and `\abovedisplayskip` (never the short skip), then
 `\vskip-\jot` (for `multline` a penalty of 10000), each row with the interline glue of
 `\baselineskip` plus `\jot` (`\lineskip` plus `\jot` when the rows come too close), at least a
 strut high and deep, `\penalty10000` and the space of `\\[dim]` after it, then
 `\postdisplaypenalty` and `\belowdisplayskip`. `align` sets its columns in pairs, right then
 left aligned, the left cell after `{}` so that a relation keeps its space; the space left over
-goes equally to the margins and the gaps between pairs. `gather` centres each row; `multline`
+goes equally to the margins and the gaps between pairs. When it is less than amsmath's smallest
+gap, the numbers and the columns move as `\measure@` moves them. `flalign` gives the space to the
+gaps only, and `alignat` adds none. `\intertext` sets a paragraph between two rows, and the columns
+stay aligned. `eqnarray` is LaTeX's: three columns with `\arraycolsep` on both sides of the relation.
+`gather` centres each row; `multline`
 sets its first row flush left and its last flush right, `\multlinegap` from the margins.
 Every row of a numbered environment steps `equation` unless it has `\notag` or `\nonumber`
 (`multline` numbers its last row); a row's `\label` records its number; the number goes flush
 right; a row's `\tag{x}` (`\tag*{x}`) is its number instead, set as `(x)` (`x`), and in an
 `equation` amsmath's step of the counter is taken back. The cells are laid out by the math
-layout. Not modelled: `\intertext`, `split`, `alignat`, `flalign`, a number that does not fit
-beside its row.
+layout. Not modelled: `split`.
 
 ## Bounds and untrusted input
 
 Source is untrusted. The text layer's caps apply (source length, tokens, expansions, nesting);
-the page builder takes at most `PageParams.maxSteps` steps; at most four passes run; verbatim
+the page builder takes at most `PageParams.maxSteps` steps; at most eight passes run; verbatim
 text is taken out of the source before it is read; image paths must be relative without `..`,
 images are asked from the caller (`Settings.images`), at most `Settings.maxImage` bytes, PNG or
 SVG with a size, and an SVG is drawn as an image (its scripts do not run in the document). A
-formula is parsed under the math parser's caps (`docs/text.md`, *Bounds*). The tests run 582
-mutated documents (six from each of the 97 documents of the corpus), each ending in pages or
+formula is parsed under the math parser's caps (`docs/text.md`, *Bounds*). The tests run 726
+mutated documents (six from each of the 121 documents of the corpus), each ending in pages or
 an error, and run the command-line programs on hostile sources under a CPU-time limit, each
 held to its exit status and to ceilings on its peak memory and CPU time, measured after the run
 (`lake exe leantex-test --bounds`).
@@ -355,21 +378,23 @@ Proved (`LeAnTeX.Doc.Proofs`, axioms `propext`, `Classical.choice`, `Quot.sound`
   (`safeImagePath`, which the front end applies before it asks the caller for an image) does
   not start with `/` and has no `..` segment.
 * `romanLower_nonpos`: `\roman` of a number that is not positive prints nothing.
+* `fnsymbol_format?_eq_none`: `\fnsymbol` has no symbol for a number below 0 or above 9 (the
+  document prints `?` and has a warning).
 
-Tested only: everything else, against LuaLaTeX as above.
+Tested only: everything else, against LuaLaTeX as above. Errors, warnings, the stability of the
+references and colors have checks of their own (`LeAnTeXTest/DocRules.lean`).
 
 ## What a full LaTeX has that this does not
 
 | Missing | How far away |
 |---|---|
 | Other classes (`report`, `book`, `letter`), `titlepage`, two-sided layout, `twocolumn` | Medium: the class table and the output routine's two-column and two-sided cases. |
-| Packages (`geometry`, `hyperref`, `xcolor`, `tikz`, `booktabs`, `enumitem`, `natbib`, …) | Each its own work; `geometry` and `booktabs` are small, `hyperref` medium (links in SVG and HTML), `tikz` very large. |
+| Packages (`geometry`, `tikz`, `booktabs`, `enumitem`, `natbib`, …), the links of `hyperref`, the color series and color boxes of `xcolor` | Each its own work; `geometry` and `booktabs` are small, links in SVG and HTML medium, `tikz` very large. |
 | TeX's programming layer (`\let`, `\edef`, `\expandafter`, conditionals, registers, `\catcode`, delimited parameters, `\csname`) | Large: a TeX macro processor; the front end expands LaTeX's user commands only. |
 | BibTeX and biblatex, `natbib` citation styles | Large (BibTeX's style language); `thebibliography` and `\cite` are here. |
 | Indexes, glossaries | Medium (sorting and pages, no external program). |
-| Colour | Small in the display list, medium with every package's colour model. |
 | Graphics beyond PNG and SVG files: EPS, PDF, `\rotatebox`, `\scalebox`, `picture`, `tikz` | PDF and EPS need their own readers (large); rotations and scaling are small. |
-| Mathematics: the constructs the TeX-rule layout refuses (`docs/math-boxes.md`); `\intertext`, `split`, `alignat`, numbering within sections | Small to medium each. |
+| Mathematics: the constructs the TeX-rule layout refuses (`docs/math-boxes.md`); `split` | Small to medium each. |
 | Marginal notes, `minipage`, `\parbox`, `\raisebox`, `\fbox`, `tabular*`, `longtable`, `\cline`, `array` package preambles | Small to medium each. |
 | Running heads (`headings`, `myheadings`, `fancyhdr`), `\markboth` | Small for the class's own styles. |
 | PDF output | Not in this layer; the SVG and HTML back ends draw the pages. |

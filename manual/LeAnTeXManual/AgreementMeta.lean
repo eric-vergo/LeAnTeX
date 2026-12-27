@@ -118,15 +118,15 @@ def figures : Array Figure := #[
       ⟨"mathbox.built", "12174", .metricFiles, true⟩,
       ⟨"mathbox.refusedSame", "4", .metricFiles, true⟩,
       ⟨"mathbox.refused", "576", .metricFiles, true⟩] },
-  { readme := "87 of 87 reference and regression documents (1,810 of 1,810 lines, 88 of them \
-      with a formula and compared by position only), 10 of 10 fresh documents (398 of 398 lines, \
+  { readme := "111 of 111 reference and regression documents (2,169 of 2,169 lines, 215 of \
+      them with a formula and compared by position only), 10 of 10 fresh documents (398 of 398 lines, \
       74 by position only)",
     line := "documents:",
-    fields := #[⟨"reference.agree", "87", .metricFiles, false⟩,
-      ⟨"reference.docs", "87", .metricFiles, false⟩,
-      ⟨"reference.same", "1810", .metricFiles, false⟩,
-      ⟨"reference.lines", "1810", .metricFiles, false⟩,
-      ⟨"reference.positionOnly", "88", .metricFiles, false⟩,
+    fields := #[⟨"reference.agree", "111", .metricFiles, false⟩,
+      ⟨"reference.docs", "111", .metricFiles, false⟩,
+      ⟨"reference.same", "2169", .metricFiles, false⟩,
+      ⟨"reference.lines", "2169", .metricFiles, false⟩,
+      ⟨"reference.positionOnly", "215", .metricFiles, false⟩,
       ⟨"fresh.agree", "10", .metricFiles, false⟩, ⟨"fresh.docs", "10", .metricFiles, false⟩,
       ⟨"fresh.same", "398", .metricFiles, false⟩, ⟨"fresh.lines", "398", .metricFiles, false⟩,
       ⟨"fresh.positionOnly", "74", .metricFiles, false⟩],

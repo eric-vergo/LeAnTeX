@@ -69,10 +69,11 @@ smallest at least as tall as KaTeX's glyph. What does not line up:
 * Each glyph used is one `<path>` in `<defs>` (its outline in font units) and each occurrence a
   `<use>` with a transformation: size, position, slant, mirroring. The picture refers to no font
   file and looks the same everywhere.
-* Rules are rectangles; the display list's paths are nested `<svg>` elements with their view
+* Rules are rectangles. A rule whose width or height is not positive is not drawn, as in TeX. The display list's paths are nested `<svg>` elements with their view
   boxes; colours (`\color`) are fills when they are CSS colours.
 * `role="img"`, a `<title>` and a `<desc>`. Fragment titles omit comments. For inputs with
   definitions or invisible arguments the renderer uses a generic title.
+* A character that no font has is drawn as a box (the missing-glyph box).
 * Deterministic: numbers are written from integers (three decimals of a point, two of a font
   unit).
 
@@ -85,6 +86,8 @@ smallest at least as tall as KaTeX's glyph. What does not line up:
   page).
   Interword spaces are kept in the text, so
   copying and searching work; justified and hyphenated lines keep TeX's breaks and spacing.
+* A character that no font has stays in the text, at the place that the layout gives it, in a
+  serif font of the browser.
 * A run is placed by its baseline without knowing the font's ascent: a baseline-aligned flex box
   whose first item is an empty strut two ems tall.
 * Each formula has a single accessible SVG with `role="img"`. Its `aria-label`, `<title>`
@@ -151,6 +154,12 @@ mismatch disables literal attributes. The low-level `htmlPages` and `htmlFragmen
 have no source map or macro definitions. They mark alternatives as reconstructed and rely
 on the caller to supply public formula text.
 
+## Warnings
+
+`renderWithWarnings` gives the picture or the page with its warnings, and `documentWarnings` those of
+a document. Each names every character, in text and in formulas, that no font has (`missingGlyphs`).
+`leantex-render` prints the warnings. `render` gives the same output without them.
+
 ## MathML
 
 The standalone MathML API retains its caller-supplied TeX in an annotation, including
@@ -161,7 +170,7 @@ page that shows the formula as a picture and wants screen readers and other soft
 it: identifiers, numbers and operators with their characters, fractions, roots, scripts and
 limits, fences, accents, braces, matrices, text, font changes as Unicode's mathematical
 alphanumeric characters, the source as an `application/x-tex` annotation. Spacing, colours,
-sizes and boxes keep only their content. Text is escaped and nesting past 200 levels is left
+sizes and boxes keep only their content, but `\colorbox` and `\fcolorbox` keep their colors. Text is escaped and nesting past 200 levels is left
 out. It is not drawn: the picture stays the formula's appearance.
 
 The writer puts adjacent digits and one decimal point in one number. In `12^3` and `12³`
@@ -175,6 +184,14 @@ explicit vertical fences such as `\lvert` and `\rvert`. Sized fences such as `\b
 gets the script. In delimiter commands, `<` and `\lt` give the same angle bracket as
 `\langle`. The same rule applies to `>`, `\gt` and `\rangle`. Outside these commands,
 the comparison signs keep their usual meaning.
+
+Text has the characters of text mode: a hyphen is a hyphen, `--` and `---` are dashes, quotation marks
+are curly, and a letter with an accent is one character if Unicode has it. The same rules apply to
+the name in `\operatorname`. A `\not` and the relation after it are one operator (`∉`, `≢`), with the
+combining stroke U+0338 where Unicode has no negated character. No element starts with a combining
+mark: such a mark is a character reference, because a program that normalizes the page would join the
+mark to the `>` of the tag. `\cancel`, `\boxed`, `\angl` and `\phase` are `menclose` elements with
+the notations that KaTeX uses.
 
 Each line break starts a table row. Each explicit equation tag keeps its text, punctuation
 and formulas. An alignment has a cell for the tag on each row if it has any tags. Automatic

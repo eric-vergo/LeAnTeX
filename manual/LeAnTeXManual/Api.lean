@@ -33,6 +33,7 @@ import LeAnTeXManual.Api.LeAnTeX.Data.Unicode
 import LeAnTeXManual.Api.LeAnTeX.Doc
 import LeAnTeXManual.Api.LeAnTeX.Doc.Blocks
 import LeAnTeXManual.Api.LeAnTeX.Doc.Class
+import LeAnTeXManual.Api.LeAnTeX.Doc.Color
 import LeAnTeXManual.Api.LeAnTeX.Doc.Commands
 import LeAnTeXManual.Api.LeAnTeX.Doc.Counters
 import LeAnTeXManual.Api.LeAnTeX.Doc.Environments
@@ -175,6 +176,7 @@ projections.
 * {api}`LeAnTeX.Doc`
 * {api}`LeAnTeX.Doc.Blocks`
 * {api}`LeAnTeX.Doc.Class`
+* {api}`LeAnTeX.Doc.Color`
 * {api}`LeAnTeX.Doc.Commands`
 * {api}`LeAnTeX.Doc.Counters`
 * {api}`LeAnTeX.Doc.Environments`
@@ -316,6 +318,8 @@ projections.
 {include 1 LeAnTeXManual.Api.LeAnTeX.Doc.Blocks}
 
 {include 1 LeAnTeXManual.Api.LeAnTeX.Doc.Class}
+
+{include 1 LeAnTeXManual.Api.LeAnTeX.Doc.Color}
 
 {include 1 LeAnTeXManual.Api.LeAnTeX.Doc.Commands}
 
