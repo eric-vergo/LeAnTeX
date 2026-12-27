@@ -1,0 +1,26 @@
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{Text between rows}\label{sec}
+The rows keep their columns
+\begin{align}
+a &= b \\
+\intertext{across a short text, and}
+c + d &= e \label{x}\\
+\intertext{across a longer text that needs more than one line of the page, because it has as
+many words as this one has, with a reference to section \ref{sec} and a formula $x+y$ in it,}
+f &= g + h + i
+\end{align}
+and so do rows without numbers
+\begin{align*}
+a &= b
+\intertext{with no line break before the text}
+c + d &= e
+\end{align*}
+as \eqref{x} shows.
+\begin{gather}
+u = v \\
+\intertext{between}
+w + x = y
+\end{gather}
+\end{document}

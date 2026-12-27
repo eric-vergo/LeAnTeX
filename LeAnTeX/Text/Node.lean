@@ -145,6 +145,20 @@ def depth : HNode → Int
 
 end HNode
 
+/-- How deep lists are nested in a node: 0 for a node that holds no list, and one more than its
+deepest list for a box or a discretionary. -/
+def HNode.nesting : HNode → Nat
+  | .box _ _ _ _ c => 1 + c.attach.foldl (fun m ⟨n, _⟩ => max m n.nesting) 0
+  | .disc _ a b r _ =>
+    1 + max (a.attach.foldl (fun m ⟨n, _⟩ => max m n.nesting) 0)
+      (max (b.attach.foldl (fun m ⟨n, _⟩ => max m n.nesting) 0)
+        (r.attach.foldl (fun m ⟨n, _⟩ => max m n.nesting) 0))
+  | _ => 0
+
+/-- The levels of a list and of the lists nested in it. A function that goes down one level at a
+time reads the whole list with this many levels. -/
+def listLevels (l : Array HNode) : Nat := l.foldl (fun m n => max m n.nesting) 0 + 1
+
 /-- The width of a list of nodes, each by `HNode.width`. -/
 def listWidth (l : Array HNode) : Int := l.foldl (init := 0) fun acc n => acc + n.width
 

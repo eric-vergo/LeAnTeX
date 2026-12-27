@@ -3,6 +3,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX.Doc.VList
+import LeAnTeX.Doc.Color
 import LeAnTeX.Text.Source
 
 /-!
@@ -28,6 +29,7 @@ and of the labels and contents of the previous pass.
 * `ListLevel`: the parameters of a list environment (LaTeX's `\list`).
 * `FloatItem`: a figure or table, with its box, placement and caption number.
 * `TocEntry`: a line of the table of contents.
+* `PageOp`: what the source says about the page numbers and page styles.
 * `DocState`: the complete state.
 -/
 
@@ -62,6 +64,10 @@ inductive FrameKind where
   | parbox (width : Int) (pos : Char)
   /-- The title block of `\maketitle`. -/
   | title
+  /-- The text of an `\intertext` in an alignment. -/
+  | intertext
+  /-- The end mark of a proof (`\qedsymbol`), set once for the displays in the proof. -/
+  | qedSymbol
   deriving Inhabited, BEq, Repr
 
 /-- The parameters of a list environment at one level (LaTeX's `\list`, its `\@listi` …
@@ -140,6 +146,26 @@ structure FloatItem where
   spaceBefore : Bool := false
   deriving Inhabited
 
+/-- An open `proof` of `amsthm`. -/
+structure OpenProof where
+  /-- `true` until the end mark is set, by a `\qedhere` or by the end of the proof. -/
+  pending : Bool := true
+  /-- The box of a `\qedsymbol` that the source defines. -/
+  symbol : Option HNode := none
+  deriving Inhabited
+
+/-- An alignment of amsmath whose body was read and whose `\intertext`s are being set. -/
+structure OpenAlign where
+  /-- The environment. -/
+  name : String
+  /-- The source of the body. -/
+  body : String
+  /-- The number of pairs of columns that `alignat` gives. -/
+  pairs : Option Nat := none
+  /-- The vertical lists of the `\intertext`s set so far, in order. -/
+  texts : Array (Array VNode) := #[]
+  deriving Inhabited
+
 /-- A line of the table of contents. It has the level (1 section … 5 subparagraph) and the
 number as printed. It also has the source tokens of the title and the label key of its page
 anchor. The number is
@@ -153,6 +179,24 @@ structure TocEntry where
   title : Array Tok
   /-- The key of the page anchor. -/
   anchor : String
+  deriving Inhabited
+
+/-- What the source says about the page on which it falls. Pages are made after the front end
+has read the source, so each command that depends on the page leaves an anchor in the vertical
+list, and the page numbering (`makePages`) carries out the operations of each page in order. -/
+inductive PageOp where
+  /-- `\setcounter{page}{v}`. -/
+  | set (v : Int)
+  /-- `\addtocounter{page}{v}`. -/
+  | add (v : Int)
+  /-- A new definition of `\thepage`: its body. -/
+  | format (body : Array Tok)
+  /-- `\pagestyle`, for this page and the pages after it. -/
+  | style (name : String)
+  /-- `\thispagestyle`, for this page only. -/
+  | thisStyle (name : String)
+  /-- A use of the page counter. The next pass prints the value that the counter has here. -/
+  | read
   deriving Inhabited
 
 /-- A user-defined environment (`\newenvironment`): its parameters, the default of an
@@ -294,11 +338,10 @@ structure DocState where
   counters : Counters := {}
   /-- How each counter is printed (the body of `\the<name>`), by name. -/
   counterFormats : Std.HashMap String (Array Tok) := {}
-  /-- `\@currentlabel`: what a `\label` records. -/
-  currentLabel : String := ""
-  /-- The labels defined in this pass: key, text, page anchor. -/
+  /-- The labels defined in this pass: the key, which is also the page anchor, and the text. -/
   labels : Array (String × String) := #[]
-  /-- The references of the previous pass: key to text and page. -/
+  /-- The references of the previous pass: key to text and page. The key of a `PageOp.read`
+  gives the value of the page counter there as its text. -/
   refs : Std.HashMap String (String × String) := {}
   /-- References to keys that no label defines (reported). -/
   undefinedRefs : Array String := #[]
@@ -347,12 +390,14 @@ structure DocState where
   date : Option (Array Tok) := none
   /-- `\thanks` notes of the title block. -/
   thanks : Array (Array Tok) := #[]
-  /-- The page style (`plain` or `empty`), with the style of the current page if set. -/
-  pageStyle : String := "plain"
-  /-- `\thispagestyle`: the page anchor key and its style. -/
-  thisPageStyles : Array (String × String) := #[]
-  /-- A counter of the anchors made. Each `\label`, heading and `\thispagestyle` gets one
-  anchor. -/
+  /-- What the source says about the pages, by the key of the anchor. -/
+  pageOps : Std.HashMap String PageOp := {}
+  /-- `true` if the source gave a definition of `\thepage` (a `PageOp.format`). -/
+  pageFormatSet : Bool := false
+  /-- The value of the page counter while the foot of a page is made. `none` while the source is
+  read. -/
+  pageValue : Option Int := none
+  /-- A counter of the anchors made. Each heading and each `PageOp` gets one anchor. -/
   anchors : Nat := 0
   /-- User lengths (`\newlength`) and LaTeX's layout lengths, as glue. -/
   lengths : Std.HashMap String Glue := {}
@@ -360,6 +405,15 @@ structure DocState where
   inTitle : Bool := false
   /-- The open tables, innermost last. -/
   tables : Array Table := #[]
+  /-- The alignments whose `\intertext`s are being set, innermost last. -/
+  aligns : Array OpenAlign := #[]
+  /-- The open proofs, innermost last. -/
+  proofs : Array OpenProof := #[]
+  /-- The colors that `\definecolor` defined, by name. -/
+  colors : Std.HashMap String Color := {}
+  /-- The undefined control sequences and environments read so far: the message and the position
+  of the first use of each. The front end goes on after them, so that one run names them all. -/
+  undefinedNames : Array (String × Nat) := #[]
   /-- The counter steps, in order: the counter and its printed value after the step. -/
   steps : Array (String × String) := #[]
   /-- Warnings of the document layer (undefined references, unknown packages). -/

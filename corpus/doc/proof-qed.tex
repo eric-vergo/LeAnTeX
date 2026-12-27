@@ -1,0 +1,31 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\newtheorem{theorem}{Theorem}
+\begin{document}
+\begin{theorem} Two and two are four. \end{theorem}
+\begin{proof} Count on the fingers. \end{proof}
+\begin{proof}[Another] A display ends this one
+\[ x + y = z \qedhere \]
+\end{proof}
+\begin{proof} With an equation
+\begin{equation} x + y = z \label{e} \qedhere \end{equation}
+\end{proof}
+\begin{proof} With an alignment
+\begin{align*} a + b &= c \\ d &= e + f \qedhere \end{align*}
+\end{proof}
+\begin{proof} With a display that is not numbered
+\begin{equation*} u = v \qedhere \end{equation*}
+\end{proof}
+\begin{proof} With a list
+\begin{enumerate} \item first \item second \qedhere \end{enumerate}
+\end{proof}
+\begin{proof} The end of the first \begin{proof} is inside \end{proof} this one. \end{proof}
+\renewcommand{\qedsymbol}{\textsc{qed}}
+\begin{proof} The symbol is another one. \end{proof}
+\begin{proof} And in a display
+\[ x = y \qedhere \]
+\end{proof}
+Now \eqref{e}.
+\end{document}

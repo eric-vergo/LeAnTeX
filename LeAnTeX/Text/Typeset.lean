@@ -225,6 +225,8 @@ structure Vars where
   /-- `true` if `\\` ends the paragraph (LaTeX's `\centering`, `\raggedright`,
   `\raggedleft`). -/
   crPar : Bool := false
+  /-- LaTeX's `\@currentlabel`: the text that a `\label` records. -/
+  currentLabel : String := ""
   deriving Inhabited
 
 /-- The reason that source cannot be typeset. It has a message and the source offset (in
@@ -371,6 +373,8 @@ structure St where
   noIndent : Bool := false
   /-- Warnings. -/
   warnings : Array String := #[]
+  /-- The characters without a glyph that the warnings name, each with the index of its font. -/
+  missing : Std.HashSet (Nat × Char) := {}
   /-- The width of the text. -/
   width : Int := 0
   /-- The horizontal lists of the paragraphs. -/
@@ -698,12 +702,26 @@ def readGlueArg (at_ : Tok) : M Glue := do
 
 /-! ### Fonts and the horizontal list -/
 
+/-- The most characters without a glyph that the warnings name. -/
+def maxMissing : Nat := 50
+
+/-- Notes the characters that the font does not have, each of them once. The text keeps them, with
+the width of the glyph that the font has for a missing character. -/
+def noteMissing (tf : TextFont) (cs : Array Char) : M Unit := do
+  for c in cs do
+    if tf.info.glyphOf c != 0 then continue
+    let s ← get
+    if s.missing.contains (tf.index, c) || s.missing.size ≥ maxMissing then continue
+    set { s with missing := s.missing.insert (tf.index, c),
+                 warnings := s.warnings.push (missingWarning tf.info.name c) }
+
 /-- The font for a key, registered in the table of the document. -/
 def fontFor (key : FontKey) : M TextFont := do
   let (_, resolve) ← read
-  let some info := resolve key
+  let some info := resolve { key with color := none }
     | fail s!"No font for {repr key.family}, bold {key.bold}, {repr key.shape}, \
         {key.size} sp"
+  let info := { info with color := key.color }
   let s ← get
   match s.fontIndex[key]? with
   | some i => return { info, size := key.size, index := i }
@@ -739,6 +757,7 @@ def flushRun : M Unit := do
   let (cfg, _) ← read
   let v ← vars
   let tf ← fontFor s.runKey
+  noteMissing tf s.run
   -- a monospaced font has neither TeX's ligatures nor hyphenation (LaTeX's typewriter
   -- families load it without them and set no hyphen character)
   let (cs, dashes) := if s.runKey.family == .mono || tf.info.mono then (s.run, {})
@@ -869,7 +888,8 @@ def startParagraph : M Unit := do
     | none => indent
   let cursor := if s.prevDepth.isSome then s.cursor + v.parSkip.width else s.cursor
   let vlist := if s.afterDisplay then s.vlist
-    else if s.nest.isEmpty || !s.vlist.isEmpty then s.vlist.push (.glue v.parSkip 3)
+    else if s.nest.isEmpty || !s.vlist.all LeAnTeX.Doc.VNode.silent then
+      s.vlist.push (.glue v.parSkip 3)
     else s.vlist
   set { s with hmode := true, hlist := indent, sf := 1000, noIndent := false, cursor, vlist,
                noClub := false, clubMax := if s.afterDisplay then s.clubMax else s.doc.noBreak,
@@ -910,9 +930,7 @@ def endParagraph (display : Bool := false) : M Unit := do
   if !s.hmode || !s.boxes.isEmpty then return
   let v ← vars
   -- A vertical adjustment is itself paragraph material, even after a display.
-  let empty := s.hlist.isEmpty && !s.adjust.any fun (_, n) => match n with
-    | .glue .. => true
-    | _ => false
+  let empty := s.hlist.isEmpty && s.adjust.all fun (_, n) => n.silent
   let mut items := s.hlist
   if let some (.glue ..) := items.back? then items := items.pop
   items := items.push (.penalty 10000) |>.push (.glue v.parFillSkip 15)
@@ -1141,19 +1159,52 @@ def katexFormula (at_ : Tok) (src : String) (display : Bool) : M HNode := do
     let sc := fun (e : Em) => Em.roundDiv (e.raw * size) Em.unit
     return .math (sc dl.width) (sc dl.height) (sc dl.depth) dl size
 
+/-- An item with the color `color` if it has none of its own. -/
+def _root_.LeAnTeX.Item.colored (it : Item) (color : Option String) : Item :=
+  match it with
+  | .glyph f c x y s e sh col src => .glyph f c x y s e sh (col <|> color) src
+  | .rule x y w h col src => .rule x y w h (col <|> color) src
+  | .path d vb par x y w h clip col src => .path d vb par x y w h clip (col <|> color) src
+  | it => it
+
+/-- A formula in the current color: the items without a color get it, and a color name that
+`\definecolor` or the package `xcolor` defines gets its value. -/
+def coloredFormula (n : HNode) : M HNode := do
+  let .math w h d dl size := n | return n
+  let current := (← vars).key.color
+  let doc := (← get).doc
+  let named := doc.packages.contains "color" || doc.packages.contains "xcolor"
+  if current.isNone && !named then return n
+  let value := fun (c : String) =>
+    if !named || c.startsWith "#" then c
+    else ((LeAnTeX.Doc.Color.eval? doc.colors c).map (·.toHex)).getD c
+  let items := dl.items.map fun it => match it.colored current with
+    | .glyph f c x y s e sh col src => .glyph f c x y s e sh (col.map value) src
+    | .rule x y w h col src => .rule x y w h (col.map value) src
+    | .path d vb par x y w h clip col src => .path d vb par x y w h clip (col.map value) src
+    | it => it
+  return .math w h d { dl with items } size
+
+/-- A rule in the current color. -/
+def ruleNode (w h d : Int) : M HNode := do
+  let some c := (← vars).key.color | return .rule w h d
+  let dl : DisplayList := { width := ⟨w⟩, height := ⟨h⟩, depth := ⟨d⟩,
+                            items := #[.rule 0 ⟨-h⟩ ⟨w⟩ ⟨h + d⟩ (some c) none] }
+  return .math w h d dl (Em.unit : Int)
+
 /-- Lays out a formula at the current size as one node (or an error). The TeX-rule layout does
 this when it builds the formula. If not, the KaTeX-compatible layout does it. -/
 def formula (at_ : Tok) (src : String) (display : Bool) : M HNode := do
   let size := (← vars).key.size
   if let some (h, fs, src) ← texFormulaTree at_ src display false then
-    let node := mathChunk fs h size src display
+    let node ← coloredFormula (mathChunk fs h size src display)
     if display && (← read).1.probes then
       let lines := glyphBoxes 400 false h {} 0 0 node.width node.height node.depth
       let key := s!"{size} {node.width} {node.height} {node.depth} {src}"
       let row := "MATH " ++ ";".intercalate lines.toList ++ "|" ++ key
       modify fun s => { s with doc := { s.doc with probes := s.doc.probes.push row } }
     return node
-  katexFormula at_ src display
+  coloredFormula (← katexFormula at_ src display)
 
 /-- An inline formula added to the end of the horizontal list.
 
@@ -1177,7 +1228,7 @@ def inlineFormula (at_ : Tok) (src : String) : M Unit := do
   let size := (← vars).key.size
   let penalties := (← get).hmode && (← get).boxes.isEmpty
   match ← texFormulaTree at_ src false penalties with
-  | none => push (← katexFormula at_ src false)
+  | none => push (← coloredFormula (← katexFormula at_ src false))
   | some (h, fs, src) =>
     push (.kern 0 .explicit)
     let mut part : Array LeAnTeX.TeXMath.Node := #[]
@@ -1186,18 +1237,18 @@ def inlineFormula (at_ : Tok) (src : String) : M Unit := do
       match n with
       | .glue g st =>
         if !part.isEmpty then
-          push (mathChunk fs part size (if first then src else "") false); first := false
+          push (← coloredFormula (mathChunk fs part size (if first then src else "") false)); first := false
           part := #[]
         push (.penalty 10000)
         push (.glue g st)
       | .penalty p =>
         if !part.isEmpty then
-          push (mathChunk fs part size (if first then src else "") false); first := false
+          push (← coloredFormula (mathChunk fs part size (if first then src else "") false)); first := false
           part := #[]
         push (.penalty p)
       | n => part := part.push n
     if !part.isEmpty || first then
-      push (mathChunk fs part size (if first then src else "") false)
+      push (← coloredFormula (mathChunk fs part size (if first then src else "") false))
     push (.kern 0 .explicit)
   modify fun s => { s with sf := 1000 }
 
@@ -1252,13 +1303,19 @@ is the display width, with the formula centered and the number flush right. If n
 placement is that of TeX's `\eqno`: the formula moves left when the number will come nearer
 than its own width. -/
 def displayFormula (at_ : Tok) (src : String) (eqno : Option HNode := none)
-    (fullWidth : Bool := false) : M Unit := do
+    (fullWidth : Bool := false) (after : Array HNode := #[]) : M Unit := do
   startDisplayParagraph (at_.isCs "[")
   let wasH := (← get).hmode
   if wasH then endParagraph (display := true)
   let n ← formula at_ src true
   let v ← vars
-  let (w, h, d) := match n with | .math w h d _ _ => (w, h, d) | _ => (0, 0, 0)
+  let n := if after.isEmpty then n else
+    let content := #[n] ++ after
+    let (w, _, _, h, d) := measure content
+    .box w h d 0 content
+  let (w, h, d) := match n with
+    | .math w h d _ _ | .box w h d _ _ => (w, h, d)
+    | _ => (0, 0, 0)
   modify fun s => { s with cursor := s.cursor + 10 * 65536 }
   let y ← stack h d
   let line : Line :=

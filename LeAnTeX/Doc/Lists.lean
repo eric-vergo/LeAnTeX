@@ -360,7 +360,7 @@ def bibItem (at_ : Tok) : M Unit := do
   match opt with
   | some ts =>
     let txt ← expandText at_ ts
-    modifyDoc fun d => { d with labels := d.labels.push (bibKey key, txt) }
+    recordLabel (bibKey key) key txt
     -- `\item[\@biblabel{label}\hfill]`: the label left in its box
     inject at_ (#[csT "item" at_, Tok.char '[' 12 p, lb] ++ textToks at_ "[" ++ ts ++
       textToks at_ "]" ++ #[rb, Tok.char ']' 12 p])
@@ -372,7 +372,7 @@ def bibItem (at_ : Tok) : M Unit := do
 def bibCite (at_ : Tok) : M Unit := do
   let key ← readWord at_
   let txt ← theCounter at_ "enumiv"
-  modifyDoc fun d => { d with labels := d.labels.push (bibKey key, txt) }
+  recordLabel (bibKey key) key txt
 
 /-- `\cite[note]{a,b}`: `[1, 2]` or `[1, note]` from the labels of the previous pass. The keys
 are separated by `,\penalty\@m\ ` (LaTeX's `\@citex`). An unknown key prints a bold `?` and is

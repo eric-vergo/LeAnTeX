@@ -6,6 +6,7 @@ import LeAnTeX.OpenType
 import LeAnTeX.Layout.Display
 import LeAnTeX.Layout.Metrics
 import LeAnTeX.Data.InkBoxes
+import LeAnTeX.Text.Font
 
 /-!
 # Fonts for drawing a display list
@@ -422,5 +423,18 @@ def load (dir : System.FilePath) (names : List String) (base : FontSet := {}) :
   return ofBytes (files[·]?) names base
 
 end FontSet
+
+/-- One warning for each character of the display lists that no font of `fs` has. -/
+def missingGlyphs (fs : FontSet) (lists : Array DisplayList) : Array String := Id.run do
+  let mut seen : Std.HashSet Char := {}
+  let mut out : Array String := #[]
+  for list in lists do
+    for it in list.items do
+      if let .glyph face c .. := it then
+        if !seen.contains c && (fs.resolve face c).isNone then
+          seen := seen.insert c
+          out := out.push s!"no font has the character {Text.codePoint c}: SVG draws the \
+            missing-glyph box, and HTML leaves the character to a font of the browser"
+  return out
 
 end LeAnTeX.Backend

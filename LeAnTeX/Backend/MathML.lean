@@ -23,8 +23,13 @@ It contains:
   arrays, and text
 * font changes, as the Unicode mathematical alphanumeric characters.
 
-Spacing, colors, sizes, boxes and other presentational commands keep only their content. A
-phantom stays a phantom. The source is kept as an `application/x-tex` annotation.
+A `\not` is written as the negated relation: `∉` for `\not\in`. Text (`\text`,
+`\operatorname`) has the characters that text mode gives: hyphens and dashes, curly quotation
+marks, special letters, and letters composed with their accents.
+
+Spacing, colors, sizes, boxes and other presentational commands keep only their content, but
+`\colorbox` and `\fcolorbox` keep their background. A phantom stays a phantom. The source is kept
+as an `application/x-tex` annotation.
 
 Each part of the formula is in the math style (display, text, script or scriptscript, cramped
 or not) that the layout (`LeAnTeX.layout`) gives it. MathML Core gives most of these styles from
@@ -66,20 +71,23 @@ private def el (tag : String) (attrs : String) (body : String) : String :=
 /-- The character of an accent command, or of a stretchy arrow or brace, for `mover` and
 `munder` (the code points of KaTeX's `stretchy.ts`, MIT license, see `LICENSE-KaTeX`). -/
 def accentChar : String → String
-  | "\\hat" | "\\widehat" | "\\widecheck" => "^"
-  | "\\check" => "ˇ"
-  | "\\tilde" | "\\widetilde" | "\\utilde" => "~"
-  | "\\bar" | "\\overline" => "¯"
+  | "\\hat" | "\\widehat" | "\\^" => "^"
+  | "\\check" | "\\widecheck" | "\\v" => "ˇ"
+  | "\\tilde" | "\\widetilde" | "\\utilde" | "\\~" => "~"
+  | "\\bar" | "\\overline" | "\\=" => "¯"
   | "\\vec" | "\\overrightarrow" | "\\underrightarrow" | "\\xrightarrow" => "→"
   | "\\overleftarrow" | "\\underleftarrow" | "\\xleftarrow" => "←"
   | "\\overleftrightarrow" | "\\underleftrightarrow" => "↔"
-  | "\\dot" => "˙"
-  | "\\ddot" => "¨"
+  | "\\dot" | "\\." => "˙"
+  | "\\ddot" | "\\\"" => "¨"
   | "\\dddot" => "⃛"
-  | "\\acute" => "´"
-  | "\\grave" => "`"
-  | "\\breve" => "˘"
-  | "\\mathring" => "˚"
+  | "\\acute" | "\\'" => "´"
+  | "\\grave" | "\\`" => "`"
+  | "\\breve" | "\\u" => "˘"
+  | "\\mathring" | "\\r" => "˚"
+  | "\\H" => "˝"
+  | "\\c" => "¸"
+  | "\\textcircled" => "◯"
   | "\\overbrace" => "⏞"
   | "\\underbrace" => "⏟"
   | "\\overgroup" => "⏠"
@@ -165,12 +173,12 @@ def symbolToken (face : Option String) (group : Group) (text : String) : String 
   if ch.isEmpty then ""
   else if ch.all (fun c => (digitBase c).isSome || (group == .textord && c == '.')) then
     el "mn" "" (escape value)
-  else if group.isAtom || isOperatorChar ch then el "mo" "" (escape ch)
+  else if group.isAtom || isOperatorChar ch then el "mo" "" (escapeContent ch)
   else
     let attr := match face with
       | some f => if f == "Main-Regular" && ch.length == 1 then " mathvariant=\"normal\"" else ""
       | none => ""
-    el "mi" attr (escape value)
+    el "mi" attr (escapeContent value)
 
 /-- The glyph of a delimiter. Only in a delimiter position do comparison signs denote
 angle brackets. -/
@@ -180,15 +188,127 @@ private def fenceChar (d : String) : String := symbolChar (normalizeDelim d)
 def fence (d : String) (attrs : String := " fence=\"true\"") : String :=
   if d == "." || d.isEmpty then "" else el "mo" attrs (escape (fenceChar d))
 
-/-- The plain text of nodes (for `\text` and `\operatorname`). -/
-def plainText : Nat → Array Node → String
-  | 0, _ => ""
-  | fuel + 1, ns => String.join <| ns.toList.map fun
-    | .sym _ _ g t => if g == .spacing then " " else symbolChar t
-    | .ordgroup _ _ b _ | .text _ _ b _ | .styling _ _ _ _ b | .sizing _ _ _ b
-    | .color _ _ _ b | .mclass _ _ _ b _ => plainText fuel b
-    | .font _ _ _ b => plainText fuel #[b]
-    | _ => ""
+/-- The combining mark of an accent command of text mode, if there is one. -/
+def combiningAccent? : String → Option Char
+  | "\\'" => some '\u0301' | "\\`" => some '\u0300' | "\\^" => some '\u0302'
+  | "\\~" => some '\u0303' | "\\=" => some '\u0304' | "\\u" => some '\u0306'
+  | "\\." => some '\u0307' | "\\\"" => some '\u0308' | "\\r" => some '\u030A'
+  | "\\H" => some '\u030B' | "\\v" => some '\u030C' | "\\c" => some '\u0327'
+  | "\\textcircled" => some '\u20DD'
+  | _ => none
+
+/-- The letters with accents that KaTeX's table of Unicode symbols takes apart, by the letter with
+its combining marks. -/
+private def composedLetters : Std.HashMap String String :=
+  Tables.unicodeSymbols.fold (init := {}) fun m composed parts => m.insert parts composed
+
+/-- A letter with a combining mark after it: one character if Unicode has it. A dotless letter gets
+its dot back, because a letter with a mark above is composed from the letter with a dot. -/
+def withMark (base : String) (mark : Char) : String :=
+  let base := if mark == '\u0327' then base else
+    match base with | "ı" => "i" | "ȷ" => "j" | b => b
+  let parts := base.push mark
+  (composedLetters[parts]?).getD parts
+
+/-- The character of a symbol in text mode. A hyphen stays a hyphen, two and three hyphens become
+dashes, and quotation marks become curly, but not in typewriter text (`mono`), which has no
+ligatures. -/
+def textChar (mono : Bool) (name : String) : String :=
+  if mono && ["--", "---", "``", "''"].contains name then name
+  else match (Tables.textSymbols.get? name).bind (·.replace) with
+    | some r => r
+    | none => if name.startsWith "\\" then (name.drop 1).toString else name
+
+/-- The plain text of a node of text mode, or of a node in `\operatorname`. The result is `none`
+for a node that is not plain text, for example a formula. -/
+def nodeText? (mono : Bool) : Nat → Node → Option String
+  | 0, _ => none
+  | fuel + 1, n =>
+    let all := fun (mono : Bool) (b : Array Node) =>
+      b.foldlM (init := "") fun acc x => (acc ++ ·) <$> nodeText? mono fuel x
+    match n with
+    | .sym m _ g t =>
+      if g == .spacing then some " "
+      else if m == .text then some (textChar mono t)
+      -- the letters of an operator name are set in math mode, but its signs are those of text
+      else some (match symbolChar t with | "−" => "-" | "∗" => "*" | s => s)
+    | .ordgroup .text _ b _ => all mono b
+    | .text _ _ b f =>
+      if f == some "\\text" then all mono b else all (f == some "\\texttt") b
+    | .accent .text _ l _ _ b => do
+      let mark ← combiningAccent? l
+      let base ← nodeText? mono fuel b
+      guard (base.length == 1)
+      return withMark base mark
+    -- a space command, for example `\,` in the name of an operator
+    | .kern _ _ d => some (if d.number > 0 then " " else "")
+    | _ => none
+
+/-- The plain text of nodes (for `\text` and `\operatorname`), or `none` if a part of them is not
+plain text. -/
+def plainText? (mono : Bool) (ns : Array Node) : Option String :=
+  ns.foldlM (init := "") fun acc n => (acc ++ ·) <$> nodeText? mono 50 n
+
+/-- The characters that Unicode has for a relation with a stroke (U+0338) through it: its canonical
+compositions with that mark. -/
+def negatedChars : List (Char × Char) :=
+  "←→↔⇐⇔⇒∃∈∋∣∥∼≃≅≈=≡≍<>≤≥≲≳≶≷≺≻⊂⊃⊆⊇⊢⊨⊩⊫≼≽⊑⊒⊲⊳⊴⊵".toList.zip
+    "↚↛↮⇍⇎⇏∄∉∌∤∦≁≄≇≉≠≢≭≮≯≰≱≴≵≸≹⊀⊁⊄⊅⊈⊉⊬⊭⊮⊯⋠⋡⋢⋣⋪⋫⋬⋭".toList
+
+/-- A text with a stroke through its first character, as one character if Unicode has it. -/
+def negated (s : String) : String :=
+  match s.toList with
+  | [] => s
+  | c :: rest => String.ofList <| match negatedChars.lookup c with
+    | some n => n :: rest
+    | none => c :: '\u0338' :: rest
+
+/-- The symbol that `\not` strikes, with the stroke in it: the symbol itself, or the first one of a
+group or of a nucleus with scripts. The result is `none` if there is no such symbol. -/
+def negate? : Nat → Node → Option Node
+  | 0, _ => none
+  | fuel + 1, n =>
+    let first := fun (b : Array Node) => do
+      return #[← negate? fuel (← b[0]?)] ++ b.extract 1 b.size
+    match n with
+    | .sym m l g t =>
+      if g == .spacing then none
+      else some (.sym m l g (negated (if m == .math then symbolChar t else textChar false t)))
+    | .supsub m l (some b) x y => return .supsub m l (some (← negate? fuel b)) x y
+    | .ordgroup m l b s => return .ordgroup m l (← first b) s
+    | .mclass m l c b x => return .mclass m l c (← first b) x
+    | .htmlmathml m l h b => return .htmlmathml m l h (← first b)
+    | .font m l f b => return .font m l f (← negate? fuel b)
+    | .color m l c b => return .color m l c (← first b)
+    | _ => none
+
+/-- `true` for `\not`: the stroke U+0338 on its own. -/
+def isNot : Nat → Node → Bool
+  | 0, _ => false
+  | _ + 1, .sym _ _ _ t => t == "\u0338" || t == "\\not" || t == "\\@not"
+  | fuel + 1, .htmlmathml _ _ _ b | fuel + 1, .ordgroup _ _ b _ =>
+    match b with
+    | #[x] => isNot fuel x
+    | _ => false
+  | _, _ => false
+
+/-- Puts each `\not` into the symbol after it. A `\not` with no symbol after it stays. -/
+def mergeNot (ns : Array Node) : Array Node := Id.run do
+  let isNot := isNot 5
+  if !ns.any isNot then return ns
+  let mut out := #[]
+  let mut pending : Option Node := none
+  for n in ns do
+    if let some stroke := pending then
+      match negate? 20 n with
+      | some m =>
+        out := out.push m
+        pending := none
+        continue
+      | none => out := out.push stroke
+      pending := none
+    if isNot n then pending := some n else out := out.push n
+  return out ++ pending.toArray
 
 /-- The style that a MathML Core renderer computes for an element: `math-style` (from
 `displaystyle`), `math-depth` (from `scriptlevel`) and `math-shift` (compact for a cramped
@@ -318,7 +438,7 @@ a punctuation mark such as a factorial does not consume the preceding expression
 private def scriptBases (ns : Array Node) : Array Node := Id.run do
   let mut out : Array Node := #[]
   let mut stack : List (String × Nat) := []
-  for n in numbers ns do
+  for n in numbers (mergeNot ns) do
     match n with
     | .sym .math _ .open t | .delimsizing .math _ _ "mopen" t =>
       let glyph := fenceChar t
@@ -403,23 +523,23 @@ where
       | .sizing _ _ _ b => slotRow c.shown st.textOf b
       | .htmlmathml _ _ _ m => el "mrow" "" (row c m)
       | .tag _ _ b t => el "mrow" "" (row c b ++ row c t)
-      | .text _ _ b _ =>
+      | .text _ _ b f =>
         let b := textParts fuel b
+        let mono := f == some "\\texttt"
         -- runs of text as `mtext`; a formula inside the text (`$…$`) as MathML
-        if b.all (fun x => match x with | .sym .. => true | _ => false) then
-          el "mtext" "" (escape (plainText 50 b))
-        else
-          let parts := b.toList.splitBy fun x y => match x, y with
-            | .sym .., .sym .. => true
-            | _, _ => false
-          el "mrow" "" <| String.join <| parts.map fun p => match p with
-            | .sym .. :: _ => el "mtext" "" (escape (plainText 50 p.toArray))
-            | _ => row c p.toArray
-      | .verb _ _ b _ => el "mtext" "" (escape b)
+        match plainText? mono b with
+        | some t => el "mtext" "" (escapeContent t)
+        | none =>
+          let parts := b.toList.splitBy fun x y =>
+            (nodeText? mono 50 x).isSome && (nodeText? mono 50 y).isSome
+          el "mrow" "" <| String.join <| parts.map fun p => match plainText? mono p.toArray with
+            | some t => el "mtext" "" (escapeContent t)
+            | none => row c p.toArray
+      | .verb _ _ b _ => el "mtext" "" (escapeContent b)
       | .operatorname _ _ b _ _ _ =>
-        if b.all (fun x => match x with | .sym .. => true | _ => false) then
-          el "mi" "" (escape (plainText 50 b))
-        else el "mrow" "" (row c b)
+        match plainText? false b with
+        | some t => el "mi" "" (escapeContent t)
+        | none => el "mrow" "" (row c b)
       | .font _ _ f b => el "mrow" "" (rawRow { c with face := some (fontFace f) } fuel #[b])
       | .supsub _ _ base sup sub =>
         let limits := limitsIn st base
@@ -504,8 +624,22 @@ where
           el "mtr" "" (if left == some true then label ++ cells else cells ++ label)
       | .phantom _ _ b => el "mphantom" "" (row c b)
       | .vphantom _ _ b => el "mphantom" "" (row c #[b])
-      | .enclose _ _ l _ _ b =>
+      | .enclose _ _ l background border b =>
+        if l == "\\colorbox" || l == "\\fcolorbox" then
+          -- the padding of 3 pt and the frame are those of KaTeX's `enclose.ts`
+          let color := fun (c : Option String) => (c.bind cssColor?).getD ""
+          let fill := match color background with
+            | "" => ""
+            | v => s!" mathbackground=\"{escape v}\""
+          let frame := match color border with
+            | "" => ""
+            | v => s!" style=\"border: 0.04em solid {escape v}\""
+          el "mpadded" (s!" width=\"+6pt\" height=\"+6pt\" lspace=\"3pt\" voffset=\"3pt\"" ++
+            (if l == "\\fcolorbox" then frame else "") ++ fill) (row c #[b])
+        else
         let kind := match l with
+          | "\\angl" => "actuarial"
+          | "\\phase" => "phasorangle"
           | "\\cancel" => "updiagonalstrike"
           | "\\bcancel" => "downdiagonalstrike"
           | "\\xcancel" => "updiagonalstrike downdiagonalstrike"

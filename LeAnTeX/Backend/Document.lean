@@ -87,7 +87,7 @@ def vItems (fonts : Array (FontInfo × Int)) (items : Array VNode) (g : GlueSet)
       | .hbox _ bh _ s c gl =>
         let c' := expandLeaders fonts c gl (x + s) (x + s)
         let gl' := if c'.size != c.size then ({} : GlueSet) else gl
-        acc := placeNodes fonts 64 c' gl' (x + s) (top + bh) 0 acc
+        acc := placeNodes fonts (listLevels c') c' gl' (x + s) (top + bh) 0 acc
       | .vbox bw _ _ s c gl =>
         let (its, fs) := vItems fonts c gl (x + s) top bw fuel
         let offset := acc.1.size
@@ -101,10 +101,11 @@ def vItems (fonts : Array (FontInfo × Int)) (items : Array VNode) (g : GlueSet)
 /-- One page as a display list (see the module docstring). Its width is the width of the paper,
 its depth is the height of the paper, and one line holds all items. -/
 def pageDisplayList (fonts : Array (FontInfo × Int)) (p : Page) : DisplayList :=
-  let (items, forms) := vItems fonts p.body.content p.body.glue p.bodyX p.bodyY p.body.width 64
+  let (items, forms) := vItems fonts p.body.content p.body.glue p.bodyX p.bodyY p.body.width
+    (VNode.levels p.body.content)
   let (items, forms) := match p.foot with
     | some (.hbox _ _ _ _ c gl) =>
-      placeNodes fonts 64 c gl p.footX p.footY 0 (items, forms)
+      placeNodes fonts (listLevels c) c gl p.footX p.footY 0 (items, forms)
     | _ => (items, forms)
   { width := ⟨p.width⟩, height := 0, depth := ⟨p.height⟩, items, formulas := forms,
     lines := #[{ start := 0, stop := items.size, width := ⟨p.width⟩, height := 0,
@@ -143,6 +144,12 @@ def svgCombined (fs : FontSet) (r : DocResult) (title : String := "") : String :
     y := y + p.height + pageGap
   out := out.push "</svg>"
   return "\n".intercalate out.toList
+
+/-- The warnings of a document and of the fonts that draw it: a character of a page, in text or in
+a formula, that no font of `fs` has gets one warning. -/
+def documentWarnings (fs : FontSet) (r : DocResult) : Array String :=
+  r.warnings.filter (!Text.isMissingWarning ·) ++
+    missingGlyphs fs (r.pages.map (pageDisplayList r.fonts))
 
 /-- Options of the HTML views of a document. -/
 structure HtmlDocOptions where

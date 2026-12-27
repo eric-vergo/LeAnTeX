@@ -1,0 +1,30 @@
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\newtheorem{theorem}{Theorem}
+\section{One}
+\section{Two}
+\begin{enumerate}
+\item First\label{item:first}
+\item Second
+\item Third
+\item Fourth
+\end{enumerate}
+\label{after:list}After a list the current label is that of the section, \ref{after:list}, and
+the item is \ref{item:first}.
+
+A note\footnote{The note\label{note}.}\label{after:note} keeps its own label, \ref{note}, and the
+text after it has \ref{after:note}.
+\begin{theorem}\label{thm}
+A statement.
+\end{theorem}
+\label{after:theorem}The theorem is \ref{thm} and the text after it has \ref{after:theorem}.
+\begin{equation}
+a = b\label{eq}
+\end{equation}
+\label{after:equation}The equation is \eqref{eq} and the text after it has \ref{after:equation}.
+\begin{equation*}
+c = d\label{unnumbered}
+\end{equation*}
+An equation without a number has the label outside it, \ref{unnumbered}.
+\end{document}

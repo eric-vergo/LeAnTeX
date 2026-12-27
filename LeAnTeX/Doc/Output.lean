@@ -55,7 +55,7 @@ def inch : Int := 4736286
 * the foot line (a horizontal box) with its left edge and baseline
 * the anchors (labels) that the page holds. -/
 structure Page where
-  /-- The page counter's value. -/
+  /-- The value of the page counter (`\c@page`) when LaTeX ships the page. -/
   number : Int
   /-- The page number as printed. -/
   text : String
@@ -77,6 +77,9 @@ structure Page where
   footY : Int := 0
   /-- The anchors on the page. -/
   anchors : Array String := #[]
+  /-- The uses of the page counter on the page: the key of each anchor (`PageOp.read`) and the
+  value of the counter there. -/
+  numbers : Array (String × Int) := #[]
   deriving Inhabited
 
 /-- The footnote rule (LaTeX's `\footnoterule`) for a column width. -/
@@ -127,16 +130,6 @@ def makeColumn (cp : ClassParams) (p : PageOut) (colWidth : Int) (floats : Array
 where
   /-- The insertion class of footnotes. -/
   footnoteClass : Nat := 254
-
-/-- The anchors (labels) in a vertical list and in the lists nested in it, to a depth of `fuel`
-levels. -/
-def anchorsOf (items : Array VNode) : Nat → Array String
-  | 0 => #[]
-  | fuel + 1 => items.foldl (init := #[]) fun acc n => match n with
-    | .label k => acc.push k
-    | .vbox _ _ _ _ c _ => acc ++ anchorsOf c fuel
-    | .ins _ c _ _ _ => acc ++ anchorsOf c fuel
-    | _ => acc
 
 /-- A line placed on a page. It has its left edge and baseline, its box, its text, and if it
 holds a formula. The text has the characters, a space for each visible glue, and formulas as
@@ -198,7 +191,7 @@ def hLines (nodes : Array HNode) (g : GlueSet) (x y : Int) : Nat → Array Place
       match n with
       | .box w h d s c =>
         if holdsText c then
-          let (t, m) := hText c 64
+          let (t, m) := hText c (listLevels c)
           out := out.push { x := cx, y := y + s, w, h, d, text := t, math := m }
         else out := out ++ hLines c {} cx (y + s) fuel
         cx := cx + w
@@ -220,7 +213,7 @@ def vLines (items : Array VNode) (g : GlueSet) (x y : Int) : Nat → Array Place
       match items[i] with
       | .hbox w h d s c gl =>
         if holdsText c then
-          let (t, m) := hText c 64
+          let (t, m) := hText c (listLevels c)
           out := out.push { x := x + s, y := top + h, w, h, d, text := t, math := m }
         else out := out ++ hLines c gl (x + s) (top + h) fuel
       | .vbox _ _ _ s c gl => out := out ++ vLines c gl (x + s) top fuel
@@ -230,11 +223,11 @@ def vLines (items : Array VNode) (g : GlueSet) (x y : Int) : Nat → Array Place
 /-- Every line on a page, in the order that TeX ships them: the lines of the body, then the
 lines of the foot. -/
 def Page.lines (p : Page) : Array PlacedLine :=
-  let body := vLines p.body.content p.body.glue p.bodyX p.bodyY 64
+  let body := vLines p.body.content p.body.glue p.bodyX p.bodyY (VNode.levels p.body.content)
   match p.foot with
   | some (.hbox w h d _ c _) =>
     if holdsText c then
-      let (t, m) := hText c 64
+      let (t, m) := hText c (listLevels c)
       body.push { x := p.footX, y := p.footY, w, h, d, text := t, math := m }
     else body
   | _ => body

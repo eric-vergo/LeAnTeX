@@ -1,0 +1,29 @@
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+Numbered rows, flush left and right
+\begin{flalign}
+a &= b \label{x}\\
+c + d &= e + f + g \label{y}
+\end{flalign}
+and two pairs of columns, \eqref{x} and \eqref{y},
+\begin{flalign}
+a &= b & c &= d \\
+e + f &= g & h &= i + j \notag
+\end{flalign}
+and three pairs without numbers
+\begin{flalign*}
+a &= b & c &= d & u &= v \\
+e + f &= g & h &= i + j & w &= z
+\end{flalign*}
+and one pair without numbers
+\begin{flalign*}
+a &= b \\
+c + d &= e
+\end{flalign*}
+and a last equation
+\begin{equation}
+x = y
+\end{equation}
+after them.
+\end{document}

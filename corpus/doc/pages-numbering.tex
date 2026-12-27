@@ -1,0 +1,15 @@
+\documentclass{article}
+\begin{document}
+\pagenumbering{roman}
+Front matter, page \thepage\ and \pageref{front}.\label{front}
+\newpage
+More front matter, page \thepage.
+\newpage
+\pagenumbering{arabic}
+The text, page \thepage, after the front matter on \pageref{front}.
+\newpage
+\renewcommand{\thepage}{A-\arabic{page}}
+An appendix, page \thepage.\label{app}
+\newpage
+Its second page, \thepage, after \pageref{app}.
+\end{document}

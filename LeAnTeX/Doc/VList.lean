@@ -91,7 +91,47 @@ def discardable : VNode → Bool
   | glue .. | kern _ | penalty _ => true
   | _ => false
 
+/-- The first character of the key of an anchor that only the page numbering reads
+(`PageOp`). A label of the source cannot have this character. -/
+def silentPrefix : Char := '\n'
+
+/-- `true` for an item that records something about the page and that TeX does not have in its
+list: the anchor of a `PageOp`, and the mark `@notop` of the title. The commands that look at
+the last item of a list, and the breakpoints of the page builder, look past such an item. -/
+def silent : VNode → Bool
+  | label k => k.toList.head? == some silentPrefix
+  | mark t => t == "@notop"
+  | _ => false
+
+/-- The last item before index `n` of a list that is not silent. -/
+def lastBefore? (l : Array VNode) (n : Nat) : Option VNode := Id.run do
+  for i in [0:min n l.size] do
+    let some x := l[min n l.size - 1 - i]? | break
+    if !x.silent then return some x
+  return none
+
+/-- How deep lists are nested in an item: 0 for an item that holds no list. The lists of a
+horizontal box count too. -/
+def nesting : VNode → Nat
+  | hbox _ _ _ _ c _ => listLevels c
+  | vbox _ _ _ _ c _ | ins _ c _ _ _ =>
+    1 + c.attach.foldl (fun m ⟨n, _⟩ => max m n.nesting) 0
+  | _ => 0
+
+/-- The levels of a vertical list and of the lists nested in it (see `listLevels`). -/
+def levels (l : Array VNode) : Nat := l.foldl (fun m n => max m n.nesting) 0 + 1
+
 end VNode
+
+/-- The anchors (labels) in a vertical list and in the lists nested in it, to a depth of `fuel`
+levels. -/
+def anchorsOf (items : Array VNode) : Nat → Array String
+  | 0 => #[]
+  | fuel + 1 => items.foldl (init := #[]) fun acc n => match n with
+    | .label k => acc.push k
+    | .vbox _ _ _ _ c _ => acc ++ anchorsOf c fuel
+    | .ins _ c _ _ _ => acc ++ anchorsOf c fuel
+    | _ => acc
 
 /-- The natural measures of a vertical list, as TeX's `vpack` takes them:
 

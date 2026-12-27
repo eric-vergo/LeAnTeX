@@ -120,6 +120,26 @@ def checks (fonts : Fonts) : Array (String × Bool) :=
       cssColor? "url(#a)" == none && cssColor? "" == none),
     ("escape: markup characters become entities", escape hostile ==
       "a &lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;q&quot; &#39;a&#39; b"),
+    ("missing glyphs: the HTML keeps a character that no font has, in a font of the browser",
+      let page := html "A 日本 Б ☃ B"
+      has page "ltx-x\"" && has page ">日本 </span>" && has page ">☃ </span>" && has page "font-family: serif"),
+    ("missing glyphs: SVG and HTML, of text and of formulas, tell each such character one time",
+      [false, true].all fun html =>
+        (match renderWithWarnings fonts "A 日本 \\textbf{日}" { html } with
+          | .ok (_, ws) => ws.size == 2 && has ws[0]! "U+65E5" && has ws[1]! "U+672C"
+          | .error _ => false) &&
+        (match renderWithWarnings fonts "x+\\text{☃}" { html, math := true } with
+          | .ok (_, ws) => ws.size == 1 && has ws[0]! "U+2603"
+          | .error _ => false)),
+    ("rules: a rule without a positive size is not drawn",
+      let rules := fun (s : String) =>
+        (s.splitOn "<rect").length - 1
+      [svg, html].all fun (out : String → String) =>
+        let s := out "a\\rule{-10pt}{5pt}b \\rule{5pt}{-9pt}c \\rule{5pt}{4pt}"
+        !has s "width=\"-" && !has s "height=\"-" && rules s == rules (out "\\rule{5pt}{4pt}")),
+    ("DICT operands: a real number is truncated toward zero",
+      OpenType.DictNum.toInt (.real (-98304)) == -1 &&
+        OpenType.DictNum.toInt (.real 98304) == 1),
     ("escape: characters XML cannot carry are dropped",
       escape (String.ofList ['a', Char.ofNat 1, 'b', Char.ofNat 0xFFFE]) == "ab"),
     ("fragment comments stay out of titles and alternatives",
@@ -539,7 +559,37 @@ def mathMLChecks : Array (String × Bool) :=
       has (m "\\underbrace{a}_{b}") "<munder><mrow><munder>"),
     ("mathml: a formula inside text", has (m "\\text{a $\\frac{b}{c}$}") "<mfrac>"),
     ("mathml: an operator name with an accent under it",
-      has (m "\\varinjlim_{a}") "<mi>l</mi><mi>i</mi><mi>m</mi>")]
+      has (m "\\varinjlim_{a}") "<mi>l</mi><mi>i</mi><mi>m</mi>"),
+    ("mathml: hyphens, dashes and quotation marks in text",
+      has (m "\\text{well-known}") "<mtext>well-known</mtext>" &&
+        has (m "\\operatorname{ess-sup}") "<mi>ess-sup</mi>" &&
+        has (m "\\text{a--b --- ``r''}") "<mtext>a–b — “r”</mtext>" &&
+        has (m "\\texttt{a--b}") "<mtext>a--b</mtext>"),
+    ("mathml: letters with accents and special letters in text",
+      has (m "\\text{Poincaré, \\v{C}ech, Erd\\H{o}s, gar\\c con, na\\\"\\i ve, \\ss\\ae\\o}")
+          "<mtext>Poincaré, Čech, Erdős, garçon, naïve, ßæø</mtext>" &&
+        has (m "\\text{x \\textbf{b\\'e} $y$}") "<mtext>x bé </mtext>"),
+    ("mathml: \\not is in the relation that it negates",
+      [("a\\not\\in B", "<mo>∉</mo>"), ("a\\not= b", "<mo>≠</mo>"),
+        ("a\\not\\subset B", "<mo>⊄</mo>"), ("a\\not\\equiv b", "<mo>≢</mo>"),
+        ("a\\not\\leq^2 b", "<msup><mrow><mo>≰</mo></mrow>"),
+        ("a\\not\\prec b", "<mo>⊀</mo>"), ("a\\not\\lessapprox b", "<mo>⪅\u0338</mo>")].all
+          fun (src, want) => has (m src) want),
+    ("mathml: a pair of a relation and U+0338 is the canonical composition of Unicode",
+      negatedChars.length == 44 && negated "∈" == "∉" && negated "⊵" == "⋭" &&
+        negated "R" == "R\u0338"),
+    ("mathml: no element starts with a combining mark, which would join its tag",
+      ["\\not", "\\not\\frac{a}{b}", "a\\not", "\\text{\u0338}"].all fun src =>
+        !(has (m src) ">\u0338") && ((mathML src).toOption.isNone || has (m src) "&#x338;")),
+    ("mathml: \\widecheck and \\check are the same accent",
+      has (m "\\widecheck{x}") "<mo>ˇ</mo>" && has (m "\\check{x}") "<mo>ˇ</mo>"),
+    ("mathml: each enclosure has its own notation",
+      has (m "\\angl{n}") "<menclose notation=\"actuarial\">" &&
+        has (m "\\phase{n}") "<menclose notation=\"phasorangle\">" &&
+        has (m "\\boxed{n}") "<menclose notation=\"box\">" &&
+        !has (m "\\colorbox{red}{x}") "menclose" &&
+        has (m "\\colorbox{red}{x}") "mathbackground=\"red\"" &&
+        has (m "\\fcolorbox{red}{#aabbcc}{x}") "border: 0.04em solid red\" mathbackground=\"#aabbcc\"")]
 
 /-- The expanded alternative must draw the original formula, including overlays and nested
 SVG paths. Check the actual HTML label and copy text against the alternative being replayed. -/

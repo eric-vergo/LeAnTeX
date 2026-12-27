@@ -79,6 +79,8 @@ structure FontInfo where
   /-- `true` if the text is set in the small capitals of the font (its `smcp` feature, before
   the ligatures). -/
   smallCaps : Bool := false
+  /-- The color of the text (`#rrggbb`), if it has one. -/
+  color : Option String := none
 
 /-- The height and depth of the tight box of glyph `g` in font units, none below 0. An outline
 that cannot be read gives an empty box. -/
@@ -339,10 +341,28 @@ structure FontKey where
   shape : Shape := .upright
   /-- The size, in sp. -/
   size : Int := 10 * 65536
+  /-- The color of the text (`#rrggbb`), if it has one. The font is the same for each color, and
+  the resolver is asked for a key without a color. -/
+  color : Option String := none
   deriving BEq, Hashable, Inhabited, Repr
 
 /-- How the caller names fonts: the font to use for a key, or `none` if there is no such font.
 `none` is an error when text uses that key. -/
 abbrev FontResolver := FontKey → Option FontInfo
+
+/-- A character as `U+` and its number in hexadecimal, with at least four digits. -/
+def codePoint (c : Char) : String :=
+  let s := (String.ofList (Nat.toDigits 16 c.toNat)).toUpper
+  "U+" ++ String.ofList (List.replicate (4 - s.length) '0') ++ s
+
+/-- The warning for a character that a font of the text does not have (TeX's "Missing
+character"). -/
+def missingWarning (font : String) (c : Char) : String :=
+  s!"the font {font} has no character {codePoint c}"
+
+/-- `true` for a warning of the form `missingWarning`. A back end with its fonts says more about
+such a character (`LeAnTeX.Backend.missingGlyphs`). -/
+def isMissingWarning (w : String) : Bool :=
+  w.startsWith "the font " && (w.splitOn " has no character U+").length > 1
 
 end LeAnTeX.Text

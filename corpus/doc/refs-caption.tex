@@ -1,0 +1,19 @@
+\documentclass{article}
+\begin{document}
+First page, with a figure on page \pageref{fig} and a cell on page \pageref{cell}.
+\newpage
+\begin{figure}[h]
+\centering
+FIGURE
+\caption{A short caption\label{fig}}
+\end{figure}
+Figure \ref{fig} is above this line.
+
+\section{Table}
+\begin{tabular}{lp{4cm}}
+left & A cell\label{cell} with a paragraph of its own, which has more than one line.\\
+last & row
+\end{tabular}
+
+The cell is on page \pageref{cell}, in section \ref{cell}.
+\end{document}

@@ -245,10 +245,13 @@ def pictureParts (fs : FontSet) (dl : DisplayList) (opts : SvgOptions) :
           let m := s!"{a} 0 {c} {ky} {ptText (lx + sp x + dx)} {ptText (ly + sp y + dy)}"
           body := body.push (.inl { ref := id, matrix := m, fill := col })
       | .rule x y w h col _ =>
+        -- TeX draws nothing for a rule without a positive size, and SVG permits no negative one
+        if sp w ≤ 0 || sp h ≤ 0 then continue
         body := body.push (.inr s!"<rect{attr "x" (ptText (lx + sp x))}\
           {attr "y" (ptText (ly + sp y))}{attr "width" (ptText (sp w))}\
           {attr "height" (ptText (sp h))}{fillAttr col}/>")
       | .path data vb par x y w h clip col _ =>
+        if sp w ≤ 0 || sp h ≤ 0 then continue
         let (px, py) := (lx + sp x, ly + sp y)
         let inner := fun (ox oy : Int) =>
           s!"<svg{attr "x" (ptText (px - ox))}{attr "y" (ptText (py - oy))}\

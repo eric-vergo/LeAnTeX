@@ -24,8 +24,8 @@ The vertical commands are:
   forced break, as LuaLaTeX shows them.
 * `\pagebreak[n]` and `\nopagebreak[n]`: penalties -10000, -4n×… as in LaTeX's table (0, -51,
   -151, -301, -10000 and their negatives).
-* `\vfill`, `\vskip`, `\smallskip`, `\medskip`, `\bigskip`, `\addvspace`, `\pagestyle` and
-  `\thispagestyle`.
+* `\vfill`, `\vskip`, `\smallskip`, `\medskip`, `\bigskip`, `\addvspace`, `\pagestyle`,
+  `\thispagestyle` and `\pagenumbering`.
 -/
 
 namespace LeAnTeX.Text.Typeset
@@ -44,15 +44,6 @@ def readPriority (at_ : Tok) : M Nat := do
     | some n => if n ≤ 4 then return n else failAt at_ "Bad \\pagebreak priority"
     | none => failAt at_ "Bad \\pagebreak priority"
   | none => return 4
-
-/-- `\newpage`: ends the paragraph, then adds `\vskip -\pagedepth` (the last depth of the page,
-as LuaLaTeX shows it), `\vfil` and a forced break. -/
-def newPage : M Unit := do
-  endParagraph
-  pushV (.mark "@pagedepth")
-  pushV (.glue { stretch := 65536, stretchOrder := 1 } 0)
-  pushV (.penalty (-10000))
-  modify fun s => { s with vPrev := ignoreDepth }
 
 /-- `\begin{figure}[placement]` (and `table`): a nested vertical list for the body of the
 float, in the normal size and font, with the full column width. -/
@@ -121,8 +112,10 @@ def captionFit (at_ : Tok) : M Unit := do
       let nodes := #[fil, HNode.box w h d 0 c, fil]
       let (nat, st, sh, _, _) := measure nodes
       let g := hpackGlue nat v.p.hsize st sh
-      set { s with hmode := false, hlist := #[] }
+      set { s with hmode := false, hlist := #[], adjust := #[] }
       appendV (.hbox v.p.hsize h d 0 (freezeGlue nodes g) {})
+      -- the labels of the caption go after its line
+      for (_, n) in s.adjust do pushV n
     else
       set { s with hlist := s.hlist.pop ++ c }
       endParagraph
@@ -148,7 +141,7 @@ def beginEnv (at_ : Tok) : M Unit := do
     let depth := (← get).groups.size
     modifyDoc fun d => { d with envs := d.envs.push { name, depth } }
     if !(← beginNamed at_ name) then
-      failAt at_ s!"Environment {name} undefined"
+      undefinedName at_ s!"Environment {name} undefined"
 where
   /-- The beginning of the environment itself. The result is `true` if the environment is
 known. -/
@@ -167,12 +160,16 @@ known. -/
       return true
     if name == "proof" then
       beginProof at_
-      setEnd #[csT "leantex@qed" at_, csT "leantex@endlist" at_]
+      setEnd #[csT "leantex@endproof" at_, csT "leantex@endlist" at_]
       return true
-    if ["align", "align*", "gather", "gather*", "multline", "multline*"].contains name then
+    if ["align", "align*", "gather", "gather*", "multline", "multline*", "flalign", "flalign*",
+        "alignat", "alignat*"].contains name then
       alignEnv at_ name
       return true
-    if ["equation", "equation*", "displaymath", "flalign", "flalign*"].contains name then
+    if name == "eqnarray" || name == "eqnarray*" then
+      eqnArray at_ name
+      return true
+    if ["equation", "equation*", "displaymath"].contains name then
       equationEnv at_ name
       return true
     if name == "abstract" then
@@ -277,10 +274,9 @@ private def footnoteText (at_ : Tok) (mark : String) (body : Array Tok) : M Unit
   -- and the footnote's paragraphs made in it keep that value
   let club ← if (← get).clubMax then pure 10000 else pure (← vars).clubPenalty
   openFrame .footnote
-  modifyDoc fun d => { d with currentLabel := mark }
   modifyVars fun v =>
     { v with
-      clubPenalty := club
+      currentLabel := mark, clubPenalty := club
       key := { family := .roman, bold := false, shape := .upright, size := fs.size },
       baselineSkip := { width := fs.baseline }, interlinePenalty := 100,
       p := { v.p with hsize := cp.textWidth, leftSkip := {}, rightSkip := {} },
@@ -297,7 +293,8 @@ private def footnoteText (at_ : Tok) (mark : String) (body : Array Tok) : M Unit
 
 /-- `\footnote[n]{text}`:
 
-* The counter is stepped (or set).
+* The counter is stepped. A given `n` is the number of this mark only, and the counter keeps its
+  value.
 * The mark goes in the text after a `\nobreak`, and the space factor is kept.
 * The text becomes an insertion (LaTeX's `\@footnotetext` and the article class's
   `\@makefntext`). The insertion has the footnote size, `\interlinepenalty` 100 and the full
@@ -306,15 +303,19 @@ private def footnoteText (at_ : Tok) (mark : String) (body : Array Tok) : M Unit
 def footnote (at_ : Tok) (thanks : Bool := false) : M Unit := do
   let opt ← if thanks then pure none else readOptional?
   let body ← readArg at_
+  let before := (← docSt).counters.value "footnote"
   match opt with
   | some n =>
-    let v := ((tokText n).trimAscii.toString.toInt?).getD 0
+    let some v := (← expandText at_ n).trimAscii.toString.toInt?
+      | failAt at_ s!"Missing number (got '{tokText n}')"
     modifyDoc fun d => { d with counters := d.counters.set "footnote" v }
   | none => stepCounter at_ "footnote"
   let mark ← if thanks then do
       let v := (← docSt).counters.value "footnote"
       pure ((NumberStyle.fnsymbol.format? v).getD "?")
     else theCounter at_ "footnote"
+  -- a given number is for this mark only
+  if opt.isSome then modifyDoc fun d => { d with counters := d.counters.set "footnote" before }
   if thanks then
     modifyDoc fun d => { d with steps := d.steps.modify (d.steps.size - 1) fun (n, _) =>
       (n, mark) }
@@ -355,8 +356,21 @@ def closeGroup (at_ : Tok) : M Unit := do
           let box := vpack content
           modifyDoc fun d => { d with floats := d.floats.modify idx fun f => { f with box } }
           adjustV (.float idx)
+        | .intertext =>
+          modifyDoc fun d => { d with aligns := d.aligns.modify (d.aligns.size - 1) fun a =>
+                                      { a with texts := a.texts.push content } }
+        | .qedSymbol =>
+          let line := content.findSome? fun n => match n with
+            | .hbox _ _ _ _ nodes _ => nodes.find? (fun n => n matches .box ..)
+            | _ => none
+          modifyDoc fun d => { d with proofs := d.proofs.modify (d.proofs.size - 1) fun p =>
+                                      { p with symbol := line } }
         | _ => pure ()
-  endGroup at_
+  if (← docSt).pageFormatSet then
+    let before ← pageFormat
+    endGroup at_
+    notePageFormat before
+  else endGroup at_
 
 /-- The end of an environment after its own end code: closes the group. -/
 def endEnvGroup (at_ : Tok) : M Unit := do
@@ -394,6 +408,20 @@ def probe (label : String) : M Unit := do
     belowdisplayskip={g v.belowDisplaySkip} abovedisplayshortskip={g v.aboveDisplayShortSkip} \
     belowdisplayshortskip={g v.belowDisplayShortSkip}"
   modifyDoc fun d => { d with probes := d.probes.push line }
+
+/-- The color argument of `\color` and `\textcolor`, with its optional model, as `#rrggbb`. The
+packages `color` and `xcolor` define these commands. -/
+def readColor (at_ : Tok) : M String := do
+  let d ← docSt
+  if !(d.packages.contains "color" || d.packages.contains "xcolor") then
+    failAt at_ "Colors need \\usepackage{xcolor} or \\usepackage{color}"
+  let model ← readOptional?
+  let value ← readWord at_
+  let c := match model.map fun m => (tokText m).trimAscii.toString with
+    | none | some "named" => Color.eval? d.colors value
+    | some m => Color.ofModel? m value
+  let some c := c | failAt at_ s!"Undefined color '{value}'"
+  return c.toHex
 
 /-- An alignment tab `&` (only inside a table). -/
 def alignTab (at_ : Tok) : M Unit := nextCell at_
@@ -448,15 +476,103 @@ def docCommand (t : Tok) (name : String) : M Bool := do
   | "theoremstyle" =>
     let st ← readWord t
     modifyDoc fun d => { d with theoremStyle := st }
-  | "leantex@qed" | "qed" => qed t
+  | "leantex@intertext" =>
+    -- opens the list of an `\intertext`; the group closes it (`closeGroup`)
+    openFrame .intertext
+    modify fun s => { s with noIndent := true }
+  | "leantex@alignrows" => alignRows t
+  | "protect" => pure ()
+  | "qed" => qed t
+  | "leantex@endproof" => endProof t
+  | "leantex@openbox" => push (← openBox)
+  | "leantex@qedframe" =>
+    -- opens the list of a `\qedsymbol`; the group closes it (`closeGroup`)
+    openFrame .qedSymbol
+    modify fun s => { s with noIndent := true }
+  | "qedhere" => qedHere t
+  | "[" => if d.documentMode then bracketDisplay t else return false
+  | "DeclareMathOperator" =>
+    let star ← readStar
+    let name ← readMacroName t
+    let body ← readArg t
+    if (← vars).macros.contains name then failAt t s!"Command \\{name} already defined"
+    let body := textToks t (if star then "\\operatorname*" else "\\operatorname") ++
+      #[Tok.char '{' 1 t.pos] ++ body ++ #[Tok.char '}' 2 t.pos]
+    modifyVars fun v => { v with macros := v.macros.insert name { params := 0, body } }
+  | "numberwithin" =>
+    let style ← readOptional?
+    let name ← readWord t
+    let within ← readWord t
+    needCounter t name
+    needCounter t within
+    if name == within || ((← docSt).counters.allWithin name).contains within then
+      failAt t s!"Counter '{within}' is within '{name}' already"
+    modifyDoc fun d => { d with counters := d.counters.addReset name within }
+    let body := #[csT ("the" ++ within) t] ++ textToks t "." ++
+      style.getD #[csT "arabic" t] ++ textToks t ("{" ++ name ++ "}")
+    modifyVars fun v => { v with macros := v.macros.insert ("the" ++ name) { params := 0, body } }
+  | "part" => part t
+  | "leantex@afterpart" => afterPart t
+  | "leantex@nobreakv" => pushV (.penalty 10000)
+  | "appendix" =>
+    endParagraph
+    for c in ["section", "subsection"] do setCounter c 0
+    let body := tokenize "\\Alph{section}"
+    modifyVars fun v => { v with macros := v.macros.insert "thesection" { params := 0, body } }
+  | "S" | "textsection" => addChar '§'
+  | "P" | "textparagraph" => addChar '¶'
+  | "color" =>
+    let c ← readColor t
+    flushRun
+    modifyVars fun v => { v with key := { v.key with color := some c } }
+    inject t #[csT "leantex@ignorespaces" t]
+  | "textcolor" =>
+    let c ← readColor t
+    let body ← readArg t
+    startParagraph
+    inject t (#[Tok.char '{' 1 t.pos, csT "leantex@setcolor" t, Tok.char '{' 1 t.pos] ++
+      textToks t c ++ #[Tok.char '}' 2 t.pos] ++ body ++ #[Tok.char '}' 2 t.pos])
+  | "leantex@setcolor" =>
+    let c ← readWord t
+    flushRun
+    modifyVars fun v => { v with key := { v.key with color := some c } }
+  | "definecolor" =>
+    let name ← readWord t
+    let model ← readWord t
+    let value ← readWord t
+    let c := if model == "named" then Color.eval? d.colors value else Color.ofModel? model value
+    let some c := c | failAt t s!"Bad color '{value}' of the model '{model}'"
+    modifyDoc fun d => { d with colors := d.colors.insert name c }
+  | "url" | "nolinkurl" | "path" =>
+    let pkgs := d.packages
+    if !(pkgs.contains "hyperref" || (pkgs.contains "url" && name != "nolinkurl")) then
+      return false
+    addressText (urlText (← readArg t))
+  | "href" =>
+    if !d.packages.contains "hyperref" then return false
+    let _ ← readArg t
+    let body ← readArg t
+    startParagraph
+    inject t (#[Tok.char '{' 1 t.pos] ++ body ++ #[Tok.char '}' 2 t.pos])
+  | "hypersetup" =>
+    if !d.packages.contains "hyperref" then return false
+    let _ ← readArg t
   | "leantex@null" =>
     if (← get).hmode then push (.box 0 0 0 0 #[]) else appendV (.hbox 0 0 0 0 #[] {})
   | "\uE001" =>
     startParagraph
-    let txt := unhex (← readWord t)
+    let word ← readWord t
+    let star := word.startsWith "*"
     beginGroup t
-    verbText txt
+    verbText (unhex (if star then (word.drop 1).toString else word)) (visible := star)
     endGroup t
+  | "\uE003" =>
+    -- a `comment` environment (LaTeX's `\@bsphack` and `\@esphack`): the spaces after it are
+    -- ignored if there is a space before it
+    if (← get).hmode then
+      flushRun
+      if let some (.glue ..) := (← get).hlist.back? then
+        inject t #[csT "leantex@ignorespaces" t]
   | "\uE000" =>
     -- `verbatim` (LaTeX's `\@verbatim`): a trivial list whose item starts the first line,
     -- `\vskip\parskip` (the list's, the outer `\parskip`) after the item, `\parskip` zero
@@ -501,7 +617,7 @@ def docCommand (t : Tok) (name : String) : M Bool := do
     let size := (← vars).key.size
     let (w, h, dp) ← ruleSpec t none none none
     startParagraph
-    push (.rule (w.getD 26214) (h.getD (size * 3 / 4)) (dp.getD (size / 4)))
+    push (← ruleNode (w.getD 26214) (h.getD (size * 3 / 4)) (dp.getD (size / 4)))
   | "newlength" =>
     let some (.cs reg _) := (← readArg t).toList.find? (!·.isSpace)
       | failAt t "Missing length register"
@@ -614,31 +730,31 @@ def docCommand (t : Tok) (name : String) : M Bool := do
     let n ← readWord t
     let v ← readNumberArg t
     needCounter t n
-    modifyDoc fun d => { d with counters := d.counters.set n v }
+    setCounter n v
   | "addtocounter" =>
     let n ← readWord t
     let v ← readNumberArg t
     needCounter t n
-    modifyDoc fun d => { d with counters := d.counters.add n v }
+    addToCounter n v
   | "stepcounter" => stepCounter t (← readWord t)
   | "refstepcounter" => refStepCounter t (← readWord t)
   | "value" =>
     let n ← readWord t
     needCounter t n
-    inject t (textToks t (toString ((← docSt).counters.value n)))
+    inject t (textToks t (toString (← counterValue n)))
   | "the" =>
     match ← next? with
     | some (.cs "value" _) =>
       let n ← readWord t
       needCounter t n
-      inject t (textToks t (toString ((← docSt).counters.value n)))
+      inject t (textToks t (toString (← counterValue n)))
     | some u => failAt u "\\the is supported before \\value only"
     | none => failAt t "Missing argument of \\the"
   | "arabic" | "roman" | "Roman" | "alph" | "Alph" | "fnsymbol" =>
     let n ← readWord t
     needCounter t n
     let st := (NumberStyle.ofName? name).getD .arabic
-    match st.format? ((← docSt).counters.value n) with
+    match st.format? (← counterValue n) with
     | some s => inject t (textToks t s)
     | none => failAt t "Counter too large"
   | "newpage" => newPage
@@ -658,7 +774,7 @@ def docCommand (t : Tok) (name : String) : M Bool := do
     let w ← dimOf t (← readArg t)
     let h ← dimOf t (← readArg t)
     startParagraph
-    push (.box w (h + raise) (max 0 (-raise)) 0 #[.rule w (h + raise) (-raise)])
+    push (.box w (h + raise) (max 0 (-raise)) 0 #[← ruleNode w (h + raise) (-raise)])
   | "pagebreak" =>
     let n ← readPriority t
     if (← get).hmode then
@@ -709,14 +825,22 @@ def docCommand (t : Tok) (name : String) : M Bool := do
     let st ← readWord t
     if st != "plain" && st != "empty" then
       failAt t s!"Page style '{st}' is not available (plain and empty are)"
-    modifyDoc fun d => { d with pageStyle := st }
+    let _ ← pageOp (.style st)
   | "thispagestyle" =>
     let st ← readWord t
     if st != "plain" && st != "empty" then
       failAt t s!"Page style '{st}' is not available (plain and empty are)"
-    let a ← newAnchor
-    adjustV (.label a)
-    modifyDoc fun d => { d with thisPageStyles := d.thisPageStyles.push (a, st) }
+    let _ ← pageOp (.thisStyle st)
+  | "pagenumbering" =>
+    -- the counter goes to 1, and `\thepage` prints it in the style, in every group
+    let st ← readWord t
+    if (NumberStyle.ofName? st).isNone then failAt t s!"Unknown page numbering '{st}'"
+    setCounter "page" 1
+    let before ← pageFormat
+    let m : Macro := { params := 0, body := tokenize s!"\\{st}\{page}" }
+    modify fun s => { s with groups := s.groups.map fun v =>
+      { v with macros := v.macros.insert "thepage" m } }
+    notePageFormat before
   | _ => return false
   return true
 where

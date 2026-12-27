@@ -55,20 +55,35 @@ def add (cs : Counters) (name : String) (v : Int) : Counters :=
   | some c => { table := cs.table.insert name { c with value := c.value + v } }
   | none => cs
 
-/-- Resets to zero the counters within `name`, and the counters within those, to a depth of
-`fuel` levels. -/
-def resetWithin (cs : Counters) (name : String) : Nat → Counters
-  | 0 => cs
-  | fuel + 1 =>
-    match cs.table.get? name with
-    | some c => c.resets.foldl (init := cs) fun acc r =>
-        (acc.set r 0).resetWithin r fuel
-    | none => cs
+/-- The counters within `name`, the counters within those and so on, each of them once. -/
+def allWithin (cs : Counters) (name : String) : Array String := Id.run do
+  let mut out : Array String := #[]
+  let mut seen : Std.HashSet String := {}
+  let next := fun (n : String) => ((cs.table.get? n).map (·.resets)).getD #[]
+  let mut todo := next name
+  for _ in [0:cs.table.size + 1] do
+    let mut new : Array String := #[]
+    for r in todo do
+      if seen.contains r then continue
+      seen := seen.insert r
+      out := out.push r
+      new := new ++ next r
+    if new.isEmpty then break
+    todo := new
+  return out
+
+/-- Makes the counter `within` reset the counter `name` (LaTeX's `\@addtoreset`). -/
+def addReset (cs : Counters) (name within : String) : Counters :=
+  match cs.table.get? within with
+  | some c =>
+    if c.resets.contains name then cs
+    else { table := cs.table.insert within { c with resets := c.resets.push name } }
+  | none => cs
 
 /-- Steps a counter (LaTeX's `\stepcounter`). The counter goes up by one, and every counter
 within it (and within those) goes to zero. -/
 def step (cs : Counters) (name : String) : Counters :=
-  (cs.add name 1).resetWithin name 16
+  (cs.allWithin name).foldl (init := cs.add name 1) fun acc r => acc.set r 0
 
 end Counters
 
@@ -124,7 +139,7 @@ def NumberStyle.format? (st : NumberStyle) (n : Int) : Option String :=
       else if n == 0 then some "" else none
   | .alphUpper => if 1 ≤ n && n ≤ 26 then some (Char.ofNat ('A'.toNat + n.toNat - 1)).toString
       else if n == 0 then some "" else none
-  | .fnsymbol => if n == 0 then some "" else fnSymbols[n.toNat - 1]?
+  | .fnsymbol => if n == 0 then some "" else if n < 0 then none else fnSymbols[n.toNat - 1]?
 
 /-- The answer of the previous pass for a reference, if there is a label with that key. The
 answer is the text of the label, or its page when `page` is `true`. -/

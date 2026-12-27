@@ -59,7 +59,8 @@ local function textOf(head, out)
           n.char ~= 0x201C and n.char ~= 0x201D then
         textOf(comps, out)
       else
-        out[#out + 1] = utf8.char(n.char)
+        -- character 32 of a font is the visible space of `\verb*`
+        out[#out + 1] = n.char == 32 and "␣" or utf8.char(n.char)
       end
     elseif n.id == RULE and os.getenv("PROBE_PAGE") and
         n.width == 0 and n.height == 1 and n.depth == 0 then
@@ -72,7 +73,10 @@ local function textOf(head, out)
   end
   return out
 end
-local function text(head) return (table.concat(textOf(head, {})):gsub("  +", " ")) end
+-- LaTeX centers a visible space in a box, with glue on both sides.
+local function text(head)
+  return (table.concat(textOf(head, {})):gsub(" ␣ ", "␣"):gsub("  +", " "))
+end
 
 local function hasGlyph(head)
   for n in node.traverse(head) do

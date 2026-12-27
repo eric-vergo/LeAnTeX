@@ -1,0 +1,163 @@
+/-
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+-/
+import LeAnTeX
+
+/-!
+# Rules of documents that have no page to compare
+
+The corpus documents compare the pages with those of LuaLaTeX. The checks here are about the
+other answers of the document layer: errors and their positions in the source, warnings, the
+stability of the references, colors, and text in deep boxes.
+
+## Main definitions
+
+* `DocRules.checks`: the checks, each with its name.
+* `DocRules.run`: runs them and gives the names of those that do not hold.
+-/
+
+namespace DocRules
+
+open LeAnTeX LeAnTeX.Backend LeAnTeX.Doc
+
+/-- A document of the class article with the packages of the checks and the given body. -/
+def article (body : String) : String :=
+  "\\documentclass{article}\\usepackage{amsmath,amsthm,graphicx,xcolor}\\begin{document}" ++
+    body ++ "\\end{document}"
+
+/-- `true` if `s` contains `t`. -/
+def has (s t : String) : Bool := (s.splitOn t).length > 1
+
+/-- The number of characters before the first `t` in `s`. -/
+def offsetOf (s t : String) : Nat := ((s.splitOn t).headD "").length
+
+/-- The head of a PNG file of 100 × 50 pixels, which is all that the size of an image needs. -/
+def widePng : ByteArray := ⟨#[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13,
+  0x49, 0x48, 0x44, 0x52, 0, 0, 0, 100, 0, 0, 0, 50, 8, 2, 0, 0, 0, 0, 0, 0, 0]⟩
+
+/-- A document of 9 pages whose page references change for several passes: their widths change
+the line breaks before the labels. -/
+def slowReferences (lines : Nat) : String :=
+  let refs := fun (k : Nat) => String.join (List.replicate 30 s!"\\pageref\{L{k}} ")
+  article <| "\\parindent=0pt " ++ String.join (List.replicate 8 "x\\newpage ") ++
+    "\n\n".intercalate ((List.range 7).map refs) ++ "\n\n" ++
+    String.join (List.replicate lines "y\n\n") ++
+    "\n\n".intercalate ((List.range 7).map fun k => s!"z\\label\{L{k}}") ++ "\n\n"
+
+/-- The checks. `fonts` are the fonts of the pages. -/
+def checks (fonts : Fonts) : Array (String × Bool) :=
+  let cfg : Text.Settings := { images := fun p => if p == "wide.png" then some widePng else none }
+  let run := fun (src : String) (passes : Nat) => typesetDocument src fonts.resolver cfg passes
+  let warnings := fun (body : String) =>
+    ((run (article body) defaultPasses).toOption.map (·.warnings)).getD #["no document"]
+  let duplicate := fun (body key : String) =>
+    (warnings body).filter (has · "multiply defined") == #[s!"Label '{key}' multiply defined"]
+  let error := fun (src : String) => match run src defaultPasses with
+    | .ok _ => none
+    | .error e => some e
+  let errorAt := fun (src name : String) =>
+    (error src).map (·.pos) == some (offsetOf src name)
+  let isError := fun (body : String) => (error (article body)).isSome
+  let items := fun (body : String) => match run (article body) defaultPasses with
+    | .ok r => r.pages.flatMap fun p => (pageDisplayList r.fonts p).items
+    | .error _ => #[]
+  let colorOf := fun (body : String) (c : Char) => (items body).findSome? fun
+    | .glyph _ d _ _ _ _ _ col _ => if d == c then some col else none
+    | _ => none
+  let imageSize := fun (options : String) =>
+    (items ("\\includegraphics[" ++ options ++ "]{wide.png}")).findSome? fun
+      | .image _ _ _ _ w h => some (w.raw.toNat, h.raw.toNat)
+      | _ => none
+  let slow := slowReferences 30
+  let deep := String.join (List.replicate 70 "\\mbox{") ++ "LOST" ++
+    String.join (List.replicate 70 "}")
+  #[("references: each \\pageref prints the page of its label, or a warning says that it can be \
+        wrong",
+      [slowReferences 30, slowReferences 31].all fun src => match run src defaultPasses with
+        | .ok r =>
+          let list := fun (p : Page) => (pageDisplayList r.fonts p).items.filterMap fun
+            | .glyph _ c .. => if c.isDigit then some c else none
+            | _ => none
+          -- the page numbers in the feet are digits also
+          let digits := String.ofList (r.pages.flatMap list).toList
+          let wanted := String.join (r.labels.toList.map fun (_, _, p) =>
+            String.join (List.replicate 30 p))
+          has digits wanted || r.warnings.any (has · "Label(s) may have changed")
+        | .error _ => false),
+    ("references: a last pass that changes them gives a warning, and `stable` is false",
+      match run slow 2, run slow defaultPasses with
+      | .ok a, .ok b =>
+        !a.stable && a.warnings.any (has · "not stable after 2 passes") &&
+          b.stable == !b.warnings.any (has · "not stable")
+      | _, _ => false),
+    ("references: an undefined key prints ?? and is named",
+      (warnings "See \\ref{nokey}.").contains "Reference 'nokey' undefined"),
+    ("labels: a second label of the same key is told, in text, equations and alignments",
+      duplicate "\\section{A}\\label{e}\\section{B}\\label{e}" "e" &&
+      duplicate "\\begin{equation}\\label{e}a\\end{equation}\\begin{equation}\\label{e}b\
+        \\end{equation}" "e" &&
+      duplicate "\\begin{align}a&=b\\label{e}\\\\c&=d\\label{e}\\end{align}" "e"),
+    ("errors: the position is in the source after a verbatim environment",
+      errorAt (article ("\\begin{verbatim}\n" ++ String.join (List.replicate 11 "a_b {c} % ") ++
+        "\n\\end{verbatim}\nText \\foo.")) "\\foo"),
+    ("errors: the position is in the source after \\verb and \\verb*",
+      errorAt (article "A \\verb|a b_c| and \\verb*|a b| and \\foo.") "\\foo"),
+    ("errors: `verbatim` in a comment after a line break is in the comment",
+      (error (article "a\\\\% \\begin{verbatim}\nb")).isNone),
+    ("errors: one run names every undefined command, at the place of the first",
+      let src := article "\\foo a \\baz b \\foo c \\qux"
+      match error src with
+      | some e => e.pos == offsetOf src "\\foo" &&
+          ["\\foo", "\\baz", "\\qux"].all (has e.message ·) &&
+          (e.message.splitOn "\\foo").length == 2
+      | none => false),
+    ("images: keepaspectratio fits the image in the box, and without it the image fills the box",
+      -- the factor of graphicx has five decimals, so the sides are not exact to the sp
+      (imageSize "width=100pt,height=100pt,keepaspectratio").any (fun (w, h) =>
+        w / 1000 == 6554 && h / 1000 == 3277) &&
+        imageSize "width=100pt,height=100pt" == some (6553600, 6553600)),
+    ("images: a scale that is not a positive number is an error",
+      ["-1", "abc", "0", ""].all fun s =>
+        isError ("\\includegraphics[scale=" ++ s ++ "]{wide.png}")),
+    ("colors: text, formulas and rules have the color, and it ends with its group",
+      let body := "\\textcolor{red}{a $q$ \\rule{5pt}{5pt}} {\\color{blue!50}c} d"
+      colorOf body 'a' == some (some "#ff0000") &&
+        colorOf body 'c' == some (some "#8080ff") &&
+        colorOf body 'd' == some none &&
+        (items body).any (fun
+          | .glyph _ g _ _ _ _ _ col _ => (g == 'q' || g == '𝑞') && col == some "#ff0000"
+          | _ => false) &&
+        (items body).any (fun
+          | .rule _ _ _ _ col _ => col == some "#ff0000"
+          | _ => false)),
+    ("colors: the values of the models",
+      (Color.ofModel? "rgb" "1,0.5,0").map (·.toHex) == some "#ff8000" &&
+        (Color.ofModel? "RGB" "255,128,0").map (·.toHex) == some "#ff8000" &&
+        (Color.ofModel? "HTML" "FF8000").map (·.toHex) == some "#ff8000" &&
+        (Color.ofModel? "gray" "0").map (·.toHex) == some "#000000" &&
+        (Color.ofModel? "rgb" "1,2,0").isNone && (Color.ofModel? "HTML" "FF80").isNone),
+    ("colors: an undefined color is an error", isError "\\textcolor{nocolor}{a}"),
+    ("counters: a counter within itself is an error",
+      isError "\\numberwithin{section}{section}" &&
+        isError "\\numberwithin{equation}{section}\\numberwithin{section}{equation}"),
+    ("boxes: text in 70 nested boxes is on the page",
+      let letters := (items deep).filterMap fun
+        | .glyph _ c .. => some c
+        | _ => none
+      has (String.ofList letters.toList) "LOST"),
+    ("fonts: a document names each character of text and formulas that no font has, one time",
+      match run (article "B 日本 C 日 \\textbf{日} $\\text{☃}$") defaultPasses with
+      | .ok r =>
+        let ws := documentWarnings fonts.set r
+        ["65E5", "672C", "2603"].all fun u => (ws.filter (has · s!"U+{u}")).size == 1
+      | .error _ => false)]
+
+/-- Runs the checks. The result is the names of those that do not hold. -/
+def run (fonts : Fonts) : IO (Array String) := do
+  let cs := checks fonts
+  let bad := cs.filter (!·.2)
+  IO.println s!"  rules of documents: {cs.size - bad.size} of {cs.size} hold"
+  return bad.map (s!"document rule: " ++ ·.1)
+
+end DocRules

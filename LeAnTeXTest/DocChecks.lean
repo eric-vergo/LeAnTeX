@@ -6,6 +6,7 @@ import LeAnTeX
 import LeAnTeXTest.FrontChecks
 import LeAnTeXTest.JsonParse
 import LeAnTeXTest.MathBoxChecks
+import LeAnTeXTest.DocRules
 
 /-!
 # Documents against LuaLaTeX
@@ -468,14 +469,16 @@ def fixtureToc (j : Json) : Array (Nat × String × String × String) := Id.run 
     if !(s.startsWith "\\contentsline") then continue
     let g := fixtureLabels.groups s
     let level := match (g[0]?.getD "").trimAscii.toString with
-      | "section" => 1 | "subsection" => 2 | "subsubsection" => 3 | "paragraph" => 4
+      | "part" => 0 | "section" => 1 | "subsection" => 2 | "subsubsection" => 3 | "paragraph" => 4
       | _ => 5
     let title := g[1]?.getD ""
     let (num, text) := if title.startsWith "\\numberline " then
         let rest := (title.drop "\\numberline ".length).toString
         let n := (fixtureLabels.groups rest)[0]?.getD ""
         (n, (rest.drop (n.length + 2)).toString)
-      else ("", title)
+      else match level, title.splitOn "\\hspace  {1em}" with
+        | 0, [n, text] => (n, text)
+        | _, _ => ("", title)
     out := out.push (level, num, text, (g[2]?.getD "").trimAscii.toString)
   return out
 
@@ -653,7 +656,7 @@ def compare (name : String) (resolve : FontResolver) : IO Outcome := do
         o := o.add s!"contents: {l'} {n'} '{tocTitle t'}' p. {p'}, LuaLaTeX {l} {n} \
           '{tocTitle t}' p. {p}"
     -- counter steps of the counters both know
-    let known := ["section", "subsection", "subsubsection", "equation", "figure", "table",
+    let known := ["part", "section", "subsection", "subsubsection", "equation", "figure", "table",
       "footnote", "enumi", "enumii", "enumiii", "enumiv"]
     let fs := (((fx.get? "counters").bind Json.getArr?).getD #[]).filterMap fun c =>
       match c.getArr? with
@@ -802,11 +805,13 @@ def fallbackSummary (outs : Array Outcome) : String :=
 def feature (name : String) : String :=
   let pre := (name.splitOn "-").headD name
   match pre with
-  | "sections" | "title" | "toc" | "counters" | "refs" | "lengths" | "options" | "abstract" =>
+  | "sections" | "title" | "toc" | "counters" | "refs" | "lengths" | "options" | "abstract"
+  | "numberwithin" | "part" | "appendix" =>
     "structure"
   | "itemize" | "enumerate" | "description" => "lists"
   | "quote" | "center" | "verbatim" | "newenvironment" | "theorem" | "emph" | "accents"
-  | "rules" | "equation" | "align" => "environments"
+  | "rules" | "equation" | "align" | "eqnarray" | "proof" | "comment" => "environments"
+  | "color" | "image" | "url" | "operators" => "colors, images, links and operators"
   | "footnotes" => "footnotes"
   | "float" => "floats"
   | "tabular" => "tables"
@@ -1115,10 +1120,20 @@ def run (update : Bool := false) (show? : Option String := none) : IO (Array Str
         fails := fails.push s!"a formula of 16000 atoms: {r.mathFallbacks.size} fallbacks, \
           {r.pages.size} pages, warnings {r.warnings}"
     | .error e => fails := fails.push s!"a formula of 16000 atoms: {e.message}"
+    -- the offset of a refused formula is in the source, also after verbatim text
+    let src := DocRules.article "A \\verb|a b_c| and\n\\begin{verbatim}\nx y {z}\n\\end{verbatim}\n\
+      then $a\\cong b$."
+    match typesetDocument src resolve { mathTfms := tfms } with
+    | .ok r =>
+      if r.mathFallbacks.map (·.1) != #[DocRules.offsetOf src "$a"] then
+        fails := fails.push s!"the offset of a refused formula after verbatim text: \
+          {r.mathFallbacks.map (·.1)}"
+    | .error e => fails := fails.push s!"a refused formula after verbatim text: {e.message}"
   -- the example article's pages, byte for byte (`examples/article/`)
   if show?.isNone then
     let (fonts, missing) ← LeAnTeX.Backend.Fonts.load "fonts/newcomputermodern"
     if missing.isEmpty then
+      fails := fails ++ (← DocRules.run fonts)
       let src ← IO.FS.readFile "examples/article/article.tex"
       let png ← IO.FS.readBinFile "examples/article/images/square.png"
       let cfg : Text.Settings :=

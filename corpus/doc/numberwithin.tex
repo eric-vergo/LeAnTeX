@@ -1,0 +1,16 @@
+\documentclass{article}
+\usepackage{amsmath}
+\numberwithin{equation}{section}
+\numberwithin[\Roman]{figure}{subsection}
+\begin{document}
+\section{First}
+\begin{equation} a = b \label{a} \end{equation}
+\begin{equation} c = d \end{equation}
+\subsection{Inner}
+\begin{align} e &= f \label{b} \\ g &= h \end{align}
+\begin{figure}[h] A picture \caption{Its text}\label{f} \end{figure}
+
+\section{Second}
+\begin{equation} i = j \label{c} \end{equation}
+Equations \eqref{a}, \eqref{b} and \eqref{c}, and figure \ref{f}.
+\end{document}

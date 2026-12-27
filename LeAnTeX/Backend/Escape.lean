@@ -28,6 +28,7 @@ The back ends write numbers from integers, thus the output is the same on every 
 ## Main definitions
 
 * `xmlChar`, `escapeChar`, `escapeList`, `escape`, `unescapeList`.
+* `escapeContent`: the content of an element, which can begin with a combining mark.
 * `cssColor?`.
 * `fixed`, `ptText`, `bpText`, `spOf`.
 * `terminalUnsafe`, `terminalText`: text from a source, made safe to print on a terminal.
@@ -60,6 +61,23 @@ def escapeList : List Char → List Char
 
 /-- A string escaped for XML and HTML text and attribute values (see the module docstring). -/
 def escape (s : String) : String := String.ofList (escapeList s.toList)
+
+/-- `true` for a combining mark of the blocks that mathematics and Latin letters use. -/
+def isCombiningMark (c : Char) : Bool :=
+  let n := c.toNat
+  (0x300 ≤ n && n ≤ 0x36F) || (0x1AB0 ≤ n && n ≤ 0x1AFF) || (0x1DC0 ≤ n && n ≤ 0x1DFF) ||
+    (0x20D0 ≤ n && n ≤ 0x20FF) || (0xFE20 ≤ n && n ≤ 0xFE2F)
+
+/-- The text of an element, escaped. A combining mark at the start is written as a character
+reference. If it were not, a program that normalizes the page would join it to the `>` of the tag
+(`>` and U+0338 become `≯`), and the tag would be lost. -/
+def escapeContent (s : String) : String :=
+  match s.toList with
+  | c :: rest =>
+    if isCombiningMark c then
+      s!"&#x{String.ofList (Nat.toDigits 16 c.toNat)};" ++ escape (String.ofList rest)
+    else escape s
+  | [] => ""
 
 /-- The list with the five entities that `escape` writes decoded. All other characters stay.
 This is the inverse of `escapeList` on the characters that XML can carry

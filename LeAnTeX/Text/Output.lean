@@ -71,10 +71,10 @@ def placeNodes (fonts : Array (FontInfo × Int)) (fuel : Nat) (nodes : Array HNo
           let face : Face :=
             { font := some info.name, family := info.name, slant := info.slant,
               smallCaps := info.smallCaps }
-          out := out.push (.glyph face c ⟨x⟩ ⟨y⟩ ⟨size⟩ true false none none)
+          out := out.push (.glyph face c ⟨x⟩ ⟨y⟩ ⟨size⟩ true false info.color none)
         else
           match info.font.glyphItem gid ⟨x⟩ ⟨y⟩ ⟨size⟩ with
-          | .ok (some it) => out := out.push it
+          | .ok (some it) => out := out.push (it.colored info.color)
           | _ => pure ()
       | none => pure ()
       x := x + w
@@ -125,7 +125,7 @@ def Document.toDisplayList (d : Document) : DisplayList := Id.run do
   let y0 := (d.lines[0]?.map (·.2)).getD 0
   for (l, y) in d.lines do
     let start := items.size
-    let (its, fs) := placeNodes d.fonts 64 l.nodes l.glue 0 0 start
+    let (its, fs) := placeNodes d.fonts (listLevels l.nodes) l.nodes l.glue 0 0 start
     items := items ++ its
     formulas := formulas ++ fs
     let line : LeAnTeX.Line :=

@@ -26,8 +26,10 @@ the paragraph, with its bottom on the baseline.
   * For an SVG, the size is the `width` and `height` on its root element. The units are `px`
     (96 per inch), `pt`, `bp`, `mm`, `cm` or `in`. A value with no unit is in `px`. If the
     root element does not have these attributes, the size comes from its `viewBox`.
-* **Keys**: `width`, `height` and `scale`. One of `width` and `height` keeps the aspect ratio.
-  Both together stretch the image. Other keys are an error.
+* **Keys**: `width`, `height`, `scale` and `keepaspectratio`. One of `width` and `height` keeps
+  the aspect ratio. Both together stretch the image or, with `keepaspectratio`, make it as large
+  as both permit. `scale` is a positive decimal number, used when there is no `width` or `height`.
+  Other keys are an error.
 * **Output**: an image item (`Item.image`) with the id of the image in the document and the
   file as a `data:` URL (`image/png` or `image/svg+xml`, base64). Each file is read and encoded
   one time in each document. Every use shares the id and the string. The SVG and HTML back ends
@@ -150,6 +152,21 @@ def gscaleDiv (num den : Int) : Int := Id.run do
 down. -/
 def scaleBy (f v : Int) : Int := (f / 65536) * v + v * (f % 65536) / 65536
 
+/-- A positive decimal number of the source (digits with at most one point) as a factor in units
+of 2⁻¹⁶, as TeX reads it before a dimension. `none` for other text, for 0 and for a number above
+10000. -/
+def decimalFactor (s : String) : Option Int := do
+  let parts := s.splitOn "."
+  let whole := parts[0]?.getD ""
+  let frac := parts[1]?.getD ""
+  let digits := whole ++ frac
+  guard (parts.length ≤ 2 && !digits.isEmpty && digits.all Char.isDigit && whole.length ≤ 5)
+  let w := (whole.toNat?).getD 0
+  let f := roundDecimals (frac.toList.map fun c => c.toNat - '0'.toNat)
+  let v : Int := w * 65536 + f
+  guard (0 < v && v ≤ 10000 * 65536)
+  return v
+
 /-- `\includegraphics[keys]{path}` (see the module docstring). -/
 def includeGraphics (at_ : Tok) : M Unit := do
   if !(← docSt).packages.any (fun p => p == "graphicx" || p == "graphics") then
@@ -182,7 +199,8 @@ def includeGraphics (at_ : Tok) : M Unit := do
   let (nw, nh) := nat
   let mut w : Option Int := none
   let mut h : Option Int := none
-  let mut scale : Option (Int × Int) := none
+  let mut scale : Option Int := none
+  let mut keep := false
   for kv in ((keys.map tokText).getD "").splitOn "," do
     let kv := kv.trimAscii.toString
     if kv.isEmpty then continue
@@ -198,19 +216,23 @@ def includeGraphics (at_ : Tok) : M Unit := do
         if d ≤ 0 || d > 1073741823 then failAt at_ "Bad image size"
         if k == "width" then w := some d else h := some d
       else if k == "scale" then
-        let ps := v.splitOn "."
-        let whole := ((ps[0]?.getD "0").toNat?).getD 0
-        let fr := (ps[1]?.getD "").take 4 |>.toString
-        let fv := (fr ++ String.ofList (List.replicate (4 - fr.length) '0')).toNat?.getD 0
-        scale := some ((whole * 10000 + fv : Nat), 10000)
+        let some f := decimalFactor v | failAt at_ s!"Bad image scale '{v}'"
+        scale := some f
+      else if k == "keepaspectratio" && (v == "true" || v == "false") then keep := v == "true"
       else failAt at_ s!"Unknown graphics key '{k}'"
-    | _ => if kv != "keepaspectratio" then failAt at_ s!"Bad graphics option '{kv}'"
+    | _ =>
+      if kv != "keepaspectratio" then failAt at_ s!"Bad graphics option '{kv}'"
+      keep := true
   let (fw, fh) := match w, h, scale with
-    | some w, some h, _ => (w, h)
+    | some w, some h, _ =>
+      if !keep then (w, h) else
+      -- the smaller of the two factors, for both sides
+      let f := min (gscaleDiv w nw) (gscaleDiv h nh)
+      (scaleBy f nw, scaleBy f nh)
     -- graphicx scales the other side by the factor `\Gscale@div` gives, as a decimal
     | some w, none, _ => (w, scaleBy (gscaleDiv w nw) nh)
     | none, some h, _ => (scaleBy (gscaleDiv h nh) nw, h)
-    | none, none, some (n, d) => (nw * n / d, nh * n / d)
+    | none, none, some f => (scaleBy f nw, scaleBy f nh)
     | none, none, none => (nw, nh)
   if fw > 1073741823 || fh > 1073741823 then failAt at_ "Image too large"
   let dl : DisplayList :=

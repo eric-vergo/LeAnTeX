@@ -1,0 +1,19 @@
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+Columns without space between them
+\begin{alignat}{2}
+10 & x + {} & 3 & y = 2 \label{x}\\
+& x + {} & 13 & y = 45 \label{y}
+\end{alignat}
+then \eqref{x} and \eqref{y}, and
+\begin{alignat*}{3}
+a &= b &\quad c &= d &\quad u &= v \\
+e + f &= g & h &= i + j & w &= z
+\end{alignat*}
+without numbers and
+\begin{alignat}{1}
+a &= b
+\end{alignat}
+with one pair.
+\end{document}
