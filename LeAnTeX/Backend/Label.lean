@@ -148,16 +148,6 @@ def LabelStyle.vars (s : LabelStyle) (hsize : Int) (forcedOnly : Bool := false) 
     p := { hsize, forcedOnly }
     baselineSkip := { width := Em.roundDiv (s.size * 12) 10 } }
 
-/-- One warning for each character of the display list that no font of `fs` has. -/
-def Label.missingGlyphs (fs : FontSet) (list : DisplayList) : Array String := Id.run do
-  let mut seen : Array Char := #[]
-  for it in list.items do
-    if let .glyph face c .. := it then
-      if (fs.resolve face c).isNone && !seen.contains c then seen := seen.push c
-  return seen.map fun c =>
-    s!"no font has the character U+{String.ofList (Nat.toDigits 16 c.toNat)}: it is drawn as \
-      the missing-glyph box"
-
 /-- `true` if the formula `src` has more than one line under the settings `math` (a `\\` that
 is not in an environment). -/
 def Label.breaksLines (math : LeAnTeX.Settings) (src : String) (display : Bool) : Bool :=
@@ -229,7 +219,8 @@ def typesetLabel (fonts : Fonts) (text : String) (style : LabelStyle := {}) :
     | none => #[]
   return { source := text, typeset := text, style, list, fonts := fonts.set
            box := { width := list.width.raw, height := list.height.raw, depth := list.depth.raw }
-           warnings := d.warnings ++ tooWide ++ Label.missingGlyphs fonts.set list }
+           warnings := d.warnings.filter (!Text.isMissingWarning ·) ++ tooWide ++
+             missingGlyphs fonts.set #[list] }
 
 /-- The box of a label typeset with the fonts `fonts`, or the reason that the text cannot be
 set. -/

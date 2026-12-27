@@ -350,4 +350,19 @@ structure FontKey where
 `none` is an error when text uses that key. -/
 abbrev FontResolver := FontKey → Option FontInfo
 
+/-- A character as `U+` and its number in hexadecimal, with at least four digits. -/
+def codePoint (c : Char) : String :=
+  let s := (String.ofList (Nat.toDigits 16 c.toNat)).toUpper
+  "U+" ++ String.ofList (List.replicate (4 - s.length) '0') ++ s
+
+/-- The warning for a character that a font of the text does not have (TeX's "Missing
+character"). -/
+def missingWarning (font : String) (c : Char) : String :=
+  s!"the font {font} has no character {codePoint c}"
+
+/-- `true` for a warning of the form `missingWarning`. A back end with its fonts says more about
+such a character (`LeAnTeX.Backend.missingGlyphs`). -/
+def isMissingWarning (w : String) : Bool :=
+  w.startsWith "the font " && (w.splitOn " has no character U+").length > 1
+
 end LeAnTeX.Text

@@ -373,6 +373,8 @@ structure St where
   noIndent : Bool := false
   /-- Warnings. -/
   warnings : Array String := #[]
+  /-- The characters without a glyph that the warnings name, each with the index of its font. -/
+  missing : Std.HashSet (Nat × Char) := {}
   /-- The width of the text. -/
   width : Int := 0
   /-- The horizontal lists of the paragraphs. -/
@@ -700,6 +702,19 @@ def readGlueArg (at_ : Tok) : M Glue := do
 
 /-! ### Fonts and the horizontal list -/
 
+/-- The most characters without a glyph that the warnings name. -/
+def maxMissing : Nat := 50
+
+/-- Notes the characters that the font does not have, each of them once. The text keeps them, with
+the width of the glyph that the font has for a missing character. -/
+def noteMissing (tf : TextFont) (cs : Array Char) : M Unit := do
+  for c in cs do
+    if tf.info.glyphOf c != 0 then continue
+    let s ← get
+    if s.missing.contains (tf.index, c) || s.missing.size ≥ maxMissing then continue
+    set { s with missing := s.missing.insert (tf.index, c),
+                 warnings := s.warnings.push (missingWarning tf.info.name c) }
+
 /-- The font for a key, registered in the table of the document. -/
 def fontFor (key : FontKey) : M TextFont := do
   let (_, resolve) ← read
@@ -742,6 +757,7 @@ def flushRun : M Unit := do
   let (cfg, _) ← read
   let v ← vars
   let tf ← fontFor s.runKey
+  noteMissing tf s.run
   -- a monospaced font has neither TeX's ligatures nor hyphenation (LaTeX's typewriter
   -- families load it without them and set no hyphen character)
   let (cs, dashes) := if s.runKey.family == .mono || tf.info.mono then (s.run, {})

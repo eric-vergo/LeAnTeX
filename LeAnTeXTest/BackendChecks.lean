@@ -119,6 +119,17 @@ def checks (fonts : Fonts) : Array (String × Bool) :=
       cssColor? "url(#a)" == none && cssColor? "" == none),
     ("escape: markup characters become entities", escape hostile ==
       "a &lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;q&quot; &#39;a&#39; b"),
+    ("missing glyphs: the HTML keeps a character that no font has, in a font of the browser",
+      let page := html "A 日本 Б ☃ B"
+      has page "ltx-x\"" && has page ">日本 </span>" && has page ">☃ </span>" && has page "font-family: serif"),
+    ("missing glyphs: SVG and HTML, of text and of formulas, tell each such character one time",
+      [false, true].all fun html =>
+        (match renderWithWarnings fonts "A 日本 \\textbf{日}" { html } with
+          | .ok (_, ws) => ws.size == 2 && has ws[0]! "U+65E5" && has ws[1]! "U+672C"
+          | .error _ => false) &&
+        (match renderWithWarnings fonts "x+\\text{☃}" { html, math := true } with
+          | .ok (_, ws) => ws.size == 1 && has ws[0]! "U+2603"
+          | .error _ => false)),
     ("rules: a rule without a positive size is not drawn",
       let rules := fun (s : String) =>
         (s.splitOn "<rect").length - 1

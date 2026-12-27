@@ -145,6 +145,12 @@ def svgCombined (fs : FontSet) (r : DocResult) (title : String := "") : String :
   out := out.push "</svg>"
   return "\n".intercalate out.toList
 
+/-- The warnings of a document and of the fonts that draw it: a character of a page, in text or in
+a formula, that no font of `fs` has gets one warning. -/
+def documentWarnings (fs : FontSet) (r : DocResult) : Array String :=
+  r.warnings.filter (!Text.isMissingWarning ·) ++
+    missingGlyphs fs (r.pages.map (pageDisplayList r.fonts))
+
 /-- Options of the HTML views of a document. -/
 structure HtmlDocOptions where
   /-- Where the page finds the fonts. -/

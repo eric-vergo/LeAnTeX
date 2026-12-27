@@ -917,6 +917,7 @@ end. -/
 def addressText (cs : Array Char) : M Unit := do
   startParagraph
   let tf ← fontFor { (← vars).key with family := .mono }
+  noteMissing tf cs
   push (.kern 0 .explicit)
   -- the classes: 0 ordinary, 1 operator, 2 relation, 3 opening
   let mut classes : Array Nat := #[]

@@ -16,7 +16,7 @@ definitions.
 
 ## Main definitions
 
-* `RenderOptions`, `render`.
+* `RenderOptions`, `renderWithWarnings`, `render`.
 * `readSource`: the text of a source file. If the file is too large to typeset, `readSource`
   refuses it and does not read it.
 -/
@@ -35,14 +35,14 @@ structure RenderOptions where
   mathEm : Int := 10 * 65536
   deriving Inhabited
 
-/-- The source as SVG or HTML (see the module docstring), or the position and the message of the
+/-- The source as SVG or HTML (see the module docstring) with the warnings, or the position and the message of the
 error. With `math`, the position is the KaTeX position: a UTF-16 offset in the source
 (`KError.position`). A character outside the Basic Multilingual Plane counts as two. Without
 `math`, the position is a character offset. For an error inside a formula, it is the offset of
 the start of the formula. -/
-def render (fonts : Fonts) (src : String) (opts : RenderOptions := {}) :
-    Except (Nat × String) String := do
-  let (dl, origin) ← if opts.math then
+def renderWithWarnings (fonts : Fonts) (src : String) (opts : RenderOptions := {}) :
+    Except (Nat × String) (String × Array String) := do
+  let (dl, origin, warnings) ← if opts.math then
       let settings : LeAnTeX.Settings := { displayMode := true }
       let (layout, tree) := LeAnTeX.layoutWithTree src settings
       match layout.result with
@@ -50,27 +50,34 @@ def render (fonts : Fonts) (src : String) (opts : RenderOptions := {}) :
         let dl := DisplayList.ofBox b { fallbackAdvance := fonts.set.fallbackAdvance }
         pure ({ dl with formulas := #[⟨0, dl.items.size, 0, 0, dl.width, dl.height, dl.depth,
           MathAlternative.spelling src settings (tree.getD #[]), true⟩] },
-          fun (_ : Formula) => FormulaOrigin.literal src)
+          fun (_ : Formula) => FormulaOrigin.literal src, #[])
       | .error (.katex e) => throw (((e.position.map (·.1)).getD 0), e.message)
       | .error (.unsupported w) => throw (0, s!"unsupported: {w}")
     else if opts.html then
       match Text.typesetWithSources src fonts.resolver with
       | .ok run =>
         let dl := run.result.toDisplayList
-        pure (dl, (formulaOriginIndex run src #[dl]).lookup)
+        pure (dl, (formulaOriginIndex run src #[dl]).lookup, run.result.warnings)
       | .error e => throw (e.pos, e.message)
     else
       match Text.typeset src fonts.resolver with
-      | .ok d => pure (d.toDisplayList, fun (_ : Formula) => FormulaOrigin.reconstructed)
+      | .ok d => pure (d.toDisplayList, fun (_ : Formula) => FormulaOrigin.reconstructed, d.warnings)
       | .error e => throw (e.pos, e.message)
   let visible := if opts.math then visibleTeX src else fragmentTitle? src
   let title := (visible.getD "Typeset fragment").trimAscii.toString
+  let warnings := warnings.filter (!Text.isMissingWarning ·) ++ missingGlyphs fonts.set #[dl]
   if opts.html then
     let em := if opts.math then opts.mathEm else 10 * 65536
-    return htmlDocumentWithOrigins origin fonts.set dl { em, fontUrl := opts.fontUrl, title }
+    return (htmlDocumentWithOrigins origin fonts.set dl { em, fontUrl := opts.fontUrl, title },
+      warnings)
   else
     let em := if opts.math then opts.mathEm else 10 * 65536
-    return svgDocument fonts.set dl { em, title }
+    return (svgDocument fonts.set dl { em, title }, warnings)
+
+/-- The source as SVG or HTML, without the warnings (`renderWithWarnings`). -/
+def render (fonts : Fonts) (src : String) (opts : RenderOptions := {}) :
+    Except (Nat × String) String :=
+  (·.1) <$> renderWithWarnings fonts src opts
 
 /-- The text of a source file, or the reason that it is not read. `readSource` refuses a file
 before it reads it if the file has more bytes than `Settings.maxSource` characters can have

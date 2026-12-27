@@ -130,7 +130,24 @@ def htmlRuns (fs : FontSet) (dl : DisplayList) (em top : Int) :
       match it with
       | .glyph face c x y size _ false col _ =>
         let some name := face.font | rest := rest.push i; continue
-        let some r := fs.resolve face c | continue
+        let some r := fs.resolve face c | do
+          -- a character that no font has: text for the browser to draw with a font of its own,
+          -- in a run of its own at the place that the layout gives it
+          let s := sp size
+          let (gx, gy) := (lx + sp x, top + ly + sp y)
+          let adv := match fs.fonts[name]? with
+            | some f => Em.roundDiv ((f.advance 0 : Int) * s) f.unitsPerEm
+            | none => 0
+          let fresh : HtmlRun := ⟨"", s, face.slant, false, col, gx, gy, htmlChars c⟩
+          match cur with
+          | some (run, endX) =>
+            if run.font.isEmpty && run.size == s && run.color == col && run.y == gy &&
+                endX == gx then
+              cur := some ({ run with text := run.text ++ htmlChars c }, gx + adv)
+            else
+              runs := runs.push run
+              cur := some (fresh, gx + adv)
+          | none => cur := some (fresh, gx + adv)
         if r.font != name then rest := rest.push i; continue
         let some f := fs.fonts[name]? | continue
         let s := sp size
@@ -167,7 +184,8 @@ def htmlRuns (fs : FontSet) (dl : DisplayList) (em top : Int) :
 
 /-- The fonts the runs use, in order of first use. -/
 private def runFonts (runs : Array HtmlRun) : Array String :=
-  runs.foldl (fun acc r => if acc.contains r.font then acc else acc.push r.font) #[]
+  runs.foldl (init := #[]) fun acc r =>
+    if r.font.isEmpty || acc.contains r.font then acc else acc.push r.font
 
 /-- The style sheet of a fragment whose runs use `fonts`. It holds the `@font-face` rules and
 the classes of `htmlFragment`. -/
@@ -185,6 +203,7 @@ def htmlStyleSheet (fonts : Array String) (opts : HtmlOptions := {}) : String :=
       margin-top: -2em; white-space: pre; line-height: 1; font-kerning: normal; \
       font-variant-ligatures: common-ligatures; transform-origin: 0 2em; }",
     s!".{p}-w::before \{ content: \"\"; height: 2em; }",
+    s!".{p}-x \{ font-family: serif; }",
     s!".{p}-m, .{p}-g \{ position: absolute; overflow: visible; }",
     s!".{p}-a \{ position: absolute; width: 1px; height: 1px; overflow: hidden; \
       clip-path: inset(50%); white-space: nowrap; }"]
@@ -293,9 +312,10 @@ def htmlFragmentWithOrigins (origin : Formula → FormulaOrigin)
       style := style ++ s!";transform:matrix(1,0,{fixed (-r.slant) 1000 3},1,0,0)"
     if r.smallCaps then style := style ++ ";font-feature-settings:\"smcp\""
     if let some c := r.color.bind cssColor? then style := style ++ s!";color:{c}"
-    let (a, c) := styled s!"{p}-w {p}-f{fi}" style css
+    let family := if r.font.isEmpty then s!"{p}-x" else s!"{p}-f{fi}"
+    let (a, c) := styled s!"{p}-w {family}" style css
     css := c
-    out := out.push s!"<span {a}>{escape r.text}</span>"
+    out := out.push s!"<span {a}>{escapeContent r.text}</span>"
   -- Only the first part of a formula has a source. Its label names the whole formula.
   -- Keep the copyable text out of the accessibility tree to avoid a second announcement.
   for h : k in [0:dl.formulas.size] do

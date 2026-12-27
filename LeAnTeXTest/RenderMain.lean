@@ -448,7 +448,7 @@ def renderDocument (fonts : Fonts) (a : Args) (src out : String) : IO UInt32 := 
         else "it is a link or a folder, not a page file"
       IO.eprintln s!"{terminalText path.toString}: warning: left in place: {why}, so it is not \
         removed as a stale page"
-    for w in r.warnings do IO.eprintln s!"{terminalText src}: warning: {terminalText w}"
+    for w in documentWarnings fonts.set r do IO.eprintln s!"{terminalText src}: warning: {terminalText w}"
     IO.println s!"{terminalText src}: {r.pages.size} pages, {r.passes} passes"
     return 0
   | .error e, _ | _, .error e =>
@@ -476,8 +476,8 @@ def main (argv : List String) : IO UInt32 := do
   let .ok source ← readSource src
     | IO.eprintln s!"{terminalText src}: error: source too long"; return 1
   let opts : RenderOptions := { html := a.html, math := a.math, fontUrl := a.fontUrl.getD "fonts" }
-  match render fonts source opts with
-  | .ok s =>
+  match renderWithWarnings fonts source opts with
+  | .ok (s, warnings) =>
     let path := System.FilePath.mk out
     let dir := path.parent.getD "."
     let dir : System.FilePath := if dir.toString.isEmpty then "." else dir
@@ -490,6 +490,7 @@ def main (argv : List String) : IO UInt32 := do
     catch e =>
       IO.eprintln s!"{terminalText out}: error: {terminalText (toString e)}"
       return 1
+    for w in warnings do IO.eprintln s!"{terminalText src}: warning: {terminalText w}"
     return 0
   | .error (pos, msg) =>
     IO.eprintln s!"{terminalText src}: error at character {pos}: {terminalText msg}"; return 1
