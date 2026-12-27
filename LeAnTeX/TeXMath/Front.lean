@@ -36,7 +36,7 @@ TeX.
     `\nolimits`.
   * `\operatorname`, `\operatorname*`, `\limits` and `\nolimits`.
 * The fractions of `\frac`, `\dfrac`, `\tfrac`, `\binom` and `\genfrac`, inside the groups of
-  amsmath.
+  amsmath, and `\cfrac`.
 * `\sqrt` as LaTeX's `\radical"270370`. `\sqrt[n]` as LaTeX's `\root`, with `\mathpalette`.
   The index is in scriptscript style, raised by 0.6 of the height minus the depth of the
   radical. There is `\mkern5mu` before the index and `\mkern-10mu` after it.
@@ -45,8 +45,8 @@ TeX.
   `\left…\right.` around a `\vcenter` of 1, 1.5, 2 or 2.5 times 1.2 `\ht\strutbox`. It is in
   text style, with `\nulldelimiterspace` 0.
 * Accents with their math codes (`\hat`, `\bar`, `\vec`, …). `\widehat` and `\widetilde`, with
-  the choice of amsmath of the `msbm` accent for a nucleus wider than 2em. `\overline` and
-  `\underline`.
+  the choice of amsmath of the `msbm` accent for a nucleus wider than 2em. Accents over accents
+  as amsmath's `\mathaccentV` sets them. `\overline` and `\underline`.
 * The arrows and relations that LaTeX builds from pieces (`composite`), for example
   `\longrightarrow`, `\mapsto` and `\iff`.
 * `\text`, `\textrm`, `\textbf`, `\textit` and `\mbox`: the text font at the size of the style
@@ -64,7 +64,9 @@ TeX.
 * `\displaystyle` and the other styles, `\mathchoice`, `\mathord` … `\mathinner`, `\mathop`,
   colors (which change no box), `\phantom`, `\hphantom`, `\vphantom` and `\smash`.
 * `\ldots` and `\cdots` (and amsmath's `\dots` as the parser resolves it) as `\mathinner` of
-  three `\ldotp` or `\cdotp`.
+  three `\ldotp` or `\cdotp`, each with the thin space that amsmath puts after this command
+  (`thinAfterDots`).
+* The Greek capitals in the alphabets with a text font as the letters of that font.
 * `\not` as the relation character of LaTeX, and `\ne` and `\neq` as `\not=`.
 * `\pmod` and `\pod` with the 8mu of amsmath (18mu in a displayed formula), and `\mod` with
   12mu (18mu in a displayed formula).
