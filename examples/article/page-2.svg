@@ -309,13 +309,11 @@
 <use xlink:href="#g0-15" transform="matrix(0.01 0 0 0.01 476.49 171.27)"/>
 <rect x="268.84" y="185.33" width="75.86" height="0.4"/>
 <rect x="268.64" y="185.73" width="0.4" height="12"/>
-<rect x="274.84" y="185.73" width="0" height="12"/>
 <use xlink:href="#g0-52" transform="matrix(0.01 0 0 0.01 274.84 194.13)"/>
 <use xlink:href="#g0-85" transform="matrix(0.01 0 0 0.01 280.4 194.13)"/>
 <use xlink:href="#g0-70" transform="matrix(0.01 0 0 0.01 284.29 194.13)"/>
 <use xlink:href="#g0-81" transform="matrix(0.01 0 0 0.01 288.73 194.13)"/>
 <rect x="305.55" y="185.73" width="0.4" height="12"/>
-<rect x="311.75" y="185.73" width="0" height="12"/>
 <use xlink:href="#g0-36" transform="matrix(0.01 0 0 0.01 311.75 194.13)"/>
 <use xlink:href="#g0-80" transform="matrix(0.01 0 0 0.01 318.97 194.13)"/>
 <use xlink:href="#g0-86" transform="matrix(0.01 0 0 0.01 323.97 194.13)"/>
@@ -324,26 +322,22 @@
 <rect x="344.5" y="185.73" width="0.4" height="12"/>
 <rect x="268.84" y="197.73" width="75.86" height="0.4"/>
 <rect x="268.64" y="198.13" width="0.4" height="12"/>
-<rect x="274.84" y="198.13" width="0" height="12"/>
 <use xlink:href="#g0-45" transform="matrix(0.01 0 0 0.01 274.84 206.53)"/>
 <use xlink:href="#g0-74" transform="matrix(0.01 0 0 0.01 281.09 206.53)"/>
 <use xlink:href="#g0-79" transform="matrix(0.01 0 0 0.01 283.87 206.53)"/>
 <use xlink:href="#g0-70" transform="matrix(0.01 0 0 0.01 289.43 206.53)"/>
 <use xlink:href="#g0-84" transform="matrix(0.01 0 0 0.01 293.87 206.53)"/>
 <rect x="305.55" y="198.13" width="0.4" height="12"/>
-<rect x="311.75" y="198.13" width="0" height="12"/>
 <use xlink:href="#g0-18" transform="matrix(0.01 0 0 0.01 328.7 206.53)"/>
 <use xlink:href="#g0-19" transform="matrix(0.01 0 0 0.01 333.7 206.53)"/>
 <rect x="344.5" y="198.13" width="0.4" height="12"/>
 <rect x="268.64" y="210.13" width="0.4" height="12"/>
-<rect x="274.84" y="210.13" width="0" height="12"/>
 <use xlink:href="#g0-49" transform="matrix(0.01 0 0 0.01 274.84 218.53)"/>
 <use xlink:href="#g0-66" transform="matrix(0.01 0 0 0.01 281.37 218.53)"/>
 <use xlink:href="#g0-72" transform="matrix(0.01 0 0 0.01 286.37 218.53)"/>
 <use xlink:href="#g0-70" transform="matrix(0.01 0 0 0.01 291.37 218.53)"/>
 <use xlink:href="#g0-84" transform="matrix(0.01 0 0 0.01 295.81 218.53)"/>
 <rect x="305.55" y="210.13" width="0.4" height="12"/>
-<rect x="311.75" y="210.13" width="0" height="12"/>
 <use xlink:href="#g0-19" transform="matrix(0.01 0 0 0.01 333.7 218.53)"/>
 <rect x="344.5" y="210.13" width="0.4" height="12"/>
 <rect x="268.84" y="222.13" width="75.86" height="0.4"/>

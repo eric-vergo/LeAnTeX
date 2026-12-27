@@ -119,6 +119,12 @@ def checks (fonts : Fonts) : Array (String × Bool) :=
       cssColor? "url(#a)" == none && cssColor? "" == none),
     ("escape: markup characters become entities", escape hostile ==
       "a &lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;q&quot; &#39;a&#39; b"),
+    ("rules: a rule without a positive size is not drawn",
+      let rules := fun (s : String) =>
+        (s.splitOn "<rect").length - 1
+      [svg, html].all fun (out : String → String) =>
+        let s := out "a\\rule{-10pt}{5pt}b \\rule{5pt}{-9pt}c \\rule{5pt}{4pt}"
+        !has s "width=\"-" && !has s "height=\"-" && rules s == rules (out "\\rule{5pt}{4pt}")),
     ("DICT operands: a real number is truncated toward zero",
       OpenType.DictNum.toInt (.real (-98304)) == -1 &&
         OpenType.DictNum.toInt (.real 98304) == 1),

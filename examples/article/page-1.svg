@@ -128,7 +128,6 @@
 <use xlink:href="#g0-79" transform="matrix(0.01728 0 0 0.01728 347.352 177.27)"/>
 <use xlink:href="#g0-70" transform="matrix(0.01728 0 0 0.01728 356.96 177.27)"/>
 <use xlink:href="#g0-84" transform="matrix(0.01728 0 0 0.01728 364.632 177.27)"/>
-<rect x="281.564" y="196.47" width="0" height="14"/>
 <use xlink:href="#g0-34" transform="matrix(0.012 0 0 0.012 281.564 206.27)"/>
 <use xlink:href="#g0-15" transform="matrix(0.012 0 0 0.012 290.564 206.27)"/>
 <use xlink:href="#g0-56" transform="matrix(0.012 0 0 0.012 297.896 206.27)"/>
@@ -865,13 +864,12 @@
 <use xlink:href="#g0-79" transform="matrix(0.01 0 0 0.01 283.65 621.379)"/>
 <use xlink:href="#g0-18" transform="matrix(0.01 0 0 0.01 292.54 621.379)"/>
 <use xlink:href="#g0-15" transform="matrix(0.01 0 0 0.01 297.54 621.379)"/>
-<rect x="474.881" y="614.629" width="0.4" height="6.75"/>
-<rect x="475.281" y="620.979" width="6.978" height="0.4"/>
-<rect x="475.281" y="614.629" width="6.978" height="0.4"/>
-<rect x="482.259" y="614.629" width="0.4" height="6.75"/>
+<rect x="471.981" y="614.629" width="0.4" height="6.75"/>
+<rect x="472.381" y="620.979" width="6" height="0.4"/>
+<rect x="472.381" y="614.629" width="6" height="0.4"/>
+<rect x="478.381" y="614.629" width="0.4" height="6.75"/>
 <rect x="134.27" y="629.429" width="138" height="0.4"/>
 <use xlink:href="#g2-18" transform="matrix(0.006 0 0 0.006 145.484 636.425)"/>
-<rect x="148.67" y="632.598" width="0" height="6.65"/>
 <use xlink:href="#g2-47" transform="matrix(0.008 0 0 0.008 148.67 639.248)"/>
 <use xlink:href="#g2-80" transform="matrix(0.008 0 0 0.008 155.038 639.248)"/>
 <use xlink:href="#g2-85" transform="matrix(0.008 0 0 0.008 159.286 639.248)"/>
@@ -1051,6 +1049,5 @@
 <use xlink:href="#g2-83" transform="matrix(0.008 0 0 0.008 291.718 658.248)"/>
 <use xlink:href="#g2-84" transform="matrix(0.008 0 0 0.008 295.03 658.248)"/>
 <use xlink:href="#g2-15" transform="matrix(0.008 0 0 0.008 298.382 658.248)"/>
-<rect x="300.742" y="658.248" width="0" height="2.85"/>
 <use xlink:href="#g0-18" transform="matrix(0.01 0 0 0.01 304.27 705.27)"/>
 </svg>
