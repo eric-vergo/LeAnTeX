@@ -8,7 +8,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 
 The built-in macros of KaTeX 0.19.1 (`defineMacro`). The file has the 319 macros whose definition is
 a string, without changes. It also has the names of the 20 macros that KaTeX defines as functions.
-`LeAnTeX.Parse.NativeMacros` implements these by hand. `tools/gen-tables.mjs` generates this file
+`LeAnTeX.Parse.MacroExpander` implements these by hand. `tools/gen-tables.mjs` generates this file
 from KaTeX 0.19.1. Do not edit it by hand.
 
 ## References

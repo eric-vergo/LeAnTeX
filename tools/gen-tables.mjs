@@ -252,7 +252,7 @@ for (const [name, def] of Object.entries(macros)) {
         "The built-in macros of KaTeX " + KATEX_VERSION + " (`defineMacro`). The file has the " +
         stringMacros.length + " macros whose definition is a string, without changes. It also " +
         "has the names of the " + nativeMacros.length + " macros that KaTeX defines as " +
-        "functions. `LeAnTeX.Parse.NativeMacros` implements these by hand.",
+        "functions. `LeAnTeX.Parse.MacroExpander` implements these by hand.",
         "namespace LeAnTeX.Data\n\n" +
         "/-- KaTeX's built-in macros whose definition is a string: name and body. -/\n" +
         "def stringMacroList : Array (String × String) := #[\n" + lines.join(",\n") + "\n]\n\n" +
