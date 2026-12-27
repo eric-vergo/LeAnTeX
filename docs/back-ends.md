@@ -47,7 +47,10 @@ Computer Modern Math: each of KaTeX's faces maps a character to the Unicode math
 character it stands for (`Math-Italic` `x` to U+1D465 *𝑥*, `AMS-Regular` `R` to ℝ, `Fraktur`,
 `Caligraphic`, sans serif and typewriter likewise), and the larger delimiters and operators of
 KaTeX's `Size1`–`Size4` faces are the math font's size variants (its `MATH` table), the
-smallest at least as tall as KaTeX's glyph. What does not line up:
+smallest at least as tall as KaTeX's glyph. A symbol that is no letter or digit is then fitted: its
+ink fills the ink box of KaTeX's character (`LeAnTeX/Data/InkBoxes.lean`). The pieces of tall
+delimiters and arrows are the pieces of the math font's glyph assemblies, so that they join. Dots
+(`…`, `⋯`, `⋮`, `⋱`, `∴`, `∵`) are drawn as three periods. What does not line up:
 
 * The positions are KaTeX's, the shapes New Computer Modern's; where a glyph's width differs
   from KaTeX's font, the space after it is KaTeX's. Most of KaTeX's fonts and New Computer
@@ -55,10 +58,10 @@ smallest at least as tall as KaTeX's glyph. What does not line up:
 * KaTeX's `Script` face (a round hand) and its `Caligraphic` face both become Unicode's script
   letters, which New Computer Modern draws as calligraphic capitals; its round-hand script is
   behind a variation selector the reader does not apply.
-* A size variant's height is the font's, not KaTeX's glyph's; a variant can be a little taller
-  or shorter than the space KaTeX left for it.
-* Extensible delimiters built from pieces and KaTeX's SVG paths (roots, wide accents, arrows)
-  are drawn as KaTeX gives them, not from the math font's glyph assemblies.
+* KaTeX's SVG paths (roots, wide accents, long arrows, the middle of the tallest delimiters) are
+  drawn as KaTeX gives them, not from the math font.
+* Some symbols have another shape in New Computer Modern: the bar of `\hbar`, the slash of
+  `\oslash`, the weight of `\diagup` and `\diagdown`, and the Fraktur forms of `\Re` and `\Im`.
 * Text inside formulas (`\text`) uses the math layout's text faces, drawn with the math font's
   upright letters, not with the text layer's fonts.
 

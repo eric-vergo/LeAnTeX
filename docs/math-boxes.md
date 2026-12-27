@@ -4,8 +4,7 @@ A formula in a paragraph or a display is material to the line breaker and boxes 
 builder: its width, height and depth decide where lines break, how far apart they are and where
 pages end. The text and document layers lay formulas out with the **TeX-rule layout**
 (`LeAnTeX.TeXMath`), which follows TeX's own rules with the metrics of the fonts LaTeX uses, so
-that the boxes it builds are TeX's to the sp for all but twelve of the recorded ones (*How far
-apart they are*, below). The KaTeX-compatible layout (`docs/layout.md`) stays beside it for its
+that every recorded box it builds is TeX's to the sp (*How far apart they are*, below). The KaTeX-compatible layout (`docs/layout.md`) stays beside it for its
 own use (a formula on its own, the 11,885 parity cases of `parity/REPORT.md`) and takes over
 for a formula the TeX-rule layout does not build.
 
@@ -73,7 +72,11 @@ lists and followed here:
 3. An extensible delimiter's box has its whole size as height (TeX82: the top piece's height,
    the rest as depth); it is centred afterwards either way.
 4. `\left.` and `\right.` give an empty box that is not shifted.
-5. An accent over a nucleus that is not a single character is placed 1 sp further right.
+5. An accent takes the skew of the character under it also when other accents are between the two;
+   TeX82 looks only at a nucleus that is a character. An accent over a nucleus without such a
+   character is placed 1 sp further right.
+6. The kern above the rule of a radical is the default rule thickness, not the thickness of the
+   rule.
 
 Everything the layout reads is bounded: the nesting of lists inside lists (400 levels) and a
 work budget over every step (an atom set, a delimiter variant looked at, an extensible piece, a
@@ -93,16 +96,23 @@ amsmath's macros build them, read from their sources and checked against the rec
 * `\frac`, `\dfrac`, `\tfrac`, `\binom`, `\genfrac` inside amsmath's groups; `\sqrt` as
   `\radical"270370`, `\sqrt[n]` as amsmath's `\root` (`\mathpalette`, the index raised by 0.6
   of the radical's height less depth, `\mkern5mu` before and `\mkern-10mu` after);
+* `\cfrac` with its strut and without the space of the null delimiter after it; a `\genfrac` with
+  the delimiters `|` and `\|` (read from the source, because the parser leaves them out);
 * large operators with amsmath's limits (`\displaylimits` for sums, `\nolimits` for integrals),
   `\iint`, `\iiint`, `\iiiint` as amsmath's `\MultiIntegral`; `\lim`, `\max`, `\sin` and the
   other named operators, `\operatorname` and `\operatorname*` as amsmath's `\qopname`;
 * `\bigl` … `\Biggr` as amsmath's `\bBigg@` (a `\left…\right.` around a `\vcenter` of 1, 1.5,
   2 or 2.5 times 1.2 the height plus 1.2 the depth of `(`);
-* `\widehat` and `\widetilde` choosing the `msbm` accent for a nucleus wider than 2em;
+* `\widehat` and `\widetilde` choosing the `msbm` accent for a nucleus wider than 2em; accents over
+  accents as amsmath's `\mathaccentV` puts them together;
+* the Greek capitals in every alphabet, and `\varGamma` to `\varOmega` in the math italic. Under an
+  alphabet with a text font (`\mathbf{\Gamma}`) a capital is the text font's own Greek letter.
+  LuaLaTeX with `fontspec` prints nothing there, and warns only in its log;
 * `\text`, `\textrm`, `\textbf`, `\textit`, `\mbox`, `\hbox` with the text font at the size of
   the style, shaped by the text layer's font;
-* `\ldots`, `\cdots` and amsmath's `\dots`, `\dotsc`, `\dotsb`, … with amsmath's thin space
-  after them before punctuation, a closing delimiter or the end of the formula;
+* `\ldots`, `\cdots` and amsmath's `\dots`, `\dotsc`, `\dotsb`, … each with the thin space that
+  amsmath gives this command before punctuation, a closing delimiter, a `$` that ends the formula or
+  a `&` that ends the cell of a matrix. Before `\)`, `\]`, `\\` or `\end` there is no space;
 * `\ne`, `\neq`, `\not` as `\not`'s slash before the relation; `\mapsto`, `\longrightarrow`,
   `\Longrightarrow`, `\iff`, `\implies`, `\hookrightarrow` and their relatives from their
   pieces with `\joinrel`;
@@ -119,8 +129,9 @@ document's warnings give the number with the offsets and reasons of the first th
 and their relatives (the tree
 does not tell them from `\frac`), glue with `plus` or `minus`, arrays with rules, row gaps or
 script-style cells (`smallmatrix`, `\substack`, `aligned`, `gathered`), extensible arrows,
-`\overbrace`, `\overrightarrow`, `\boldsymbol`, `\notin`, `\iint` with explicit limits,
-`\cong`, `\models`, `\hbar`, `\ddots`, `\varvdots`, raw boxes and rules, size commands; and a
+the two moustaches in their smallest size (`\lmoustache` without `\left` or `\big`), which the
+math font does not have, `\overbrace`, `\overrightarrow`, `\boldsymbol`, `\notin`, `\iint` with explicit limits,
+`\cong`, `\models`, `\ddots`, `\varvdots`, raw boxes and rules, size commands; and a
 formula past the layout's work budget (a million steps: an inline formula of some ten thousand
 atoms or more). Set by the KaTeX-compatible layout, an inline formula is one box, which no line
 break enters: a formula of 16,000 atoms is one line far wider than the page, with the
@@ -130,30 +141,41 @@ as the glue, whose width is the same.
 ## How far apart they are
 
 `tools/math-box-reference.sh` records TeX's box and whole node list for each formula of
-`corpus/math-box/formulas.tsv` (2,125 formulas: the first 209 hand-picked, then systematic
+`corpus/math-box/formulas.tsv` (2,297 formulas: the first 209 hand-picked, then systematic
 families for every construct and the formulas of the reference documents,
-`tools/math-box-harvest.py`) in text and display style at 10, 11 and 12 points: 12,750 boxes.
+`tools/math-box-harvest.py`) in text and display style at 10, 11 and 12 points: 13,782 boxes.
 `lake test` compares the TeX-rule layout's boxes with them (`parity/MATHBOX.md`, per construct,
-with the first differing node of every box that is not TeX's) and fails when a box that was
-TeX's to the sp (`parity/mathbox-baseline.tsv`) no longer is.
+with the first differing node of every box that is not TeX's). A box is compared in three ways:
 
-Of the 12,750 boxes the TeX-rule layout builds 12,174, and **12,162 of those are TeX's to the
-sp** in width, height and depth. The twelve it builds and misses are two formulas in both
-styles at the three sizes: a radical in scriptscript style inside a superscript (1,218 or
-2,435 sp in height) and `\genfrac` with `\|` delimiters in scriptscript style (TeX takes a
-wider delimiter). The other 576 boxes are of formulas it refuses; the KaTeX-compatible layout
-sets those, and 4 of them (two `\rule`s) come out as TeX's, so the total `lake test` prints is
-12,166 of 12,750. (The KaTeX-compatible layout on its own gives TeX's box for 10 of the
-12,750.) Of the 12,162 boxes the TeX-rule layout builds that are TeX's to the sp, 2,760 differ
-from TeX's in some field of their lists without a difference in the box's dimensions: most in
-a kern's subtype (an italic correction where TeX has an explicit kern, or the other way) or a
-glue's subtype, others in the structure (LuaTeX wraps some material in boxes of its own). The
-whole node list is TeX's for 9,402: every node's kind and subtype, a character's font, size
-and code, every dimension, glue's stretch and shrink orders, a box's glue sign, order and
-ratio (to one part in a million), as the recorder writes them (`MathBoxChecks.sameNode`).
+* **its dimensions**, to the sp;
+* **its drawing**: the characters (font, size and code) and the rules, in order, each at TeX's
+  place within 2 sp (the recorder writes the ratio of set glue to nine digits);
+* **its whole list**: every node's kind and subtype, a character's font, size and code, every
+  dimension, glue's stretch and shrink orders, a box's glue sign, order and ratio (to one part in a
+  million), as the recorder writes them (`MathBoxChecks.sameNode`).
 
-The figures apply to the formulas used to develop the layout. In the 30 held-out
-articles, three formulas use the KaTeX-compatible layout with a warning. The display with
+`lake test` fails when a box was TeX's in one of these ways (`parity/mathbox-baseline.tsv`) and no
+longer is, and when a box that the TeX-rule layout builds has a character that is not TeX's.
+
+The TeX-rule layout builds 13,338 of the 13,782 boxes. **All 13,338 are TeX's to the sp and are
+drawn as TeX draws them.** The whole list is TeX's for 9,942. The other 3,396 differ in fields that
+nothing draws: most in the subtype of a kern (an italic correction where TeX has an explicit kern,
+or the other way) or of a glue, others in the structure (LuaTeX wraps some material in boxes of its
+own). `parity/MATHBOX.md` counts them by kind. The other 444 boxes are of formulas that the layout
+refuses. The KaTeX-compatible layout sets those, and 4 of them (two `\rule`s) come out as TeX's, so
+the total `lake test` prints is 13,342 of 13,782. (The KaTeX-compatible layout on its own gives
+TeX's box for 10 of the 13,782.)
+
+These formulas were chosen here, and the layout was developed against them. A second set comes from
+the sources of other projects: `corpus/math-box/heldout.tsv` has 1,113 formulas from Mathlib and from
+a blueprint, all those of `corpus/mathlib.jsonl` and `corpus/blueprint-rokicki.jsonl` that LuaLaTeX
+sets without an error or a missing character and that are not in the first set
+(`tools/math-box-heldout.py`). At 10 points in both styles these are 2,226 boxes. The layout builds
+2,200 of them, and all 2,200 are TeX's to the sp and are drawn as TeX draws them. Two of these, a
+nested `\cfrac`, were used to develop the layout, so the rate for formulas that it was not
+developed against is 2,198 of 2,200 at least. The other 26 boxes are refused.
+
+In the 30 held-out articles of `docs/documents.md`, three formulas use the KaTeX-compatible layout with a warning. The display with
 `\notin` in `held-13` starts 30,288 sp to the right of LuaLaTeX's result. The lines with
 `\cong` in `held-20` and `\%` in `blind-06` agree in position. Line positions alone cannot
 establish that two formula boxes or their glyphs are identical (`docs/documents.md`).
@@ -182,6 +204,8 @@ each about a function the layout calls:
 * `hpack_width`, `le_hpack_height`, `le_hpack_depth`: a box packed at its natural width is as
   wide as its children together and at least as high and as deep as each of them, a box child
   counted with its shift.
+* `xOverN_spec`, `xOverN_remainder_lt`: TeX's division of a length by a positive number gives the
+  quotient and the remainder of a division that rounds towards zero, for lengths of both signs.
 
 Tested only: everything else, against LuaLaTeX's boxes as above; in particular that the rules
 of Appendix G are followed is shown by the boxes, not proved.
@@ -190,14 +214,29 @@ of Appendix G are followed is shown by the boxes, not proved.
 
 The Computer Modern metric files have no outlines here. A character of a metric font is drawn
 with the glyph of New Computer Modern Math (`NewCMMath-Book.otf`, committed under the GUST Font
-License) that shows the same symbol, at the position and size TeX's metrics give it
-(`LeAnTeX.TeXMath.Data.Glyphs`: every slot of the fonts' encodings to its Unicode character);
-a `cmex` size variant is drawn through the back ends' `Size1`–`Size4` faces, which pick the
-math font's `MATH` variant, centred on TeX's box. The positions are TeX's; the shapes are New
-Computer Modern's, which follow Computer Modern closely; differences show in the script sizes
-(New Computer Modern scales one design where TeX has a design per size) and in a few symbols
-(the bar of `\mapsto` and the hooks of `\hookrightarrow` are pieces without a Unicode
-character and are not drawn). Against LuaLaTeX's rendering of the math reference documents
+License) that shows the same symbol (`LeAnTeX.TeXMath.Data.Glyphs`: a slot of the fonts' encodings
+to its Unicode character, and to the piece of a glyph assembly or the variant form where TeX's
+character is one). The positions are TeX's; the shapes are New Computer Modern's, which follow
+Computer Modern closely.
+
+A letter or a digit is drawn at its natural size. Every other symbol is fitted: the glyph is scaled
+and moved so that its ink fills the ink box of TeX's character
+(`LeAnTeX.TeXMath.Data.InkBoxes`, from the Type 1 fonts of the AMS). Thus the pieces of tall
+radicals, delimiters and arrows join, and accents, large operators and the `\big` sizes have TeX's
+size at every design size.
+
+A symbol that the math font does not have is never left out in silence. The TeX-rule layout refuses
+the formula, and the warning names the command. Differences of shape remain in a few symbols: the
+bar of `\hbar`, the slash of `\oslash`, the weight of `\diagup` and `\diagdown`, and the Fraktur
+forms of `\Re` and `\Im`.
+
+`lake test` looks at what is drawn (`LeAnTeXTest/GlyphChecks.lean`). Every character that a command
+can ask for, with the larger characters and pieces that follow it in its font, has a glyph that is
+the symbol of the command, or is on a list of characters whose commands warn. Tall radicals, 28
+delimiters at nine heights and 15 arrows have no gap in their ink and stay in their boxes, and 13
+accents stand over what they accent, in both layouts.
+
+Against LuaLaTeX's rendering of the math reference documents
 (`tools/doc-render-compare.sh`): math-display 4.3 levels mean difference at the page top, 1.6
 at the bottom, 97–99 % of pixels within 32 levels; the KaTeX-compatible drawing of the same
 pages scores the same within 0.3 levels, the difference being in the glyph shapes, not the

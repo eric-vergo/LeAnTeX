@@ -109,15 +109,15 @@ def figures : Array Figure := #[
     fields := #[⟨"boxes.same", "80", .latinModern, true⟩,
       ⟨"boxes.compared", "80", .latinModern, true⟩],
     note := "The boxes include punctuation with and without TeX ligatures." },
-  { readme := "Formula boxes: 12,166 of 12,750 the same to the sp: 12,162 of the 12,174 the \
-      TeX-rule layout builds and 4 of the 576 it refuses",
+  { readme := "Formula boxes: 13,342 of 13,782 the same to the sp: 13,338 of the 13,338 the \
+      TeX-rule layout builds and 4 of the 444 it refuses",
     line := "formula boxes against TeX",
-    fields := #[⟨"mathbox.same", "12166", .metricFiles, true⟩,
-      ⟨"mathbox.boxes", "12750", .metricFiles, true⟩,
-      ⟨"mathbox.builtSame", "12162", .metricFiles, true⟩,
-      ⟨"mathbox.built", "12174", .metricFiles, true⟩,
+    fields := #[⟨"mathbox.same", "13342", .metricFiles, true⟩,
+      ⟨"mathbox.boxes", "13782", .metricFiles, true⟩,
+      ⟨"mathbox.builtSame", "13338", .metricFiles, true⟩,
+      ⟨"mathbox.built", "13338", .metricFiles, true⟩,
       ⟨"mathbox.refusedSame", "4", .metricFiles, true⟩,
-      ⟨"mathbox.refused", "576", .metricFiles, true⟩] },
+      ⟨"mathbox.refused", "444", .metricFiles, true⟩] },
   { readme := "87 of 87 reference and regression documents (1,810 of 1,810 lines, 88 of them \
       with a formula and compared by position only), 10 of 10 fresh documents (398 of 398 lines, \
       74 by position only)",
