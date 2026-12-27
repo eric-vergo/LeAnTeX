@@ -12,9 +12,12 @@ Statements about the functions that the text layer calls:
 
 * `breakParagraph_legal`, `breakParagraph_increasing`, `breakParagraph_ends`: each break that
   the line breaker returns is a legal breakpoint of its input (or the end). The breaks
-  increase, and the last break is the end of the paragraph. `breakParagraph` checks its result
+  increase, and the last break is the end of the paragraph. `breakParagraph_work`: the steps
+  that the line breaker counted are at most `Params.maxWork`. `breakParagraph` checks its result
   before it returns it (`checkBreaks`). Thus these statements are true by construction. The
   tests show that the check never refuses a breaking of the corpora.
+* `keptTable_getElem?`: the table from which the line breaker takes the start of the line after
+  each break holds the first kept node at or after each position (`firstKept`).
 * `lineRanges_first`, `lineRanges_stop`, `lineRanges_next`: properties of the ranges of nodes
   that `setLines` makes into lines. The first range starts at node 0, and each range ends at
   its break. The next range starts after that break, and each node between the break and the
@@ -40,10 +43,77 @@ theorem breakParagraph_checked {items : Array HNode} {p : Params} {r : Breaks}
   | ok r0 =>
     rw [hc] at h
     simp only [Except.bind] at h
+    split at h
+    · cases h
     unfold checkBreaks at h
     split at h
     · next hcond => cases h; exact hcond
     · cases h
+
+/-- The line breaker counts at most `p.maxWork` steps for a result. -/
+theorem breakParagraph_work {items : Array HNode} {p : Params} {r : Breaks}
+    (h : breakParagraph items p = .ok r) : r.work ≤ p.maxWork := by
+  unfold breakParagraph at h
+  cases hc : breakParagraphCore items p with
+  | error e => rw [hc] at h; cases h
+  | ok r0 =>
+    rw [hc] at h
+    simp only [Except.bind] at h
+    split at h
+    · cases h
+    next hw =>
+      unfold checkBreaks at h
+      split at h
+      · cases h; exact Nat.not_lt.mp hw
+      · cases h
+
+/-- Before the end, a kept node is its own first kept node, and a discardable node has the first
+kept node of the next position. -/
+theorem firstKept_step (items : Array HNode) {k : Nat} (hk : k < items.size) :
+    firstKept items k =
+      if (items[k]?.map HNode.discardable).getD false then firstKept items (k + 1) else k := by
+  rw [firstKept]
+  simp [hk]
+
+/-- The loop of `keptTable` keeps its invariant: position `i` of the result is the first kept
+index `i` places before the end. -/
+theorem keptGo_getElem? (items : Array HNode) :
+    ∀ k acc, k ≤ items.size → acc.size = items.size + 1 - k →
+      (∀ i, i < acc.size → acc[i]? = some (firstKept items (items.size - i))) →
+      (keptGo items k (firstKept items k) acc).size = items.size + 1 ∧
+        ∀ i, i ≤ items.size →
+          (keptGo items k (firstKept items k) acc)[i]? =
+            some (firstKept items (items.size - i)) := by
+  intro k
+  induction k with
+  | zero =>
+    intro acc _ hs h
+    exact ⟨by simpa [keptGo] using hs, fun i hi => h i (by omega)⟩
+  | succ k ih =>
+    intro acc hk hs h
+    rw [keptGo, ← firstKept_step items (by omega)]
+    refine ih _ (by omega) (by simp only [Array.size_push]; omega) fun i hi => ?_
+    simp only [Array.size_push] at hi
+    rw [Array.getElem?_push]
+    split
+    · next he => rw [show items.size - i = k by omega]
+    · exact h i (by omega)
+
+/-- The table of the line breaker holds the first kept index of each position of the list. -/
+theorem keptTable_getElem? (items : Array HNode) {j : Nat} (hj : j ≤ items.size) :
+    (keptTable items)[j]? = some (firstKept items j) := by
+  have hend : firstKept items items.size = items.size := by rw [firstKept]; simp
+  have h := keptGo_getElem? items items.size #[items.size] (Nat.le_refl _) (by simp)
+    (by intro i hi; have : i = 0 := by simpa using hi
+        subst this; simp [hend])
+  rw [hend] at h
+  unfold keptTable
+  rw [Array.getElem?_reverse (by omega), h.1, h.2 _ (by omega)]
+  congr 2
+  omega
+
+example : keptTable #[.penalty 0, .glue {} 0, .rule 1 1 1, .penalty 0] = #[2, 2, 2, 4, 4] := by
+  decide +kernel
 
 /-- Each break that the line breaker returns is a legal breakpoint of its input or its end. -/
 theorem breakParagraph_legal {items : Array HNode} {p : Params} {r : Breaks}
