@@ -121,8 +121,8 @@ Em := an integer number of TeX scaled points (1/655360 em)
 
 ## Display mode
 
-Without `opts.lineWidth`, a display-mode formula starts at `x = 0` and its tag follows it on
-the line. With `opts.lineWidth = some w`, it is placed in a line `w` em wide as KaTeX's style
+Without `opts.lineWidth`, a display-mode formula starts at `x = 0` and its tag is one em after it
+on the line. With `opts.lineWidth = some w`, it is placed in a line `w` em wide as KaTeX's style
 sheet places it: each line of the formula centred (with `fleqn`, indented 2 em instead; a line
 wider than `w` starts at 0), the tag ending at the right end of the line (with `leqno`, starting
 at its left end, or at the 2 em indent with `fleqn`). `x` is then measured from the left end of

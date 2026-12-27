@@ -294,7 +294,7 @@ structure DisplayOptions where
   /-- For a display-mode formula, the width of the line (in em of the formula) in which the
   formula is centered. The tag is at the right end (the left end with `leqno`), as the style
   sheet of KaTeX places them. Without this width, the formula starts at `x = 0` and the tag
-  follows it. -/
+  is one em after it. -/
   lineWidth : Option Em := none
   /-- The number of the first equation with an automatic number (the CSS counter of KaTeX). -/
   firstEquationNumber : Nat := 1
@@ -736,7 +736,7 @@ def flow (laid : Array Laid) : Laid := Id.run do
 are its unbreakable parts. A `katex-newline` starts a new line, and the items of that line are
 relative to its baseline and left end. With a line width (display mode), each line is
 centered in the line width (or indented 2 em, `fleqn`). The tag is then at the right end (the
-left end, `leqno`). -/
+left end, `leqno`). Without a line width, the tag is one em after the formula. -/
 def layHtml (b : Box) (laid : Array Laid) (ctx : Ctx) : Laid := Id.run do
   let mut groups : Array (Array (Box × Laid)) := #[#[]]
   for (c, l) in b.children.zip laid do
@@ -761,6 +761,8 @@ def layHtml (b : Box) (laid : Array Laid) (ctx : Ctx) : Laid := Id.run do
     let mut lh : Em := 0
     let mut ld : Em := 0
     for (c, l) in body do
+      -- a tag that follows the formula stands a quad after it
+      if isTag c && x > 0 then x := x + ctx.scale
       x := x + l.marginLeft
       let (is, rs) := l.shift x 0
       items := is.flattenInto (1 <<< 20) false 0 0 items
