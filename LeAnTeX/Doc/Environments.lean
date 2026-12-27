@@ -403,6 +403,20 @@ def probe (label : String) : M Unit := do
     belowdisplayshortskip={g v.belowDisplayShortSkip}"
   modifyDoc fun d => { d with probes := d.probes.push line }
 
+/-- The color argument of `\color` and `\textcolor`, with its optional model, as `#rrggbb`. The
+packages `color` and `xcolor` define these commands. -/
+def readColor (at_ : Tok) : M String := do
+  let d ← docSt
+  if !(d.packages.contains "color" || d.packages.contains "xcolor") then
+    failAt at_ "Colors need \\usepackage{xcolor} or \\usepackage{color}"
+  let model ← readOptional?
+  let value ← readWord at_
+  let c := match model.map fun m => (tokText m).trimAscii.toString with
+    | none | some "named" => Color.eval? d.colors value
+    | some m => Color.ofModel? m value
+  let some c := c | failAt at_ s!"Undefined color '{value}'"
+  return c.toHex
+
 /-- An alignment tab `&` (only inside a table). -/
 def alignTab (at_ : Tok) : M Unit := nextCell at_
 
@@ -462,6 +476,28 @@ def docCommand (t : Tok) (name : String) : M Bool := do
     modify fun s => { s with noIndent := true }
   | "leantex@alignrows" => alignRows t
   | "leantex@qed" | "qed" => qed t
+  | "color" =>
+    let c ← readColor t
+    flushRun
+    modifyVars fun v => { v with key := { v.key with color := some c } }
+    inject t #[csT "leantex@ignorespaces" t]
+  | "textcolor" =>
+    let c ← readColor t
+    let body ← readArg t
+    startParagraph
+    inject t (#[Tok.char '{' 1 t.pos, csT "leantex@setcolor" t, Tok.char '{' 1 t.pos] ++
+      textToks t c ++ #[Tok.char '}' 2 t.pos] ++ body ++ #[Tok.char '}' 2 t.pos])
+  | "leantex@setcolor" =>
+    let c ← readWord t
+    flushRun
+    modifyVars fun v => { v with key := { v.key with color := some c } }
+  | "definecolor" =>
+    let name ← readWord t
+    let model ← readWord t
+    let value ← readWord t
+    let c := if model == "named" then Color.eval? d.colors value else Color.ofModel? model value
+    let some c := c | failAt t s!"Bad color '{value}' of the model '{model}'"
+    modifyDoc fun d => { d with colors := d.colors.insert name c }
   | "leantex@null" =>
     if (← get).hmode then push (.box 0 0 0 0 #[]) else appendV (.hbox 0 0 0 0 #[] {})
   | "\uE001" =>
@@ -522,7 +558,7 @@ def docCommand (t : Tok) (name : String) : M Bool := do
     let size := (← vars).key.size
     let (w, h, dp) ← ruleSpec t none none none
     startParagraph
-    push (.rule (w.getD 26214) (h.getD (size * 3 / 4)) (dp.getD (size / 4)))
+    push (← ruleNode (w.getD 26214) (h.getD (size * 3 / 4)) (dp.getD (size / 4)))
   | "newlength" =>
     let some (.cs reg _) := (← readArg t).toList.find? (!·.isSpace)
       | failAt t "Missing length register"
@@ -679,7 +715,7 @@ def docCommand (t : Tok) (name : String) : M Bool := do
     let w ← dimOf t (← readArg t)
     let h ← dimOf t (← readArg t)
     startParagraph
-    push (.box w (h + raise) (max 0 (-raise)) 0 #[.rule w (h + raise) (-raise)])
+    push (.box w (h + raise) (max 0 (-raise)) 0 #[← ruleNode w (h + raise) (-raise)])
   | "pagebreak" =>
     let n ← readPriority t
     if (← get).hmode then

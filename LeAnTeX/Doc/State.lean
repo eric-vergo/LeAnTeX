@@ -3,6 +3,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX.Doc.VList
+import LeAnTeX.Doc.Color
 import LeAnTeX.Text.Source
 
 /-!
@@ -396,6 +397,8 @@ structure DocState where
   tables : Array Table := #[]
   /-- The alignments whose `\intertext`s are being set, innermost last. -/
   aligns : Array OpenAlign := #[]
+  /-- The colors that `\definecolor` defined, by name. -/
+  colors : Std.HashMap String Color := {}
   /-- The undefined control sequences and environments read so far: the message and the position
   of the first use of each. The front end goes on after them, so that one run names them all. -/
   undefinedNames : Array (String × Nat) := #[]

@@ -46,6 +46,8 @@ corpus/doc/bib-long.tex
 corpus/doc/bib-numbered.tex
 corpus/doc/bib-space.tex
 corpus/doc/center.tex
+corpus/doc/color.tex
+corpus/doc/comment.tex
 corpus/doc/counters.tex
 corpus/doc/description-label.tex
 corpus/doc/description-long.tex
@@ -197,6 +199,8 @@ fixtures/doc/bib-long.json
 fixtures/doc/bib-numbered.json
 fixtures/doc/bib-space.json
 fixtures/doc/center.json
+fixtures/doc/color.json
+fixtures/doc/comment.json
 fixtures/doc/counters.json
 fixtures/doc/description-label.json
 fixtures/doc/description-long.json

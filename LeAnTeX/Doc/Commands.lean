@@ -419,7 +419,7 @@ def documentClass (at_ : Tok) : M Unit := do
 ignored. -/
 def knownPackages : Array String :=
   #["amsmath", "amssymb", "amsthm", "graphicx", "graphics", "amsfonts", "latexsym", "fontenc",
-    "inputenc", "lmodern"]
+    "inputenc", "lmodern", "url", "hyperref", "color", "xcolor", "comment", "verbatim"]
 
 /-- `\usepackage[options]{a,b}`: records the packages. It is valid only in the preamble. -/
 def usePackage (at_ : Tok) : M Unit := do

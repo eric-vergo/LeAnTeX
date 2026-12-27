@@ -79,6 +79,8 @@ structure FontInfo where
   /-- `true` if the text is set in the small capitals of the font (its `smcp` feature, before
   the ligatures). -/
   smallCaps : Bool := false
+  /-- The color of the text (`#rrggbb`), if it has one. -/
+  color : Option String := none
 
 /-- The height and depth of the tight box of glyph `g` in font units, none below 0. An outline
 that cannot be read gives an empty box. -/
@@ -339,6 +341,9 @@ structure FontKey where
   shape : Shape := .upright
   /-- The size, in sp. -/
   size : Int := 10 * 65536
+  /-- The color of the text (`#rrggbb`), if it has one. The font is the same for each color, and
+  the resolver is asked for a key without a color. -/
+  color : Option String := none
   deriving BEq, Hashable, Inhabited, Repr
 
 /-- How the caller names fonts: the font to use for a key, or `none` if there is no such font.

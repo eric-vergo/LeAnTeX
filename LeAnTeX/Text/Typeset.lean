@@ -703,9 +703,10 @@ def readGlueArg (at_ : Tok) : M Glue := do
 /-- The font for a key, registered in the table of the document. -/
 def fontFor (key : FontKey) : M TextFont := do
   let (_, resolve) ← read
-  let some info := resolve key
+  let some info := resolve { key with color := none }
     | fail s!"No font for {repr key.family}, bold {key.bold}, {repr key.shape}, \
         {key.size} sp"
+  let info := { info with color := key.color }
   let s ← get
   match s.fontIndex[key]? with
   | some i => return { info, size := key.size, index := i }
@@ -1141,19 +1142,52 @@ def katexFormula (at_ : Tok) (src : String) (display : Bool) : M HNode := do
     let sc := fun (e : Em) => Em.roundDiv (e.raw * size) Em.unit
     return .math (sc dl.width) (sc dl.height) (sc dl.depth) dl size
 
+/-- An item with the color `color` if it has none of its own. -/
+def _root_.LeAnTeX.Item.colored (it : Item) (color : Option String) : Item :=
+  match it with
+  | .glyph f c x y s e sh col src => .glyph f c x y s e sh (col <|> color) src
+  | .rule x y w h col src => .rule x y w h (col <|> color) src
+  | .path d vb par x y w h clip col src => .path d vb par x y w h clip (col <|> color) src
+  | it => it
+
+/-- A formula in the current color: the items without a color get it, and a color name that
+`\definecolor` or the package `xcolor` defines gets its value. -/
+def coloredFormula (n : HNode) : M HNode := do
+  let .math w h d dl size := n | return n
+  let current := (← vars).key.color
+  let doc := (← get).doc
+  let named := doc.packages.contains "color" || doc.packages.contains "xcolor"
+  if current.isNone && !named then return n
+  let value := fun (c : String) =>
+    if !named || c.startsWith "#" then c
+    else ((LeAnTeX.Doc.Color.eval? doc.colors c).map (·.toHex)).getD c
+  let items := dl.items.map fun it => match it.colored current with
+    | .glyph f c x y s e sh col src => .glyph f c x y s e sh (col.map value) src
+    | .rule x y w h col src => .rule x y w h (col.map value) src
+    | .path d vb par x y w h clip col src => .path d vb par x y w h clip (col.map value) src
+    | it => it
+  return .math w h d { dl with items } size
+
+/-- A rule in the current color. -/
+def ruleNode (w h d : Int) : M HNode := do
+  let some c := (← vars).key.color | return .rule w h d
+  let dl : DisplayList := { width := ⟨w⟩, height := ⟨h⟩, depth := ⟨d⟩,
+                            items := #[.rule 0 ⟨-h⟩ ⟨w⟩ ⟨h + d⟩ (some c) none] }
+  return .math w h d dl (Em.unit : Int)
+
 /-- Lays out a formula at the current size as one node (or an error). The TeX-rule layout does
 this when it builds the formula. If not, the KaTeX-compatible layout does it. -/
 def formula (at_ : Tok) (src : String) (display : Bool) : M HNode := do
   let size := (← vars).key.size
   if let some (h, fs, src) ← texFormulaTree at_ src display false then
-    let node := mathChunk fs h size src display
+    let node ← coloredFormula (mathChunk fs h size src display)
     if display && (← read).1.probes then
       let lines := glyphBoxes 400 false h {} 0 0 node.width node.height node.depth
       let key := s!"{size} {node.width} {node.height} {node.depth} {src}"
       let row := "MATH " ++ ";".intercalate lines.toList ++ "|" ++ key
       modify fun s => { s with doc := { s.doc with probes := s.doc.probes.push row } }
     return node
-  katexFormula at_ src display
+  coloredFormula (← katexFormula at_ src display)
 
 /-- An inline formula added to the end of the horizontal list.
 
@@ -1177,7 +1211,7 @@ def inlineFormula (at_ : Tok) (src : String) : M Unit := do
   let size := (← vars).key.size
   let penalties := (← get).hmode && (← get).boxes.isEmpty
   match ← texFormulaTree at_ src false penalties with
-  | none => push (← katexFormula at_ src false)
+  | none => push (← coloredFormula (← katexFormula at_ src false))
   | some (h, fs, src) =>
     push (.kern 0 .explicit)
     let mut part : Array LeAnTeX.TeXMath.Node := #[]
@@ -1186,18 +1220,18 @@ def inlineFormula (at_ : Tok) (src : String) : M Unit := do
       match n with
       | .glue g st =>
         if !part.isEmpty then
-          push (mathChunk fs part size (if first then src else "") false); first := false
+          push (← coloredFormula (mathChunk fs part size (if first then src else "") false)); first := false
           part := #[]
         push (.penalty 10000)
         push (.glue g st)
       | .penalty p =>
         if !part.isEmpty then
-          push (mathChunk fs part size (if first then src else "") false); first := false
+          push (← coloredFormula (mathChunk fs part size (if first then src else "") false)); first := false
           part := #[]
         push (.penalty p)
       | n => part := part.push n
     if !part.isEmpty || first then
-      push (mathChunk fs part size (if first then src else "") false)
+      push (← coloredFormula (mathChunk fs part size (if first then src else "") false))
     push (.kern 0 .explicit)
   modify fun s => { s with sf := 1000 }
 
