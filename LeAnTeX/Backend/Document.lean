@@ -87,7 +87,7 @@ def vItems (fonts : Array (FontInfo × Int)) (items : Array VNode) (g : GlueSet)
       | .hbox _ bh _ s c gl =>
         let c' := expandLeaders fonts c gl (x + s) (x + s)
         let gl' := if c'.size != c.size then ({} : GlueSet) else gl
-        acc := placeNodes fonts 64 c' gl' (x + s) (top + bh) 0 acc
+        acc := placeNodes fonts c' gl' (x + s) (top + bh) 0 acc
       | .vbox bw _ _ s c gl =>
         let (its, fs) := vItems fonts c gl (x + s) top bw fuel
         let offset := acc.1.size
@@ -104,7 +104,7 @@ def pageDisplayList (fonts : Array (FontInfo × Int)) (p : Page) : DisplayList :
   let (items, forms) := vItems fonts p.body.content p.body.glue p.bodyX p.bodyY p.body.width 64
   let (items, forms) := match p.foot with
     | some (.hbox _ _ _ _ c gl) =>
-      placeNodes fonts 64 c gl p.footX p.footY 0 (items, forms)
+      placeNodes fonts c gl p.footX p.footY 0 (items, forms)
     | _ => (items, forms)
   { width := ⟨p.width⟩, height := 0, depth := ⟨p.height⟩, items, formulas := forms,
     lines := #[{ start := 0, stop := items.size, width := ⟨p.width⟩, height := 0,
