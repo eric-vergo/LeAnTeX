@@ -4,18 +4,18 @@ Written by `lake exe leantex-test --update-doc` (`LeAnTeXTest/DocChecks.lean`). 
 
 | Set | Documents agreeing | Lines at the same place | Of them with a formula (position only) | Within 1 pt | Page breaks confirmed by line text | Matched by count | Undetermined |
 |---|---|---|---|---|---|---|---|
-| reference documents (tuned on) | 87 / 87 | 1810 / 1810 | 88 | 1810 | 12 / 20 | 0 | 8 |
+| reference documents (tuned on) | 89 / 89 | 1845 / 1845 | 89 | 1845 | 12 / 20 | 0 | 8 |
 | fresh documents (written blind) | 10 / 10 | 398 / 398 | 74 | 398 | 8 / 10 | 1 | 1 |
 | first held-out set (written blind) | 18 / 20 | 466 / 469 | 195 | 467 | 3 / 3 | 0 | 0 |
 | second held-out set (written blind) | 10 / 10 | 400 / 400 | 170 | 400 | 5 / 10 | 3 | 2 |
 
-Formulas the TeX-rule layout refused although the metric files were there, set by the KaTeX-compatible layout instead: 3 (held-13@983, held-20@624, blind-06@1780).
+Formulas the TeX-rule layout refused although the metric files were there, set by the KaTeX-compatible layout instead: 4 (line-ends-amsmath@720, held-13@983, held-20@624, blind-06@1780).
 
 | Feature | Documents agreeing | Lines at the same place | Of them with a formula (position only) | Within 1 pt | Page breaks confirmed by line text | Matched by count | Undetermined |
 |---|---|---|---|---|---|---|---|
 | structure | 17 / 17 | 457 / 457 | 1 | 457 | 3 / 5 | 0 | 2 |
 | environments | 16 / 16 | 167 / 167 | 48 | 167 | 0 / 0 | 0 | 0 |
-| combined | 22 / 22 | 337 / 337 | 38 | 337 | 1 / 1 | 0 | 0 |
+| combined | 24 / 24 | 372 / 372 | 39 | 372 | 1 / 1 | 0 | 0 |
 | bibliographies | 4 / 4 | 77 / 77 | 0 | 77 | 1 / 1 | 0 | 0 |
 | lists | 5 / 5 | 42 / 42 | 1 | 42 | 0 / 0 | 0 | 0 |
 | floats | 8 / 8 | 136 / 136 | 0 | 136 | 4 / 5 | 0 | 1 |
@@ -77,6 +77,8 @@ Formulas the TeX-rule layout refused although the metric files were there, set b
 | itemize | yes | 10 / 10 |  |
 | label-heading | yes | 5 / 5 |  |
 | lengths | yes | 18 / 18 |  |
+| line-ends | yes | 17 / 17 |  |
+| line-ends-amsmath | yes | 18 / 18 |  |
 | linebreak | yes | 18 / 18 |  |
 | lists-deep | yes | 24 / 24 |  |
 | lists-mixed | yes | 26 / 26 |  |
