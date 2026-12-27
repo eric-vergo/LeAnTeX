@@ -10,7 +10,7 @@ What LeAnTeX does today, and what comes next.
 - Layout (done, `docs/layout.md`): every parse node type KaTeX builds is laid out, arrays and
   environments (`Layout/Builders/Array.lean`), `{CD}`, enclosures, extensible arrows and
   horizontal braces (`Layout/Builders/Enclose.lean`) included.
-- Layout parity (`parity/LAYOUT.md`): 10,855 of 11,885 cases identical to KaTeX within the
+- Layout parity (`parity/LAYOUT.md`): 10,855 of 11,885 cases agree with KaTeX within the
   tolerances of `docs/layout.md` (texts and classes exact; numbers within 1e-4 em, CSS lengths
   within one unit of KaTeX's rounding, SVG data within one SVG unit), 0 differ, none out of
   scope, 1,030 rejected by both with KaTeX's error and warnings. Largest deviation 1.3e-5 em.
@@ -21,8 +21,7 @@ What LeAnTeX does today, and what comes next.
   numbers written out; `DisplayOptions.fallbackAdvance` takes a back end's advances for
   characters a face does not have (the font that draws them in their place), as a browser lays
   them out. Placement trees (`Placed`) instead of copying items at every level.
-  Invariants checked on every formula and 26 feature checks (`LeAnTeXTest/DisplayChecks.lean`)
-  by `lake test`.
+  `lake test` checks invariants on every formula, and features (`LeAnTeXTest/DisplayChecks.lean`).
 - Display list against Chromium (`tools/check-display.mjs`; not part of `lake test`, it needs
   KaTeX's built distribution and a headless browser; the figures are its last run's, over
   11,100 formulas of the corpora as they then were, 49,234 glyphs, 719 rules, 648 SVG images):
@@ -38,7 +37,8 @@ What LeAnTeX does today, and what comes next.
   and with it the parser's recursion. Past either, an error. These budget the expansion and the
   nesting; they are not a bound on the cost of every later stage (`docs/text.md`, *Bounds*).
 - Box tree JSON (`Layout/BoxJson.lean`): total, by well-founded recursion. `partial` remains in
-  the parse stage, `Json.lean` and `Parse/NodeJson.lean` (`docs/layout.md`, *Termination*).
+  the parse stage, `Json.lean`, `Parse/NodeJson.lean` and `TeXMath/Front.lean` (`docs/layout.md`,
+  *Termination*).
 - Speed, 10 × 10 matrix (`lake exe leantex-test --bench-matrix`), in processor cycles on one
   core of an Apple M2 Ultra: parse 2.4 M cycles, parse + layout 4.7 M, display list 3.6 M;
   about 0.7 ms, 1.3 ms and 1.0 ms at 3.5 GHz. The budget of 1 ms for laying out this formula is
@@ -62,7 +62,7 @@ What LeAnTeX does today, and what comes next.
 - OpenType reader (`LeAnTeX/OpenType*`, `docs/opentype.md`): every table listed there; outlines
   as `LeAnTeX.Path Int` and as display-list path items. Checked against fontTools on every glyph
   of fifteen Latin Modern fonts (when TeX Live is installed) and two committed test fonts, against
-  TeX's 72 comparable boxes (glyphs, ligatures, widths, kerns), and by 1,200 mutated fonts per
+  TeX's 80 recorded boxes (glyphs, ligatures, widths, kerns), and by 1,200 mutated fonts per
   run.
 - Fonts (`fonts/`, `fonts/README.md`): the 29 files of New Computer Modern 8.1.1 under the GUST
   Font License, unmodified, with the package's `README` and `License.txt` and a manifest of sizes,
@@ -82,26 +82,27 @@ What LeAnTeX does today, and what comes next.
   function (`Fonts.ofBytes`). The library is precompiled, and glyph boxes are found when they
   are used: the default set is ready in 195 ms compiled. `LeAnTeX.Fonts.notice` and the
   license texts for a program that is given to others (`docs/font-licence-summary.md`).
-- Labels and pieces (`LeAnTeX/Backend/Label.lean`, `Pieces.lean`, `SvgPath.lean`):
-  `typesetLabel` gives the box of a label in sp and its display list, at its natural width or
-  in a paragraph of a given width; `typesetMath` sets a formula without `$`; `Label.pieces`
-  gives glyphs and groups that follow the source (each symbol a leaf, a number a group) with
-  ids of three kinds (tag from `\htmlId`, source text with its number, tree position), boxes
-  and outlines in sp, lookups and the matching of two labels. Checked by `lake test`
-  (`LeAnTeXTest/PureChecks.lean`): files and built-in fonts give the same result on 2,674
-  labels, and the invariants of the pieces hold on each and on 400 generated formulas. Not
-  proved.
+- Labels and pieces (`LeAnTeX/Backend/Label.lean`, `Pieces.lean`, `SvgPath.lean`): `typesetLabel`
+  gives the box of a label in sp and its display list, at its natural width or in a paragraph of a
+  given width; `typesetMath` sets a formula without `$`; `Label.pieces` gives glyphs and groups
+  that follow the source (each symbol a leaf, a number a group) with ids of three kinds (tag from
+  `\htmlId`, source text with its number, tree position), boxes and outlines in sp, lookups and the
+  matching of two labels. Checked by `lake test` (`LeAnTeXTest/PureChecks.lean`): files and
+  built-in fonts give the same result on 2,674 labels (2,330 set, the others errors with both), and
+  the invariants of the pieces hold on each that is set and on 400 generated formulas. Not proved.
 - Back ends (`LeAnTeX/Backend*`, `docs/back-ends.md`): SVG with glyphs as outlines defined once,
   HTML with text runs at TeX's positions in the web fonts and formulas as inline SVG;
-  `leantex-render`; `examples/` (three samples as source, SVG and HTML) checked byte for byte; 50
-  named checks (48 without the metric files); the MathML's math style against the layout's for
-  67 formulas inline and in display mode, and no nested `mstyle` (268 checks; known MathML
-  limits: `\html@mathml` writes its MathML branch, `\underbrace{…}_{…}^{…}` keeps both notes); `leantex-render`'s output folder (24
-  checks: stale pages, only the pages that the earlier export's record lists, failures at each step, locks, links, font URLs after a move and under a
-  subpath, license files, no local path); the escaping function (no `<`, `>`, `"` or `'`; decoding gives the input back) and the glyph
-  references proved, and the writers' use of it tested. Against LuaLaTeX's rendering (`tools/tex-render-compare.sh`, not part of `lake test`):
-  text within 9.4 levels on average, 89.7 % of pixels within 32 levels; formulas within one to
-  three pixels at 4 pixels to the point.
+  `leantex-render`; `examples/` (three samples as source, SVG and HTML) checked byte for byte;
+  named checks (`LeAnTeXTest/BackendChecks.lean`); the MathML's math style against the layout's for
+  67 formulas inline and in display mode, and no nested `mstyle` (known MathML limits:
+  `\html@mathml` writes its MathML branch, `\underbrace{…}_{…}^{…}` keeps both notes);
+  `leantex-render`'s output folder (`LeAnTeXTest/ExportChecks.lean`: stale pages, only the pages
+  that the earlier export's record lists, failures at each step, locks, links, font URLs after a
+  move and under a subpath, license files, no local path); the escaping function (no `<`, `>`, `"`
+  or `'`; each `&` starts an entity; decoding gives the input back) and the glyph references
+  proved, and the writers' use of it tested. Against LuaLaTeX's rendering
+  (`tools/tex-render-compare.sh`, not part of `lake test`): text within 9.4 levels on average,
+  89.7 % of pixels within 32 levels; formulas within one to three pixels at 4 pixels to the point.
 - Gates: `lake build --wfail` and `lake test` pass.
 
 - Documents (`LeAnTeX/Doc*`, `docs/documents.md`): `\documentclass{article}` with its size and
@@ -113,8 +114,8 @@ What LeAnTeX does today, and what comes next.
   lengths, the title and abstract, `tabular`, `\includegraphics` of PNG and SVG,
   colors, `\part` and `\appendix`, `\numberwithin`, `eqnarray`, `\url` and `\href` as text,
   bibliographies (`thebibliography`, `\bibitem`, `\cite`). Against LuaLaTeX
-  (`tools/doc-reference.sh`, `parity/DOC.md`), line by line to the sp: the 111 reference and
-  regression documents agree on 2,169 of 2,169 lines. All ten fresh documents agree on
+  (`tools/doc-reference.sh`, `parity/DOC.md`), line by line to the sp: the 115 reference and
+  regression documents agree on 2,230 of 2,230 lines. All ten fresh documents agree on
   398 of 398 lines. The two held-out sets are also regression tests. The first matches on
   18 of 20 documents and 466 of 469 lines (195 by position alone). The second matches on
   10 of 10 documents and 400 of 400 lines (170 by position alone). The tests check lines
@@ -125,7 +126,7 @@ What LeAnTeX does today, and what comes next.
   (`tools/list-params.sh`). Paged SVG and HTML (`leantex-render --document`),
   `examples/article/`. Theorems: the pages' boxes have the sizes of the vertical list's boxes
   in order (checked by the page builder on its result, so true by construction), counters,
-  references, image paths. 726 mutated documents end in pages or an error.
+  references, image paths. 750 mutated documents end in pages or an error.
 - TeX-rule math layout (`LeAnTeX/TeXMath*`, `docs/math-boxes.md`): a TFM reader in pure Lean
   (checked as TeX checks a file, scaled as TeX scales it, fuzzed), TeX's Appendix G with TeX's
   rounding and LuaTeX's six differences, LaTeX's math codes recorded from LuaLaTeX, the
@@ -133,7 +134,8 @@ What LeAnTeX does today, and what comes next.
   metric files are read at run time from a TeX installation (none is committed); without one
   formulas fall back to the KaTeX-compatible layout (and `lake test` skips the box checks and
   the baselined documents with formulas, with a note). Against LuaLaTeX (`parity/MATHBOX.md`):
-  all 13,338 formula boxes it builds are TeX's to the sp and drawn as TeX draws them; the other 444
+  all 13,338 formula boxes it builds are TeX's to the sp, with TeX's characters and rules at TeX's
+  places; the other 444
   recorded boxes are of formulas it refuses (4 of those are TeX's as the KaTeX-compatible layout sets them:
   13,342 of 13,782 in all); `lake test` fails if a box that was TeX's no longer is, or if a box has
   another character than TeX's. Inline

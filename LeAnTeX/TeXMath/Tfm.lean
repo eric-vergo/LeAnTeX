@@ -47,7 +47,7 @@ a pair still makes ligatures after `maxLigChain` steps, `Tfm.read` refuses the f
 
 ## Implementation notes
 
-The scaling is exactly the scaling of TeX. The four bytes of a fix-word are multiplied by the
+The scaling is the algorithm of TeX. The four bytes of a fix-word are multiplied by the
 size in steps that keep each intermediate value below 2³¹, as `store_scaled` does. Thus the
 scaled widths are the widths of TeX to the sp at each size, design size or not.
 

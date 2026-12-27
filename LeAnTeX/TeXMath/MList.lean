@@ -40,11 +40,11 @@ boxes are the boxes of TeX to the sp when the fonts are the fonts of TeX.
 
 ## Implementation notes
 
-The input is untrusted. The fuel of the recursion bounds the nesting of a formula. Each step
-is charged to a work budget. A step is an atom set, a variant of a delimiter examined, a piece
-of an extensible delimiter, or a ligature applied. Past either limit, the result is an error, never
-a hang. A missing character is skipped with a warning, as TeX skips it. A family without a font
-is an error, as in TeX.
+The input is untrusted. The fuel of the recursion bounds the nesting of a formula. Each step is
+charged to a work budget. A step is an atom set, a variant of a delimiter examined, a piece of an
+extensible delimiter, or a ligature applied. Past either limit, the result is an error. A missing
+character is skipped with a warning, as TeX skips it. A family without a font is an error, as in
+TeX.
 
 `\middle` (e-TeX) is a delimiter sized with the whole list. Before it, the spacing is the
 spacing before a closing atom. After it, the spacing is the spacing after an opening atom, and

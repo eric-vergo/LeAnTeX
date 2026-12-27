@@ -67,8 +67,8 @@ end of its window, so a bad offset or length is a `FontError` naming the table. 
   points, a scaled composite and a `kern` table) are committed and always checked.
 - **TeX.** Every box of `fixtures/text/boxes.jsonl` (`docs/text-reference.md`) is rebuilt from
   the reader's character map, ligatures, advances and kerning, scaled as TeX scales them, and
-  must give TeX's glyphs, widths and kerns (cases with TeX's own ligature characters `` ` ``,
-  `'`, `"`, `-`, or characters the font lacks, are skipped and counted).
+  must give TeX's glyphs, widths and kerns. A box with a character that the font does not have would
+  be skipped and counted; no box of the corpus is.
 - **Fuzzing.** Mutated copies of the fonts (bytes changed, header fields set to extreme values,
   files cut short) must each read to a font or a `FontError`, and every query on a font read
   must return.

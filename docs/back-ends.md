@@ -71,7 +71,7 @@ delimiters and arrows are the pieces of the math font's glyph assemblies, so tha
   (1/72 inch), so it has TeX's size.
 * Each glyph used is one `<path>` in `<defs>` (its outline in font units) and each occurrence a
   `<use>` with a transformation: size, position, slant, mirroring. The picture refers to no font
-  file and looks the same everywhere.
+  file, so it does not depend on the fonts of a system.
 * Rules are rectangles. A rule whose width or height is not positive is not drawn, as in TeX. The display list's paths are nested `<svg>` elements with their view
   boxes; colours (`\color`) are fills when they are CSS colours.
 * `role="img"`, a `<title>` and a `<desc>`. Fragment titles omit comments. For inputs with
@@ -311,29 +311,28 @@ Proved (`LeAnTeX.Backend.Proofs`; axioms `propext`, `Classical.choice`, `Quot.so
   contains no `<`, `>`, `"` or `'`. (That the writers pass every text from the source through
   `escape` is not a theorem: the tests check it on hostile sources.)
 * `unescape_escape`: decoding the five entities gives the input back, less the characters XML
-  cannot carry. (That every `&` written starts an entity follows from reading `escapeChar`,
-  which writes `&` only as the first character of one of its five entities; it is not a
-  consequence of this theorem.)
+  cannot carry.
+* `escape_amp`: every `&` in the result starts one of the five entities.
+* `terminalText_safe`: the text that the programs print on a terminal (`terminalText`) has no
+  control character and no character that changes the direction of the text.
 * `exists_def_of_mem_picture_body`: every glyph an SVG picture draws has its definition in the picture.
 
 Tested (`lake test`, `LeAnTeXTest/BackendChecks.lean`): the examples' SVG and HTML byte for byte
 (`lake exe leantex-test --update-examples` rewrites them) and rendered twice; in each, every
-`<use>` has its definition and there is no script, event handler or foreign object; named
-checks (faces, size variants, colours, hostile source, runs, slant
-and small capitals, units, MathML and its content, documents); for 67 formulas inline and in
-display mode, the math style of each traced character in the MathML against the layout's, and
-no `mstyle` that holds only another (`LeAnTeXTest/MathMLStyleChecks.lean`, 268 checks); and `leantex-render`'s output folder, run as a
-user runs it (`LeAnTeXTest/ExportChecks.lean`, 34 checks) including literal and reconstructed
-formulas on both HTML pages, stale pages after a shorter export,
-only the pages that the record of the earlier export lists (a user's `page-3.svg` stays, a missing,
-corrupt or linked record removes nothing, a listed page that is a link or a folder stays with a
-warning),
-more pages, files that are not the exporter's; a source that does not typeset, a failure at
-each step of the replacement, a folder that cannot be written, a lock file left behind, two
-exports at once; links at the lock file's name, at `fonts`, at a page file and at a temporary
-folder's name, with stand-in targets that must not change; font URLs of pages and style sheets
-after the folder is moved and under a subpath, the license files, a fragment's fonts; no local
-path, home folder or user name in any output.
+`<use>` has its definition and there is no script, event handler or foreign object; named checks
+(faces, size variants, colours, hostile source, runs, slant and small capitals, units, MathML and
+its content, documents); for 67 formulas inline and in display mode, the math style of each traced
+character in the MathML against the layout's, and no `mstyle` that holds only another
+(`LeAnTeXTest/MathMLStyleChecks.lean`); and `leantex-render`'s output folder, run as a user runs it
+(`LeAnTeXTest/ExportChecks.lean`) including literal and reconstructed formulas on both HTML pages,
+stale pages after a shorter export, only the pages that the record of the earlier export lists (a
+user's `page-3.svg` stays, a missing, corrupt or linked record removes nothing, a listed page that
+is a link or a folder stays with a warning), more pages, files that are not the exporter's; a
+source that does not typeset, a failure at each step of the replacement, a folder that cannot be
+written, a lock file left behind, two exports at once; links at the lock file's name, at `fonts`,
+at a page file and at a temporary folder's name, with stand-in targets that must not change; font
+URLs of pages and style sheets after the folder is moved and under a subpath, the license files, a
+fragment's fonts; no local path, home folder or user name in any output.
 
 **Against LuaLaTeX's own rendering.** `bash tools/tex-render-compare.sh FRAGMENT.tex` sets a
 fragment with `leantex-render` and with LuaLaTeX (text in New Computer Modern, math in LaTeX's
@@ -347,16 +346,20 @@ their ink boxes). On the fragments of `tools/tex-render/`:
 | `display-integral.tex` (text and a display) | 6.0 | 93.8 % |
 | `display-cases.tex` | 4.8 | 94.3 % |
 
-The text lines fall on the same pixels; the differences are the two renderers' anti-aliasing
-(PDFKit draws the same outlines lighter) and glyph positions within a pixel. In formulas,
-glyphs move by one to three pixels (a quarter to three quarters of a point): the math layout is
-KaTeX's and LaTeX's math fonts are Computer Modern's Type 1 fonts. Inline formulas are
-KaTeX's width, not TeX's, so a paragraph with inline formulas can break into different lines
-than LuaLaTeX's. The tolerance a fragment of text must meet: a mean below 12 levels and 85 % of
-pixels within 32 levels. The comparison needs LuaLaTeX and macOS and is not part of `lake test`.
+The text lines of these fragments fall on the same pixels; the differences are the two renderers'
+anti-aliasing (PDFKit draws the same outlines lighter) and glyph positions within a pixel. In
+formulas, glyphs move by one to three pixels (a quarter to three quarters of a point): the math
+layout is KaTeX's and LaTeX's math fonts are Computer Modern's Type 1 fonts. A fragment is set
+without the metric files of TeX, so inline formulas have KaTeX's width, and a paragraph with inline
+formulas can break into different lines than LuaLaTeX's. The tolerance a fragment of text must
+meet: a mean below 12 levels and 85 % of pixels within 32 levels. The comparison needs LuaLaTeX and
+macOS and is not part of `lake test`.
 
 ## Not implemented
 
+* No links: `\url` and `\href` set their text only.
+* In MathML, a `\not` that has no relation after it (alone, or before a fraction) is a stroke of its
+  own.
 * No PDF: pages are SVG pictures and HTML sheets (*Documents*, above).
 * In HTML, text inside formulas is not selectable as text (the formula's source is); `\rule`s and
   glyphs drawn as outlines outside formulas are one SVG picture per line.

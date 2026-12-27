@@ -62,8 +62,8 @@ formula the penalties after relations and binary operations (`\relpenalty`, `\bi
 Every length is integer sp and every division rounds as TeX's (`half`, `x_over_n`,
 `xn_over_d`, `nx_plus_y`).
 
-The boxes are LuaTeX's, and LuaTeX differs from TeX82 in a few places, all found against its
-lists and followed here:
+The rules are LuaTeX's, and LuaTeX differs from TeX82 in the places below. They were found by
+comparison with its lists, and are followed here:
 
 1. A delimiter of `\left`, `\right` or a radical is looked for at the current size only; TeX82
    goes on to the larger sizes (§707). A fraction's delimiters are looked for down to text
@@ -80,7 +80,7 @@ lists and followed here:
 
 Everything the layout reads is bounded: the nesting of lists inside lists (400 levels) and a
 work budget over every step (an atom set, a delimiter variant looked at, an extensible piece, a
-ligature applied); past either the result is an error, never a hang.
+ligature applied); past either the result is an error.
 
 ## The front end
 
@@ -135,8 +135,13 @@ math font does not have, `\overbrace`, `\overrightarrow`, `\boldsymbol`, `\notin
 formula past the layout's work budget (a million steps: an inline formula of some ten thousand
 atoms or more). Set by the KaTeX-compatible layout, an inline formula is one box, which no line
 break enters: a formula of 16,000 atoms is one line far wider than the page, with the
-warning. The parser's tree cannot tell `\mkern3mu` from `\,` (nor 4mu, 5mu from `\:`, `\;`): they are read
-as the glue, whose width is the same.
+warning.
+
+Known limits: the parser's tree does not keep the delimiters `|` and `\|` of `\genfrac`. They are
+read from the source of the formula, so inside a macro of the document they are lost, without a
+warning. For `\vdots` the warning names `\varvdots`, the parser's name of the command. A formula
+inside `\text` inside a formula is refused. The parser's tree cannot tell `\mkern3mu` from `\,`
+(nor 4mu, 5mu from `\:`, `\;`): they are read as the glue, whose width is the same.
 
 ## How far apart they are
 

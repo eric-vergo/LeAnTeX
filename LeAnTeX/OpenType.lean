@@ -15,10 +15,10 @@ An OpenType font, read from its bytes, in pure Lean. This module reads the metri
 character map and the glyph outlines (CFF or TrueType). It also reads the ligatures, the pair
 kerning and the constants of the `MATH` table.
 
-A font file is untrusted input. `Font.read` checks each offset and length that it follows, and
-each query on the result is total. A malformed font gives a `FontError`, never a crash, a hang
-or an unbounded allocation (`LeAnTeX.OpenType.Binary`, and the limits in `Cff`, `Glyf` and
-`Layout`).
+A font file is untrusted input. `Font.read` checks each offset and length that it follows, and each
+query on the result is total. A malformed font gives a `FontError`. `LeAnTeX.OpenType.Binary`
+checks each read, and `Cff`, `Glyf` and `Layout` limit their steps and allocations. This is tested
+on changed copies of fonts, not proved.
 
 ## Main definitions
 

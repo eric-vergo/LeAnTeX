@@ -39,7 +39,7 @@ algorithm, *TeX: The Program* §980–§1028. The page builder works in this seq
 * **Floats** (`VNode.float`) are placed as LaTeX's output routine places them (its
   `\@addtocurcol`, `\@startcolumn`, `\@tryfcolumn` and `\@doclearpage`, see `placeFloat`).
 
-Every length is an integer of sp, thus the arithmetic is exactly the same as in TeX. The work
+Every length is an integer of sp, as in TeX. The work
 is bounded. Each step does one of these operations:
 
 * It moves an item from the contributions to the page.

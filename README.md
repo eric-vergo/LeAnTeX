@@ -106,6 +106,9 @@ open LeAnTeX in
   IO.println s!"{repr label.box} {label.pieces.map Label.Piece.name}"
 ```
 
+To run a file with this import by `lake env lean`, first run `lake build LeAnTeXFonts`: `lake env
+lean` builds nothing. A module of a Lake project needs no such step.
+
 `import LeAnTeXFonts` puts the six default font files of New Computer Modern into the program
 (7 MB), so `typesetLabel` reads no file: it is a function of the text, the style and the fonts.
 The bytes are checked against the SHA-256 of `fonts/MANIFEST.tsv` when the fonts are built and
@@ -150,13 +153,37 @@ detail and what comes next.
 | Parser | 11,885 of 11,885 representable cases give KaTeX's tree or KaTeX's error, with its warnings (11,886 recorded; one holds a lone surrogate, which a Lean string cannot) ([report](parity/REPORT.md)) |
 | KaTeX-compatible layout | 10,855 formulas get KaTeX's box tree within the tolerances of `docs/layout.md`; the other 1,030 are rejected by both ([report](parity/LAYOUT.md)) |
 | Display list | done; compared with KaTeX in a browser by a tool outside `lake test` ([definition](docs/display-list.md)) |
-| OpenType reader | every glyph of fifteen Latin Modern fonts as fontTools reads it; 72 of TeX's 80 recorded boxes reproduced (8 left out); fuzzed ([reader](docs/opentype.md)) |
+| OpenType reader | every glyph of fifteen Latin Modern fonts as fontTools reads it; TeX's 80 recorded boxes reproduced; fuzzed ([reader](docs/opentype.md)) |
 | Text layer | 174 of 174 paragraphs and 1,691 of 1,691 words (2,686 hyphenation points) as LuaLaTeX sets them ([text mode](docs/text.md), [reference](docs/text-reference.md)) |
-| TeX-rule math layout | all 13,338 formula boxes it builds are TeX's to the sp and drawn as TeX draws them, and so are the 2,200 it builds from formulas of other projects; the 444 boxes of formulas it refuses fall back to the KaTeX-compatible layout ([formula boxes](docs/math-boxes.md), [report](parity/MATHBOX.md)) |
-| Documents | 111 of 111 reference documents and 10 of 10 fresh ones agree line by line. The two sets written blind now serve as regression tests. The first matches on 18 of 20 documents, the second on 10 of 10. All 13 page breaks match at the probed source positions. Formula lines are checked by position alone ([documents](docs/documents.md), [report](parity/DOC.md)) |
-| Back ends | SVG, HTML and MathML ([back ends](docs/back-ends.md)); the escaping function is proved to leave no `<`, `>`, `"` or `'` and to decode back to its input, less the characters XML cannot carry; that every writer passes all text through it is tested, not proved |
+| TeX-rule math layout | all 13,338 formula boxes it builds are TeX's to the sp with TeX's characters and rules at TeX's places, and so are the 2,200 it builds from formulas of other projects; the outlines drawn are New Computer Modern's, and a few symbols have another shape (*Known limits*); the 444 boxes of formulas it refuses fall back to the KaTeX-compatible layout ([formula boxes](docs/math-boxes.md), [report](parity/MATHBOX.md)) |
+| Documents | 115 of 115 reference documents and 10 of 10 fresh ones agree line by line. The two sets written blind now serve as regression tests. The first matches on 18 of 20 documents, the second on 10 of 10. All 13 page breaks match at the probed source positions. Formula lines are checked by position alone ([documents](docs/documents.md), [report](parity/DOC.md)) |
+| Back ends | SVG, HTML and MathML ([back ends](docs/back-ends.md)); the escaping function is proved to leave no `<`, `>`, `"` or `'`, to write `&` only at the start of one of its five entities, and to decode back to its input, less the characters XML cannot carry; that every writer passes all text through it is tested, not proved |
 | Fonts | the GUST-licensed files of New Computer Modern 8.1.1, unmodified, with a manifest `lake test` checks ([fonts](fonts/README.md)); also as values of a program (`LeAnTeXFonts`), checked against the manifest when they are built |
 | Labels and pieces | `typesetLabel`: a label's box in sp and its display list, without effects; `Label.pieces`: glyphs and groups with stable ids, boxes and outlines ([design](docs/design/pure-fonts-and-parts.md)); tested, not proved |
+
+## Known limits
+
+- **Agreement is tested, not proved**, and only on the committed corpora. The table below says what
+  each comparison covers.
+- **Drawn glyphs.** `lake test` checks that each character which a math command can ask for has a
+  glyph that shows its symbol, or a warning; and that the pieces of radicals, delimiters and arrows
+  join and stay in their box. It does not compare outlines with KaTeX's or TeX's. The shapes are
+  New Computer Modern's: the bar of `\hbar`, the slash of `\oslash`, the weight of `\diagup` and
+  `\diagdown` and the forms of `\Re` and `\Im` are visibly different.
+- **Lines with a formula** are compared with LuaLaTeX by position only.
+- **Refused formulas.** The TeX-rule layout does not build `\notin`, `\cong`, `\models`, `\ddots`,
+  `\vdots`, `\overbrace`, extensible arrows, `\boldsymbol`, `aligned`, arrays with rules, a formula
+  in `\text` in a formula, and others that `docs/math-boxes.md` lists. The KaTeX-compatible layout
+  sets them, with KaTeX's dimensions and a warning. The bars of `\genfrac{|}{|}…` in a macro of the
+  document are lost without a warning. `split` is not modelled.
+- **Greek capitals** in `\mathbf` and similar alphabets are drawn; LuaLaTeX with `fontspec` prints
+  nothing there.
+- **Documents**: the class `article` in one column. `\url` and `\href` make no link, text has no
+  `\colorbox`, `\definecolor` is global, and a color in a formula is a name or `#rrggbb`.
+  `docs/text.md` and `docs/documents.md` list the missing commands.
+- **Warnings**: an overfull line is reported for any excess; LaTeX is silent up to 0.1 pt.
+- **Cost**: the limits on the input do not bound the time or the memory of every stage. With
+  `maxNesting := none`, a very deep formula can be drawn incompletely without a message.
 
 ## Tests
 
@@ -195,8 +222,9 @@ ends' checks compare `examples/` byte for byte (`--update-examples` rewrites the
 It checks the built-in fonts (`LeAnTeXFonts`) against the font files and the manifest, runs
 `leantex-embed` on wrong font folders, and typesets 2,674 labels (the formulas of four corpora
 and some texts) with the fonts from files and with the built-in fonts: the boxes, the display
-lists, the SVG pictures and the pieces are the same, and the invariants of the pieces hold for
-each label and for 400 generated formulas (`LeAnTeXTest/PureChecks.lean`).
+lists, the SVG pictures and the pieces agree. 2,330 of the 2,674 are set; the others are errors
+with both. The invariants of the pieces hold for
+each label that is set and for 400 generated formulas (`LeAnTeXTest/PureChecks.lean`).
 It checks what a program that depends on LeAnTeX gets (`LeAnTeXTest/ConsumerChecks.lean`;
 `lake exe leantex-test --consumer` runs these alone): with `refuseUntrusted`, and in every label,
 a command that writes a link, a class, an id, a style or an image into the output is an error by
@@ -215,18 +243,20 @@ comments and of a Verso blueprint site.
 
 ## The figures, and how to reproduce them
 
-Every figure in this file, in `STATUS.md` and in `docs/` is printed by the command beside it
-from the committed corpora and fixtures. The fixtures are the reference programs' answers as
+Each figure of this table is printed by the command beside it from the committed corpora and
+fixtures, and the manual's build compares all rows but the last with that output. The speed
+figures and the comparisons with a browser and with LuaLaTeX's rendering, here and in `STATUS.md`
+and `docs/`, are those of their last run. The fixtures are the reference programs' answers as
 recorded (KaTeX 0.19.1, LuaLaTeX of TeX Live 2025, fontTools); the tests compare with the
-recordings and run none of those programs. A comparison that says "to the sp" is exact:
-integers compared for equality.
+recordings and run none of those programs. A comparison "to the sp" compares integers
+for equality.
 
 | Figure | Printed by | What it shows | What it does not show |
 |---|---|---|---|
 | Parser: 11,885 of the 11,885 representable cases (11,886 recorded). Layout: 10,855 laid out as KaTeX does, the other 1,030 rejected by both | `lake test` (its first lines); `parity/REPORT.md`, `parity/LAYOUT.md` | the parse tree or the error (class, raw and full message, position, length), with the warnings, of an accepted and of a rejected formula; the box tree with its kinds, texts and classes exact and its numbers within three tolerances: 1e-4 em for unrounded numbers, one unit of KaTeX's four-decimal rounding (1e-4 em) for CSS lengths, one SVG unit (1/1000 em) for SVG data (`docs/layout.md`); for a formula both reject, KaTeX's error (class and message) and warnings. All equal KaTeX's recorded ones for every representable case of the committed corpora | anything about formulas outside the corpora, or about the recorded case with a lone surrogate, which is left out. A local corpus that `.gitignore` names (`corpus/NAME.jsonl`) is counted too, so a checkout with one prints larger totals (`LEANTEX_COMMITTED_CORPORA=1 lake test` leaves it out; the manual runs the driver that way); any other corpus file that `parity/required.txt` does not list fails `lake test` |
-| Text: 174 of 174 paragraphs, 1,691 of 1,691 words (2,686 hyphenation points), 80 boxes | `lake exe leantex-test --text` | LuaLaTeX's recorded horizontal lists, breaks, demerits, glue settings, hyphenation points and boxes, reproduced exactly | with Latin Modern only where TeX Live's fonts are installed (else those rows are skipped with a note; the New Computer Modern rows always run). |
+| Text: 174 of 174 paragraphs, 1,691 of 1,691 words (2,686 hyphenation points), 80 boxes | `lake exe leantex-test --text` | LuaLaTeX's recorded horizontal lists, breaks, demerits, glue settings, hyphenation points and boxes, with every length equal to the sp and glue ratios as LuaTeX rounds them | with Latin Modern only where TeX Live's fonts are installed (else those rows are skipped with a note; the New Computer Modern rows always run). |
 | Formula boxes: 13,342 of 13,782 the same to the sp: 13,338 of the 13,338 the TeX-rule layout builds and 4 of the 444 it refuses | `lake test`, `lake exe leantex-test --math-boxes`; `parity/MATHBOX.md` | width, height and depth equal LuaLaTeX's for 2,297 formulas in two styles at three sizes. The characters and rules of the 13,338 boxes are at TeX's places, and the whole node list, in every field the recorder writes, is TeX's for 9,942 (`docs/math-boxes.md`) | needs the Computer Modern metric files of a TeX installation (skipped with a note without them). The boxes of formulas the layout refuses are set by the KaTeX-compatible layout and are not TeX's but for 4. The formulas were chosen and generated here and the layout was developed against them; of 1,113 formulas from other projects it builds 2,200 of 2,226 boxes, all TeX's |
-| Documents developed with: 111 of 111 reference and regression documents (2,169 of 2,169 lines, 215 of them with a formula and compared by position only), 10 of 10 fresh documents (398 of 398 lines, 74 by position only) | `lake test`, `lake exe leantex-test --doc-table`; `parity/DOC.md` | every line of every page at LuaLaTeX's position to the sp, with its text but for a line with a formula (our text of it is its source, LuaLaTeX's the math fonts' glyphs), a private-use character of either text read through the fonts' own ligature and small-capital tables; the labels (keys, texts, pages; the bibliography's keys are not recorded); the contents (numbers, titles, pages) of a document that prints them; the counter steps of the sectioning, equation, float, footnote and list counters | how the layer does on documents it was not tuned on: these were written for it or it was corrected against them. The text of the lines with a formula. Formula layout needs the Computer Modern metric files for these results |
+| Documents developed with: 115 of 115 reference and regression documents (2,230 of 2,230 lines, 221 of them with a formula and compared by position only), 10 of 10 fresh documents (398 of 398 lines, 74 by position only) | `lake test`, `lake exe leantex-test --doc-table`; `parity/DOC.md` | every line of every page at LuaLaTeX's position to the sp, with its text but for a line with a formula (our text of it is its source, LuaLaTeX's the math fonts' glyphs), a private-use character of either text read through the fonts' own ligature and small-capital tables; the labels (keys, texts, pages; the bibliography's keys are not recorded); the contents (numbers, titles, pages) of a document that prints them; the counter steps of the sectioning, equation, float, footnote and list counters | how the layer does on documents it was not tuned on: these were written for it or it was corrected against them. The text of the lines with a formula. Formula layout needs the Computer Modern metric files for these results |
 | First held-out set: 18 of 20 documents, 466 of 469 lines (195 by position only) | `lake test`, `lake exe leantex-test --doc-table heldout` | the same comparison on twenty documents written without reading the library | an independent test of new articles. The library was corrected against this set. Two lines use the KaTeX-compatible fallback. A fixed date, the display with `\notin` and a text accent differ from LuaLaTeX |
 | Second held-out set: 10 of 10 documents, 400 of 400 lines (170 by position only), page breaks matched by line text in input order: 5 of 10 confirmed by text, 3 matched by count, 2 undetermined | `lake test`, `lake exe leantex-test --doc-table heldout-2` | the same comparison on ten articles written blind and used to correct the library. Separate source probes verify each page break, including those marked undetermined in the text comparison | general accuracy for new articles or identical math glyphs. One line uses the KaTeX-compatible fallback |
 | Display list against a browser; rendering against LuaLaTeX's (`STATUS.md`, `docs/display-list.md`, `docs/back-ends.md`) | `tools/check-display.mjs`, `tools/tex-render-compare.sh`, `tools/doc-render-compare.sh` | what those documents say | reproducible from the commit alone: they need KaTeX's built distribution and Chromium, or LuaLaTeX and macOS, and are not part of `lake test`; their figures are those of the last run |
@@ -282,9 +312,10 @@ corpora from a Mathlib checkout and a built blueprint site.
 
 ## Manual
 
-`manual/` is a Lake package that builds LeAnTeX's manual, a Verso web site: getting started,
-a guide to each layer, the agreement figures, the theorems, the API reference of every module,
-and the licences. The published copy is at <https://eric-vergo.github.io/LeAnTeX/>.
+`manual/` is a Lake package that builds LeAnTeX's manual, a Verso web site: getting started, a
+guide to each layer, the agreement figures, the theorems, the API reference of every module of the
+library `LeAnTeX`, and the licences. The published copy is at
+<https://eric-vergo.github.io/LeAnTeX/>.
 
 ```
 cd manual

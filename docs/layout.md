@@ -1,6 +1,6 @@
 # The layout
 
-How LeAnTeX lays a parsed formula out, and how the layout is kept identical to KaTeX's.
+How LeAnTeX lays a parsed formula out, and how the result is compared with KaTeX's.
 
 ## Pipeline
 
@@ -14,10 +14,11 @@ positioned drawing operations (`docs/display-list.md`).
 
 ## The box tree is KaTeX's
 
-The layout is a port of KaTeX's `buildHTML`: every builder produces the same box tree as
-KaTeX's (`domTree.ts`: spans, symbol nodes, SVG nodes), with the same classes, heights, depths,
-`maxFontSize`, italic corrections, skews, widths, CSS properties in the same order, and the same
-attributes. That makes parity checkable node by node against KaTeX itself, and it is the form a
+The layout is a port of KaTeX's `buildHTML`: the builders produce a box tree in KaTeX's form
+(`domTree.ts`: spans, symbol nodes, SVG nodes), with classes, heights, depths, `maxFontSize`,
+italic corrections, skews, widths, CSS properties in KaTeX's order, and attributes. That makes the
+tree checkable node by node against KaTeX itself (*The differential test*, below), and it is the
+form a
 build-time HTML back end prints as KaTeX's markup. The display list is computed from the tree,
 by evaluating the subset of KaTeX's style sheet (`katex.scss`) the trees use.
 
@@ -53,11 +54,13 @@ changes deepest first (`Layout/Html.lean`).
 
 ### Termination
 
-The builders call back into one function, `buildGroupF` (`Layout/Build.lean`), through a
-context; it is structurally recursive on a depth bound, so the layout is a total function
-without `partial`. The display-list evaluation (`Display.lay`, the placement trees it builds)
-is structurally recursive on a depth bound too, and the JSON conversions of box trees
-(`Layout/BoxJson.lean`) are defined by well-founded recursion on the tree's size.
+The builders call back into one function, `buildGroupF` (`Layout/Build.lean`), through a context;
+it is structurally recursive on a depth bound, so the layout is a total function without `partial`.
+The display-list evaluation (`Display.lay`, the placement trees it builds) is structurally
+recursive on a depth bound too (with `Settings.maxNesting := none`, which removes the parser's
+bound, a tree deeper than this bound is drawn incompletely, without a message), and the JSON
+conversions of box trees (`Layout/BoxJson.lean`) are defined by well-founded recursion on the
+tree's size.
 
 `partial` remains in the parse stage and its helpers: the lexer, the macro expander and the
 parser (`Parse/`) recurse as KaTeX's do, and terminate because every step consumes a token or
@@ -71,11 +74,11 @@ is defined by well-founded recursion on the node's size.
 
 ## Numbers
 
-KaTeX computes in JavaScript doubles. LeAnTeX computes with `Em`: an integer number of TeX's
-scaled points (2⁻¹⁶ pt; KaTeX has ten points to the em, so 1/655360 em), with products and
-quotients rounded to the nearest unit. The results are exact and the same on every platform,
-and open to proof. The metric tables are stored exactly, in units of 1e-5 em (KaTeX's tables
-have five decimals), and converted once.
+KaTeX computes in JavaScript doubles. LeAnTeX computes with `Em`: an integer number of TeX's scaled
+points (2⁻¹⁶ pt; KaTeX has ten points to the em, so 1/655360 em), with products and quotients
+rounded to the nearest unit. The arithmetic is that of integers, so the results do not depend on
+the platform, and are open to proof. The metric tables are stored exactly, in units of 1e-5 em
+(KaTeX's tables have five decimals), and converted once.
 
 Where KaTeX's output depends on a floating-point accident (a shift that is zero in exact
 arithmetic but 1e-17 in doubles, which makes KaTeX write `top: 0em`), the port reproduces the

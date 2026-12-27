@@ -9,7 +9,7 @@ import LeAnTeX.Layout.Display
 
 The material of a paragraph as the TeX line breaker receives it: glyphs, kerns, glue,
 penalties, discretionaries, boxes and rules. Each length is an integer number of TeX scaled
-points (sp, 2⁻¹⁶ pt). Thus the line breaker calculates exactly what TeX calculates.
+points (sp, 2⁻¹⁶ pt). Thus the line breaker calculates with the units of TeX.
 
 ## Main definitions
 
