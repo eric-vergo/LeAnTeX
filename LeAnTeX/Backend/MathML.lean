@@ -50,6 +50,10 @@ source gives well-formed markup of bounded size.
 * `rowOf`: nodes as MathML, each in the style of the layout.
 * `mathMLOfTree`: a parse tree as a `<math>` element.
 * `mathML`: the source of a formula, parsed and written, or the parse error.
+
+## References
+
+* KaTeX's `src/stretchy.ts` and `src/functions/enclose.ts` (MIT license, see `LICENSE-KaTeX`).
 -/
 
 namespace LeAnTeX.Backend

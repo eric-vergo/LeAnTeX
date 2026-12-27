@@ -1,6 +1,6 @@
 # Released under Apache 2.0 license as described in the file LICENSE.
 # Authors: Eric Vergo (Two-Circle Solutions), GPT-6.3 Astra (OpenAI)
-"""Check the generated manual's font selection and license files. Pass html-multi."""
+"""Check the generated manual's font selection, license files and vendored files. Pass html-multi."""
 
 from hashlib import sha256
 from html.parser import HTMLParser
@@ -53,6 +53,38 @@ def check_notice(folder):
         raise SystemExit("missing or incorrect manual font provenance in fonts/README.txt")
 
 
+def named_files(notices):
+    """The files that the website table of THIRD-PARTY.md names in its first column."""
+    table = notices.split("## Files on the manual's website\n", 1)[1].split("\n## ", 1)[0]
+    names = []
+    for row in table.splitlines():
+        if row.startswith("| ") and not row.startswith("| On the site"):
+            for name in re.findall(r"`([^`]+)`", row.split("|")[1]):
+                names.append(name)
+                if "its source map" in row.split("|")[1] and name.endswith(".js"):
+                    names.append(name + ".map")
+    return names
+
+
+def check_vendored(site, notices):
+    """Each named file is on the site, and each file that is not Verso's own has a name."""
+    names = named_files(notices)
+    if len(names) < 10:
+        raise SystemExit("THIRD-PARTY.md has no table of the website's files")
+    absent = [n for n in names if not (site / n).exists()]
+    if absent:
+        raise SystemExit(f"THIRD-PARTY.md names files that the site does not have: {absent}")
+    folders = tuple(n for n in names if n.endswith("/") and n != "-verso-search/")
+    # Verso's own files in this folder: verso-*.css, verso-*.js and the caller of KaTeX
+    own = re.compile(r"-verso-data/(verso-[^/]*|katex/math\.js)")
+    present = [p.relative_to(site).as_posix()
+               for p in (site / "-verso-data").rglob("*") if p.is_file()]
+    other = [n for n in present
+             if n not in names and not n.startswith(folders) and not own.fullmatch(n)]
+    if other:
+        raise SystemExit(f"the site has files that THIRD-PARTY.md does not name: {other}")
+
+
 def check(site):
     """Require exact URL coverage and byte identity with the repository files."""
     root = Path(__file__).resolve().parents[1] / "fonts"
@@ -66,6 +98,7 @@ def check(site):
     if not urls or urls != copies:
         raise SystemExit(f"manual font URLs {sorted(urls)}, copies {sorted(copies)}")
     check_notice(site / "fonts")
+    check_vendored(site, (root.parent / "THIRD-PARTY.md").read_text(encoding="utf-8"))
     for name in [u.rsplit("/", 1)[1] for u in urls] + [
         "GUST-FONT-LICENSE.txt", "LPPL-1.3c.txt", "License.txt"
     ]:

@@ -42,6 +42,8 @@ Verso copies them into the site, KaTeX's fonts among them (see *Files on the man
 | `LeAnTeX/Layout/Builders/Enclose.lean` | enclosures, extensible arrows, horizontal braces | `src/functions/enclose.ts`, `arrow.ts`, `horizBrace.ts`, `src/stretchy.ts`, `src/svgGeometry.ts` |
 | `LeAnTeX/Layout/Builders/Accents.lean` | accents, roots, line breaks | `src/functions/accent.ts`, `accentunder.ts`, `sqrt.ts`, `cr.ts`, `src/delimiter.ts`, `src/svgGeometry.ts` |
 | `LeAnTeX/Layout/Build.lean` | the dispatch, `buildGroup`, `buildHTML`, `buildTree`, `renderError` | `src/buildHTML.ts`, `src/buildTree.ts`, `src/katex.ts` |
+| `LeAnTeX/Layout/Alternative.lean` | which commands can appear in a formula's alternative text: the types of KaTeX's functions and the names of its built-in macros | `src/functions/`, `src/macros.ts` |
+| `LeAnTeX/Backend/MathML.lean` | the characters of accents, stretchy arrows and braces, and the padding and frame of the enclosures | `src/stretchy.ts`, `src/functions/enclose.ts` |
 | `LeAnTeX/Layout/Display.lean` | the display list: KaTeX's style sheet as a browser evaluates it | `src/styles/katex.scss`, `src/buildCommon.ts` |
 | `corpus/katex-spec.jsonl`, `katex-screenshots.jsonl`, `katex-support-table.jsonl` | formulas from KaTeX's tests and documentation | `test/*-spec.ts`, `test/screenshotter/ss_data.yaml`, `docs/support_table.md` |
 | `fixtures/*.jsonl`, `fixtures/layout/*.jsonl` | KaTeX's output (parse trees, errors, warnings; box trees) recorded by running KaTeX 0.19.1 | `dist/katex.min.js` |
@@ -79,25 +81,28 @@ own licence text is not reproduced here, and the paths' attribution rests on KaT
 ## Fonts: New Computer Modern
 
 `fonts/newcomputermodern/` holds 29 font files of New Computer Modern by Antonis Tsolomitis,
-package version 8.1.1, from CTAN (<https://ctan.org/pkg/newcomputermodern>), unmodified, with
-the package's `README` and `License.txt`; `fonts/MANIFEST.tsv` lists each file's size, SHA-256
-and licence, and `fonts/README.md` says which files and why. The archive that CTAN served for
-8.1.1, whole and unchanged, is a file of the LeAnTeX release `fonts-newcm-8.1.1`
-(<https://github.com/eric-vergo/LeAnTeX/releases/download/fonts-newcm-8.1.1/newcomputermodern.zip>), not of this repository's tree. The package's licence statement
-(`License.txt`) reads: "All fonts are distributed under the GUST license except NewCM10-Regular,
-all NewCMUncial, and all NewCM*Devanagari which are distributed with GPL3 or later plus Font
-Exception (FE) plus Distribution Exception (DE)". Only fonts under the GUST Font License are
-included; the excepted files are not part of this repository. Each included font carries its
-own notice, for example: "(C) 2019-2026 Antonis Tsolomitis. This work is released under the GUST
-Font License -- see http://tug.org/fonts/licenses/GUST-FONT-LICENSE.txt for details." The GUST
-Font License (version 1.0, 22 June 2009; `fonts/GUST-FONT-LICENSE.txt`, the plain-text
-licence from <https://www.gust.org.pl/projects/e-foundry/licenses/GUST-FONT-LICENSE.txt>, unmodified)
-is the LaTeX Project Public License 1.3c or later (`fonts/LPPL-1.3c.txt`, copied
-verbatim from TeX Live) with a request, not a requirement, to rename modified fonts; none is
-modified. The back ends draw glyph outlines of these fonts into SVG pictures, and HTML pages load
-the files themselves. The pictures and pages of `examples/` are such output: they hold the
-outlines of the glyphs they show (and the paths of *Data from KaTeX's fonts* where a formula
-uses them), and the pages name the font files by their own names.
+package version 8.1.1, from CTAN (<https://ctan.org/pkg/newcomputermodern>), unmodified, with the
+package's `README` and `License.txt`; `fonts/MANIFEST.tsv` lists each file's size, SHA-256 and
+licence, and `fonts/README.md` says which files and why. The archive that CTAN served for 8.1.1,
+whole and unchanged, is a file of the LeAnTeX release `fonts-newcm-8.1.1`
+(<https://github.com/eric-vergo/LeAnTeX/releases/download/fonts-newcm-8.1.1/newcomputermodern.zip>),
+not of this repository's tree. The package's licence statement (`License.txt`) reads: "All fonts
+are distributed under the GUST license except NewCM10-Regular, all NewCMUncial, and all
+NewCM*Devanagari which are distributed with GPL3 or later plus Font Exception (FE) plus
+Distribution Exception (DE)". Only fonts under the GUST Font License are included; the excepted
+files are not part of this repository. Each included font but one carries its own notice. The
+exception is `NewCM08-BookItalic.otf`: its name table says only "Copyright 2021 A. Tsolomitis", so
+its terms rest on the package's `License.txt`. An example of the notice: "(C) 2019-2026 Antonis
+Tsolomitis. This work is released under the GUST Font License -- see
+http://tug.org/fonts/licenses/GUST-FONT-LICENSE.txt for details." The GUST Font License (version
+1.0, 22 June 2009; `fonts/GUST-FONT-LICENSE.txt`, the plain-text licence from
+<https://www.gust.org.pl/projects/e-foundry/licenses/GUST-FONT-LICENSE.txt>, unmodified) is the
+LaTeX Project Public License 1.3c or later (`fonts/LPPL-1.3c.txt`, copied verbatim from TeX Live)
+with a request, not a requirement, to rename modified fonts; none is modified. The back ends draw
+glyph outlines of these fonts into SVG pictures, and HTML pages load the files themselves. The
+pictures and pages of `examples/` are such output: they hold the outlines of the glyphs they show
+(and the paths of *Data from KaTeX's fonts* where a formula uses them), and the pages name the font
+files by their own names.
 
 The library `LeAnTeXFonts` holds the bytes of these files as values of a program, one module for
 each file, without change (the build compares each file with `fonts/MANIFEST.tsv`, and the
@@ -199,7 +204,7 @@ from Verso's own record of the licences of these files
 | `-verso-data/katex/katex.js`, `-verso-data/katex/katex.css` | KaTeX 0.16.22, the script and the style sheet (Verso's `katex.min.js` and `katex.min.css`, renamed) | `vendored-js/katex/` | MIT, "Copyright (c) 2013-2020 Khan Academy and other contributors". Verso's copy of KaTeX has no licence file; the text is Verso's record, and it is word for word the text of `LICENSE-KaTeX` |
 | `-verso-data/katex/fonts/` (60 files) | KaTeX 0.16.22's 20 font faces, each as TTF, WOFF and WOFF2 | `vendored-js/katex/fonts/` | SIL Open Font License 1.1. The name table of each TTF file states: "Copyright (c) 2009-2010, Design Science, Inc. (<www.mathjax.org>) Copyright (c) 2014-2018 Khan Academy (<www.khanacademy.org>), with Reserved Font Name KaTeX_AMS. This Font Software is licensed under the SIL Open Font License, Version 1.1." (each face names its own Reserved Font Name). These are the same lines as in KaTeX 0.19.1's fonts, and `LICENSE-KaTeX-fonts` holds the full licence. The site serves the files as Verso holds them, under their own names |
 | `-verso-data/popper.min.js` and its source map | Popper.js 2.11.8 | `vendored-js/popper/` | MIT, "Copyright (c) 2019 Federico Zivolo" (`vendored-js/popper/LICENSE.md`) |
-| `-verso-data/tippy-bundle.umd.min.js` and its source map, `-verso-data/tippy-border.css` | Tippy.js 6.3.7 | `vendored-js/tippy/` | MIT, "Copyright (c) 2017-present atomiks" (`vendored-js/tippy/LICENSE`) |
+| `-verso-data/tippy.umd.min.js` and its source map, `-verso-data/tippy.css`, `-verso-data/tippy-border.css` | Tippy.js 6.3.7 | `vendored-js/tippy/` | MIT, "Copyright (c) 2017-present atomiks" (`vendored-js/tippy/LICENSE`) |
 | `-verso-search/elasticlunr.min.js` | elasticlunr 0.9.5 | `vendored-js/elasticlunr/` | MIT. The file's header reads "Copyright (C) 2017 Oliver Nightingale, Copyright (C) 2017 Wei Song, MIT Licensed". Verso's copy has no licence file; the full text is Verso's record ("Copyright (C) 2017 by Wei Song") |
 | `-verso-search/fuzzysort.min.js` | fuzzysort 3.1.0 | `static-web/search/` | MIT, "Copyright (c) 2018 Stephen Kamenar" (`static-web/search/licenses.md`, which the site also serves as `-verso-search/licenses.md`) |
 | part of `-verso-search/search-box.js` | code derived from the W3C ARIA Authoring Practices Guide's example "Editable Combobox With Both List and Inline Autocomplete" | `static-web/search/` | W3C Software and Document License, 2023 version (Verso's record and `static-web/search/licenses.md`) |

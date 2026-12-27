@@ -8,6 +8,11 @@ import LeAnTeX.Layout.Build
 # Visible TeX from a layout's expanded parse tree
 
 Keep literal spelling checks separate from the visible structure of a derived formula.
+
+## References
+
+* The types of KaTeX's functions (`src/functions/`) and the names of its built-in macros
+  (`src/macros.ts`) (MIT license, see `LICENSE-KaTeX`).
 -/
 
 namespace LeAnTeX.MathAlternative
