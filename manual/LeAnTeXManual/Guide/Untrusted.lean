@@ -16,11 +16,17 @@ htmlSplit := .never
 %%%
 
 LeAnTeX treats each source as untrusted, for example a formula from a web page, a document
-from an unknown person, or a font file. Each layer sets limits on the work that its input can
-cause. If a source goes past a limit, the result is an error. The limits count the quantities
-that this page names. They are not a proof of a maximum time for each stage: the warning at the
-end of this page tells what you must add. The defaults on this page are the values of the
-library, evaluated when the manual is built.
+from an unknown person, or a font file.
+
+WARNING: Do not run LeAnTeX on sources from unknown persons without hard limits of your own.
+Use a time-out and a memory limit on the process. The limits of LeAnTeX do not bound the cost
+of all stages. A source of 660 kB can use more than one minute and more than one gigabyte.
+
+Each layer sets limits on some quantities: the length of a source, the tokens that macros make,
+the nesting, and the steps of the line breaker, of the page builder and of the TeX-rule layout.
+This page names them. If a source goes past one of these limits, the result is an error. The
+limits are not a proof of a maximum time or of a maximum memory. The defaults on this page are
+the values of the library, evaluated when the manual is built.
 
 # Formulas
 %%%
@@ -35,8 +41,7 @@ work that a formula can cause:
   an argument that is inside other arguments one time for each level. An expansion is counted
   before it is made.
 * `Settings.maxNesting` limits the nesting of groups, arguments and environments, and the number
-  of accents on one letter. Thus, it also
-  limits the depth of the recursion of the parser.
+  of accents on one letter. Thus, it also limits the depth of the recursion of the parser.
 
 The `maxSize` setting of KaTeX limits each size that a formula writes (`\rule`, `\kern`, a row
 gap) to that number of em. The KaTeX default is no limit, and the LeAnTeX default is also no
@@ -93,17 +98,19 @@ the full document (`Settings.maxBreakWork`). A step is one active breakpoint at 
 break. When the line breaker returns breaks, it took at most the budget of steps
 (`LeAnTeX.Text.breakParagraph_work`). Its other work is linear in the nodes.
 
-The page builder does at most `PageParams.maxSteps` steps. At most four passes resolve the
-references. The TeX-rule layout has a budget of steps for each formula. It also sets a maximum
-for the nesting of lists in lists.
+The page builder does at most `PageParams.maxSteps` steps. At most eight passes resolve the
+references. If the references still change in the last pass, `DocResult.stable` is `false` and a
+warning tells this. The TeX-rule layout has a budget of steps for each formula. It also sets a
+maximum for the nesting of lists in lists.
 
 ```lean (name := textDefaults)
 #eval let s : LeAnTeX.Text.Settings := {}
-  (s.maxSource, s.maxTokens, s.maxExpansions, s.maxDepth, s.maxBreakWork)
+  (s.maxSource, s.maxTokens, s.maxExpansions, s.maxDepth, s.maxFormulaMacros,
+    s.maxBreakWork)
 ```
 
 ```leanOutput textDefaults
-(4000000, 1000000, 100000, 200, 100000000)
+(4000000, 1000000, 100000, 200, 50000000, 100000000)
 ```
 
 ```lean (name := breakDefaults)
@@ -188,11 +195,7 @@ the run, must stay below the maximum values for that source. To run these tests,
 
 These values are budgets on specific operations and maximum values measured on these sources.
 They do not prove that each stage uses time or memory in proportion to its input. The tests do
-not set a limit on memory.
-
-WARNING: Do not run LeAnTeX on sources from unknown persons without hard limits of your own.
-Use a time-out and a memory limit on the process. The limits of LeAnTeX do not bound the cost
-of all stages.
+not set a limit on memory. The warning at the start of this page tells what you must add.
 
 With `trust` set, LeAnTeX accepts `\href`, `\url`, `\includegraphics` and the other commands
 that KaTeX controls with `trust`, for each URL whose protocol it can parse. KaTeX does the same.

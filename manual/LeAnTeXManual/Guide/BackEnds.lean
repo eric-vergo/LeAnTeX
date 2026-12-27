@@ -21,8 +21,7 @@ to draw them. Two back ends draw the display list, and a third back end writes t
 a formula:
 
 * *SVG* ({name}`LeAnTeX.Backend.svgDocument`) draws glyphs as outlines. It defines each glyph
-  one time in the picture and places it by reference. The picture does not use a font file and
-  looks the same on all systems.
+  one time in the picture and places it by reference. The picture does not use a font file.
 * *HTML* ({name}`LeAnTeX.Backend.htmlDocument`) writes text as text. The browser sets the text
   in the web fonts at the positions of TeX. Formulas are inline SVG.
 * *MathML* ({name}`LeAnTeX.Backend.mathML`) writes the parse tree of a formula as MathML Core,

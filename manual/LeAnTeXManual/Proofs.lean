@@ -72,18 +72,27 @@ for scripts, event handlers and foreign objects in the output. The statement say
 
 ```lean
 open LeAnTeX.Backend in
+example (s : String) (pre post : List Char) (h : (escape s).toList = pre ++ '&' :: post) :
+    ∃ e ∈ entities, e <+: '&' :: post :=
+  escape_amp s pre post h
+```
+
+*Establishes:* each `&` in the result of `escape` is the first character of one of the five
+references in {name}`LeAnTeX.Backend.entities`: `&lt;`, `&gt;`, `&amp;`, `&quot;` and `&#39;`.
+*Does not establish:* anything about an `&` that a writer puts into the output without `escape`.
+
+```lean
+open LeAnTeX.Backend in
 example (l : List Char) : unescapeList (escapeList l) = l.filter xmlChar :=
   unescape_escape l
 ```
 
 *Establishes:* `escape` writes five references: four named entities and `&#39;`. When
-`unescapeList` decodes these five references, the result is the input again. The only
-difference is the characters that XML cannot contain, which `escape` removes. The definition of
-`escapeChar` shows that each `&` that the escape function writes starts one of these
-references. This theorem does not state that fact. The statement is about `escapeList` on lists
-of characters. The definition of `escape` is `escapeList` on the characters of the string.
-*Does not establish:* how a browser or an XML parser decodes other entities, or anything about
-text that did not go through `escape`.
+`unescapeList` decodes these five references, the result is the input again. The only difference is
+the characters that XML cannot contain, which `escape` removes. The statement is about `escapeList`
+on lists of characters. The definition of `escape` is `escapeList` on the characters of the string.
+*Does not establish:* how a browser or an XML parser decodes other entities, or anything about text
+that did not go through `escape`.
 
 ```lean
 open LeAnTeX.Backend in
@@ -99,6 +108,18 @@ paths. The statement is about glyph uses only. The theorem is true because the l
 the picture keeps a glyph use only if its definition is in the picture. The documentation of
 `LeAnTeX.Backend.Proofs` tells which uses this filter can remove: glyphs with an empty outline,
 which draw nothing.
+
+```lean
+open LeAnTeX.Backend in
+example (s : String) (c : Char) (h : c ∈ (terminalText s).toList) :
+    terminalUnsafe c = false :=
+  terminalText_safe s c h
+```
+
+*Establishes:* text that went through {name}`LeAnTeX.Backend.terminalText` has no control
+character and no other character that `terminalUnsafe` names. The programs use this function to
+print parts of a source or of a path.
+*Does not establish:* that each message goes through this function. This is tested, not proved.
 
 # Line Breaking and Hyphenation
 %%%
@@ -135,8 +156,26 @@ example {items : Array HNode} {p : Params} {r : Breaks}
 *Does not establish:* that the breaks are the breaks of TeX, or that they are optimal in the
 sense of TeX. It also does not tell how frequently the line breaker returns an error. At run
 time, the line breaker checks the three conditions on its own result. If a condition is false,
-the line breaker returns an error. This is why the theorems are true. The comparison with the
-breaks of LuaLaTeX shows that the algorithm is the algorithm of TeX. This is not proved.
+the line breaker returns an error. This is why the theorems are true. The breaks are compared with
+the breaks of LuaLaTeX on 174 paragraphs. This is a test, not a proof.
+
+```lean
+open LeAnTeX.Text in
+example {items : Array HNode} {p : Params} {r : Breaks}
+    (h : breakParagraph items p = .ok r) : r.work ≤ p.maxWork :=
+  breakParagraph_work h
+
+open LeAnTeX.Text in
+example (items : Array HNode) {j : Nat} (hj : j ≤ items.size) :
+    (keptTable items)[j]? = some (firstKept items j) :=
+  keptTable_getElem? items hj
+```
+
+*Establishes:* the number of steps that the line breaker counts for a result is at most
+`Params.maxWork`. Also, the table from which the line breaker takes the start of the line after
+each break agrees with the definition `firstKept`.
+*Does not establish:* a limit on time. A step is one active breakpoint at one possible break. The
+line breaker does this comparison also on its own result.
 
 ```lean
 open LeAnTeX.Text in
@@ -260,11 +299,15 @@ example (p : String) (h : Typeset.safeImagePath p = true) :
 
 open LeAnTeX.Doc in
 example (n : Int) (h : n ≤ 0) : romanLower n = "" := romanLower_nonpos n h
+
+open LeAnTeX.Doc in
+example (n : Int) (h : n < 0 ∨ 9 < n) : NumberStyle.fnsymbol.format? n = none :=
+  fnsymbol_format?_eq_none n h
 ```
 
 *Establishes:* before the document layer asks the caller for an image, it checks the path. A
 path that passes this check does not start with `/` and has no `..` segment. Also, `\roman` of
-zero or less prints nothing.
+zero or less prints nothing, and `\fnsymbol` has no symbol for a number below 0 or above 9.
 *Does not establish:* what the function of the caller does with the path. The document layer
 only asks. The caller decides which files the document layer can get.
 
@@ -362,8 +405,21 @@ example (l : Array Node) (n : Node) (h : n ∈ l) : n.depth ≤ (hpack l).boxDep
 *Establishes:* a box packed at its natural width is as wide as all its children together. The
 box is at least as high and as deep as each child.
 *Does not establish:* anything about boxes packed to a given width (glue set). It also does not
-establish that the layout follows the rules of Appendix G. The boxes show these properties.
-They are not proved.
+establish that the layout follows the rules of Appendix G. The boxes are compared with the boxes of
+LuaLaTeX. This is a test, not a proof.
+
+```lean
+open LeAnTeX.TeXMath in
+example (x n : Int) : n * (xOverN x n).1 + (xOverN x n).2 = x := xOverN_spec x n
+
+open LeAnTeX.TeXMath in
+example (x n : Int) (h : n ≠ 0) : (xOverN x n).2.natAbs < n.natAbs :=
+  xOverN_remainder_lt x n h
+```
+
+*Establishes:* the division of a length by a number gives a quotient and a remainder of the
+length. The remainder is nearer to zero than the divisor.
+*Does not establish:* that the layout divides where TeX divides.
 
 # Axioms
 %%%

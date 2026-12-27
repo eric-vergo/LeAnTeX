@@ -32,7 +32,9 @@ CHAPTERS = {
         "README.md", "STATUS.md", "docs/display-list.md", "docs/back-ends.md",
         "docs/text.md", "docs/math-boxes.md", "docs/documents.md",
     ],
-    "Getting-Started": ["lean-toolchain", "fonts/newcomputermodern"],
+    "Getting-Started": [
+        "lean-toolchain", "fonts/newcomputermodern", "docs/font-licence-summary.md",
+    ],
     "Guide": [],
     "Guide/Back-Ends": ["docs/back-ends.md"] * 5,
     "Guide/Documents": ["docs/documents.md"] * 3,
@@ -44,7 +46,7 @@ CHAPTERS = {
         "fonts/MANIFEST.tsv", "tools/font-tamper-check.sh",
     ],
     "Guide/Macros": [],
-    "Guide/Math": ["docs/math-boxes.md"],
+    "Guide/Math": ["docs/layout.md", "docs/math-boxes.md"],
     "Guide/Text-and-Line-Breaking": ["docs/text.md"] * 2,
     "Guide/Untrusted-Input": ["docs/documents.md", "docs/opentype.md", "docs/back-ends.md"],
     "Licenses": [

@@ -15,7 +15,9 @@ tag := "text"
 htmlSplit := .never
 %%%
 
-The text layer sets paragraphs of LaTeX source into lines with the algorithms of TeX:
+The text layer sets paragraphs of LaTeX source into lines with the algorithms of TeX. It is
+compared with LuaLaTeX on the committed corpora ({ref "agreement-text"}[the figures]). It has these
+parts:
 
 * the hyphenation of Liang, with the patterns of TeX
 * the Knuth–Plass line breaker
@@ -60,8 +62,8 @@ hanging indentation.
 tag := "line-breaking"
 %%%
 
-{name}`LeAnTeX.Text.breakParagraph` is the algorithm of TeX. Its sources are the paper of Knuth
-and Plass, *The TeXbook*, and the algorithm that *TeX: The Program* documents. It has these
+{name}`LeAnTeX.Text.breakParagraph` implements the algorithm of TeX. Its sources are the paper of
+Knuth and Plass, *The TeXbook*, and the algorithm that *TeX: The Program* documents. It has these
 parts:
 
 * legal breakpoints, badness and fitness classes
@@ -76,9 +78,9 @@ single precision, as LuaTeX stores them.
 
 The line breaker checks its own result before it returns the result. Each break must be a
 legal breakpoint or the end, the breaks must increase, and the last break must be the end of
-the paragraph. The theorems of {ref "proofs"}[What Is Proved] state these conditions exactly.
-They also tell what they do not cover. A comparison with TeX shows that the breaks are the
-breaks of TeX. This is not proved.
+the paragraph. {ref "proofs"}[What Is Proved] gives the theorems about these conditions and tells
+what they do not cover. On each of the 174 paragraphs of the corpus, the breaks are the breaks of
+TeX. This is tested, not proved.
 
 # Hyphenation
 %%%
@@ -107,8 +109,9 @@ The result lists the positions of the hyphenation points: `hy-phen-ation`.
 tag := "text-supported"
 %%%
 
-The list below is quoted from the document of the text layer, as it is committed. Thus, the list
-is exactly what the code supports:
+The list below is quoted from the document of the text layer, as it is committed. A person writes
+this list. The command `lake test` checks that the front end knows each command that the list
+names:
 
 {quoteSection "docs/text.md" "The front end: what it understands"}
 
@@ -116,5 +119,8 @@ is exactly what the code supports:
 %%%
 tag := "text-unsupported"
 %%%
+
+This list is also written by a person. `lake test` checks that each command which it names as
+missing stops a source with an error:
 
 {quoteSection "docs/text.md" "Not implemented, against a full LaTeX"}

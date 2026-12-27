@@ -25,7 +25,8 @@ LeAnTeX uses three types of font data, from three sources:
   * compiled into the library (tables made from the source of KaTeX 0.19.1)
   * the KaTeX-compatible layout
 * * OpenType fonts: New Computer Modern, or any fonts the caller reads
-  * files read at run time with `LeAnTeX.OpenType` (New Computer Modern is in the repository)
+  * files read at run time with `LeAnTeX.OpenType` (New Computer Modern is in the repository), or
+    the values of the library `LeAnTeXFonts`
   * the text layer (metrics, ligatures, kerning), the back ends (outlines)
 * * TeX font metric (TFM) files of Computer Modern, the AMS and Euler fonts
   * the TeX installation of the user, read at run time (not in the repository)
@@ -91,16 +92,17 @@ tag := "fonts-tfm"
 The TeX-rule layout must have the metric files that LaTeX uses for formulas:
 
 * `cmmi`, `cmsy`, `cmr`, `cmex` and their bold forms at each design size
-* `msam`, `msbm` and `eufm`, for `amssymb` and `\mathfrak`.
+* `msam`, `msbm`, `eufm` and `eufb`, for `amssymb` and `\mathfrak`.
 
 These files are not part of LeAnTeX. {name}`LeAnTeX.TeXMath.readTfmDirs` finds them in the
 folders that you give. It reads each file and checks it as TeX checks a file. It returns the
 files that pass, and the reasons for the files that it refuses.
 `LeAnTeX.TeXMath.mathTfmNames` lists the names that it looks for. The layout scales the sizes
-as TeX scales them. Thus, the widths are the widths of TeX at each size.
+with the arithmetic of TeX (`store_scaled`).
 
 A character of a metric font has no outline in LeAnTeX. The back ends draw the character with
-the glyph of New Computer Modern Math that shows the same symbol. The glyph is at the position
-and the size that the TeX metrics give.
+the glyph of New Computer Modern Math that shows the same symbol. The glyph is at the position that
+the TeX metrics give. A letter or a digit has its natural size. All other symbols are scaled and
+moved so that their ink fills the ink box of the character of TeX.
 
 {quoteSection "docs/math-boxes.md" "The metrics"}

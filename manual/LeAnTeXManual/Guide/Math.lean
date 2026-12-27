@@ -18,18 +18,20 @@ htmlSplit := .never
 LeAnTeX has two math layouts. The two layouts use the same parser, but they have different
 purposes:
 
-* The *KaTeX-compatible layout* ({name}`LeAnTeX.layout`) is a port of KaTeX 0.19.1. It
-  accepts the input that KaTeX accepts. It rejects the input that KaTeX rejects, with the
-  message of KaTeX. It builds the same box tree as KaTeX, with the KaTeX font metrics compiled
-  into the library. It reads no file at run time. This layout sets a formula that is not part
+* The *KaTeX-compatible layout* ({name}`LeAnTeX.layout`) is a port of KaTeX 0.19.1, with the
+  KaTeX font metrics compiled into the library. On each case of the committed corpora, it accepts
+  or rejects the input as KaTeX does, with the message of KaTeX, and it builds the box tree of
+  KaTeX within the tolerances of {file}`docs/layout.md`. This is tested, not proved.
+  {ref "agreement"}[Agreement with TeX and KaTeX] gives the figures. This layout reads no file at
+  run time. This layout sets a formula that is not part
   of a text or a document, for example in the `math := true` mode of the back ends or in the
   formula preview of an editor.
 * The *TeX-rule layout* ({name}`LeAnTeX.TeXMath.mlistToHlist`) follows the rules of TeX
   (*The TeXbook*, Appendix G). It uses the metrics of the fonts that LaTeX uses. It reads these
   metrics at run time from the Computer Modern metric (TFM) files of a TeX installation. The
   text and document layers use this layout when they have these files. A formula in a paragraph
-  is material for the line breaker and the page builder. Thus, its boxes must be the boxes of
-  TeX, so that the lines and the pages are the lines and the pages of TeX.
+  is material for the line breaker and the page builder. Lines and pages can agree with TeX only if
+  the boxes of the formulas agree with the boxes of TeX.
 
 # The Parser
 %%%
@@ -100,10 +102,12 @@ The settings of a label turn `refuseUntrusted` on.
 tag := "math-katex"
 %%%
 
-{name}`LeAnTeX.layout` parses a formula and lays it out into the box tree of KaTeX. The tree
-has the same spans, symbols and SVG images as the KaTeX tree. These have the same classes,
-heights, depths, widths and style properties. Numbers are exact. Lengths are integers of TeX
-scaled points (2⁻¹⁶ pt, ten points to the em). Thus, the result is the same on all computers.
+{name}`LeAnTeX.layout` parses a formula and lays it out into a box tree of the form that KaTeX
+uses: spans, symbols and SVG images, with classes, heights, depths, widths and style properties.
+The tests compare these with KaTeX. Lengths are integers of TeX scaled points (2⁻¹⁶ pt, ten points
+to the em). Products and quotients are rounded to the nearest unit by integer arithmetic. Thus,
+the result does not depend on the computer. KaTeX calculates with floating-point numbers, thus the
+numbers are compared with a tolerance.
 
 {name}`LeAnTeX.DisplayList.ofBox` evaluates the part of the KaTeX style sheet that the trees
 use. It returns the display list, which has these items:
@@ -131,7 +135,8 @@ drawn with New Computer Modern Math.
 The back ends draw the KaTeX faces with New Computer Modern Math. They do not use the fonts of
 KaTeX, because LeAnTeX does not include these fonts. Each face maps a character to the Unicode
 mathematical character that it represents. The larger delimiters are the size variants of the
-math font. The positions come from KaTeX, and the shapes come from New Computer Modern.
+math font. A symbol is scaled and moved so that its ink fills the ink box of the KaTeX character.
+The positions come from KaTeX, and the shapes come from New Computer Modern.
 {ref "back-ends"}[Back Ends] lists the places where the positions and the shapes do not align.
 
 # The TeX-Rule Layout
@@ -140,10 +145,16 @@ tag := "math-tex"
 %%%
 
 The TeX-rule layout changes the tree of the parser into a math list
-({name}`LeAnTeX.TeXMath.toMathList`). This list is the list that TeX builds for the same source
-in LaTeX with `amsmath` and `amssymb`. Each symbol has the math code that LaTeX gives it. Then
-the layout converts the list into boxes with the rules of Appendix G. It uses the rounding of
-TeX, and the five places where the boxes of LuaTeX are different from the boxes of TeX82.
+({name}`LeAnTeX.TeXMath.toMathList`), as LaTeX does with `amsmath` and `amssymb`. Each symbol has
+the math code that LaTeX gives it. Then the layout converts the list into boxes with the rules of
+Appendix G. It uses the rounding of TeX, and the six places where the boxes of LuaTeX are
+different from the boxes of TeX82.
+
+The result is compared with LuaLaTeX on a corpus of formulas, not proved. Each box that this layout
+builds there has the width, the height and the depth of TeX, and its characters and rules are at
+the places of TeX. The full list of nodes is the list of TeX for 9,942 of the 13,338 boxes. The
+other lists are different in fields that nothing draws, or in their nesting.
+{ref "agreement-math-boxes"}[Formula Boxes] gives the details.
 
 Pure Lean code reads and checks the metric files ({name}`LeAnTeX.TeXMath.Tfm`). If a file fails
 a check, the layout refuses the file and does not use it.
@@ -176,8 +187,8 @@ tag := "math-which"
 :::
 
 A formula from the KaTeX-compatible layout is one box in the paragraph. No line break occurs in
-this box. A formula from the TeX-rule layout is the list of TeX. The paragraph can break after a
-relation or a binary operation in the formula, at the places where TeX can break.
+this box. A formula from the TeX-rule layout is a list of nodes in the paragraph. The paragraph can
+break in the formula after a relation or a binary operation, as in TeX.
 
 ## Fallbacks and Their Warnings
 %%%

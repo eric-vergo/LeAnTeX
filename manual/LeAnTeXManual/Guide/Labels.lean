@@ -209,8 +209,10 @@ sans serif, typewriter), bold, and the width:
 * With a width, the text is a paragraph of that width. TeX's line breaker breaks its lines,
   and the width of the box is the width that you gave.
 
-The style also sets the limits on the work ({name}`LeAnTeX.Label.settings`). With these
-limits, a label from a source that you do not trust has a bounded cost.
+The style also sets limits on the work ({name}`LeAnTeX.Label.settings`): on the length of the
+source, the tokens, the nesting and the steps of the line breaker. These limits do not bound the
+time or the memory of all stages. For a label from a source that you do not trust, use also a
+time-out and a memory limit of your own ({ref "untrusted"}[Untrusted Input]).
 
 These labels are errors: a label with a size that is not positive, and a label with a formula
 that contains `\\` outside an environment.
@@ -290,7 +292,8 @@ The text form of a name is unique. Three rules make it so. An empty source text 
 `~#k`, with its number `k`. A source text that starts with `#`, `@` or `~` has `~` before it.
 A source text that ends with `#` and digits always has its number.
 
-These properties are always true:
+The library is written to have these properties. They are tested on 2,674 labels and on 400
+generated formulas, not proved:
 
 * The same text and style give the same names.
 * The names of one label are different from each other.

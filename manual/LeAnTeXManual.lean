@@ -5,6 +5,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 import VersoManual
 import LeAnTeXManual.Meta
 import LeAnTeXManual.GettingStarted
+import LeAnTeXManual.FirstProgramCheck
 import LeAnTeXManual.Guide
 import LeAnTeXManual.Agreement
 import LeAnTeXManual.Proofs
@@ -27,10 +28,10 @@ LeAnTeX is a TeX typesetter written in Lean 4. It uses only the Lean libraries `
 * a math parser and a math layout, ported from KaTeX 0.19.1
 * a second math layout that follows the rules of TeX, with the metrics of the fonts that LaTeX
   uses
-* a text layer that breaks paragraphs into lines and hyphenates words as TeX does
+* a text layer that breaks paragraphs into lines and hyphenates words with the algorithms of TeX
 * a document layer for the LaTeX `article` class
 * an OpenType font reader
-* back ends that write SVG and HTML.
+* back ends that write SVG, HTML and MathML.
 
 ```lean
 open LeAnTeX.Backend in
@@ -60,8 +61,9 @@ The manual has these chapters:
   compared and on which inputs.
 * {ref "proofs"}[What Is Proved] lists the theorems. For each theorem, it tells what the
   theorem proves and what it does not prove.
-* {ref "api-reference"}[API Reference] shows each module, with its declarations and
-  their docstrings.
+* {ref "api-reference"}[API Reference] shows each module of the library `LeAnTeX`, with its
+  declarations and their docstrings. The modules of `LeAnTeXFonts` have no page.
+  {ref "labels"}[Labels, Built-in Fonts and Pieces] describes them.
 * {ref "licences"}[Licenses] quotes the notices of the repository.
 
 The prose of this manual and the docstrings on its API pages use ASD-STE100 Simplified

@@ -28,9 +28,14 @@ above it, with the fonts in the repository, when the manual was built.
 tag := "add-dependency"
 %%%
 
-LeAnTeX is a Lake package with the name `leantex`. It has one library, `LeAnTeX`. The library
-uses only the Lean libraries `Init` and `Std`. Thus, a program that cannot import the `Lean`
-package can use LeAnTeX. A program that must stay small can also use LeAnTeX.
+LeAnTeX is a Lake package with the name `leantex`. It has two libraries:
+
+* `LeAnTeX` contains all the code.
+* `LeAnTeXFonts` contains the font files as values of a program. {ref "labels"}[Labels, Built-in
+  Fonts and Pieces] tells how to use it.
+
+The two libraries use only the Lean libraries `Init` and `Std`. Thus, a program that cannot import
+the `Lean` package can use LeAnTeX. A program that must stay small can also use LeAnTeX.
 
 LeAnTeX is written for the Lean version in its {file}`lean-toolchain` file. A project that
 uses LeAnTeX as a dependency uses the same toolchain.
@@ -52,7 +57,7 @@ rev = "main"
 
 To use one revision, replace `main` with the commit hash of that revision.
 
-The command `import LeAnTeX` imports the full library. The library has these parts:
+The command `import LeAnTeX` imports the library `LeAnTeX`. This library has these parts:
 
 * the parser and the KaTeX-compatible layout (`LeAnTeX.parse`, `LeAnTeX.layout`)
 * the TeX-rule layout (`LeAnTeX.TeXMath`)
@@ -64,8 +69,13 @@ The back ends draw with the New Computer Modern fonts. The repository contains t
 {file}`fonts/newcomputermodern`. {ref "fonts"}[Fonts and Metrics] tells which files are there
 and under which license.
 
-A program reads the font files at run time from a folder that the program names. Lake does not
-copy the font files into a dependent project. Thus, the program must use one of these folders:
+A program can get the fonts in two ways. With `import LeAnTeXFonts`, the fonts are in the program,
+and the program reads no font file. If you run a file with `lake env lean`, first run
+`lake build LeAnTeXFonts`, because `lake env lean` does not build a library.
+
+Without this import, the program reads the font files at run time from a folder that it names.
+The examples in this chapter use this way. Lake does not copy the font files into a dependent
+project. Thus, the program must use one of these folders:
 
 * the copy in the dependency, `.lake/packages/leantex/fonts/newcomputermodern`
 * a copy of the files that the program supplies.
@@ -75,8 +85,9 @@ copy the font files into a dependent project. Thus, the program must use one of 
 tag := "first-formula"
 %%%
 
-The math layer does not use fonts. The function `LeAnTeX.parse` returns the parse tree of KaTeX.
-If KaTeX gives an error for the input, `LeAnTeX.parse` returns the same error:
+The math layer does not use fonts. The function `LeAnTeX.parse` is a port of the KaTeX parser. It
+returns a parse tree or an error. {ref "agreement"}[Agreement with TeX and KaTeX] gives the
+formulas for which the tree or the error was compared with KaTeX:
 
 ```lean (name := parseOk)
 #eval match (LeAnTeX.parse "\\frac{a}{b}^2").result with
@@ -98,7 +109,7 @@ If KaTeX gives an error for the input, `LeAnTeX.parse` returns the same error:
 "KaTeX parse error: Unexpected end of input in a macro argument, expected '}' at end of input: \\frac{a}"
 ```
 
-The function `LeAnTeX.layout` parses the formula and lays it out into the box tree of KaTeX.
+The function `LeAnTeX.layout` parses the formula and lays it out into a box tree, as KaTeX does.
 Then `LeAnTeX.DisplayList.ofBox` changes the box tree into glyphs, rules and paths at their
 positions. All back ends draw this neutral form:
 
@@ -156,7 +167,7 @@ def writeEuler : IO Unit := do
 
 `Fonts.load` returns the fonts that it read and the names of the files that it cannot read.
 The picture does not refer to a font file. Each glyph that the picture uses is defined one
-time in the picture. Thus, the picture looks the same on all systems.
+time in the picture. Thus, the picture does not depend on the fonts of a system.
 
 An error has a position in the source and a message. For a formula (`math := true`), the
 position is the position that KaTeX gives, a UTF-16 offset. A character outside the Basic
@@ -250,7 +261,8 @@ The functions above make a program. Its `main` function does these steps:
 
 1. It reads the fonts of the dependency.
 2. It writes the formula and the note as SVG files.
-3. It writes an HTML page, with the fonts next to it.
+3. It writes an HTML page, with the fonts that the page uses next to it.
+4. It writes the notice and the license texts of the fonts next to the fonts.
 
 On this page, `main` is in a namespace, because the manual is also a program with a `main`. In
 the `Main.lean` file of a project, `main` is at the root.
@@ -263,32 +275,44 @@ requires LeAnTeX, relative to the project's root. -/
 def fontDir : System.FilePath := ".lake/packages/leantex/fonts/newcomputermodern"
 
 open LeAnTeX.Backend in
-def main : IO UInt32 := do
+/-- Writes the files into the folder `out`, with the fonts of `fontDir`. -/
+def writeAll (fontDir out : System.FilePath) : IO UInt32 := do
   let (fonts, missing) ← Fonts.load fontDir
   unless missing.isEmpty do
     IO.eprintln s!"fonts missing or unreadable in {fontDir}: {missing}"
     return 1
-  IO.FS.createDirAll "out"
+  IO.FS.createDirAll (out / "fonts")
   -- a picture holds the outlines of its glyphs: it needs no font file afterwards
   match eulerSvg fonts with
-  | .ok svg => IO.FS.writeFile "out/euler.svg" svg
+  | .ok svg => IO.FS.writeFile (out / "euler.svg") svg
   | .error (pos, msg) => IO.eprintln s!"euler: at {pos}: {msg}"; return 1
   match notePages fonts with
   | .ok pages =>
-    for h : i in [0:pages.size] do IO.FS.writeFile s!"out/note-{i + 1}.svg" pages[i]
+    for h : i in [0:pages.size] do
+      IO.FS.writeFile (out / s!"note-{i + 1}.svg") pages[i]
   | .error e => IO.eprintln s!"note: {e}"; return 1
   -- an HTML page sets its text in the fonts: the browser loads them from `fontUrl`, a URL
-  -- relative to the page, so the files are copied there
+  -- relative to the page, so the files that the page names are copied there
   let page := render fonts "The sum $\\sum_{k=1}^n (2k-1) = n^2$ is a square."
     { html := true, fontUrl := "fonts" }
-  match page with
-  | .ok html => IO.FS.writeFile "out/sum.html" html
-  | .error (pos, msg) => IO.eprintln s!"sum: at {pos}: {msg}"; return 1
-  IO.FS.createDirAll "out/fonts"
+  let html ← match page with
+    | .ok html => pure html
+    | .error (pos, msg) => IO.eprintln s!"sum: at {pos}: {msg}"; return 1
+  IO.FS.writeFile (out / "sum.html") html
+  let mut names := #[]
   for e in ← fontDir.readDir do
-    if e.fileName.endsWith ".otf" then
-      IO.FS.writeBinFile ("out/fonts" / e.fileName) (← IO.FS.readBinFile e.path)
+    if e.fileName.endsWith ".otf" && html.contains s!"fonts/{e.fileName}" then
+      IO.FS.writeBinFile (out / "fonts" / e.fileName) (← IO.FS.readBinFile e.path)
+      names := names.push e.fileName
+  -- the license of the fonts: who gets the files gets the notice and the texts with them
+  let which := s!"The files are a selection of the files of the package: \
+    {", ".intercalate names.toList}."
+  IO.FS.writeFile (out / "fonts" / "README.txt") (LeAnTeX.Fonts.noticeWith which)
+  for (name, text) in LeAnTeX.Fonts.licenseTexts do
+    IO.FS.writeFile (out / "fonts" / name) text
   return 0
+
+def main : IO UInt32 := writeAll fontDir "out"
 
 end FirstProgram
 ```
@@ -304,6 +328,10 @@ lean_exe «first-program» where
 Run `lake exe first-program` in the root folder of the project. The font folder above is
 relative to this root folder. The program writes `out/euler.svg`, `out/note-1.svg`,
 `out/sum.html` and `out/fonts/`.
+
+The fonts have the GUST Font License. If you give the font files to other persons, for example on a
+web server, you must give the notice and the license texts with them. Keep the files of
+`out/fonts/` together. The file {file}`docs/font-licence-summary.md` gives the reasons.
 
 The HTML page refers to each font that it uses as `fonts/NAME.otf`, relative to the page. If
 the server keeps the page and its fonts in different folders, give the URL of the font folder
