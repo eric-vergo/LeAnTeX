@@ -558,7 +558,7 @@ def alignPlaces (level : Nat) (z : Int) (widths : Array Int) (rows : Array (Arra
     let share := parts - (gaps - here)
     used := used + tag
     if used + here * minSep + tagSep * (if level == 2 then 1 else 2) > z then
-      below := below.set! i true
+      below := below.setIfInBounds i true
     else if shift + used + here * sep + tag > z then
       let room := (z - used - (if level == 2 then tagSep else 0)).tdiv (max 1 share)
       if room < minSep then
