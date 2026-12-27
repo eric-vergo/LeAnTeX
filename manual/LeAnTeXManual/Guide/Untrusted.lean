@@ -17,8 +17,10 @@ htmlSplit := .never
 
 LeAnTeX treats each source as untrusted, for example a formula from a web page, a document
 from an unknown person, or a font file. Each layer sets limits on the work that its input can
-cause. If the work goes past a limit, the result is an error. The layer never hangs. The
-defaults on this page are the values of the library, evaluated when the manual is built.
+cause. If a source goes past a limit, the result is an error. The limits count the quantities
+that this page names. They are not a proof of a maximum time for each stage: the warning at the
+end of this page tells what you must add. The defaults on this page are the values of the
+library, evaluated when the manual is built.
 
 # Formulas
 %%%
@@ -30,8 +32,10 @@ work that a formula can cause:
 
 * `Settings.maxTokens` limits the total number of tokens that all macro expansions make. With a
   fixed factor, it also limits the tokens that the parser reads as arguments. The parser reads
-  an argument that is inside other arguments one time for each level.
-* `Settings.maxNesting` limits the nesting of groups, arguments and environments. Thus, it also
+  an argument that is inside other arguments one time for each level. An expansion is counted
+  before it is made.
+* `Settings.maxNesting` limits the nesting of groups, arguments and environments, and the number
+  of accents on one letter. Thus, it also
   limits the depth of the recursion of the parser.
 
 The `maxSize` setting of KaTeX limits each size that a formula writes (`\rule`, `\kern`, a row
@@ -80,12 +84,14 @@ The text layer sets maximum values for these quantities (`LeAnTeX.Text.Settings`
 * the length of the source
 * the tokens that all macro expansions make
 * the number of expansions
-* the nesting of groups and boxes.
+* the nesting of groups and boxes
+* the macros that all formulas together are given.
 
 The line breaker sets maximum values for the nodes of a paragraph, its active breakpoints and
 its steps (`LeAnTeX.Text.Params`, for each paragraph). It also sets a maximum for the steps in
-the full document (`Settings.maxBreakWork`). Thus, the cost of a paragraph is at most its step
-budget plus a constant for each node, for all parameters.
+the full document (`Settings.maxBreakWork`). A step is one active breakpoint at one possible
+break. When the line breaker returns breaks, it took at most the budget of steps
+(`LeAnTeX.Text.breakParagraph_work`). Its other work is linear in the nodes.
 
 The page builder does at most `PageParams.maxSteps` steps. At most four passes resolve the
 references. The TeX-rule layout has a budget of steps for each formula. It also sets a maximum

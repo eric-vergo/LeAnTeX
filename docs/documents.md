@@ -181,7 +181,7 @@ Four sets, which must be read together (`lake test` prints each row; `lake exe l
 
 | Set | Documents agreeing | Lines at the same place (to the sp) | Of them with a formula (position only) | Within 1 pt | Page breaks matched by line text: confirmed / matched by count / undetermined, of all |
 |---|---|---|---|---|---|
-| reference and regression documents: 87 written to cover the features, the math ones included, or to hold a difference that was corrected (tuned on) | 87 / 87 | 1810 / 1810 | 88 | 1810 | 12 / 0 / 8, of 20 |
+| reference and regression documents: 89 written to cover the features, the math ones included, or to hold a difference that was corrected (tuned on) | 89 / 89 | 1845 / 1845 | 89 | 1845 | 12 / 0 / 8, of 20 |
 | fresh documents written blind | 10 / 10 | 398 / 398 | 74 | 398 | 8 / 1 / 1, of 10 |
 | first held-out set | 18 / 20 | 466 / 469 | 195 | 467 | 3 / 0 / 0, of 3 |
 | second held-out set | 10 / 10 | 400 / 400 | 170 | 400 | 5 / 3 / 2, of 10 |
@@ -320,8 +320,8 @@ the page builder takes at most `PageParams.maxSteps` steps; at most four passes 
 text is taken out of the source before it is read; image paths must be relative without `..`,
 images are asked from the caller (`Settings.images`), at most `Settings.maxImage` bytes, PNG or
 SVG with a size, and an SVG is drawn as an image (its scripts do not run in the document). A
-formula is parsed under the math parser's caps (`docs/text.md`, *Bounds*). The tests run 582
-mutated documents (six from each of the 97 documents of the corpus), each ending in pages or
+formula is parsed under the math parser's caps (`docs/text.md`, *Bounds*). The tests run 594
+mutated documents (six from each of the 99 documents of the corpus), each ending in pages or
 an error, and run the command-line programs on hostile sources under a CPU-time limit, each
 held to its exit status and to ceilings on its peak memory and CPU time, measured after the run
 (`lake exe leantex-test --bounds`).

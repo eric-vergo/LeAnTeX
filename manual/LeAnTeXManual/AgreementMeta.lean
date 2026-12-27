@@ -118,15 +118,15 @@ def figures : Array Figure := #[
       ⟨"mathbox.built", "12174", .metricFiles, true⟩,
       ⟨"mathbox.refusedSame", "4", .metricFiles, true⟩,
       ⟨"mathbox.refused", "576", .metricFiles, true⟩] },
-  { readme := "87 of 87 reference and regression documents (1,810 of 1,810 lines, 88 of them \
+  { readme := "89 of 89 reference and regression documents (1,845 of 1,845 lines, 89 of them \
       with a formula and compared by position only), 10 of 10 fresh documents (398 of 398 lines, \
       74 by position only)",
     line := "documents:",
-    fields := #[⟨"reference.agree", "87", .metricFiles, false⟩,
-      ⟨"reference.docs", "87", .metricFiles, false⟩,
-      ⟨"reference.same", "1810", .metricFiles, false⟩,
-      ⟨"reference.lines", "1810", .metricFiles, false⟩,
-      ⟨"reference.positionOnly", "88", .metricFiles, false⟩,
+    fields := #[⟨"reference.agree", "89", .metricFiles, false⟩,
+      ⟨"reference.docs", "89", .metricFiles, false⟩,
+      ⟨"reference.same", "1845", .metricFiles, false⟩,
+      ⟨"reference.lines", "1845", .metricFiles, false⟩,
+      ⟨"reference.positionOnly", "89", .metricFiles, false⟩,
       ⟨"fresh.agree", "10", .metricFiles, false⟩, ⟨"fresh.docs", "10", .metricFiles, false⟩,
       ⟨"fresh.same", "398", .metricFiles, false⟩, ⟨"fresh.lines", "398", .metricFiles, false⟩,
       ⟨"fresh.positionOnly", "74", .metricFiles, false⟩],

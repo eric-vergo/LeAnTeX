@@ -83,7 +83,9 @@ explicit hyphens.
 
 ## The front end: what it understands
 
-Paragraphs (an empty line, `\par`, `\noindent`, `\indent`), `\\` and `\newline`, `~`, `\ `,
+Paragraphs (an empty line, `\par`, `\noindent`, `\indent`), `\\` (with its star and its
+length, `\\*[…]`) and `\newline`, `~`, `\ ` (also a backslash at the end of a line or before a
+tab), files with LF, CR LF or CR at the ends of their lines,
 `\,`, `\quad`, `\qquad`, `\enspace`, `\hspace` (and `\hspace*`), `\vspace`, `\hfill`, `\hfil`,
 `\hss`, `\hskip`, `\kern`, `\penalty`, `\nobreak`, `\break`, `\allowbreak`, `\-`; the font
 commands `\textrm` `\textsf` `\texttt` `\textbf` `\textmd` `\textit` `\textsl` `\textsc`
@@ -116,7 +118,8 @@ The defaults are LaTeX's article class at ten points: `\hsize` 345 pt, `\parinde
   itself.
 * **Vertical material**: the lines are stacked with `\baselineskip`, `\lineskip` and
   `\lineskiplimit` and `\parskip` at its natural size; vertical glue is never stretched or
-  shrunk. `\vspace` inside a paragraph takes effect after the paragraph, not after its line.
+  shrunk. `\vspace` in a paragraph, and the length of `\\[…]`, go after their line, as in
+  LaTeX.
   Displayed formulas have LaTeX's 10 pt above and below at their natural size; the short skips,
   `\predisplaysize` and equation numbers placed by TeX's rules are left out (KaTeX's tags are
   drawn by the math layout). Spaces after a display are ignored, as TeX ignores them.
@@ -135,16 +138,21 @@ The defaults are LaTeX's article class at ten points: `\hsize` 345 pt, `\parinde
 ## Bounds
 
 Source is untrusted. The front end caps the source length, the tokens all macro expansions
-produce together (`Settings.maxTokens`), the number of expansions and the nesting of groups
-and boxes; past a cap the result is an error, never a hang. The line breaker caps the nodes,
-the active breakpoints and its steps (`Params.maxNodes`, `Params.maxActive`, `Params.maxWork`
-per paragraph, `Settings.maxBreakWork` over the document), so a paragraph costs at most
-`maxWork` steps plus a constant per node whatever its parameters. Hyphenating and shaping a
+produce together (`Settings.maxTokens`), the number of expansions, the nesting of groups
+and boxes and the macros that the formulas are given (`Settings.maxFormulaMacros`); past a cap
+the result is an error. An expansion is counted before it is made. The line breaker caps the
+nodes, the active breakpoints and its steps (`Params.maxNodes`, `Params.maxActive`,
+`Params.maxWork` per paragraph, `Settings.maxBreakWork` over the document). A step is one active
+breakpoint at one possible break. A paragraph that is broken took at most `maxWork` steps
+(`breakParagraph_work`); the rest of the work is linear in its nodes. Hyphenating and shaping a
 word is linear in its length (LuaTeX hyphenates words of any length, and so does this layer). A
 formula in the text is parsed with the math parser's caps: `maxExpand` expansions, `maxTokens`
 (20000 by default) tokens from expansions and fifty times as many read as arguments (an
 argument inside others is read once per level), and `maxNesting` (1000) levels of groups,
-arguments and environments, which bounds the parser's recursion. The modules of the text layer (`LeAnTeX/Text/`) have no `partial`
+arguments, environments and accents on one letter, which bounds the parser's recursion and the
+depth of its tree. These caps count the quantities they name. They are not a proved bound on the
+time of every stage, so a program that takes sources from others also needs a time limit of its
+own. The modules of the text layer (`LeAnTeX/Text/`) have no `partial`
 definition: every loop has a bound from its input. (The math parser it calls for formulas
 recurses as KaTeX's does; see `docs/layout.md`, *Termination*.) The tests run 900 mutated
 sources and 400 random horizontal lists, each ending in a result or an error, and the
@@ -161,6 +169,10 @@ Proved (`LeAnTeX.Text.Proofs`, axioms `propext`, `Classical.choice`, `Quot.sound
   the last is the end. The line breaker checks its result before returning it (`checkBreaks`)
   and gives an error otherwise, so these hold by construction; that the breaks are TeX's (the
   algorithm itself) is tested, not proved.
+* `breakParagraph_work`: the steps the line breaker counted for a result are at most
+  `Params.maxWork`, checked in the same way.
+* `keptTable_getElem?`: the table from which the line breaker takes the start of the line after
+  each break holds, at each position, the first node from there on that TeX does not drop.
 * `lineRanges_first`, `lineRanges_stop`, `lineRanges_next`: the lines take the input's nodes in
   order, each ending at its break, the next starting after it with only discardable nodes
   between: the lines together are the input without the nodes dropped at breaks.

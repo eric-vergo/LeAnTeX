@@ -34,9 +34,9 @@ What LeAnTeX does today, and what comes next.
   own `maxTokens` (20000 by default, `defaultMaxTokens`; KaTeX has no such limit) bounds the
   tokens all macro expansions produce together and, fifty times over, the tokens read as
   arguments (an argument inside others is read once per level); `maxNesting` (1000 by
-  default) bounds the nesting of groups, arguments and environments, and with it the parser's
-  recursion. Past either, an error. These budget the expansion and the nesting; they are not a
-  bound on the cost of every later stage (`docs/text.md`, *Bounds*).
+  default) bounds the nesting of groups, arguments, environments and the accents on one letter,
+  and with it the parser's recursion. Past either, an error. These budget the expansion and the
+  nesting; they are not a bound on the cost of every later stage (`docs/text.md`, *Bounds*).
 - Box tree JSON (`Layout/BoxJson.lean`): total, by well-founded recursion. `partial` remains in
   the parse stage, `Json.lean` and `Parse/NodeJson.lean` (`docs/layout.md`, *Termination*).
 - Speed, 10 × 10 matrix (`lake exe leantex-test --bench-matrix`), in processor cycles on one
@@ -56,7 +56,8 @@ What LeAnTeX does today, and what comes next.
   hyphenation points of the 1,691 words; for all 174 paragraphs the breaks, total demerits, line
   lengths, natural widths and glue settings from TeX's item lists; and the front end gives TeX's
   item lists, lines and paragraph boxes from the corpus source. Theorems: legal and increasing
-  breaks (checked by the line breaker on its result, so true by construction), the lines'
+  breaks and at most the budgeted steps (checked by the line breaker on its result, so true by
+  construction), the lines'
   nodes are the input's without the dropped ones, hyphen minima, the badness bound. `lake exe leantex-typeset` with goldens in `fixtures/typeset/`.
 - OpenType reader (`LeAnTeX/OpenType*`, `docs/opentype.md`): every table listed there; outlines
   as `LeAnTeX.Path Int` and as display-list path items. Checked against fontTools on every glyph
@@ -111,8 +112,8 @@ What LeAnTeX does today, and what comes next.
   proofs, equations with amsmath's `\tag`, amsmath's alignments row by row, accents, rules,
   lengths, the title and abstract, `tabular`, `\includegraphics` of PNG and SVG,
   bibliographies (`thebibliography`, `\bibitem`, `\cite`). Against LuaLaTeX
-  (`tools/doc-reference.sh`, `parity/DOC.md`), line by line to the sp: the 87 reference and
-  regression documents agree on 1,810 of 1,810 lines. All ten fresh documents agree on
+  (`tools/doc-reference.sh`, `parity/DOC.md`), line by line to the sp: the 89 reference and
+  regression documents agree on 1,845 of 1,845 lines. All ten fresh documents agree on
   398 of 398 lines. The two held-out sets are also regression tests. The first matches on
   18 of 20 documents and 466 of 469 lines (195 by position alone). The second matches on
   10 of 10 documents and 400 of 400 lines (170 by position alone). The tests check lines
@@ -123,7 +124,7 @@ What LeAnTeX does today, and what comes next.
   (`tools/list-params.sh`). Paged SVG and HTML (`leantex-render --document`),
   `examples/article/`. Theorems: the pages' boxes have the sizes of the vertical list's boxes
   in order (checked by the page builder on its result, so true by construction), counters,
-  references, image paths. 582 mutated documents end in pages or an error.
+  references, image paths. 594 mutated documents end in pages or an error.
 - TeX-rule math layout (`LeAnTeX/TeXMath*`, `docs/math-boxes.md`): a TFM reader in pure Lean
   (checked as TeX checks a file, scaled as TeX scales it, fuzzed), TeX's Appendix G with TeX's
   rounding and LuaTeX's five differences, LaTeX's math codes recorded from LuaLaTeX, the
