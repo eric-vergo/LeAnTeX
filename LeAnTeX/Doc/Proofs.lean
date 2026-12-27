@@ -111,6 +111,19 @@ theorem safeImagePath_noParent (p : String) (h : Typeset.safeImagePath p = true)
   have := h.2 seg hs
   simp [heq] at this
 
+/-- `\fnsymbol` has no symbol for a negative value, and none for a value of 10 or more. -/
+theorem fnsymbol_format?_eq_none (n : Int) (h : n < 0 ∨ 9 < n) :
+    NumberStyle.fnsymbol.format? n = none := by
+  have hs : fnSymbols.size = 9 := rfl
+  unfold NumberStyle.format?
+  rcases h with h | h
+  · have : n ≠ 0 := by omega
+    simp [this, h]
+  · have h0 : n ≠ 0 := by omega
+    have h1 : ¬ n < 0 := by omega
+    simp only [beq_iff_eq, h0, h1, ite_false]
+    exact Array.getElem?_eq_none (by omega)
+
 /-- `\roman` of zero or less prints nothing. -/
 theorem romanLower_nonpos (n : Int) (h : n ≤ 0) : romanLower n = "" := by
   unfold romanLower

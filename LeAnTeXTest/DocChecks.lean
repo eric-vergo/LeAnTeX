@@ -6,6 +6,7 @@ import LeAnTeX
 import LeAnTeXTest.FrontChecks
 import LeAnTeXTest.JsonParse
 import LeAnTeXTest.MathBoxChecks
+import LeAnTeXTest.DocRules
 
 /-!
 # Documents against LuaLaTeX
@@ -804,11 +805,13 @@ def fallbackSummary (outs : Array Outcome) : String :=
 def feature (name : String) : String :=
   let pre := (name.splitOn "-").headD name
   match pre with
-  | "sections" | "title" | "toc" | "counters" | "refs" | "lengths" | "options" | "abstract" =>
+  | "sections" | "title" | "toc" | "counters" | "refs" | "lengths" | "options" | "abstract"
+  | "numberwithin" | "part" | "appendix" =>
     "structure"
   | "itemize" | "enumerate" | "description" => "lists"
   | "quote" | "center" | "verbatim" | "newenvironment" | "theorem" | "emph" | "accents"
-  | "rules" | "equation" | "align" => "environments"
+  | "rules" | "equation" | "align" | "eqnarray" | "proof" | "comment" => "environments"
+  | "color" | "image" | "url" | "operators" => "colors, images, links and operators"
   | "footnotes" => "footnotes"
   | "float" => "floats"
   | "tabular" => "tables"
@@ -1117,10 +1120,20 @@ def run (update : Bool := false) (show? : Option String := none) : IO (Array Str
         fails := fails.push s!"a formula of 16000 atoms: {r.mathFallbacks.size} fallbacks, \
           {r.pages.size} pages, warnings {r.warnings}"
     | .error e => fails := fails.push s!"a formula of 16000 atoms: {e.message}"
+    -- the offset of a refused formula is in the source, also after verbatim text
+    let src := DocRules.article "A \\verb|a b_c| and\n\\begin{verbatim}\nx y {z}\n\\end{verbatim}\n\
+      then $a\\cong b$."
+    match typesetDocument src resolve { mathTfms := tfms } with
+    | .ok r =>
+      if r.mathFallbacks.map (·.1) != #[DocRules.offsetOf src "$a"] then
+        fails := fails.push s!"the offset of a refused formula after verbatim text: \
+          {r.mathFallbacks.map (·.1)}"
+    | .error e => fails := fails.push s!"a refused formula after verbatim text: {e.message}"
   -- the example article's pages, byte for byte (`examples/article/`)
   if show?.isNone then
     let (fonts, missing) ← LeAnTeX.Backend.Fonts.load "fonts/newcomputermodern"
     if missing.isEmpty then
+      fails := fails ++ (← DocRules.run fonts)
       let src ← IO.FS.readFile "examples/article/article.tex"
       let png ← IO.FS.readBinFile "examples/article/images/square.png"
       let cfg : Text.Settings :=
