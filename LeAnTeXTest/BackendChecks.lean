@@ -3,6 +3,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX
+import LeAnTeXTest.GlyphChecks
 import LeAnTeXTest.MathBoxChecks
 import LeAnTeXTest.MathMLStyleChecks
 import LeAnTeXTest.ExportChecks
@@ -311,28 +312,28 @@ def checks (fonts : Fonts) : Array (String × Bool) :=
     ("svg: an empty source gives an empty picture", has (svg "") "<svg"),
     ("svg: deterministic", svg "$a+b$ and text" == svg "$a+b$ and text")]
 
-/-- The horizontal centre of the ink of the glyph a back end draws for a glyph item, in
-scaled points of the em: its position, the shift `FontSet.shift` gives and the middle of its
-outline's box. -/
-def inkCentre (fs : FontSet) (it : Item) : Option Int := do
-  let .glyph face c x _ size .. := it | none
-  let r ← fs.resolve face c
-  let f ← fs.fonts[r.font]?
-  let b ← (f.bounds r.glyph).toOption.join
-  let mid : Int := (b.xMin + b.xMax) / 2 + (fs.placement face c).dx * 65536
-  return x.raw + mid * size.raw / (65536 * (f.unitsPerEm : Int))
+/-- The ink box of what a back end draws for a glyph item, in scaled points of the em: left,
+bottom, right and top, with `y` up. It is the box of the placed outlines (`FontSet.drawn`). The
+result is `none` for another item, for a glyph without ink and for a glyph that no font has. -/
+def inkBox (fs : FontSet) (it : Item) : Option (Int × Int × Int × Int) := do
+  let .glyph face c x y size .. := it | none
+  let boxes ← (fs.drawn face c).mapM fun (r, pl) => do
+    let f ← fs.fonts[r.font]?
+    let b ← (f.bounds r.glyph).toOption.join
+    let em := fun (v k d : Int) => (v * k / 1000000 + d) * size.raw / (65536 * f.unitsPerEm)
+    return (em b.xMin pl.xScale pl.dx + x.raw, em b.yMin pl.yScale pl.dy - y.raw,
+      em b.xMax pl.xScale pl.dx + x.raw, em b.yMax pl.yScale pl.dy - y.raw)
+  let first ← boxes[0]?
+  return boxes.foldl (init := first) fun (a, b, c, d) (a', b', c', d') =>
+    (min a a', min b b', max c c', max d d')
 
-/-- The vertical extent of the ink of the glyph a back end draws for a glyph item, in scaled
-points of the em above the item's baseline (lowest, highest), with its placement. -/
-def inkHeight (fs : FontSet) (it : Item) : Option (Int × Int) := do
-  let .glyph face c _ _ size .. := it | none
-  let r ← fs.resolve face c
-  let f ← fs.fonts[r.font]?
-  let b ← (f.bounds r.glyph).toOption.join
-  let pl := fs.placement face c
-  let em := fun (v : Int) => v * size.raw / (65536 * (f.unitsPerEm : Int))
-  let y := fun (v : Int) => em (v * pl.yScale / 1000 + pl.dy * 65536)
-  return (y b.yMin, y b.yMax)
+/-- The horizontal centre of the ink of a glyph item (`inkBox`). -/
+def inkCentre (fs : FontSet) (it : Item) : Option Int :=
+  (inkBox fs it).map fun (l, _, r, _) => (l + r) / 2
+
+/-- The vertical extent of the ink of a glyph item (lowest, highest; `inkBox`). -/
+def inkHeight (fs : FontSet) (it : Item) : Option (Int × Int) :=
+  (inkBox fs it).map fun (_, b, _, t) => (b, t)
 
 /-- The display list of the KaTeX-compatible layout of `src` with the back end's advances for
 characters KaTeX's fonts lack, as `render` makes it. -/
@@ -414,7 +415,7 @@ private def formulaQuotes : IO (Option Bool) := do
 
 /-- The negation and private-use glyphs: `\not`'s slash is drawn over the relation after it,
 and every math symbol whose character is one of KaTeX's private-use characters is drawn with a
-glyph `privateUse` names (never with the math font's own glyph of that code point, which is a
+glyph `katexForm` names (never with the math font's own glyph of that code point, which is a
 different symbol). -/
 def privateUseChecks (fs : FontSet) : Array (String × Bool) :=
   let pua := LeAnTeX.Data.mathSymbolList.filterMap fun (name, info) =>
@@ -428,7 +429,7 @@ def privateUseChecks (fs : FontSet) : Array (String × Bool) :=
     | .main => "Main-Regular"
   let unmapped := pua.filter fun (name, font, c) =>
     let face := if name == "\\@imath" || name == "\\@jmath" then "Math-Italic" else faceOf font
-    (privateUse face c).isNone
+    (katexForm face c).isNone
   #[("not: the slash of \\ne is centred on the =", overlays fs "a\\ne b" (Char.ofNat 0xE020)),
     ("not: the slash of \\not< is centred on the <", overlays fs "a\\not< b" (Char.ofNat 0xE020)),
     ("not: the bold slash of \\boldsymbol{\\ne} is centred on the =",
@@ -703,6 +704,9 @@ def run (update : Bool := false) : IO (Array String) := do
       cs := cs.push (s!"not: the TeX-rule layout's slash of {src} is centred on the relation", ok)
   let bad := cs.filter (!·.2)
   IO.println s!"  back-end checks: {cs.size - bad.size} of {cs.size} hold"
-  return g ++ bad.map (s!"check: " ++ ·.1) ++ (← ExportChecks.run)
+  let shapes ← GlyphChecks.run fonts
+  if shapes.isNone then IO.println "  glyphs of formulas: skipped (no metric files)"
+  return g ++ bad.map (s!"check: " ++ ·.1) ++ (shapes.getD #[]).map ("formula glyphs: " ++ ·) ++
+    (← ExportChecks.run)
 
 end BackendChecks

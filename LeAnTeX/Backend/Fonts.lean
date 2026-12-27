@@ -5,16 +5,18 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (O
 import LeAnTeX.OpenType
 import LeAnTeX.Layout.Display
 import LeAnTeX.Layout.Metrics
+import LeAnTeX.Data.InkBoxes
 
 /-!
 # Fonts for drawing a display list
 
 A display list names its glyphs by face and character. A back end that draws the glyphs as
-outlines must have a font and a glyph index for each glyph. `FontSet.resolve` gives them:
+outlines must have a font and a glyph index for each glyph. `FontSet.drawn` gives them, with the
+place of each glyph:
 
 * **Text-layer glyphs** (`Face.font` set) come from the font of that name, through its
   character map. If the face asks for small capitals, they come from the `smcp` feature of
-  that font.
+  that font. A glyph with a `Face.fit` is fitted to that place.
 * **KaTeX's faces** are drawn with an OpenType math font at the positions that the KaTeX
   metrics give. By default this font is New Computer Modern Math, Book weight
   (`NewCMMath-Book.otf`). Each face maps a character to the code point of the same symbol in
@@ -28,27 +30,27 @@ outlines must have a font and a glyph index for each glyph. `FontSet.resolve` gi
   These maps include the letters that Unicode puts in its Letterlike Symbols
   block. `Main-Bold` uses the bold math font (`NewCMMath-Bold.otf`). `Main-Italic` and
   `Main-BoldItalic` use the text italics (`NewCM10-BookItalic.otf`, `NewCM10-BoldItalic.otf`).
-  `Size1`–`Size4` use the size variants of the math font (`MATH` table). The variant is the
-  smallest one that is at least as tall as the KaTeX glyph in that face. If there is no such
-  variant, it is the largest. For a glyph that grows sideways, "as wide" replaces "as tall".
-* KaTeX's private-use characters (`privateUse`) name glyphs of KaTeX's own fonts. The math font
-  draws the glyph of the same symbol for each of them:
-  * the slash of `\not` as the combining long solidus, moved right onto the relation after it
-  * the negated and variant AMS relations as their Unicode characters, or as the math font's
-    own glyphs for them. The variants come through the `cv01` feature of the font.
-  * the dotless `ı` and `ȷ` of math italic as the mathematical italic dotless letters.
-
-  The private-use characters of the math font are other glyphs. Thus LeAnTeX never looks up
-  KaTeX's private-use characters without change.
-* Some glyphs are at a different position in New Computer Modern than in the KaTeX fonts.
-  `placement` puts them where the KaTeX glyphs are. These are the radical of `\surd`, which
-  hangs below the baseline, and the short bars of `\shortmid` and its relatives. The math font
-  has these bars only at full height.
+* The symbols of KaTeX's faces are fitted to the ink boxes of the KaTeX glyphs
+  (`LeAnTeX.Data.InkBoxes`). The math font has the same symbols, but often in other proportions or
+  at another height. The glyph is the size variant (`MATH` table) that is nearest to the box.
+  It is scaled and moved so that its ink fills the box. Thus the sizes of a delimiter, the
+  pieces of a tall one, accents, primes and the slash of `\not` have the place and the extent
+  that KaTeX gives them. Letters and digits have their natural size.
+* Some characters of KaTeX's fonts are drawn by another character of the math font, by a variant
+  form or by a piece of a glyph (`katexForm`). They are KaTeX's private-use characters (the
+  slash of `\not`, the negated and variant AMS relations, the dotless letters), the pieces
+  of vertical arrows and bars, and the characters whose shape in KaTeX's fonts is not the
+  usual one. The private-use characters of the math font are other glyphs. Thus LeAnTeX never
+  looks up KaTeX's private-use characters without change.
+* The dots `…`, `⋯`, `⋮` and `⋱` of KaTeX's faces are drawn as three periods. The dots are farther
+  apart in KaTeX's fonts than in the math font. `∴` and `∵` are three periods too, for the same
+  reason (`dotTriangle`).
 * A character that the KaTeX fonts do not have takes the advance of the glyph that draws it
   (`fallbackAdvance`, for `DisplayOptions.fallbackAdvance`). A fallback font in a browser gives
   it the same advance.
 * If the chosen font does not have a character, LeAnTeX looks for it in the math font, then in
-  the main text font. A glyph that no font has is not drawn.
+  the main text font. A glyph that no font has is drawn as the missing-glyph box
+  (`LeAnTeX.Backend.notdefPath`).
 
 The outlines are not those of KaTeX's own fonts (LeAnTeX does not include those fonts). Some
 glyphs of New Computer Modern are different from the KaTeX glyphs (`docs/back-ends.md`), but
@@ -56,7 +58,8 @@ their positions are the KaTeX positions.
 
 ## Main definitions
 
-* `FontSet`, `GlyphRef`, `FontSet.resolve`, `FontSet.placement`, `FontSet.fallbackAdvance`.
+* `FontSet`, `GlyphRef`, `FontSet.resolve`, `Placement`, `FontSet.drawn`, `FontSet.fallbackAdvance`.
+* `katexForm`, `katexFit`: the form and the place of the ink of a character of a KaTeX face.
 * `mathAlphanumeric`: from a KaTeX face and a character to the Unicode mathematical character.
 * `FontSet.ofBytes`: fonts read from bytes. `FontSet.load`: fonts read from files.
 -/
@@ -147,40 +150,110 @@ def mathAlphanumeric (face : String) (c : Char) : Option Char :=
   | "Typewriter-Regular" => latin "" 0x1D670 0x1D68A (some 0x1D7F6) c
   | _ => none
 
-/-- KaTeX's private-use character `c` of face `face` as New Computer Modern Math draws it. The
-result has three parts (see the module docstring):
+/-- How New Computer Modern Math draws a character of a KaTeX face that it does not draw with its
+own glyph of the same code point. -/
+structure KatexForm where
+  /-- The code point in the math font. -/
+  code : Nat
+  /-- The `GSUB` feature that is applied to its glyph, or the empty string. -/
+  feature : String := ""
+  /-- The position of the drawn piece in the glyph assembly of the glyph (from bottom to top).
+  `none` for the whole glyph. -/
+  part : Option Nat := none
+  deriving Repr
 
-* the code point (for the negated AMS relations that Unicode does not encode, one of the
-  font's own private-use characters)
-* the `GSUB` features applied to its glyph
-* the shift right, in thousandths of an em, that centers the glyph where the KaTeX glyph is.
-
-The result is `none` for all other characters. -/
-def privateUse (face : String) (c : Char) : Option (Nat × List String × Int) :=
+/-- The form of the characters `c` of the KaTeX face `face` that the math font draws with another
+code point, a feature or a piece (see the module docstring). For the negated AMS relations that
+Unicode does not encode, the code point is one of the font's own private-use characters. The
+result is `none` for all other characters. -/
+def katexForm (face : String) (c : Char) : Option KatexForm :=
   match face, c.toNat with
-  -- `\not`: KaTeX's slash is centred 0.389 em right of the origin (0.4465 em in bold), New
-  -- Computer Modern's combining solidus 0.2635 em left of it (0.2885 em in bold)
-  | "Main-Regular", 0xE020 => some (0x0338, [], 653)
-  | "Main-Bold", 0xE020 => some (0x0338, [], 735)
-  | "Math-Italic", 0xE131 | "Math-BoldItalic", 0xE131 => some (0x1D6A4, [], 0)
-  | "Math-Italic", 0xE237 | "Math-BoldItalic", 0xE237 => some (0x1D6A5, [], 0)
+  | "Main-Regular", n | "Main-Bold", n => match n with
+    | 0xE020 => some { code := 0x0338 }
+    | 0x5E => some { code := 0x02C6 }
+    | 0x7E => some { code := 0x02DC }
+    | 0x22 => some { code := 0x201D }
+    | 0x27 => some { code := 0x2019 }
+    | 0x2202 => some { code := 0x1D715 }
+    | 0x2205 => some { code := 0x2205, feature := "cv02" }
+    | _ => none
+  | "Math-Italic", 0xE131 | "Math-BoldItalic", 0xE131 => some { code := 0x1D6A4 }
+  | "Math-Italic", 0xE237 | "Math-BoldItalic", 0xE237 => some { code := 0x1D6A5 }
+  | "Size1-Regular", n => match n with
+    | 0x2191 | 0x21D1 => some { code := n, part := some 2 }
+    | 0x2193 | 0x21D3 => some { code := n, part := some 0 }
+    | 0x23D0 => some { code := 0x2191, part := some 1 }
+    | 0x2016 => some { code := 0x21D1, part := some 1 }
+    | 0x2223 | 0x2225 => some { code := n, part := some 1 }
+    | _ => none
+  | "Size4-Regular", 0xE000 => some { code := 0x221A, part := some 1 }
+  | "Size4-Regular", 0xE001 => some { code := 0x221A, part := some 2 }
   | "AMS-Regular", n => match n with
-    | 0xE006 => some (0x2224, [], 0)
-    | 0xE007 => some (0x2226, [], 0)
-    | 0xE00C => some (0x2268, ["cv01"], 0)
-    | 0xE00D => some (0x2269, ["cv01"], 0)
-    | 0xE00E => some (0xE0EA, [], 0)
-    | 0xE00F => some (0xE1CC, [], 0)
-    | 0xE010 => some (0xE1CB, [], 0)
-    | 0xE011 => some (0xE0E9, [], 0)
-    | 0xE016 => some (0xE20D, [], 0)
-    | 0xE017 => some (0x2ACB, ["cv01"], 0)
-    | 0xE018 => some (0xE20E, [], 0)
-    | 0xE019 => some (0x2ACC, ["cv01"], 0)
-    | 0xE01A => some (0x228A, ["cv01"], 0)
-    | 0xE01B => some (0x228B, ["cv01"], 0)
+    | 0xE006 => some { code := 0x2224 }
+    | 0xE007 => some { code := 0x2226 }
+    | 0xE00C => some { code := 0x2268, feature := "cv01" }
+    | 0xE00D => some { code := 0x2269, feature := "cv01" }
+    | 0xE00E => some { code := 0xE0EA }
+    | 0xE00F => some { code := 0xE1CC }
+    | 0xE010 => some { code := 0xE1CB }
+    | 0xE011 => some { code := 0xE0E9 }
+    | 0xE016 => some { code := 0xE20D }
+    | 0xE017 => some { code := 0x2ACB, feature := "cv01" }
+    | 0xE018 => some { code := 0xE20E }
+    | 0xE019 => some { code := 0x2ACC, feature := "cv01" }
+    | 0xE01A => some { code := 0x228A, feature := "cv01" }
+    | 0xE01B => some { code := 0x228B, feature := "cv01" }
     | _ => none
   | _, _ => none
+
+/-- `true` for a character of the private-use area. -/
+def isPrivateUse (c : Char) : Bool := 0xE000 ≤ c.toNat && c.toNat ≤ 0xF8FF
+
+/-- The ink boxes of `LeAnTeX.Data.inkTables`, by face and character. -/
+def katexInk : Std.HashMap (String × Char) GlyphFit := Id.run do
+  let mut m := {}
+  for (name, a) in LeAnTeX.Data.inkTables do
+    for i in [0:a.size / 5] do
+      let n := fun (k : Nat) => a[5 * i + k]?.getD 0
+      m := m.insert (name, Char.ofNat (n 0).toNat)
+        { left := n 1, bottom := n 2, right := n 3, top := n 4 }
+  return m
+
+/-- The place of the ink of character `c` of the KaTeX face `face`, with its piece and its feature
+(`katexForm`). The result is `none` for a letter, a digit and a character that the face does not
+have. -/
+def katexFit (face : String) (c : Char) : Option GlyphFit :=
+  (katexInk[(face, c)]?).map fun f => match katexForm face c with
+    | some k => { f with part := k.part, feature := k.feature }
+    | none => f
+
+/-- The places of the three periods that draw the dots `…`, `⋯`, `⋮` or `⋱` of a KaTeX face: the
+two ends of the ink box of the character, and the middle. Each has the size of the period of the
+face. The result is empty for all other characters. -/
+def katexDots (face : String) (c : Char) : Array GlyphFit :=
+  if !(['…', '⋯', '⋮', '⋱'].contains c) then #[]
+  else match katexInk[(face, c)]?, katexInk[(face, '.')]? with
+    | some b, some p =>
+      let w := p.right - p.left
+      let h := p.top - p.bottom
+      let at_ := fun (l t : Int) =>
+        ({ left := l, bottom := t - h, right := l + w, top := t } : GlyphFit)
+      #[at_ b.left b.top, at_ ((b.left + b.right - w) / 2) ((b.top + b.bottom + h) / 2),
+        at_ (b.right - w) (b.bottom + h)]
+    | _, _ => #[]
+
+/-- The places of the three periods that draw `∴` or `∵` in the ink box `f`: two corners and the
+middle of the other side. The height of a dot is a fifth of that of the box, as in the AMS fonts.
+The result is empty for all other characters. -/
+def dotTriangle (c : Char) (f : GlyphFit) : Array GlyphFit :=
+  let d := (f.top - f.bottom) / 5
+  let at_ := fun (l b : Int) =>
+    ({ left := l, bottom := b, right := l + d, top := b + d } : GlyphFit)
+  let mid := (f.left + f.right - d) / 2
+  if c == '∴' then #[at_ f.left f.bottom, at_ mid (f.top - d), at_ (f.right - d) f.bottom]
+  else if c == '∵' then
+    #[at_ f.left (f.top - d), at_ mid f.bottom, at_ (f.right - d) (f.top - d)]
+  else #[]
 
 namespace FontSet
 
@@ -196,100 +269,116 @@ def glyphIn (name : String) (c : Char) : Option GlyphRef := do
 def glyphWithFallback (name : String) (c : Char) : Option GlyphRef :=
   (fs.glyphIn name c).orElse fun _ => (fs.glyphIn fs.math c).orElse fun _ => fs.glyphIn fs.text c
 
-/-- For a glyph, its smallest vertical size variant of at least `tall` font units, or its
-largest if there is no such variant. For a glyph with only horizontal variants, the same with
-`wide`. For a glyph without variants, the glyph itself. -/
-def sizeVariant (r : GlyphRef) (tall wide : Nat) : GlyphRef := Id.run do
-  let some f := fs.fonts[r.font]? | return r
-  let (vs, target) := match f.mathVariants.vertical[r.glyph]? with
-    | some vs => (vs, tall)
-    | none => ((f.mathVariants.horizontal[r.glyph]?).getD #[], wide)
-  match vs.find? (·.2 ≥ target) with
-  | some (g, _) => return ⟨r.font, g⟩
-  | none => return match vs.back? with | some (g, _) => ⟨r.font, g⟩ | none => r
+/-- The glyph that the feature `tag` of the font gives for a glyph, or the glyph itself. -/
+def withFeature (r : GlyphRef) (tag : String) : GlyphRef :=
+  match (fs.fonts[r.font]?).bind (·.gsub) with
+  | some t => { r with glyph := (t.apply [tag] #[r.glyph])[0]?.getD r.glyph }
+  | none => r
+
+/-- The glyph that fills the place `fit` for the symbol of `r`: the piece `fit.part` of its glyph
+assembly, or its size variant that is nearest in height (for a glyph with only horizontal
+variants, in width). A glyph without variants stands for itself. The result is `none` if the font
+does not have the piece. -/
+def fitted (r : GlyphRef) (fit : GlyphFit) : Option GlyphRef := do
+  let f ← fs.fonts[r.font]?
+  let r := if fit.feature.isEmpty then r else fs.withFeature r fit.feature
+  let v := f.mathVariants
+  if let some k := fit.part then
+    let parts ← (v.verticalParts[r.glyph]?).orElse fun _ => v.horizontalParts[r.glyph]?
+    return { r with glyph := ← parts[k]? }
+  let units := fun (x : Int) => x * f.unitsPerEm / 1000
+  let (vs, target) := match v.vertical[r.glyph]? with
+    | some vs => (vs, units (fit.top - fit.bottom))
+    | none => ((v.horizontal[r.glyph]?).getD #[], units (fit.right - fit.left))
+  let far := fun (size : Nat) => ((size : Int) - target).natAbs
+  let best := vs.foldl (init := none) fun (best : Option (Nat × Nat)) (g, size) =>
+    match best with
+    | some (_, d) => if far size < d then some (g, far size) else best
+    | none => some (g, far size)
+  return match best with
+    | some (g, _) => { r with glyph := g }
+    | none => r
+
+/-- The place of the ink of the glyph that draws `c` of `face`, if there is one: `Face.fit`, or the
+ink box of the KaTeX glyph. For the dots of `katexDots`, it is the place of the first dot. -/
+def fitOf (face : Face) (c : Char) : Option GlyphFit :=
+  if face.font.isSome then face.fit
+  else (katexDots face.katexName c)[0]?.orElse fun _ => katexFit face.katexName c
 
 /-- The glyph to draw for a glyph item of a display list with `face` and `c` (see the module
-docstring). The result is `none` if no font has the glyph. -/
-def resolve (face : Face) (c : Char) : Option GlyphRef :=
-  match face.font with
-  | some name => do
-    let r ← fs.glyphWithFallback name c
-    if !face.smallCaps then return r
-    let f ← fs.fonts[r.font]?
-    let g := match f.gsub with
-      | some t => (t.apply ["smcp"] #[r.glyph])[0]?.getD r.glyph
-      | none => r.glyph
-    return ⟨r.font, g⟩
-  | none =>
-    let name := face.katexName
-    if name.startsWith "Size" then do
-      let r ← fs.glyphWithFallback fs.math c
-      let m := charMetrics (String.singleton c) name .math
-      let upem := ((fs.fonts[r.font]?).map (·.unitsPerEm)).getD 1000
-      -- KaTeX's glyph's extent in font units, less 5 % so that a variant a little smaller
-      -- than KaTeX's glyph is still taken
-      let units := fun (e : Em) => (Em.roundDiv (e.raw * upem) Em.unit).toNat * 95 / 100
-      match m with
-      | some m => return fs.sizeVariant r (units (m.height + m.depth)) (units m.width)
-      | none => return r
-    else
+docstring). For the dots of a KaTeX face, it is the period. The result is `none` if no font has
+the glyph. -/
+def resolve (face : Face) (c : Char) : Option GlyphRef := do
+  let r ← match face.font with
+    | some name =>
+      let r ← fs.glyphWithFallback name c
+      pure (if face.smallCaps then fs.withFeature r "smcp" else r)
+    | none =>
+      let name := face.katexName
       let font := match name with
-        | "Main-Bold" => if fs.fonts.contains fs.mathBold then fs.mathBold else fs.math
+        | "Main-Bold" | "Math-BoldItalic" =>
+          if fs.fonts.contains fs.mathBold then fs.mathBold else fs.math
         | "Main-Italic" => fs.italic
         | "Main-BoldItalic" => fs.boldItalic
         | _ => fs.math
-      match privateUse name c with
-      | some (m, feats, _) =>
-        let bold := (name == "Main-Bold" || name == "Math-BoldItalic") &&
-          fs.fonts.contains fs.mathBold
-        let pu := if bold then fs.mathBold else fs.math
-        (fs.glyphIn pu (Char.ofNat m)).map fun r =>
-          match (fs.fonts[pu]?).bind (·.gsub), feats with
-          | some t, _ :: _ => { r with glyph := (t.apply feats #[r.glyph])[0]?.getD r.glyph }
-          | _, _ => r
-      | none =>
-        match mathAlphanumeric name c with
-        | some m => (fs.glyphIn font m).orElse fun _ => fs.glyphWithFallback font c
-        | none => fs.glyphWithFallback font c
+      if !(katexDots name c).isEmpty then fs.glyphWithFallback font '.'
+      else match katexForm name c with
+        | some k => (fs.glyphIn font (Char.ofNat k.code)).orElse fun _ =>
+            fs.glyphIn fs.math (Char.ofNat k.code)
+        | none =>
+          if isPrivateUse c then none
+          else match mathAlphanumeric name c with
+            | some m => (fs.glyphIn font m).orElse fun _ => fs.glyphWithFallback font c
+            | none => fs.glyphWithFallback font c
+  match fitOf face c with
+  | some fit => fs.fitted r fit
+  | none => return r
 
-/-- How the glyph that `resolve` gives for `face` and `c` is placed against the glyph item of
-the display list (`FontSet.placement`). The glyph is scaled vertically by `yScale` thousandths
-about the baseline. Then it moves right by `dx` and up by `dy`, in the units of its font. -/
+/-- How a glyph is placed against the glyph item of the display list. Its outline is scaled about
+the origin by `xScale` and `yScale` millionths. Then it moves right by `dx` and up by `dy`, in
+1/65536 of the units of its font. -/
 structure Placement where
-  /-- The shift right, in font units. -/
+  /-- The shift right, in 1/65536 of a font unit. -/
   dx : Int := 0
-  /-- The shift up, in font units. -/
+  /-- The shift up, in 1/65536 of a font unit. -/
   dy : Int := 0
-  /-- The vertical scale, in thousandths. -/
-  yScale : Nat := 1000
+  /-- The horizontal scale, in millionths. -/
+  xScale : Nat := 1000000
+  /-- The vertical scale, in millionths. -/
+  yScale : Nat := 1000000
   deriving BEq, Inhabited, Repr
 
-/-- The placement of the glyph that `resolve` gives for `face` and `c`. It is the identity,
-but not for the glyphs that New Computer Modern draws at a different position from the KaTeX
-fonts. These glyphs are (in thousandths of an em):
+/-- The placement that makes the ink of glyph `r` fill the place `fit`. It is the identity for a
+glyph without ink. -/
+def placeIn (r : GlyphRef) (fit : GlyphFit) : Placement := Id.run do
+  let some f := fs.fonts[r.font]? | return {}
+  let .ok (some b) := f.bounds r.glyph | return {}
+  let units := fun (x : Int) => x * f.unitsPerEm * 65536 / 1000
+  let axis := fun (lo hi glo ghi : Int) =>
+    if ghi ≤ glo || hi ≤ lo then ((1000000 : Nat), units lo - glo)
+    else
+      let k := Em.roundDiv (units (hi - lo) * 1000000) (ghi - glo)
+      (k.toNat, units lo - Em.roundDiv (glo * k) 1000000)
+  let (kx, dx) := axis fit.left fit.right b.xMin b.xMax
+  let (ky, dy) := axis fit.bottom fit.top b.yMin b.yMax
+  return { dx, dy, xScale := kx, yScale := ky }
 
-* the slash of `\not` (`privateUse`)
-* `\surd`, whose radical hangs below the baseline in the math font (raised 0.76 em to the
-  KaTeX position)
-* the short bars of `\shortmid`, `\shortparallel` and their negations, which the math font has
-  only at full height. They are scaled to the KaTeX height (0.452 of it) and raised 0.092
-  em. -/
-def placement (face : Face) (c : Char) : Placement :=
-  let units := fun (v : Int) =>
-    v * ((((fs.resolve face c).bind (fs.fonts[·.font]?)).map (·.unitsPerEm)).getD 1000 : Nat) /
-      1000
-  if face.font.isSome then {}
-  else
-    let name := face.katexName
-    match name, c.toNat with
-    | "Main-Regular", 0xE020 | "Main-Bold", 0xE020 =>
-      match privateUse name c with
-      | some (_, _, dx) => { dx := units dx }
-      | none => {}
-    | "Main-Regular", 0x221A => { dy := units 760 }
-    | "AMS-Regular", 0x2223 | "AMS-Regular", 0x2225 | "AMS-Regular", 0xE006
-    | "AMS-Regular", 0xE007 => { dy := units 92, yScale := 452 }
-    | _, _ => {}
+/-- The glyphs that draw a glyph item of a display list with `face` and `c`, each with its
+placement. It is one glyph, or three for dots (see the module docstring). The
+result is empty if no font has the glyph. -/
+def drawn (face : Face) (c : Char) : Array (GlyphRef × Placement) := Id.run do
+  match fs.resolve face c with
+  | none => #[]
+  | some r =>
+    let cornerDots := ((fitOf face c).map (dotTriangle c)).getD #[]
+    if !cornerDots.isEmpty then
+      if let some p := fs.glyphIn r.font '.' then return cornerDots.map fun f => (p, fs.placeIn p f)
+    let dots := if face.font.isSome then #[] else katexDots face.katexName c
+    if dots.isEmpty then
+      match fitOf face c with
+      | some fit => #[(r, fs.placeIn r fit)]
+      | none => #[(r, {})]
+    else dots.map fun fit => (r, fs.placeIn r fit)
 
 /-- The advance of a character that the KaTeX face `name` does not have, in em of the size of
 the glyph. The font that `resolve` draws the character with gives this advance

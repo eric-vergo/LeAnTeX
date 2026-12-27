@@ -25,6 +25,8 @@ open LeAnTeX.TeXMath
 #print axioms spacingTable_after_open
 #print axioms spacingTable_before_close
 #print axioms interAtomGlue_script
+#print axioms xOverN_spec
+#print axioms xOverN_remainder_lt
 #print axioms hpack_width
 #print axioms le_hpack_height
 #print axioms le_hpack_depth

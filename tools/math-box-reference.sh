@@ -10,7 +10,9 @@
 # per formula and style, into fixtures/math-box/boxes-<size>pt.jsonl. `lake test` compares
 # LeAnTeX's boxes with them and reports the agreement per construct (parity/MATHBOX.md).
 #
-# Usage, from the repository root:  bash tools/math-box-reference.sh [size …]
+# Usage, from the repository root:  bash tools/math-box-reference.sh [--heldout] [size …]
+# With --heldout the formulas are those of corpus/math-box/heldout.tsv (tools/math-box-heldout.py),
+# by default at 10 points only, and the files are fixtures/math-box/heldout-<size>pt.jsonl.
 # Needs a TeX Live with LuaLaTeX (TEXBIN as in doc-reference.sh). TeX's caches go to a fresh
 # temporary directory, removed at the end.
 set -euo pipefail
@@ -26,11 +28,13 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/leantex-mathbox.XXXXXX")
 trap '[ -n "${KEEP:-}" ] || rm -rf "$work"' EXIT
 export TEXMFVAR="$work/texmf-var" TEXMFCACHE="$work/texmf-var" TEXMFCONFIG="$work/texmf-config"
 mkdir -p "$TEXMFVAR" "$TEXMFCONFIG" "$root/fixtures/math-box"
+corpus=formulas; prefix=boxes; default=(10 11 12)
+if [ "${1:-}" = --heldout ]; then corpus=heldout; prefix=heldout; default=(10); shift; fi
 sizes=("$@")
-[ ${#sizes[@]} -eq 0 ] && sizes=(10 11 12)
+[ ${#sizes[@]} -eq 0 ] && sizes=("${default[@]}")
 for size in "${sizes[@]}"; do
   case "$size" in 10|11|12) ;; *) echo "math-box-reference: size $size" >&2; exit 2;; esac
-  out="$root/fixtures/math-box/boxes-${size}pt.jsonl"
+  out="$root/fixtures/math-box/${prefix}-${size}pt.jsonl"
   {
     printf '%s\n' "\\documentclass[${size}pt]{article}" '\usepackage{amsmath,amssymb}' \
       "\\def\\LeanTeXNcm{$root/fonts/newcomputermodern}" \
@@ -43,7 +47,7 @@ for size in "${sizes[@]}"; do
     while IFS=$'\t' read -r construct formula; do
       n=$((n + 1))
       printf '\\leantexbox{%s}{%s}\n' "$n" "$formula"
-    done < "$root/corpus/math-box/formulas.tsv"
+    done < "$root/corpus/math-box/$corpus.tsv"
     printf '%s\n' '\directlua{leantexMathBoxClose()}' 'x' '\end{document}'
   } > "$work/boxes.tex"
   (cd "$work" && "$lualatex" --interaction=nonstopmode --halt-on-error boxes.tex >"$work/run.out" 2>&1) ||

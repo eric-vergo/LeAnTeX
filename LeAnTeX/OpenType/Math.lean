@@ -15,15 +15,16 @@ percentage, in font units.
 
 This module also reads the size variants of the `MathVariants` table. For a glyph, these are
 the larger glyphs of the same symbol (a bigger parenthesis, the display-style sum). Each has
-its size along the axis that it grows in. The module does not read glyph assemblies (the pieces
-that an extensible delimiter is built from).
+its size along the axis that it grows in. The parts of the glyph assemblies (the pieces that an
+extensible delimiter or arrow is built from) are read as glyph indices. Their connector lengths
+are not read.
 
 ## Main definitions
 
 * `mathConstantNames`: the names of the constants, in table order, as the specification writes
   them.
 * `readMathConstants`: the values of a `MATH` table, in the same order.
-* `MathVariants`, `readMathVariants`: the size variants.
+* `MathVariants`, `readMathVariants`: the size variants and the parts of the assemblies.
 
 ## References
 
@@ -87,6 +88,10 @@ structure MathVariants where
   vertical : Std.HashMap Nat (Array (Nat × Nat)) := {}
   /-- The horizontal variants, by glyph. -/
   horizontal : Std.HashMap Nat (Array (Nat × Nat)) := {}
+  /-- The parts of the vertical assembly of a glyph, from bottom to top. -/
+  verticalParts : Std.HashMap Nat (Array Nat) := {}
+  /-- The parts of the horizontal assembly of a glyph, from left to right. -/
+  horizontalParts : Std.HashMap Nat (Array Nat) := {}
   deriving Inhabited
 
 /-- The variants of one `MathGlyphConstruction` table: its `MathGlyphVariantRecord`s. -/
@@ -95,6 +100,18 @@ private def readConstruction (s : Slice) : Result (Array (Nat × Nat)) := do
   s.need 4 (4 * n)
   let mut out := Array.mkEmpty n
   for i in [0:n] do out := out.push (← s.u16 (4 + 4 * i), ← s.u16 (6 + 4 * i))
+  return out
+
+/-- The parts of the assembly of one `MathGlyphConstruction` table: the glyphs of its
+`GlyphPartRecord`s. The result is empty if the table has no assembly. -/
+private def readParts (s : Slice) : Result (Array Nat) := do
+  let off ← s.u16 0
+  if off == 0 then return #[]
+  let a ← s.drop off
+  let n ← a.u16 4
+  a.need 6 (10 * n)
+  let mut out := Array.mkEmpty n
+  for i in [0:n] do out := out.push (← a.u16 (6 + 10 * i))
   return out
 
 /-- The size variants of a `MATH` table (none if the table has no `MathVariants`). The coverage
@@ -107,17 +124,21 @@ def readMathVariants (s : Slice) : Result MathVariants := do
   let horizCount ← v.u16 8
   v.need 10 (2 * (vertCount + horizCount))
   let side := fun (covOff count first : Nat) => do
-    if covOff == 0 || count == 0 then return ({} : Std.HashMap Nat (Array (Nat × Nat)))
+    let mut m : Std.HashMap Nat (Array (Nat × Nat)) := {}
+    let mut parts : Std.HashMap Nat (Array Nat) := {}
+    if covOff == 0 || count == 0 then return (m, parts)
     let cov ← Coverage.read (← v.drop covOff)
     let glyphs := cov.glyphs count
-    let mut m : Std.HashMap Nat (Array (Nat × Nat)) := {}
     for h : i in [0:glyphs.size] do
       let co ← v.u16 (first + 2 * i)
       if co == 0 then continue
-      m := m.insert glyphs[i] (← readConstruction (← v.drop co))
-    return m
-  let vertical ← side (← v.u16 2) vertCount 10
-  let horizontal ← side (← v.u16 4) horizCount (10 + 2 * vertCount)
-  return { vertical, horizontal }
+      let construction ← v.drop co
+      m := m.insert glyphs[i] (← readConstruction construction)
+      let ps ← readParts construction
+      if !ps.isEmpty then parts := parts.insert glyphs[i] ps
+    return (m, parts)
+  let (vertical, verticalParts) ← side (← v.u16 2) vertCount 10
+  let (horizontal, horizontalParts) ← side (← v.u16 4) horizCount (10 + 2 * vertCount)
+  return { vertical, horizontal, verticalParts, horizontalParts }
 
 end LeAnTeX.OpenType

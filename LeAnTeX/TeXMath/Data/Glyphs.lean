@@ -2,6 +2,8 @@
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
+import LeAnTeX.Layout.Display
+import LeAnTeX.TeXMath.Data.InkBoxes
 import Std.Data.HashMap
 
 /-!
@@ -19,16 +21,23 @@ The slots are those of the fonts' encodings:
 * `cmex` (OMX)
 * `msam` and `msbm` (the AMS symbol fonts)
 * `eufm` and `eufb` (Euler Fraktur).
- A bold face shares its regular face's table: the weight is the font's.
+
+A bold face shares its regular face's table: the weight is the font's.
 Where one slot can be drawn by two characters, the table takes the one TeX's glyph looks like.
 For example, `\epsilon` at OML slot 0x0F is the lunate `ϵ` and `\varepsilon` at 0x22 is `ε`, both
 in their mathematical italic forms.
 
+The glyph of the math font and TeX's character have the same meaning, but their proportions and
+places are often different. Thus the drawing of a symbol is fitted to the ink box of TeX's
+character (`LeAnTeX.TeXMath.Data.InkBoxes`). This also puts the pieces of a tall delimiter end to
+end. Letters and digits are drawn at their natural size.
+
 ## Main definitions
 
 * `unicodeOf`: the character of a slot of a metric font, by the font's name.
-* `largeOf`: for a `cmex` slot, the face that selects the size variant and the base character.
+* `fitOf`: the place of the ink of a slot (`LeAnTeX.GlyphFit`).
 * `glyphTable`: the table of slots by font family.
+* `pieceTable`, `featureTable`: the slots that a piece of a glyph or a variant form draws.
 -/
 
 namespace LeAnTeX.TeXMath.Data
@@ -62,12 +71,12 @@ private def ot1Table : Array (Nat × Nat) := #[
   (0x49, 0x49), (0x4A, 0x4A), (0x4B, 0x4B), (0x4C, 0x4C), (0x4D, 0x4D), (0x4E, 0x4E),
   (0x4F, 0x4F), (0x50, 0x50), (0x51, 0x51), (0x52, 0x52), (0x53, 0x53), (0x54, 0x54),
   (0x55, 0x55), (0x56, 0x56), (0x57, 0x57), (0x58, 0x58), (0x59, 0x59), (0x5A, 0x5A),
-  (0x5B, 0x5B), (0x5C, 0x201C), (0x5D, 0x5D), (0x5E, 0x5E), (0x5F, 0x2D9), (0x60, 0x2018),
+  (0x5B, 0x5B), (0x5C, 0x201C), (0x5D, 0x5D), (0x5E, 0x2C6), (0x5F, 0x2D9), (0x60, 0x2018),
   (0x61, 0x61), (0x62, 0x62), (0x63, 0x63), (0x64, 0x64), (0x65, 0x65), (0x66, 0x66),
   (0x67, 0x67), (0x68, 0x68), (0x69, 0x69), (0x6A, 0x6A), (0x6B, 0x6B), (0x6C, 0x6C),
   (0x6D, 0x6D), (0x6E, 0x6E), (0x6F, 0x6F), (0x70, 0x70), (0x71, 0x71), (0x72, 0x72),
   (0x73, 0x73), (0x74, 0x74), (0x75, 0x75), (0x76, 0x76), (0x77, 0x77), (0x78, 0x78),
-  (0x79, 0x79), (0x7A, 0x7A), (0x7B, 0x2013), (0x7C, 0x2014), (0x7D, 0x2DD), (0x7E, 0x7E),
+  (0x79, 0x79), (0x7A, 0x7A), (0x7B, 0x2013), (0x7C, 0x2014), (0x7D, 0x2DD), (0x7E, 0x2DC),
   (0x7F, 0xA8)
   ]
 
@@ -78,9 +87,11 @@ private def ot1Table : Array (Nat × Nat) := #[
 * the harpoons 0x28–0x2B, the triangles and the digits
 * the punctuation and symbols of 0x3A–0x40 and 0x5B–0x60
 * mathematical italic Latin letters (`ℎ` for `h`), and `ı` `ȷ` `℘`
+* the hooks of `\hookrightarrow` and `\hookleftarrow` at 0x2C and 0x2D as the arrows that they are
+  pieces of (`pieceTable`)
 * `\vec`'s combining arrow U+20D7 at 0x7E.
- The hook pieces 0x2C,
-0x2D and the tie accent 0x7F, which are not whole characters, are not listed. -/
+
+The tie accent 0x7F is not listed. -/
 private def omlTable : Array (Nat × Nat) := #[
   (0x00, 0x1D6E4), (0x01, 0x1D6E5), (0x02, 0x1D6E9), (0x03, 0x1D6EC), (0x04, 0x1D6EF),
   (0x05, 0x1D6F1), (0x06, 0x1D6F4), (0x07, 0x1D6F6), (0x08, 0x1D6F7), (0x09, 0x1D6F9),
@@ -90,7 +101,8 @@ private def omlTable : Array (Nat × Nat) := #[
   (0x19, 0x1D70B), (0x1A, 0x1D70C), (0x1B, 0x1D70E), (0x1C, 0x1D70F), (0x1D, 0x1D710),
   (0x1E, 0x1D719), (0x1F, 0x1D712), (0x20, 0x1D713), (0x21, 0x1D714), (0x22, 0x1D700),
   (0x23, 0x1D717), (0x24, 0x1D71B), (0x25, 0x1D71A), (0x26, 0x1D70D), (0x27, 0x1D711),
-  (0x28, 0x21BC), (0x29, 0x21BD), (0x2A, 0x21C0), (0x2B, 0x21C1), (0x2E, 0x25B7), (0x2F, 0x25C1),
+  (0x28, 0x21BC), (0x29, 0x21BD), (0x2A, 0x21C0), (0x2B, 0x21C1), (0x2C, 0x21AA), (0x2D, 0x21A9),
+  (0x2E, 0x25B9), (0x2F, 0x25C3),
   (0x30, 0x30), (0x31, 0x31), (0x32, 0x32), (0x33, 0x33), (0x34, 0x34), (0x35, 0x35),
   (0x36, 0x36), (0x37, 0x37), (0x38, 0x38), (0x39, 0x39), (0x3A, 0x2E), (0x3B, 0x2C),
   (0x3C, 0x3C), (0x3D, 0x2F), (0x3E, 0x3E), (0x3F, 0x22C6), (0x40, 0x1D715), (0x41, 0x1D434),
@@ -111,8 +123,8 @@ private def omlTable : Array (Nat × Nat) := #[
 /-- The slots of the OMS encoding (`cmsy`, `cmbsy`) as `(slot, code point)`. The calligraphic
 capitals (0x41–0x5A) map to the script capitals, with the Letterlike Symbols block's
 `ℬ ℰ ℱ ℋ ℐ ℒ ℳ ℛ`. Slot 0x36, TeX's zero-width negation slash, maps to the combining long
-solidus overlay U+0338. Slot 0x37, the bar of `\mapsto` (a piece of the arrow, not a
-character), is not listed. -/
+solidus overlay U+0338. Slot 0x37, the bar of `\mapsto`, maps to the arrow that it is a piece of
+(`pieceTable`). -/
 private def omsTable : Array (Nat × Nat) := #[
   (0x00, 0x2212), (0x01, 0x22C5), (0x02, 0xD7), (0x03, 0x2217), (0x04, 0xF7), (0x05, 0x22C4),
   (0x06, 0xB1), (0x07, 0x2213), (0x08, 0x2295), (0x09, 0x2296), (0x0A, 0x2297), (0x0B, 0x2298),
@@ -123,7 +135,8 @@ private def omsTable : Array (Nat × Nat) := #[
   (0x24, 0x2194), (0x25, 0x2197), (0x26, 0x2198), (0x27, 0x2243), (0x28, 0x21D0), (0x29, 0x21D2),
   (0x2A, 0x21D1), (0x2B, 0x21D3), (0x2C, 0x21D4), (0x2D, 0x2196), (0x2E, 0x2199), (0x2F, 0x221D),
   (0x30, 0x2032), (0x31, 0x221E), (0x32, 0x2208), (0x33, 0x220B), (0x34, 0x25B3), (0x35, 0x25BD),
-  (0x36, 0x338), (0x38, 0x2200), (0x39, 0x2203), (0x3A, 0xAC), (0x3B, 0x2205), (0x3C, 0x211C),
+  (0x36, 0x338), (0x37, 0x21A6), (0x38, 0x2200), (0x39, 0x2203), (0x3A, 0xAC), (0x3B, 0x2205),
+  (0x3C, 0x211C),
   (0x3D, 0x2111), (0x3E, 0x22A4), (0x3F, 0x22A5), (0x40, 0x2135), (0x41, 0x1D49C), (0x42, 0x212C),
   (0x43, 0x1D49E), (0x44, 0x1D49F), (0x45, 0x2130), (0x46, 0x2131), (0x47, 0x1D4A2),
   (0x48, 0x210B), (0x49, 0x2110), (0x4A, 0x1D4A5), (0x4B, 0x1D4A6), (0x4C, 0x2112),
@@ -166,10 +179,16 @@ private def msamTable : Array (Nat × Nat) := #[
 
 /-- The slots of the AMS symbol font `msbm` as `(slot, code point)`. They are the negated
 relations, the double-struck capitals (0x41–0x5A, with `ℂ ℍ ℕ ℙ ℚ ℝ ℤ`), the Hebrew letters
-and the other symbols. Slots whose glyph Unicode has no single character for are not listed.
-These are a relation with a variation selector or a negation overlay, the short-bar relations
-`\nshortmid` and `\nshortparallel`, and the wide accents 0x5B–0x5E. -/
+and the other symbols. A relation with a variation selector takes its base character and a
+feature (`featureTable`). A relation with a negation overlay takes the private-use character of
+New Computer Modern Math that shows it (U+E0E9 to U+E20E). The short-bar relations take the
+characters of the full height, and the wide accents 0x5B–0x5E take the combining accents: their
+ink boxes give the size. -/
 private def msbmTable : Array (Nat × Nat) := #[
+  (0x00, 0x2268), (0x01, 0x2269), (0x0A, 0xE1CB), (0x0B, 0xE1CC), (0x0E, 0xE1FD), (0x0F, 0xE1FE),
+  (0x14, 0xE0E9), (0x15, 0xE0EA), (0x20, 0x228A), (0x21, 0x228B), (0x22, 0xE20D), (0x23, 0xE20E),
+  (0x26, 0x2ACB), (0x27, 0x2ACC), (0x2E, 0x2224), (0x2F, 0x2226), (0x5B, 0x302), (0x5C, 0x302),
+  (0x5D, 0x303), (0x5E, 0x303),
   (0x02, 0x2270), (0x03, 0x2271), (0x04, 0x226E), (0x05, 0x226F), (0x06, 0x2280), (0x07, 0x2281),
   (0x08, 0x2268), (0x09, 0x2269), (0x0C, 0x2A87), (0x0D, 0x2A88), (0x10, 0x22E8), (0x11, 0x22E9),
   (0x12, 0x22E6), (0x13, 0x22E7), (0x16, 0x2AB5), (0x17, 0x2AB6), (0x18, 0x2AB9), (0x19, 0x2ABA),
@@ -234,71 +253,65 @@ private def eufbTable : Array (Nat × Nat) := #[
   (0x7A, 0x1D59F), (0x7D, 0x22)
   ]
 
-/-- The slots of the OMX encoding (`cmex`) as `(slot, face, code point)`. A slot has the face
-that selects the size variant (`Size1` to `Size4`) and the base character. A piece of an
-extensible delimiter has the empty face.
+/-- The slots of the OMX encoding (`cmex`) as `(slot, code point)`.
 
-* The delimiters `\big`, `\Big`, `\bigg`, `\Bigg` of one kind take `Size1`, `Size2`, `Size3`,
-  `Size4`. This is the sizes' order in the font. The delimiters are the parentheses,
-  brackets, floors, ceilings, braces, angle brackets, slash and backslash.
-* A text-style large operator takes `Size1` and its display-style form `Size2`.
-* The radical signs of the four sizes take `Size1` to `Size4`.
-* The wide hat and tilde accents of the three sizes take `Size1` to `Size3`. The accents are
-  the characters `ˆ` U+02C6 and `˜` U+02DC.
-* The pieces take the Unicode bracket pieces (U+239B to U+23AD) and other characters. These
-  are `∣` and `∥` for the vertical bar extensions and `⏐` for the arrow shaft. They are also
-  `↑ ↓ ⇑ ⇓` for the arrow heads and `⎷` for the radical's lower piece.
- The
-radical's extension and top pieces (0x75, 0x76) and the horizontal brace tips (0x7A to 0x7D)
-are not listed. -/
-private def omxTable : Array (Nat × String × Nat) := #[
-  (0x00, "Size1", 0x28), (0x01, "Size1", 0x29), (0x02, "Size1", 0x5B), (0x03, "Size1", 0x5D),
-  (0x04, "Size1", 0x230A), (0x05, "Size1", 0x230B), (0x06, "Size1", 0x2308),
-  (0x07, "Size1", 0x2309), (0x08, "Size1", 0x7B), (0x09, "Size1", 0x7D), (0x0A, "Size1", 0x27E8),
-  (0x0B, "Size1", 0x27E9), (0x0C, "", 0x2223), (0x0D, "", 0x2225), (0x0E, "Size1", 0x2F),
-  (0x0F, "Size1", 0x5C), (0x10, "Size2", 0x28), (0x11, "Size2", 0x29), (0x12, "Size3", 0x28),
-  (0x13, "Size3", 0x29), (0x14, "Size3", 0x5B), (0x15, "Size3", 0x5D), (0x16, "Size3", 0x230A),
-  (0x17, "Size3", 0x230B), (0x18, "Size3", 0x2308), (0x19, "Size3", 0x2309),
-  (0x1A, "Size3", 0x7B), (0x1B, "Size3", 0x7D), (0x1C, "Size3", 0x27E8), (0x1D, "Size3", 0x27E9),
-  (0x1E, "Size3", 0x2F), (0x1F, "Size3", 0x5C), (0x20, "Size4", 0x28), (0x21, "Size4", 0x29),
-  (0x22, "Size4", 0x5B), (0x23, "Size4", 0x5D), (0x24, "Size4", 0x230A), (0x25, "Size4", 0x230B),
-  (0x26, "Size4", 0x2308), (0x27, "Size4", 0x2309), (0x28, "Size4", 0x7B), (0x29, "Size4", 0x7D),
-  (0x2A, "Size4", 0x27E8), (0x2B, "Size4", 0x27E9), (0x2C, "Size4", 0x2F), (0x2D, "Size4", 0x5C),
-  (0x2E, "Size2", 0x2F), (0x2F, "Size2", 0x5C), (0x30, "", 0x239B), (0x31, "", 0x239E),
-  (0x32, "", 0x23A1), (0x33, "", 0x23A4), (0x34, "", 0x23A3), (0x35, "", 0x23A6),
-  (0x36, "", 0x23A2), (0x37, "", 0x23A5), (0x38, "", 0x23A7), (0x39, "", 0x23AB),
-  (0x3A, "", 0x23A9), (0x3B, "", 0x23AD), (0x3C, "", 0x23A8), (0x3D, "", 0x23AC),
-  (0x3E, "", 0x23AA), (0x3F, "", 0x23D0), (0x40, "", 0x239D), (0x41, "", 0x23A0),
-  (0x42, "", 0x239C), (0x43, "", 0x239F), (0x44, "Size2", 0x27E8), (0x45, "Size2", 0x27E9),
-  (0x46, "Size1", 0x2A06), (0x47, "Size2", 0x2A06), (0x48, "Size1", 0x222E),
-  (0x49, "Size2", 0x222E), (0x4A, "Size1", 0x2A00), (0x4B, "Size2", 0x2A00),
-  (0x4C, "Size1", 0x2A01), (0x4D, "Size2", 0x2A01), (0x4E, "Size1", 0x2A02),
-  (0x4F, "Size2", 0x2A02), (0x50, "Size1", 0x2211), (0x51, "Size1", 0x220F),
-  (0x52, "Size1", 0x222B), (0x53, "Size1", 0x22C3), (0x54, "Size1", 0x22C2),
-  (0x55, "Size1", 0x2A04), (0x56, "Size1", 0x22C0), (0x57, "Size1", 0x22C1),
-  (0x58, "Size2", 0x2211), (0x59, "Size2", 0x220F), (0x5A, "Size2", 0x222B),
-  (0x5B, "Size2", 0x22C3), (0x5C, "Size2", 0x22C2), (0x5D, "Size2", 0x2A04),
-  (0x5E, "Size2", 0x22C0), (0x5F, "Size2", 0x22C1), (0x60, "Size1", 0x2210),
-  (0x61, "Size2", 0x2210), (0x62, "Size1", 0x2C6), (0x63, "Size2", 0x2C6), (0x64, "Size3", 0x2C6),
-  (0x65, "Size1", 0x2DC), (0x66, "Size2", 0x2DC), (0x67, "Size3", 0x2DC), (0x68, "Size2", 0x5B),
-  (0x69, "Size2", 0x5D), (0x6A, "Size2", 0x230A), (0x6B, "Size2", 0x230B),
-  (0x6C, "Size2", 0x2308), (0x6D, "Size2", 0x2309), (0x6E, "Size2", 0x7B), (0x6F, "Size2", 0x7D),
-  (0x70, "Size1", 0x221A), (0x71, "Size2", 0x221A), (0x72, "Size3", 0x221A),
-  (0x73, "Size4", 0x221A), (0x74, "", 0x23B7), (0x77, "", 0x2225), (0x78, "", 0x2191),
-  (0x79, "", 0x2193), (0x7E, "", 0x21D1), (0x7F, "", 0x21D3)
+* The delimiters `\big`, `\Big`, `\bigg`, `\Bigg` of one kind, the text-style and display-style
+  forms of a large operator, the radical signs of the four sizes and the wide accents of the
+  three sizes take one character each. The ink box of the slot gives the size.
+* The pieces of delimiters take the Unicode bracket pieces (U+239B to U+23AD), and `⎷` for the
+  lower piece of the radical.
+* The pieces of vertical bars, arrows and the radical take the whole character. `pieceTable` gives
+  the piece.
+
+The horizontal brace tips (0x7A to 0x7D) are not listed. -/
+private def omxTable : Array (Nat × Nat) := #[
+  (0x00, 0x28), (0x01, 0x29), (0x02, 0x5B), (0x03, 0x5D), (0x04, 0x230A), (0x05, 0x230B),
+  (0x06, 0x2308), (0x07, 0x2309), (0x08, 0x7B), (0x09, 0x7D), (0x0A, 0x27E8), (0x0B, 0x27E9),
+  (0x0C, 0x2223), (0x0D, 0x2225), (0x0E, 0x2F), (0x0F, 0x5C), (0x10, 0x28), (0x11, 0x29),
+  (0x12, 0x28), (0x13, 0x29), (0x14, 0x5B), (0x15, 0x5D), (0x16, 0x230A), (0x17, 0x230B),
+  (0x18, 0x2308), (0x19, 0x2309), (0x1A, 0x7B), (0x1B, 0x7D), (0x1C, 0x27E8), (0x1D, 0x27E9),
+  (0x1E, 0x2F), (0x1F, 0x5C), (0x20, 0x28), (0x21, 0x29), (0x22, 0x5B), (0x23, 0x5D),
+  (0x24, 0x230A), (0x25, 0x230B), (0x26, 0x2308), (0x27, 0x2309), (0x28, 0x7B), (0x29, 0x7D),
+  (0x2A, 0x27E8), (0x2B, 0x27E9), (0x2C, 0x2F), (0x2D, 0x5C), (0x2E, 0x2F), (0x2F, 0x5C),
+  (0x30, 0x239B), (0x31, 0x239E), (0x32, 0x23A1), (0x33, 0x23A4), (0x34, 0x23A3), (0x35, 0x23A6),
+  (0x36, 0x23A2), (0x37, 0x23A5), (0x38, 0x23A7), (0x39, 0x23AB), (0x3A, 0x23A9), (0x3B, 0x23AD),
+  (0x3C, 0x23A8), (0x3D, 0x23AC), (0x3E, 0x23AA), (0x3F, 0x2191), (0x40, 0x239D), (0x41, 0x23A0),
+  (0x42, 0x239C), (0x43, 0x239F), (0x44, 0x27E8), (0x45, 0x27E9), (0x46, 0x2A06), (0x47, 0x2A06),
+  (0x48, 0x222E), (0x49, 0x222E), (0x4A, 0x2A00), (0x4B, 0x2A00), (0x4C, 0x2A01), (0x4D, 0x2A01),
+  (0x4E, 0x2A02), (0x4F, 0x2A02), (0x50, 0x2211), (0x51, 0x220F), (0x52, 0x222B), (0x53, 0x22C3),
+  (0x54, 0x22C2), (0x55, 0x2A04), (0x56, 0x22C0), (0x57, 0x22C1), (0x58, 0x2211), (0x59, 0x220F),
+  (0x5A, 0x222B), (0x5B, 0x22C3), (0x5C, 0x22C2), (0x5D, 0x2A04), (0x5E, 0x22C0), (0x5F, 0x22C1),
+  (0x60, 0x2210), (0x61, 0x2210), (0x62, 0x302), (0x63, 0x302), (0x64, 0x302), (0x65, 0x303),
+  (0x66, 0x303), (0x67, 0x303), (0x68, 0x5B), (0x69, 0x5D), (0x6A, 0x230A), (0x6B, 0x230B),
+  (0x6C, 0x2308), (0x6D, 0x2309), (0x6E, 0x7B), (0x6F, 0x7D), (0x70, 0x221A), (0x71, 0x221A),
+  (0x72, 0x221A), (0x73, 0x221A), (0x74, 0x23B7), (0x75, 0x221A), (0x76, 0x221A), (0x77, 0x21D1),
+  (0x78, 0x2191), (0x79, 0x2193), (0x7E, 0x21D1), (0x7F, 0x21D3)
   ]
 
 /-- The code points of every family's slots, as `(family, slot, code point)`. The family is that
 of `fontFamily`. The bold faces `cmbx`, `cmmib`, `cmbsy` are read as their regular faces
-(`cmr`, `cmmi`, `cmsy`). The `cmex` slots are in `sizedTable`. -/
+(`cmr`, `cmmi`, `cmsy`). -/
 def glyphTable : Array (String × Nat × Nat) :=
   ot1Table.map (fun (s, c) => ("cmr", s, c)) ++ omlTable.map (fun (s, c) => ("cmmi", s, c)) ++
-  omsTable.map (fun (s, c) => ("cmsy", s, c)) ++ msamTable.map (fun (s, c) => ("msam", s, c)) ++
-  msbmTable.map (fun (s, c) => ("msbm", s, c)) ++ eufmTable.map (fun (s, c) => ("eufm", s, c)) ++
-  eufbTable.map (fun (s, c) => ("eufb", s, c))
+  omsTable.map (fun (s, c) => ("cmsy", s, c)) ++ omxTable.map (fun (s, c) => ("cmex", s, c)) ++
+  msamTable.map (fun (s, c) => ("msam", s, c)) ++ msbmTable.map (fun (s, c) => ("msbm", s, c)) ++
+  eufmTable.map (fun (s, c) => ("eufm", s, c)) ++ eufbTable.map (fun (s, c) => ("eufb", s, c))
 
-/-- The `cmex` slots as `(slot, face, code point)` (see `largeOf`). -/
-def sizedTable : Array (Nat × String × Nat) := omxTable
+/-- The slots that one part of the glyph assembly of their character draws, as
+`(family, slot, part)`. The parts are counted from the bottom to the top or from left to right.
+They are the hooks and the bar of the arrows `\hookrightarrow`, `\hookleftarrow` and `\mapsto`,
+the repeated pieces and the tips of the vertical arrows and bars, and the upper pieces of the
+radical. -/
+def pieceTable : List (String × Nat × Nat) :=
+  [("cmmi", 0x2C, 0), ("cmmi", 0x2D, 2), ("cmsy", 0x37, 0), ("cmex", 0x0C, 1), ("cmex", 0x0D, 1),
+   ("cmex", 0x3F, 1), ("cmex", 0x75, 1), ("cmex", 0x76, 2), ("cmex", 0x77, 1), ("cmex", 0x78, 2),
+   ("cmex", 0x79, 0), ("cmex", 0x7E, 2), ("cmex", 0x7F, 0)]
+
+/-- The slots that a variant form of their character draws, as `(family, slot, feature)`. They are
+the slashed zero of `\emptyset` and the relations whose negation stroke is vertical. -/
+def featureTable : List (String × Nat × String) :=
+  [("cmsy", 0x3B, "cv02"), ("msbm", 0x00, "cv01"), ("msbm", 0x01, "cv01"), ("msbm", 0x20, "cv01"),
+   ("msbm", 0x21, "cv01"), ("msbm", 0x26, "cv01"), ("msbm", 0x27, "cv01")]
 
 /-- The family a metric file's table is kept under: a bold face shares its regular face's. -/
 def tableFamily (name : String) : String :=
@@ -312,28 +325,38 @@ def tableFamily (name : String) : String :=
 def glyphMap : Std.HashMap (String × Nat) Char :=
   Std.HashMap.ofList (glyphTable.toList.map fun (fam, s, c) => ((fam, s), Char.ofNat c))
 
-/-- The `cmex` slots' face and base character, by slot. -/
-def sizedMap : Std.HashMap Nat (String × Char) :=
-  Std.HashMap.ofList (sizedTable.toList.map fun (s, face, c) => (s, (face, Char.ofNat c)))
+/-- The ink boxes of `inkTables`, by metric file and slot, as `(left, bottom, right, top)`. -/
+def inkMap : Std.HashMap (String × Nat) (Int × Int × Int × Int) := Id.run do
+  let mut m := {}
+  for (name, a) in inkTables do
+    for i in [0:a.size / 5] do
+      let n := fun (k : Nat) => a[5 * i + k]?.getD 0
+      m := m.insert (name, (n 0).toNat) (n 1, n 2, n 3, n 4)
+  return m
 
 /-- The character slot `slot` of the metric file `name` shows, if known. The result is `none`
-for a slot that is not a character. Examples are an arrow's shaft, a hook piece and an accent
-that is part of a construction. It is also `none` for a font that is not one of the Computer
-Modern or AMS math fonts. For `cmex` it is the
-base character of `largeOf`. -/
+for a slot that no glyph of the math font shows, and for a font that is not one of the Computer
+Modern or AMS math fonts. -/
 def unicodeOf (name : String) (slot : Nat) : Option Char :=
-  if tableFamily name == "cmex" then (sizedMap[slot]?).map (·.2)
-  else glyphMap[(tableFamily name, slot)]?
+  glyphMap[(tableFamily name, slot)]?
 
-/-- For a slot of a `cmex` metric file, the face that draws it and the base character. The
-empty face is an extensible piece. `Size1` to `Size4` select the size variant of the OpenType
-math font's `MATH` table:
+/-- The place of the ink of slot `slot` of the metric file `name`, with the piece or the feature
+that draws it. The result is `none` for a letter or a digit.
 
-* `\big` to `\Bigg` delimiters
-* text-style operators and radicals at `Size1`
-* display-style operators at `Size2`
-* wide accents `Size1` to `Size3`. -/
-def largeOf (name : String) (slot : Nat) : Option (String × Char) :=
-  if tableFamily name == "cmex" then sizedMap[slot]? else none
+A piece of a horizontal arrow has a part of the shaft. The shaft of the arrow after or before the
+piece covers this part. Thus its box is wider than the ink box of TeX's character: it has the
+proportions of the piece in New Computer Modern Math (499 to 521 for the bar of `\mapsto`, 507 to
+320 for the hooks). -/
+def fitOf (name : String) (slot : Nat) : Option LeAnTeX.GlyphFit := do
+  let (l, b, r, t) ← inkMap[(name, slot)]?
+  let fam := tableFamily name
+  let (l, r) := match fam, slot with
+    | "cmsy", 0x37 => (l, l + (t - b) * 499 / 521)
+    | "cmmi", 0x2C => (l, l + (t - b) * 507 / 320)
+    | "cmmi", 0x2D => (r - (t - b) * 507 / 320, r)
+    | _, _ => (l, r)
+  let part := (pieceTable.find? fun (f, s, _) => f == fam && s == slot).map (·.2.2)
+  let feature := ((featureTable.find? fun (f, s, _) => f == fam && s == slot).map (·.2.2)).getD ""
+  return { left := l, bottom := b, right := r, top := t, part, feature }
 
 end LeAnTeX.TeXMath.Data

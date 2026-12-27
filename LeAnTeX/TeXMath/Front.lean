@@ -4,6 +4,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (O
 -/
 import LeAnTeX.Parse.Parser
 import LeAnTeX.TeXMath.MList
+import LeAnTeX.TeXMath.Data.Glyphs
 import LeAnTeX.TeXMath.Data.MathCodes
 
 /-!
@@ -35,7 +36,7 @@ TeX.
     `\nolimits`.
   * `\operatorname`, `\operatorname*`, `\limits` and `\nolimits`.
 * The fractions of `\frac`, `\dfrac`, `\tfrac`, `\binom` and `\genfrac`, inside the groups of
-  amsmath.
+  amsmath, and `\cfrac`.
 * `\sqrt` as LaTeX's `\radical"270370`. `\sqrt[n]` as LaTeX's `\root`, with `\mathpalette`.
   The index is in scriptscript style, raised by 0.6 of the height minus the depth of the
   radical. There is `\mkern5mu` before the index and `\mkern-10mu` after it.
@@ -44,8 +45,8 @@ TeX.
   `\left…\right.` around a `\vcenter` of 1, 1.5, 2 or 2.5 times 1.2 `\ht\strutbox`. It is in
   text style, with `\nulldelimiterspace` 0.
 * Accents with their math codes (`\hat`, `\bar`, `\vec`, …). `\widehat` and `\widetilde`, with
-  the choice of amsmath of the `msbm` accent for a nucleus wider than 2em. `\overline` and
-  `\underline`.
+  the choice of amsmath of the `msbm` accent for a nucleus wider than 2em. Accents over accents
+  as amsmath's `\mathaccentV` sets them. `\overline` and `\underline`.
 * The arrows and relations that LaTeX builds from pieces (`composite`), for example
   `\longrightarrow`, `\mapsto` and `\iff`.
 * `\text`, `\textrm`, `\textbf`, `\textit` and `\mbox`: the text font at the size of the style
@@ -63,7 +64,9 @@ TeX.
 * `\displaystyle` and the other styles, `\mathchoice`, `\mathord` … `\mathinner`, `\mathop`,
   colors (which change no box), `\phantom`, `\hphantom`, `\vphantom` and `\smash`.
 * `\ldots` and `\cdots` (and amsmath's `\dots` as the parser resolves it) as `\mathinner` of
-  three `\ldotp` or `\cdotp`.
+  three `\ldotp` or `\cdotp`, each with the thin space that amsmath puts after this command
+  (`thinAfterDots`).
+* The Greek capitals in the alphabets with a text font as the letters of that font.
 * `\not` as the relation character of LaTeX, and `\ne` and `\neq` as `\not=`.
 * `\pmod` and `\pod` with the 8mu of amsmath (18mu in a displayed formula), and `\mod` with
   12mu (18mu in a displayed formula).
@@ -115,15 +118,20 @@ structure FrontCtx where
   arrayColSep : Int := 5 * 65536
   /-- The current family for class-7 characters, if any. -/
   fam : Option Nat := none
-  /-- For each dots command of the source in order (`dotsInSource`), `true` if amsmath puts a
-  thin space after it. -/
-  dots : Array Bool := #[]
+  /-- `true` if a `$` ends the formula (`$…$` and `$$…$$`, but not `\(…\)`, `\[…\]` or an
+  environment). amsmath puts a thin space between dots and a `$`. -/
+  dollar : Bool := true
+  /-- `true` if a `$` or a `\right` follows the list that is converted. A `$` also follows a cell of
+  an array that is not the last of its row, because it is in the template of the column. -/
+  closes : Bool := false
+  /-- The UTF-16 code units of `source`, as characters. A character above U+FFFF is there twice. The
+  locations of the parser count these units. -/
+  units : Array Char := #[]
 
-/-- The monad of the conversion. It holds the context, the monad of the layout, and the count of
-the dots commands found until now (`FrontCtx.dots`). LaTeX sets some boxes while it builds
-the list: the index of `\sqrt[n]`, `\text` and phantoms. The conversion uses the monad of the
-layout for these boxes. -/
-abbrev FM := ReaderT FrontCtx (StateT Nat M)
+/-- The monad of the conversion. It holds the context and the monad of the layout. LaTeX sets
+some boxes while it builds the list: the index of `\sqrt[n]`, `\text` and phantoms. The conversion
+uses the monad of the layout for these boxes. -/
+abbrev FM := ReaderT FrontCtx M
 
 /-- An error for something the conversion does not build. -/
 def unsupported {α : Type} (what : String) : FM α :=
@@ -164,19 +172,21 @@ def extraChars : Std.HashMap String (Nat × Nat × Nat) := Std.HashMap.ofList [
   ("\\lVert", (4, 2, 0x6B)), ("\\rVert", (5, 2, 0x6B)),
   ("\\lfloor", (4, 2, 0x62)), ("\\rfloor", (5, 2, 0x63)),
   ("\\lceil", (4, 2, 0x64)), ("\\rceil", (5, 2, 0x65)),
-  ("\\backslash", (0, 2, 0x6E)), ("\\setminus", (2, 2, 0x6E))]
+  ("\\backslash", (0, 2, 0x6E)), ("\\setminus", (2, 2, 0x6E)),
+  ("\\urcorner", (5, 4, 0x71)), ("\\llcorner", (4, 4, 0x78)), ("\\lrcorner", (5, 4, 0x79)),
+  ("𝕜", (0, 5, 0x7C))]
 
-/-- The large operators: the name, the slot in family 3, and the limits that amsmath gives
-them. -/
-def bigOps : Std.HashMap String (Nat × Limits) := Std.HashMap.ofList [
-  ("\\sum", (0x50, .normal)), ("\\prod", (0x51, .normal)), ("\\coprod", (0x60, .normal)),
-  ("\\int", (0x52, .noLimits)), ("\\intop", (0x52, .normal)), ("\\oint", (0x48, .noLimits)),
-  ("\\ointop", (0x48, .normal)), ("\\smallint", (0x73, .noLimits)),
-  ("\\bigcup", (0x53, .normal)), ("\\bigcap", (0x54, .normal)),
-  ("\\bigsqcup", (0x46, .normal)), ("\\bigvee", (0x57, .normal)),
-  ("\\bigwedge", (0x56, .normal)), ("\\bigodot", (0x4A, .normal)),
-  ("\\bigotimes", (0x4E, .normal)), ("\\bigoplus", (0x4C, .normal)),
-  ("\\biguplus", (0x55, .normal))]
+/-- The operators of one character: the name, the family and slot, and the limits that amsmath
+gives them. They are the large operators of family 3 and `\smallint` of family 2. -/
+def bigOps : Std.HashMap String (Nat × Nat × Limits) := Std.HashMap.ofList [
+  ("\\sum", (3, 0x50, .normal)), ("\\prod", (3, 0x51, .normal)), ("\\coprod", (3, 0x60, .normal)),
+  ("\\int", (3, 0x52, .noLimits)), ("\\intop", (3, 0x52, .normal)),
+  ("\\oint", (3, 0x48, .noLimits)), ("\\ointop", (3, 0x48, .normal)),
+  ("\\smallint", (2, 0x73, .normal)), ("\\bigcup", (3, 0x53, .normal)),
+  ("\\bigcap", (3, 0x54, .normal)), ("\\bigsqcup", (3, 0x46, .normal)),
+  ("\\bigvee", (3, 0x57, .normal)), ("\\bigwedge", (3, 0x56, .normal)),
+  ("\\bigodot", (3, 0x4A, .normal)), ("\\bigotimes", (3, 0x4E, .normal)),
+  ("\\bigoplus", (3, 0x4C, .normal)), ("\\biguplus", (3, 0x55, .normal))]
 
 /-- The named operators that amsmath sets with `\displaylimits` (`\qopname … m`). -/
 def limitsOperators : List String :=
@@ -188,12 +198,15 @@ def kindOfClass : Nat → AtomKind
   | 1 => .op | 2 => .bin | 3 => .rel | 4 => .open | 5 => .close | 6 => .punct | 7 => .ord
   | _ => .ord
 
-/-- The math code of a symbol as LaTeX defines it: class, family and slot. -/
+/-- The math code of a symbol as LaTeX defines it: class, family and slot. The parser has some
+symbols with an `@` after the backslash. -/
 def symbolCode (name : String) : Option (Nat × Nat × Nat) :=
+  let named := fun (n : String) => mathCharMap[n]? <|> extraChars[n]? <|>
+    (delimMap[n]?.map fun (k, d) => (k, d.smallFam, d.smallChar))
   match name.toList with
-  | [c] => mathCodeMap[c]? <|> (if c.toNat < 128 then none else none)
-  | _ => mathCharMap[name]? <|> extraChars[name]? <|> (delimMap[name]?.map fun (k, d) =>
-      (k, d.smallFam, d.smallChar))
+  | [c] => mathCodeMap[c]? <|> extraChars[name]?
+  | '\\' :: '@' :: n => named (String.ofList ('\\' :: n)) <|> named name
+  | _ => named name
 
 /-- A delimiter by the name that the parser gives it: `.` for none, the `\delcode` of a
 character, or a named delimiter. -/
@@ -241,12 +254,26 @@ def lengthOf (m : LeAnTeX.Measurement) : FM (Int × Bool) := do
     | u => unsupported s!"unit {u}"
   return (if neg then -v else v, m.unit == "mu")
 
-/-- An atom of a symbol in the current family context. -/
+/-- The metric file at ten points of a family that has the symbols of LaTeX. -/
+def symbolFont : Nat → Option String
+  | 1 => some "cmmi10" | 2 => some "cmsy10" | 3 => some "cmex10" | 4 => some "msam10"
+  | 5 => some "msbm10" | 6 => some "cmr10" | _ => none
+
+/-- `true` if a glyph shows the character `slot` of family `fam`. A family without a metric file
+(`symbolFont`) counts as drawable: `LeAnTeX.TeXMath.undrawn` examines its characters. -/
+def isDrawable (fam slot : Nat) : Bool :=
+  ((symbolFont fam).map fun f => (Data.unicodeOf f slot).isSome).getD true
+
+/-- An atom of a symbol in the current family context. The Greek capitals are characters 0 to 10
+of the fonts of Computer Modern, but they have their Unicode code points in a text font. -/
 def symbolAtom (name : String) : FM Noad := do
   let some (cls, fam, slot) := symbolCode name | unsupported s!"symbol {name}"
   if cls == 8 then unsupported s!"active character {name}"
   let cur := (← read).fam
   let fam := if cls == 7 then cur.getD fam else fam
+  if !isDrawable fam slot then unsupported s!"symbol {name}, which the math font does not have"
+  let slot := if cls != 7 || slot > 10 || (symbolFont fam).isSome || fam == 11 then slot
+    else ((Data.unicodeOf "cmr10" slot).map (·.toNat)).getD slot
   return .atom (kindOfClass cls) (.mathChar fam slot) .empty .empty
 
 /-- A math list as a field. As TeX does (§1186), a group that holds one ordinary atom without
@@ -342,6 +369,22 @@ def groupAtom' (b : Node) : Noad := .atom .ord (.box b) .empty .empty
 def negGlue (g : Glue) : Glue :=
   { g with width := -g.width, stretch := -g.stretch, shrink := -g.shrink }
 
+/-- amsmath's accents over accents (`\macc@a`) in one style: the accents over an empty box of the
+size of the nucleus, widened by twice the skew of its last character, and the kern back to the start
+of it. The nucleus itself comes after this. -/
+def nestedAccentBox (codes : List (Nat × Nat)) (nucleus : Array Noad) (st : Style) :
+    FM (Array Noad) := do
+  let b ← boxOf nucleus st
+  let skew ← match nucleus.back? with
+    | some (.atom _ (.mathChar f c) .empty .empty _) =>
+      pure (((← fetch f c st.size).map fun (_, g, _) => g.skew c).getD 0)
+    | _ => pure 0
+  let empty := groupAtom' (.box false b.width b.height b.depth 0 {} #[])
+  let inside := #[empty, .kern (2 * skew) false]
+  let l := codes.foldr (init := inside) fun (f, s) l =>
+    #[.accent (.list (if l.size == 1 then #[Noad.style st] ++ l else l)) .empty .empty f s]
+  return l.push (.kern (-(b.width + 2 * skew)) false)
+
 /-- Scripts attached to the last atom of a list, if that atom can take them. If not, an empty
 ordinary atom is added for them. -/
 def attachScripts (l : Array Noad) (sup sub : Field) : FM (Array Noad) := do
@@ -376,7 +419,7 @@ def composite (relbar : Noad) (thick : Glue) : String → Option (Array Noad)
   | "\\Longrightarrow" => some #[bigRelbar, joinrel, relChar 2 0x29]
   | "\\longleftarrow" => some #[relChar 2 0x20, joinrel, relbar]
   | "\\Longleftarrow" => some #[relChar 2 0x28, joinrel, bigRelbar]
-  | "\\longleftrightarrow" => some #[relChar 2 0x24, joinrel, relChar 2 0x21]
+  | "\\longleftrightarrow" => some #[relChar 2 0x20, joinrel, relChar 2 0x21]
   | "\\Longleftrightarrow" => some #[relChar 2 0x28, joinrel, relChar 2 0x29]
   | "\\hookrightarrow" => some #[relChar 1 0x2C, joinrel, relChar 2 0x21]
   | "\\hookleftarrow" => some #[relChar 2 0x20, joinrel, relChar 1 0x2D]
@@ -440,11 +483,99 @@ def arrayBox (cols : Array Column) (cells : Array (Array (Array Node))) (sep sh 
     rows := rows.push (hpack line)
   return vpack rows
 
-/-- `true` if a node of the tree of the parser is one of the dots commands. -/
-def isDots (n : LeAnTeX.Node) : Bool :=
+/-- `true` if `t` is the name of the symbol of one of the dots commands. `texMacros` gives the
+commands that can have a thin space after them the characters `…` and `⋯`. -/
+def isDots (t : String) : Bool :=
+  ["\\ldots", "\\@ldots", "\\mathellipsis", "…", "\\@cdots", "⋯"].contains t
+
+/-- The control word at a location of the source of the formula, without its backslash. The result
+is `none` if there is no control word or if the location is in the body of a macro. -/
+def wordAt (units : Array Char) (loc : OLoc) : Option String :=
+  match loc with
+  | .at l =>
+    if l.src.id == 0 && units[l.start]? == some '\\' then
+      let word := units.extract (l.start + 1) (min l.stop (l.start + 32))
+      some (String.ofList (word.toList.takeWhile Char.isAlpha))
+    else none
+  | _ => none
+
+/-- The two delimiter arguments of the `\genfrac` at a location of the source, as they are written,
+without the braces and spaces around them. A missing argument is the empty string. -/
+def genfracDelims (units : Array Char) (loc : OLoc) : String × String :=
+  match loc with
+  | .at l =>
+    -- `\genfrac` has eight characters; a delimiter with its braces is a short word
+    let args := String.ofList (units.extract (l.start + 8) (min l.stop (l.start + 100))).toList
+    let arg := fun (k : Nat) =>
+      ((args.splitOn "{")[k]?.map fun a => ((a.splitOn "}").headD "").trimAscii.toString).getD ""
+    (arg 1, arg 2)
+  | _ => ("", "")
+
+/-- The accents of a chain of accents over each other, the outermost first, and what is under them.
+The result is `none` if there are not at least two of the accents that amsmath puts together
+(`\mathaccentV`; `\widehat` and `\widetilde` are not). -/
+def nestedAccents (label : String) (base : LeAnTeX.Node) :
+    Option (Array (Nat × Nat) × LeAnTeX.Node) :=
+  go 64 #[] label base
+where
+  /-- One accent, after the accents `acc` around it. -/
+  go : Nat → Array (Nat × Nat) → String → LeAnTeX.Node → Option (Array (Nat × Nat) × LeAnTeX.Node)
+    | 0, _, _, _ => none
+    | fuel + 1, acc, label, base => do
+      let c ← accentMap[label]?
+      let acc := acc.push c
+      let base := match base with
+        | .ordgroup _ _ #[a@(.accent ..)] _ => a
+        | b => b
+      match base with
+      | .accent _ _ l _ _ b =>
+        if accentMap.contains l then go fuel acc l b
+        else if acc.size > 1 then some (acc, base) else none
+      | _ => if acc.size > 1 then some (acc, base) else none
+
+/-- `true` if a node is one of the closing delimiters of amsmath's `\rightdelim@`: `)`, `]`, `\}`,
+`\rangle`, `\rceil`, `\rfloor`, `\rgroup`, `\rmoustache` and `\bigr` to `\Biggr`. A delimiter with
+scripts counts too. -/
+partial def isClosing : LeAnTeX.Node → Bool
+  | .sym _ _ _ t => [")", "]", "\\rbrack", "\\}", "\\rbrace", "\\rangle", "\\rceil", "\\rfloor",
+      "\\rgroup", "\\rmoustache"].contains t
+  | .delimsizing _ _ _ mclass _ => mclass == "mclose"
+  | .supsub _ _ (some b) _ _ => isClosing b
+  | _ => false
+
+/-- `true` if a node is one of the characters `cs`. A character with scripts counts too. -/
+partial def isPunct (cs : List String) : LeAnTeX.Node → Bool
+  | .sym _ _ _ t => cs.contains t
+  | .supsub _ _ (some b) _ _ => isPunct cs b
+  | _ => false
+
+/-- `true` if amsmath sets a thin space after the dots command `n`. The next node of the list is
+`next`. At the end of the list, `closes` is `true` if a `$` or a `\right` follows. The thin space is
+there in these cases:
+
+* `\cdots`, `\dotsb`, `\dotsm`, `\dotso`: before `,`, `;` or `.` (`\extrap@`), before a closing
+  delimiter, a `\right` or a `$` (`\extra@`).
+* `\dotsc`: the same without the comma.
+* `\dots`: only before a closing delimiter, a `\right` or a `$`.
+* `\ldots`, `\mathellipsis`, `\dotsi`: never.
+
+The source gives the name of the command. For a command in the body of a macro, only the symbol is
+known: `⋯` counts as `\cdots`, and `…` counts as `\dots`. -/
+def thinAfterDots (units : Array Char) (n : LeAnTeX.Node) (next : Option LeAnTeX.Node)
+    (closes : Bool) : Bool :=
   match n with
-  | .sym _ _ _ t => ["\\ldots", "\\@ldots", "\\mathellipsis", "…", "\\cdots", "\\@cdots",
-      "⋯"].contains t
+  | .sym _ loc _ t =>
+    let known := ["dots", "dotso", "dotsc", "cdots", "dotsb", "dotsm", "dotsi", "ldots",
+      "mathellipsis"]
+    let word := ((wordAt units loc).filter known.contains).getD
+      (if t == "⋯" then "cdots" else if t == "…" then "dots" else "ldots")
+    let closing := (next.map isClosing).getD closes
+    let before := fun (cs : List String) => (next.map (isPunct cs)).getD false
+    isDots t && match word with
+      | "ldots" | "mathellipsis" | "dotsi" => false
+      | "dots" => closing
+      | "dotsc" => closing || before [";", "."]
+      | _ => closing || before [",", ";", "."]
   | _ => false
 
 /-- Recognize the final skip of the parser's complete `\colon` expansion. In amsmath
@@ -474,15 +605,14 @@ partial def convNode (n : LeAnTeX.Node) : FM (Array Noad) := do
       let relbar := Noad.atom .rel (.list #[← paletteOf fun st => do
         let z ← boxOf #[Noad.style st, groupAtom #[.atom .bin (.mathChar 2 0) .empty .empty]] .text
         pure #[groupAtom' (.box false z.width 0 0 0 {} z.list)]]) .empty .empty
+      if t == "\\hbar" then
+        -- LaTeX's `{\mathchar'26\mkern-9mu h}`, with the macron of the text font
+        return #[groupAtom #[.atom .ord (.mathChar 0 0xAF) .empty .empty,
+          .kern (-9 * 65536) true, ← symbolAtom "h"]]
       if let some l := composite relbar p.thickMuSkip t then return l
-      let isL := t == "\\ldots" || t == "\\@ldots" || t == "\\mathellipsis" || t == "…"
-      let isC := t == "\\cdots" || t == "\\@cdots" || t == "⋯"
-      if isL || isC then
-        let k ← getModify (· + 1)
-        let d := dots (if isL then "\\ldotp" else "\\cdotp")
-        if ((← read).dots[k]?).getD false then
-          return #[d, .glue (← readThe Env).params.thinMuSkip true]
-        return #[d]
+      if isDots t then
+        let isL := t != "\\@cdots" && t != "⋯"
+        return #[dots (if isL then "\\ldotp" else "\\cdotp")]
       return #[← symbolAtom t]
   | .ordgroup _ _ b _ => return #[groupAtom (← convList b)]
   | .supsub _ _ base sup sub => do
@@ -495,30 +625,49 @@ partial def convNode (n : LeAnTeX.Node) : FM (Array Noad) := do
   | .op _ _ lim always _ _ symbol name body => convOp lim always symbol name body
   | .operatorname _ _ body _ lim _ =>
     let b ← withReader (fun c => { c with fam := some 0 }) (convList body)
-    let word := String.join (body.toList.filterMap fun x => x.symText?)
     let star := match n with
       | .operatorname _ _ _ always _ _ => always
       | _ => false
     return #[.atom .op (.list (#[Noad.kern 0 false] ++ b)) .empty .empty
-      (if lim || star || limitsOperators.contains word then .normal else .noLimits)]
+      (if lim || star then .normal else .noLimits)]
   | .hbox _ _ body =>
     let some s := (body.foldlM (init := "") fun acc x => (acc ++ ·) <$> textChars x)
       | unsupported "a box that is not plain text"
     return #[groupAtom' (← textBox s 0 .text)]
-  | .genfrac _ _ _ num den bar ld rd size =>
+  | .genfrac _ loc continued num den bar ld rd size =>
+    let c ← read
+    -- the parser leaves out a delimiter of `\genfrac` that is neither opening nor closing (`|`)
+    let (la, ra) := if wordAt c.units loc == some "genfrac" then genfracDelims c.units loc
+      else ("", "")
+    let ld := if ld.isNone && !la.isEmpty then some la else ld
+    let rd := if rd.isNone && !ra.isEmpty then some ra else rd
     let thick ← match size with
       | some m => some <$> (Prod.fst <$> lengthOf m)
       | none => pure (if bar then none else some 0)
     let l ← match ld with | some d => delimOf d | none => pure .null
     let r ← match rd with | some d => delimOf d | none => pure .null
-    let fr := Noad.fraction (fieldOf (← convNode' num)) (fieldOf (← convNode' den)) thick l r
+    let num ← convNode' num
+    let den ← convNode' den
+    if continued then
+      -- amsmath's \cfrac: a strut in the numerator, and no space for the null delimiter after it
+      let strut := groupAtom' (.box false 0 c.strutHeight c.strutDepth 0 {} #[])
+      let fr := Noad.fraction (.list (#[strut] ++ num)) (fieldOf den) thick l r
+      return #[groupAtom #[.style .display, groupAtom #[fr]],
+        .kern (-(← readThe Env).params.nullDelimiterSpace) false]
+    let fr := Noad.fraction (fieldOf num) (fieldOf den) thick l r
     return #[groupAtom #[fr]]
-  | .styling _ _ st _ body =>
+  | .styling _ loc st _ body =>
+    -- the location of a fraction command with a style is that of the style
+    let body := match body with
+      | #[.genfrac m .absent c a b bar l r t] => #[.genfrac m loc c a b bar l r t]
+      | b => b
     let s := match st with
       | "display" => Style.display | "script" => .script | "scriptscript" => .scriptscript
       | _ => .text
-    let b ← convList body
+    -- the style holds to the end of the list that the command is in
+    let b ← convList body (← read).closes
     match body with
+    | #[.genfrac _ _ true ..] => return b
     | #[.genfrac ..] => return #[groupAtom (#[Noad.style s] ++ b)]
     | _ => return #[Noad.style s] ++ b
   | .sqrt _ _ body index =>
@@ -540,7 +689,7 @@ partial def convNode (n : LeAnTeX.Node) : FM (Array Noad) := do
           Noad.kern 0 true, groupAtom' z]
       return #[groupAtom #[choice]]
   | .leftright _ _ body l r _ =>
-    let b ← convList body
+    let b ← convList body true
     return #[.atom .inner (.list (#[Noad.delim 0 (← delimOf l)] ++ b ++
       #[Noad.delim 2 (← delimOf r)])) .empty .empty]
   | .middle _ _ d => return #[.delim 1 (← delimOf d)]
@@ -560,6 +709,9 @@ partial def convNode (n : LeAnTeX.Node) : FM (Array Noad) := do
       | "mpunct" => .punct | "minner" => .inner | _ => .ord
     return #[.atom kind (fieldOf #[groupAtom #[groupAtom' z]]) .empty .empty]
   | .accent _ _ label _ _ base =>
+    if let some (codes, inner) := nestedAccents label base then
+      let l ← convNode' inner
+      return #[← paletteOf fun st => nestedAccentBox codes.toList l st] ++ l
     let nuc := fieldOf (← convNode' base)
     if label == "\\widehat" || label == "\\widetilde" then
       let w := (← boxOf #[.atom .ord nuc .empty .empty] .text).width
@@ -599,15 +751,15 @@ partial def convNode (n : LeAnTeX.Node) : FM (Array Noad) := do
   | .kern _ _ m =>
     let (v, mu) ← lengthOf m
     if mu then
+      -- `\,`, `\:` and `\;` and their negative forms are the glue of amsmath
       let p := (← readThe Env).params
-      if v == 3 * 65536 then return #[.glue p.thinMuSkip true]
-      if v == -3 * 65536 then return #[.glue (negGlue p.thinMuSkip) true]
-      if v == 4 * 65536 then return #[.glue p.medMuSkip true]
-      if v == 5 * 65536 then return #[.glue p.thickMuSkip true]
+      for (g, w) in [(p.thinMuSkip, 3), (p.medMuSkip, 4), (p.thickMuSkip, 5)] do
+        if v == w * 65536 then return #[.glue g true]
+        if v == -w * 65536 then return #[.glue (negGlue g) true]
       return #[.kern v true]
     -- \quad, \hspace, \kern: TeX's \hskip in the text font's units
     return #[.glue { width := v } false]
-  | .color _ _ _ body => convList body
+  | .color _ _ _ body => convList body (← read).closes
   | .phantom _ _ body =>
     let b ← convList body
     return #[← paletteOf fun s => do
@@ -640,11 +792,16 @@ partial def convNode (n : LeAnTeX.Node) : FM (Array Noad) := do
     let mut cells : Array (Array (Array Node)) := #[]
     for row in body do
       let mut r : Array (Array Node) := #[]
-      for cell in row do
-        let l ← match cell with
-          | .styling _ _ "text" _ #[g] => convNode' g
+      for h : j in [0:row.size] do
+        -- after a cell that is not the last of its row, TeX reads the `$` of the column template
+        let closes := j + 1 < row.size
+        let conv := fun (x : LeAnTeX.Node) => match x with
+          | .ordgroup _ _ b _ => convList b closes
+          | x => convList #[x] closes
+        let l ← match row[j] with
+          | .styling _ _ "text" _ #[g] => conv g
           | .styling .. => unsupported "array cells in script style"
-          | x => convNode' x
+          | x => conv x
         r := r.push (← mlistToHlist maxNesting l .text false)
       cells := cells.push r
     let sh := if stretch == 1 then c.strutHeight
@@ -657,7 +814,7 @@ partial def convNode (n : LeAnTeX.Node) : FM (Array Noad) := do
       let neg : Noad := .glue { width := -c.arrayColSep } false
       return #[neg, vc, neg]
     return #[vc]
-  | n => unsupported n.type
+  | n => unsupported (((wordAt (← read).units n.loc).map ("\\" ++ ·)).getD n.type)
 
 /-- The math list of a node that is an argument of a command. If the node is a group, this is
 the content of the group. -/
@@ -666,23 +823,21 @@ partial def convNode' (n : LeAnTeX.Node) : FM (Array Noad) := do
   | .ordgroup _ _ b _ => convList b
   | n => convNode n
 
-/-- The math list of a list of nodes. -/
-partial def convList (l : Array LeAnTeX.Node) : FM (Array Noad) := do
+/-- The math list of a list of nodes. The argument `closes` is `true` if a `$` or a `\right` follows
+the list. -/
+partial def convList (l : Array LeAnTeX.Node) (closes : Bool := false) : FM (Array Noad) := do
   let mut out : Array Noad := #[]
-  let mut skip := false
+  let units := (← read).units
   for h : i in [0:l.size] do
-    if skip then skip := false; continue
     let n := l[i]
     if colonSkip l i then
       charge
       out := out.push (.glue { width := 6 * 65536, stretch := 65536 } true)
     else
-      out := out ++ (← convNode n)
-    -- after a dots command the parser's tree may hold its own thin space (`\kern3mu`) before
-    -- punctuation; amsmath's decision (`FrontCtx.dots`, already applied) replaces it
-    if isDots n then
-      if let some (.kern _ _ m) := l[i + 1]? then
-        if m.unit == "mu" && m.number == 3 then skip := true
+      let last := closes && i + 1 == l.size
+      out := out ++ (← withReader (fun c => { c with closes := last }) (convNode n))
+    if thinAfterDots units n l[i + 1]? closes then
+      out := out.push (.glue (← readThe Env).params.thinMuSkip true)
   return out
 
 /-- A script as a field. -/
@@ -712,7 +867,8 @@ partial def convOp (lim : Bool) (always : Option Bool) (symbol : Bool) (name : O
       return l.push (int .noLimits)
     if symbol then
       match bigOps[nm]? with
-      | some (slot, l) => return #[.atom .op (.mathChar 3 slot) .empty .empty (explicit.getD l)]
+      | some (fam, slot, l) =>
+        return #[.atom .op (.mathChar fam slot) .empty .empty (explicit.getD l)]
       | none => unsupported s!"operator {nm}"
     else
       let word := nm.drop 1 |>.toString
@@ -747,56 +903,25 @@ end
 
 /-- The macros that LaTeX and amsmath define differently from the built-in macros of the
 parser, for a formula that is displayed (`display`) or not. They are these: the spaces of
-`\pmod`, `\pod` and `\mod`, `\ne` and `\neq` as `\not=`, `\not` as the relation character, and
-`\mbox` as `\hbox`. -/
+`\pmod`, `\pod` and `\mod`, `\ne` and `\neq` as `\not=`, `\not` as the relation character,
+`\mbox` as `\hbox`, the italic Greek capitals `\varGamma` to `\varOmega` of the math italic,
+`\Bbbk` as its own character (`\Bbb{k}` is the character of `\daleth` in `msbm`), the negated
+relations of `msbm`, the corners and the dotless letters as the characters that the parser has for
+them (`\@nleqq`), and the dots commands as the characters `⋯` and `…` without a space
+(`thinAfterDots`). -/
 def texMacros (display : Bool) : Array (String × String) := #[
   ("\\pmod", s!"\\allowbreak\\mkern{if display then 18 else 8}mu(\\mathrm\{mod}\\mkern6mu #1)"),
   ("\\pod", s!"\\allowbreak\\mkern{if display then 18 else 8}mu(#1)"),
   ("\\mod", s!"\\allowbreak\\mkern{if display then 18 else 12}mu\\mathrm\{mod}\\,\\,#1"),
-  ("\\ne", "\\@not="), ("\\neq", "\\@not="), ("\\not", "\\@not"), ("\\mbox", "\\hbox{#1}")]
-
-/-- The dots commands of a source in order, each with `true` if amsmath sets a thin space after
-it. The package amsmath sets the thin space as follows:
-
-* `\cdots`, `\dotsb`, `\dotsm` and `\dotso`: before `,`, `;` or `.` (`\extrap@`), the end of
-  the formula, or a closing delimiter (`\extra@`'s `\rightdelim@`).
-* `\dotsc`: before `;` or `.`, the end, or a closing delimiter.
-* `\dots`: no space before a comma or a binary operation or relation (there, amsmath's
-  `\mdots@` takes `\dotsc` or `\@cdots`). In other positions, as `\dotso@` (the end or a
-  closing delimiter only).
-* `\ldots` and `\dotsi`: never. -/
-def dotsInSource (src : String) : Array Bool := Id.run do
-  let cs := src.toList.toArray
-  let mut out : Array Bool := #[]
-  let mut i := 0
-  for _ in [0:cs.size + 1] do
-    if i ≥ cs.size then break
-    if cs[i]? == some '\\' then
-      let mut j := i + 1
-      for _ in [0:cs.size] do
-        if (cs[j]?.map Char.isAlpha).getD false then j := j + 1 else break
-      let name := String.ofList (cs.extract (i + 1) j).toList
-      if ["ldots", "dots", "cdots", "dotsb", "dotsm", "dotsi", "dotso", "dotsc",
-          "mathellipsis"].contains name then
-        let mut k := j
-        for _ in [0:cs.size] do
-          if (cs[k]?.map Char.isWhitespace).getD false then k := k + 1 else break
-        let rest := String.ofList (cs.extract k cs.size).toList
-        let punct := rest.startsWith "," || rest.startsWith ";" || rest.startsWith "."
-        let closingChar := rest.isEmpty || [")", "]", "\\}", "\\rangle", "\\rbrace",
-          "\\rbrack", "\\rfloor", "\\rceil", "\\right", "\\bigr", "\\Bigr", "\\biggr",
-          "\\Biggr"].any (fun (p : String) => rest.startsWith p)
-        let binNext := ["+", "-", "=", "<", ">", "*", "/", "\\cdot", "\\times", "\\le",
-          "\\ge", "\\ne", "\\not", "\\to"].any (fun (p : String) => rest.startsWith p)
-        let thin := match name with
-          | "ldots" | "mathellipsis" | "dotsi" => false
-          | "dotsc" => closingChar || rest.startsWith ";" || rest.startsWith "."
-          | "dots" => if rest.startsWith "," || binNext then false else closingChar
-          | _ => closingChar || punct
-        out := out.push thin
-      i := max j (i + 1)
-    else i := i + 1
-  return out
+  ("\\ne", "\\@not="), ("\\neq", "\\@not="), ("\\not", "\\@not"), ("\\mbox", "\\hbox{#1}"),
+  ("\\Bbbk", "𝕜"), ("\\cdots", "⋯"), ("\\dotso", "…"), ("\\dotsc", "…"),
+  ("\\dotsi", "\\!\\@cdots")] ++
+  (#["Gamma", "Delta", "Theta", "Lambda", "Xi", "Pi", "Sigma", "Upsilon", "Phi", "Psi", "Omega"].map
+    fun g => ("\\var" ++ g, "\\mathnormal{\\" ++ g ++ "}")) ++
+  (#["lvertneqq", "gvertneqq", "ngeqq", "ngeqslant", "nleqq", "nleqslant", "nshortmid",
+    "nshortparallel", "nsubseteqq", "nsupseteqq", "varsubsetneq", "varsubsetneqq", "varsupsetneq",
+    "varsupsetneqq", "imath", "jmath", "ulcorner", "urcorner", "llcorner", "lrcorner"].map
+    fun n => ("\\" ++ n, "\\@" ++ n))
 
 /-- `true` if a source uses constructs that the tree of the parser cannot tell apart from other
 constructs. These are glue with `plus` or `minus`, and the generalized fractions
@@ -808,20 +933,24 @@ def hasUnsupportedSyntax (src : String) : Bool :=
   (["\\hskip", "\\mskip", "\\hspace"].any (fun c => (src.splitOn c).length > 1) &&
     (src.splitOn "plus").length + (src.splitOn "minus").length > 2)
 
-/-- Parses a formula for the TeX-rule layout, with the parser and the macros of `texMacros`. -/
+/-- Parses a formula for the TeX-rule layout, with the parser and the macros of `texMacros`. The
+nodes have the locations of their commands in the source (`Settings.nodeRanges`). -/
 def parseForTeX (src : String) (settings : LeAnTeX.Settings) (displayMath : Bool) :
     Except String (Array LeAnTeX.Node) :=
   if hasUnsupportedSyntax src then
     .error "not supported by the TeX-rule layout: \\over, \\atop, \\choose, \\above or glue \
       with plus or minus"
   else
-  let s := { settings with macros := texMacros displayMath ++ settings.macros }
+  let s := { settings with
+    macros := texMacros displayMath ++ settings.macros, nodeRanges := true }
   match (LeAnTeX.parse src s).result with
   | .ok t => .ok t
   | .error e => .error e.message
 
 /-- The math list of a parsed formula. -/
 def toMathList (t : Array LeAnTeX.Node) (ctx : FrontCtx) : M (Array Noad) :=
-  (convList t).run { ctx with dots := dotsInSource ctx.source } |>.run' 0
+  let units := ctx.source.foldl (init := #[]) fun (a : Array Char) c =>
+    if c.toNat ≥ 0x10000 then (a.push c).push c else a.push c
+  (convList t ctx.dollar).run { ctx with units }
 
 end LeAnTeX.TeXMath

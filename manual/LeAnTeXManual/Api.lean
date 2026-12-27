@@ -26,6 +26,7 @@ import LeAnTeXManual.Api.LeAnTeX.Data.FontParams
 import LeAnTeXManual.Api.LeAnTeX.Data.Functions
 import LeAnTeXManual.Api.LeAnTeX.Data.HyphenEnUs
 import LeAnTeXManual.Api.LeAnTeX.Data.HyphenEnglish
+import LeAnTeXManual.Api.LeAnTeX.Data.InkBoxes
 import LeAnTeXManual.Api.LeAnTeX.Data.Macros
 import LeAnTeXManual.Api.LeAnTeX.Data.SvgPaths
 import LeAnTeXManual.Api.LeAnTeX.Data.Symbols
@@ -95,6 +96,7 @@ import LeAnTeXManual.Api.LeAnTeX.Spec
 import LeAnTeXManual.Api.LeAnTeX.TeXMath
 import LeAnTeXManual.Api.LeAnTeX.TeXMath.Arith
 import LeAnTeXManual.Api.LeAnTeX.TeXMath.Data.Glyphs
+import LeAnTeXManual.Api.LeAnTeX.TeXMath.Data.InkBoxes
 import LeAnTeXManual.Api.LeAnTeX.TeXMath.Data.MathCodes
 import LeAnTeXManual.Api.LeAnTeX.TeXMath.Display
 import LeAnTeXManual.Api.LeAnTeX.TeXMath.Files
@@ -168,6 +170,7 @@ projections.
 * {api}`LeAnTeX.Data.Functions`
 * {api}`LeAnTeX.Data.HyphenEnUs`
 * {api}`LeAnTeX.Data.HyphenEnglish`
+* {api}`LeAnTeX.Data.InkBoxes`
 * {api}`LeAnTeX.Data.Macros`
 * {api}`LeAnTeX.Data.SvgPaths`
 * {api}`LeAnTeX.Data.Symbols`
@@ -237,6 +240,7 @@ projections.
 * {api}`LeAnTeX.TeXMath`
 * {api}`LeAnTeX.TeXMath.Arith`
 * {api}`LeAnTeX.TeXMath.Data.Glyphs`
+* {api}`LeAnTeX.TeXMath.Data.InkBoxes`
 * {api}`LeAnTeX.TeXMath.Data.MathCodes`
 * {api}`LeAnTeX.TeXMath.Display`
 * {api}`LeAnTeX.TeXMath.Files`
@@ -302,6 +306,8 @@ projections.
 {include 1 LeAnTeXManual.Api.LeAnTeX.Data.HyphenEnUs}
 
 {include 1 LeAnTeXManual.Api.LeAnTeX.Data.HyphenEnglish}
+
+{include 1 LeAnTeXManual.Api.LeAnTeX.Data.InkBoxes}
 
 {include 1 LeAnTeXManual.Api.LeAnTeX.Data.Macros}
 
@@ -440,6 +446,8 @@ projections.
 {include 1 LeAnTeXManual.Api.LeAnTeX.TeXMath.Arith}
 
 {include 1 LeAnTeXManual.Api.LeAnTeX.TeXMath.Data.Glyphs}
+
+{include 1 LeAnTeXManual.Api.LeAnTeX.TeXMath.Data.InkBoxes}
 
 {include 1 LeAnTeXManual.Api.LeAnTeX.TeXMath.Data.MathCodes}
 

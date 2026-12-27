@@ -126,14 +126,15 @@ What LeAnTeX does today, and what comes next.
   references, image paths. 582 mutated documents end in pages or an error.
 - TeX-rule math layout (`LeAnTeX/TeXMath*`, `docs/math-boxes.md`): a TFM reader in pure Lean
   (checked as TeX checks a file, scaled as TeX scales it, fuzzed), TeX's Appendix G with TeX's
-  rounding and LuaTeX's five differences, LaTeX's math codes recorded from LuaLaTeX, the
+  rounding and LuaTeX's six differences, LaTeX's math codes recorded from LuaLaTeX, the
   commands built as LaTeX and amsmath build them, LaTeX's font setup for every size. The
   metric files are read at run time from a TeX installation (none is committed); without one
   formulas fall back to the KaTeX-compatible layout (and `lake test` skips the box checks and
   the baselined documents with formulas, with a note). Against LuaLaTeX (`parity/MATHBOX.md`):
-  12,162 of the 12,174 formula boxes it builds are TeX's to the sp; the other 576 recorded boxes
-  are of formulas it refuses (4 of those are TeX's as the KaTeX-compatible layout sets them:
-  12,166 of 12,750 in all); `lake test` fails if a box that was TeX's no longer is. Inline
+  all 13,338 formula boxes it builds are TeX's to the sp and drawn as TeX draws them; the other 444
+  recorded boxes are of formulas it refuses (4 of those are TeX's as the KaTeX-compatible layout sets them:
+  13,342 of 13,782 in all); `lake test` fails if a box that was TeX's no longer is, or if a box has
+  another character than TeX's. Inline
   formulas break after relations and binary operations as in TeX; glyphs drawn with New Computer
   Modern Math at TeX's positions.
   Theorems: the style transitions, where the spacing table has its unconditional thin space

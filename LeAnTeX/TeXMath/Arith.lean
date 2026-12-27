@@ -30,16 +30,17 @@ namespace LeAnTeX.TeXMath
 /-- TeX's `half`: `x / 2` toward zero for even `x`, `(x + 1) / 2` for odd `x`. -/
 def half (x : Int) : Int := if x % 2 == 0 then x.tdiv 2 else (x + 1).tdiv 2
 
-/-- TeX's `x_over_n`: the quotient `x / n` rounded toward zero, and the remainder with the sign
-of `x` (TeX's global `remainder`). For `n = 0`, the quotient is 0 and the remainder is `x`. TeX
-gives the same values after its "arithmetic overflow" error. -/
+/-- TeX's `x_over_n`: the quotient `x / n` rounded toward zero, and the remainder (TeX's global
+`remainder`), with `x = n * quotient + remainder` (`xOverN_spec`). For `n = 0`, the quotient is 0
+and the remainder is `x`. TeX gives the same values after its "arithmetic overflow" error. -/
 def xOverN (x n : Int) : Int × Int :=
   if n == 0 then (0, x)
   else
     let n' := if n < 0 then -n else n
     let x' := if n < 0 then -x else x
-    if x' ≥ 0 then (x'.tdiv n', x'.tmod n')
-    else (-((-x').tdiv n'), -((-x').tmod n'))
+    let (q, r) := if x' ≥ 0 then (x'.tdiv n', x'.tmod n')
+      else (-((-x').tdiv n'), -((-x').tmod n'))
+    (q, if n < 0 then -r else r)
 
 /-- TeX's `xn_over_d`: `x * n / d` rounded toward zero, with the sign of `x` handled
 separately, for `0 ≤ n` and `0 < d`. -/

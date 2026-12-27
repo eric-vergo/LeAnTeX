@@ -98,9 +98,9 @@ def displayChecks : Array (String × Bool) :=
       match taggedLeft.parts.find? (·.tag) with
       | some p => p.x == 0
       | none => false),
-    ("display mode without a line width: the tag follows the formula",
+    ("display mode without a line width: the tag is a quad after the formula",
       match untagged.parts.find? (·.tag), untagged.parts.find? (!·.tag) with
-      | some t, some p => t.x ≥ p.x + p.width
+      | some t, some p => t.x ≥ p.x + p.width + 1
       | _, _ => false),
     ("equation numbers: written out from the first number",
       ((glyphs numbered).map (·.1)).toList.filter (· != 'x') == ['(', '7', ')']),

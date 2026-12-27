@@ -82,7 +82,7 @@ tables of `makeVList`, size changes, fonts, colors and alignment.
 
 ## Main definitions
 
-* `Face`, `Item`, `Region`, `Part`, `Line`, `DisplayList`, `DisplayOptions`.
+* `GlyphFit`, `Face`, `Item`, `Region`, `Part`, `Line`, `DisplayList`, `DisplayOptions`.
 * `DisplayList.ofBox`: the display list of a box tree.
 * `DisplayList.wellFormed`: the invariants, as a check.
 
@@ -104,6 +104,27 @@ Automatic equation numbers are written into the tree before the evaluation
 
 namespace LeAnTeX
 
+/-- The place that the ink of a drawn glyph takes: the smallest rectangle around the outline that
+the glyph stands for, from the origin of the glyph item, in thousandths of its size. A back end
+draws the size variant of the glyph that is nearest to the rectangle, and scales and moves it so
+that its ink fills the rectangle. The TeX-rule layout (`LeAnTeX.TeXMath`) uses this to draw the
+symbols of the Computer Modern fonts with another math font. -/
+structure GlyphFit where
+  /-- The left edge. -/
+  left : Int
+  /-- The bottom edge, above the baseline when positive. -/
+  bottom : Int
+  /-- The right edge. -/
+  right : Int
+  /-- The top edge. -/
+  top : Int
+  /-- For a piece of a stretched delimiter or arrow: the position of the piece in the glyph
+  assembly of the font (from bottom to top, or from left to right). `none` for a whole glyph. -/
+  part : Option Nat := none
+  /-- The OpenType feature that gives the form of the glyph, or the empty string. -/
+  feature : String := ""
+  deriving BEq, Inhabited, Repr
+
 /-- One of the font faces of KaTeX: a family (`Main`, `Math`, `AMS`, `Caligraphic`, `Fraktur`,
 `SansSerif`, `Script`, `Size1`–`Size4`, `Typewriter`) in a weight and a style. -/
 structure Face where
@@ -124,6 +145,9 @@ structure Face where
   /-- For a text-layer glyph: `true` if the character is set in the small capitals of the font
   (its `smcp` feature). -/
   smallCaps : Bool := false
+  /-- For a symbol that stands for a character of another font: the place of its ink
+  (`GlyphFit`). `none` for a glyph at its natural size and place. -/
+  fit : Option GlyphFit := none
   deriving BEq, Inhabited, Repr
 
 /-- The name of one of the faces of KaTeX (see `Face.name`). -/
@@ -294,7 +318,7 @@ structure DisplayOptions where
   /-- For a display-mode formula, the width of the line (in em of the formula) in which the
   formula is centered. The tag is at the right end (the left end with `leqno`), as the style
   sheet of KaTeX places them. Without this width, the formula starts at `x = 0` and the tag
-  follows it. -/
+  is one em after it. -/
   lineWidth : Option Em := none
   /-- The number of the first equation with an automatic number (the CSS counter of KaTeX). -/
   firstEquationNumber : Nat := 1
@@ -736,7 +760,7 @@ def flow (laid : Array Laid) : Laid := Id.run do
 are its unbreakable parts. A `katex-newline` starts a new line, and the items of that line are
 relative to its baseline and left end. With a line width (display mode), each line is
 centered in the line width (or indented 2 em, `fleqn`). The tag is then at the right end (the
-left end, `leqno`). -/
+left end, `leqno`). Without a line width, the tag is one em after the formula. -/
 def layHtml (b : Box) (laid : Array Laid) (ctx : Ctx) : Laid := Id.run do
   let mut groups : Array (Array (Box × Laid)) := #[#[]]
   for (c, l) in b.children.zip laid do
@@ -761,6 +785,8 @@ def layHtml (b : Box) (laid : Array Laid) (ctx : Ctx) : Laid := Id.run do
     let mut lh : Em := 0
     let mut ld : Em := 0
     for (c, l) in body do
+      -- a tag that follows the formula stands a quad after it
+      if isTag c && x > 0 then x := x + ctx.scale
       x := x + l.marginLeft
       let (is, rs) := l.shift x 0
       items := is.flattenInto (1 <<< 20) false 0 0 items
