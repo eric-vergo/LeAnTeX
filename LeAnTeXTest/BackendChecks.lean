@@ -119,6 +119,9 @@ def checks (fonts : Fonts) : Array (String × Bool) :=
       cssColor? "url(#a)" == none && cssColor? "" == none),
     ("escape: markup characters become entities", escape hostile ==
       "a &lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;q&quot; &#39;a&#39; b"),
+    ("DICT operands: a real number is truncated toward zero",
+      OpenType.DictNum.toInt (.real (-98304)) == -1 &&
+        OpenType.DictNum.toInt (.real 98304) == 1),
     ("escape: characters XML cannot carry are dropped",
       escape (String.ofList ['a', Char.ofNat 1, 'b', Char.ofNat 0xFFFE]) == "ab"),
     ("fragment comments stay out of titles and alternatives",

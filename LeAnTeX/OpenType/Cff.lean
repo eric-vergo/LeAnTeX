@@ -93,7 +93,7 @@ inductive DictNum where
 /-- The operand as an integer (a real is truncated toward zero). -/
 def DictNum.toInt : DictNum → Int
   | .int n => n
-  | .real f => f / 65536
+  | .real f => f.tdiv 65536
 
 /-- A DICT: each operator (escaped operators as `1200 + b`) with its operands, in order. -/
 abbrev Dict := Array (Nat × Array DictNum)
