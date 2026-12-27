@@ -53,17 +53,17 @@ where
 
 /-- The items of a list of nodes set with glue `g` from `x0` on the baseline `y` (TeX's
 `hlist_out`). The items and the formulas in them are added to the end of `acc`. The item ranges of
-the formulas start their count at `base`, the number of items before those of `acc`. Boxes nested
-deeper than `fuel` are left out. -/
-def placeNodes (fonts : Array (FontInfo × Int)) (fuel : Nat) (nodes : Array HNode)
+the formulas start their count at `base`, the number of items before those of `acc`. Each box and
+each discretionary is drawn, at any depth. -/
+def placeNodes (fonts : Array (FontInfo × Int)) (nodes : Array HNode)
     (g : GlueSet) (x0 y : Int) (base : Nat := 0)
     (acc : Array Item × Array Formula := (#[], #[])) : Array Item × Array Formula := Id.run do
   let mut (out, forms) := acc
   let mut x := x0
   let mut curG : Int := 0
   let mut curGlue : Float := 0
-  for n in nodes do
-    match n with
+  for _hmem : n in nodes do
+    match _hn : n with
     | .glyph c gid w _ _ f =>
       match fonts[f]? with
       | some (info, size) =>
@@ -91,9 +91,7 @@ def placeNodes (fonts : Array (FontInfo × Int)) (fuel : Nat) (nodes : Array HNo
     | .rule w h d =>
       out := out.push (.rule ⟨x⟩ ⟨y - h⟩ ⟨w⟩ ⟨h + d⟩ none none); x := x + w
     | .box w _ _ s content =>
-      match fuel with
-      | 0 => pure ()
-      | fuel + 1 => (out, forms) := placeNodes fonts fuel content {} x (y + s) base (out, forms)
+      (out, forms) := placeNodes fonts content {} x (y + s) base (out, forms)
       x := x + w
     | .math w h d dl size =>
       let start := base + out.size
@@ -103,12 +101,16 @@ def placeNodes (fonts : Array (FontInfo × Int)) (fuel : Nat) (nodes : Array HNo
         forms := forms.push ⟨start, base + out.size, ⟨x⟩, ⟨y⟩, ⟨w⟩, ⟨h⟩, ⟨d⟩, f.source, f.display⟩
       x := x + w
     | .disc _ _ _ r _ =>
-      match fuel with
-      | 0 => pure ()
-      | fuel + 1 => (out, forms) := placeNodes fonts fuel r {} x y base (out, forms)
+      (out, forms) := placeNodes fonts r {} x y base (out, forms)
       x := x + listWidth r
-    | n => x := x + n.width
+    | .kern .. | .penalty _ => x := x + n.width
   return (out, forms)
+termination_by sizeOf nodes
+decreasing_by
+  all_goals
+    have hlt := Array.sizeOf_lt_of_mem _hmem
+    simp only [_hn, HNode.box.sizeOf_spec, HNode.disc.sizeOf_spec] at hlt
+    omega
 where
   /-- A float rounded to the nearest integer, in the range ±2³⁰ (TeX's `vet_glue` bound). -/
   roundFloat (v : Float) : Int :=
@@ -125,7 +127,7 @@ def Document.toDisplayList (d : Document) : DisplayList := Id.run do
   let y0 := (d.lines[0]?.map (·.2)).getD 0
   for (l, y) in d.lines do
     let start := items.size
-    let (its, fs) := placeNodes d.fonts (listLevels l.nodes) l.nodes l.glue 0 0 start
+    let (its, fs) := placeNodes d.fonts l.nodes l.glue 0 0 start
     items := items ++ its
     formulas := formulas ++ fs
     let line : LeAnTeX.Line :=

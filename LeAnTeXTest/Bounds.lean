@@ -129,7 +129,7 @@ structure Case where
   files : Unit → Array (String × ByteArray) := fun _ => #[]
   /-- The exit status the program must end with: 0 for a result, 1 for an error. -/
   status : UInt32 := 1
-  /-- Text the standard output or error must contain. -/
+  /-- Text the standard output or error must contain (empty for a program that prints nothing). -/
   expect : String
   /-- The bound on peak resident memory, in bytes. -/
   maxRss : Nat := 400 <<< 20
@@ -168,6 +168,66 @@ def cases : Array Case := #[
     files := fun _ => #[("mt.tex",
       ("$\\def\\a{" ++ rep "x" 4000 ++ "}" ++ rep "\\a" 1000 ++ "$").toUTF8)],
     expect := "Too many tokens" },
+  { name := "formula: a macro whose argument is in its text 2000 times is refused, not built",
+    exe := "leantex-render", args := #["--math", "--fonts", fontDir, "@/sub.tex", "@/sub.svg"],
+    files := fun _ => #[("sub.tex",
+      ("\\def\\a#1{" ++ rep "#1" 2000 ++ "}\\a{" ++ rep "x" 2000 ++ "}").toUTF8)],
+    expect := "Too many tokens", maxUserMs := 5000 },
+  { name := "formula: long macros with empty arguments count what they read",
+    exe := "leantex-render", args := #["--math", "--fonts", fontDir, "@/empty.tex", "@/empty.svg"],
+    files := fun _ => #[("empty.tex",
+      ("\\def\\a#1{" ++ rep "#1" 10000 ++ "}" ++ rep "\\a{}" 900).toUTF8)],
+    expect := "Too many tokens", maxUserMs := 5000 },
+  { name := "formula: a size of 100000 digits in linear time",
+    exe := "leantex-render", args := #["--math", "--fonts", fontDir, "@/kern.tex", "@/kern.svg"],
+    files := fun _ => #[("kern.tex", ("x\\kern0." ++ rep "1" 100000 ++ "em y").toUTF8)],
+    status := 0, expect := "", maxUserMs := 5000 },
+  { name := "formula: a size in braces of 100000 digits without a unit is refused in linear time",
+    exe := "leantex-render", args := #["--math", "--fonts", fontDir, "@/kernb.tex", "@/kernb.svg"],
+    files := fun _ => #[("kernb.tex", ("x\\kern{" ++ rep "1" 100000 ++ "}y").toUTF8)],
+    expect := "Invalid size", maxUserMs := 5000 },
+  { name := "formula: 100000 lines of comments in linear time",
+    exe := "leantex-render", args := #["--math", "--fonts", fontDir, "@/com.tex", "@/com.svg"],
+    files := fun _ => #[("com.tex", (rep "%\n" 100000 ++ "x").toUTF8)],
+    status := 0, expect := "", maxUserMs := 5000 },
+  { name := "formula: 100000 dashes in a text in linear time",
+    exe := "leantex-render", args := #["--math", "--fonts", fontDir, "@/dash.tex", "@/dash.svg"],
+    files := fun _ => #[("dash.tex", ("\\text{" ++ rep "-" 100000 ++ "}").toUTF8)],
+    status := 0, expect := "", maxUserMs := 8000 },
+  { name := "formula: 100000 superscript characters in linear time",
+    exe := "leantex-render", args := #["--math", "--fonts", fontDir, "@/sup.tex", "@/sup.svg"],
+    files := fun _ => #[("sup.tex", ("x" ++ rep "²" 100000).toUTF8)],
+    status := 0, expect := "", maxUserMs := 8000 },
+  { name := "formula: a URL of 100000 characters is refused in linear time",
+    exe := "leantex-render", args := #["--math", "--fonts", fontDir, "@/url.tex", "@/url.svg"],
+    files := fun _ => #[("url.tex", ("\\href{" ++ rep "a" 100000 ++ "}{x}").toUTF8)],
+    status := 0, expect := "", maxUserMs := 5000 },
+  { name := "formula: 150000 accents on one letter stop at the nesting cap",
+    exe := "leantex-render", args := #["--math", "--fonts", fontDir, "@/acc.tex", "@/acc.svg"],
+    files := fun _ => #[("acc.tex", ("x" ++ rep "\u0301" 150000).toUTF8)],
+    expect := "Too deeply nested", maxUserMs := 5000 },
+  { name := "text: a macro whose argument is in its text 100000 times is refused, not built",
+    exe := "leantex-typeset", args := #["--test-fonts", "@/tsub.tex"],
+    files := fun _ => #[("tsub.tex",
+      ("\\def\\a#1{" ++ rep "#1" 100000 ++ "}\\a{" ++ rep "x" 100000 ++ "}").toUTF8)],
+    expect := "Too many tokens", maxUserMs := 5000 },
+  { name := "text: a length of 100000 digits in linear time",
+    exe := "leantex-typeset", args := #["--test-fonts", "@/tkern.tex"],
+    files := fun _ => #[("tkern.tex", ("a\\kern0." ++ rep "1" 100000 ++ "pt b").toUTF8)],
+    status := 0, expect := "display width", maxUserMs := 5000 },
+  { name := "text: a macro of 200000 characters before 5000 formulas is made into text one time",
+    exe := "leantex-typeset", args := #["--test-fonts", "@/mac.tex"],
+    files := fun _ => #[("mac.tex",
+      ("\\def\\a{" ++ rep "x" 200000 ++ "}" ++ rep "$x$ " 5000).toUTF8)],
+    status := 0, expect := "display width", maxUserMs := 10000 },
+  { name := "text: space after each of 4000 lines in linear time",
+    exe := "leantex-typeset", args := #["--test-fonts", "@/vs.tex"],
+    files := fun _ => #[("vs.tex", (rep "a\\\\\\vspace{1pt}" 4000).toUTF8)],
+    status := 0, expect := "display width", maxUserMs := 5000 },
+  { name := "line breaking: 100000 penalties before a space in linear time",
+    exe := "leantex-typeset", args := #["--test-fonts", "@/allow.tex"],
+    files := fun _ => #[("allow.tex", ("x" ++ rep "\\allowbreak" 100000 ++ " y").toUTF8)],
+    status := 0, expect := "display width", maxUserMs := 5000 },
   { name := "source: a file of 48 MiB is refused without being read",
     exe := "leantex-typeset", args := #["--test-fonts", "@/big.tex"],
     files := fun _ => #[("big.tex", ⟨Array.replicate (48 <<< 20) 97⟩)],
@@ -257,8 +317,9 @@ def ioChecks : IO (Array (String × Bool)) := do
       IO.println s!"  bounds: {c.name}: {terminalText ((said.take 120).toString)}; {mem}; \
         user {cpu}; exit {exit} (expected {c.status})"
       -- a measurement that is missing fails the check, as does any other exit status
-      let ok := run.status == some c.status && (said.splitOn c.expect).length > 1 &&
-        !hasUnsafe run.err && (run.rss.map (fun m => decide (m ≤ c.maxRss))).getD false &&
+      let ok := run.status == some c.status &&
+        (c.expect.isEmpty || (said.splitOn c.expect).length > 1) && !hasUnsafe run.err &&
+        (run.rss.map (fun m => decide (m ≤ c.maxRss))).getD false &&
         (run.userMs.map (fun t => decide (t ≤ c.maxUserMs))).getD false
       r := r.push (s!"bounds: {c.name}", ok)
   finally

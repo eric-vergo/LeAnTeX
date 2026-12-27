@@ -500,9 +500,13 @@ def spans (text : String) : Array Span := Id.run do
     let mut source := ""
     let mut at_ := 0
     let mut tokens := #[]
+    let mut depth := 0
     for _ in [0:toks.size] do
       let some u := toks[j]? | break
-      if close u then break
+      -- the closing delimiter is outside the braces (`Text.Typeset.readFormula`)
+      if depth == 0 && close u then break
+      if u.isBegin then depth := depth + 1
+      else if u.isEnd then depth := depth - 1
       let piece := u.text
       let len := utf16Length piece
       -- the length of the token as it is written: a control sequence has no space after it

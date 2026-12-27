@@ -147,6 +147,16 @@ def fuzz : Array String × Nat × Nat := Id.run do
   -- past the caps
   let long := Array.replicate 50 (HNode.glyph 'a' 1 1 0 0 0)
   if (breakParagraph long { maxNodes := 10 }).toBool then fails := fails.push "maxNodes not kept"
+  -- the step budget holds with one step less than the paragraph takes
+  let words := (List.replicate 40 #[HNode.glyph 'a' 1 1000 0 0 0,
+    .glue { width := 500, stretch := 300, shrink := 100 } 13]).foldl (· ++ ·) #[]
+  match breakParagraph words { hsize := 9000 } with
+  | .ok r =>
+    if !(breakParagraph words { hsize := 9000, maxWork := r.work }).toBool then
+      fails := fails.push "maxWork refuses a paragraph that it admits"
+    if (breakParagraph words { hsize := 9000, maxWork := r.work - 1 }).toBool then
+      fails := fails.push "maxWork not kept"
+  | .error e => fails := fails.push s!"maxWork: {e.message}"
   return (fails, n, rejected)
 
 /-- Runs the comparison over every fixture paragraph; prints a summary, returns failures. -/

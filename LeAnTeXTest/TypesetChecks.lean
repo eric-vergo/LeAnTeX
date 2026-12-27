@@ -77,13 +77,98 @@ def glyphText (res : FontResolver) (src : String) : String :=
       | _ => none)
   | .error e => "error: " ++ e.message
 
+/-- The baselines of the lines of a source, downward from the first one, in points. -/
+def baselines (res : FontResolver) (src : String) : Option (List Int) :=
+  match typeset src res with
+  | .ok d => d.lines[0]?.map fun (_, y) => (d.lines.map fun l => (l.2 - y) / 65536).toList
+  | .error _ => none
+
+/-- The number of paragraphs of a source. -/
+def paragraphCount (res : FontResolver) (src : String) : Option Nat :=
+  (typeset src res).toOption.map (·.paragraphs.size)
+
+/-- The excess of each overfull line of a source, in sp, from the warnings. -/
+def excesses (res : FontResolver) (src : String) : Option (List Nat) :=
+  (typeset src res).toOption.map fun d => (d.warnings.filterMap fun w =>
+    if w.startsWith "overfull line by " then
+      ((w.drop 17).takeWhile Char.isDigit).toString.toNat?
+    else none).toList
+
+/-- The number of glyphs that a source draws, at any depth of boxes. -/
+def drawn (res : FontResolver) (src : String) : Option Nat :=
+  (typeset src res).toOption.map fun d => (d.toDisplayList.items.filter fun i =>
+    i matches .glyph ..).size
+
 /-- The named checks, with Latin Modern if present (else the test font). -/
 def checks : IO (Array (String × Bool)) := do
   let res ← match ← FrontChecks.latinModern with
     | some r => pure r
     | none => testFonts
   let g := glyphText res
+  let nested (n : Nat) : String := String.join (List.replicate n "\\mbox{") ++ "LOST" ++
+    String.join (List.replicate n "}")
+  -- TeX's amounts for Latin Modern, in points with five digits: `x` is not known more exactly
+  let near (points : Float) (l : Option (List Nat)) : Bool := match l with
+    | some [n] => (n.toFloat / 65536 - points).abs < 0.00002
+    | _ => false
+  let lm := (← FrontChecks.latinModern).isSome
   return #[
+    ("an empty line after a comment ends a paragraph, also with spaces",
+      ["a% x\n\nb", "a % x\n\nb", "a%\n  \t\nb", "a\n% x\n\nb", "a%\n\n  % y\n\nb"].all fun s =>
+        paragraphCount res s == some 2),
+    ("lines of comments do not end a paragraph, and the space after a comment is skipped",
+      ["a% x\n% y\nb", "a%\n  % y\n  b"].all fun s =>
+        paragraphCount res s == some 1 && g s == "ab"),
+    ("a line that ends in CR LF or CR is one line",
+      ["a\r\nb", "a\rb"].all (fun s => paragraphCount res s == some 1 && g s == "a b") &&
+        ["a\r\n\r\nb", "a\r\rb", "a% x\r\n\r\nb"].all fun s =>
+          paragraphCount res s == some 2),
+    ("a backslash before the end of a line or a tab is a control space",
+      ["a\\\nb", "a\\\tb", "a\\\r\nb", "a\\\rb", "a\\\n  b"].all fun s =>
+        g s == "a b" && paragraphCount res s == some 1),
+    ("a control space at the end of a line does not hide an empty line",
+      paragraphCount res "a\\\n\nb" == some 2),
+    ("\\\\ and \\newline: the space goes after the line, and \\\\* gives no star",
+      baselines res "a\\\\b\\\\[20pt]c" == some [0, 12, 44] &&
+        baselines res "a\\\\*[20pt]b" == some [0, 32] && g "a\\\\*b" == "ab" &&
+        baselines res "a\\\\[-2pt]b" == some [0, 10] && g "a\\\\ [20pt]b" == "ab"),
+    ("\\\\ with an argument that is not a length fails",
+      failsWith res "a\\\\[x]b" "Missing number" && failsWith res "a\\\\[1pt x]b" "Extra tokens"),
+    ("\\newline has no argument and no star",
+      g "One\\newline [Note] two" == "One[Note] two" && g "a\\newline* b" == "a* b" &&
+        g "a\\newline[2pt]b" == "a[2pt]b"),
+    ("\\vspace in a paragraph goes after its line",
+      baselines res "a\\vspace{20pt} b\\\\c\\\\d" == some [0, 32, 44]),
+    ("a line without shrink that is too wide gives a warning",
+      (excesses res "\\hsize=20pt \\parindent=0pt WWWWWWWWWW").map (·.length) == some 1 &&
+        excesses res "\\hsize=200pt \\parindent=0pt WWWW" == some []),
+    ("the excess of an overfull line is TeX's, without and with shrink",
+      !lm || (near 82.79999 (excesses res "\\hsize=20pt \\parindent=0pt WWWWWWWWWW") &&
+        near 16.13998 (excesses res
+          "\\hsize=60pt \\parindent=0pt \\mbox{aaaaaaa}~\\mbox{bbbbbbb}"))),
+    ("a formula in the text of a formula, with each pair of delimiters",
+      ["$x=1 \\text{ if $y$ holds}$ z", "\\(x \\text{ if \\(y\\) or $z$}\\) z",
+        "$$x \\text{ if $y$ holds}$$ z", "\\[x \\text{ if \\(y\\)}\\] z"].all fun s =>
+          (typeset s res).toOption.isSome),
+    ("a formula with an open brace fails with a message about the brace",
+      failsWith res "$\\text{a $b$ c" "Missing } inserted"),
+    ("\\, is LaTeX's .16667em, 109230 sp at ten points", match typeset "a\\,b" res with
+      | .ok d => (d.paragraphs[0]?.getD #[]).any fun | .kern 109230 _ => true | _ => false
+      | .error _ => false),
+    ("text in boxes nested 70 deep and 90 deep is drawn",
+      drawn res "LOST" == some 4 && drawn res (nested 70) == some 4 &&
+        drawn res (nested 90) == some 4),
+    ("a macro is counted before it is expanded, and an empty argument counts its body",
+      let ones := String.join (List.replicate 1000 "#1")
+      failsWith res ("\\def\\a#1{" ++ ones ++ "}\\a{" ++ String.join (List.replicate 1000 "x") ++
+          "}") "Too many tokens" { maxTokens := 10000 } &&
+        failsWith res ("\\def\\a#1{" ++ ones ++ "}" ++ String.join (List.replicate 20 "\\a{}"))
+          "Too many tokens" { maxTokens := 10000 }),
+    ("the macros of all formulas are counted",
+      failsWith res "\\def\\a{x}\\def\\b{y}$x$ $x$ $x$" "Too many macros for the formulas"
+          { maxFormulaMacros := 5 } &&
+        (typeset "\\def\\a{x}\\def\\b{y}$x$ $x$ $x$" res
+          { maxFormulaMacros := 6 }).toOption.isSome),
     ("macro without arguments", g "\\newcommand{\\x}{abc}\\x\\x" == "abcabc"),
     ("macro with two arguments", g "\\newcommand{\\p}[2]{#2#1}\\p{a}{b}" == "ba"),
     ("macro with a default argument", g "\\newcommand{\\d}[1][z]{#1}\\d \\d[y]" == "zy"),

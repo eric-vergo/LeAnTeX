@@ -27,9 +27,10 @@ out. The front end does these steps:
 
 ## What is understood
 
-* Paragraphs: an empty line or `\par` ends a paragraph. `\noindent`, `\indent`. `\\` (and
-  `\newline`) ends a line. `\vspace{…}` between paragraphs. `\vspace` inside a paragraph
-  takes effect after the paragraph.
+* Paragraphs: an empty line or `\par` ends a paragraph. `\noindent`, `\indent`. `\\` and
+  `\newline` end a line. `\\[…]` adds space after the line, and `\\*` forbids a page break
+  there. `\vspace{…}` adds space between paragraphs, or in a paragraph after the line that it
+  is in.
 * Spaces: `~`, `\ `, `\,`, `\quad`, `\qquad`, `\enspace`, `\hspace{…}` (and `\hspace*`),
   `\hfill`, `\hfil`, `\hss`, `\hskip`, `\kern`, `\penalty`, `\nobreak`, `\break`,
   `\allowbreak`, `\-`, `\relax`, `\/` (an italic correction of 0).
@@ -69,9 +70,11 @@ full document. Source is untrusted. These values have caps:
 * the number of expansions
 * the nesting of groups and boxes
 * the steps of the line breaker (for each paragraph and over the document,
-  `Settings.maxBreakWork`).
+  `Settings.maxBreakWork`)
+* the macros given to the formulas (`Settings.maxFormulaMacros`).
 
-Past a cap, the result is an error that names the cap, never a hang.
+Past a cap, the result is an error that names the cap. The caps count these quantities. They are not
+a proved bound on the time of each stage.
 
 ## Main definitions
 
@@ -117,6 +120,9 @@ structure Settings where
   /-- The maximum number of steps that the line breaker can take over all paragraphs together.
   Each paragraph also has the limit `LeAnTeX.Text.Params.maxWork`. -/
   maxBreakWork : Nat := 100000000
+  /-- The maximum number of macros that all formulas together are given. Each formula gets each
+  macro of the text that is defined where the formula is. -/
+  maxFormulaMacros : Nat := 50000000
   /-- The hyphenation patterns (`Patterns.english`, LaTeX's default). -/
   patterns : Patterns := Patterns.english
   /-- `true` if the text layer hyphenates. -/
@@ -158,6 +164,8 @@ structure Macro where
   default : Option (Array Tok) := none
   /-- The body, with `Tok.param` for the parameters. -/
   body : Array Tok
+  /-- The body as source text, for formulas. It is made at most one time for each definition. -/
+  source : Thunk String := Thunk.mk fun _ => String.join (body.toList.map Tok.text)
   deriving Inhabited
 
 /-- The values that groups keep local: the font, the macros and the TeX parameters. -/
@@ -343,6 +351,8 @@ structure St where
   breakWork : Nat := 0
   /-- Expansions done. -/
   expansions : Nat := 0
+  /-- The macros given to the formulas up to now (`Settings.maxFormulaMacros`). -/
+  formulaMacros : Nat := 0
   /-- The group stack. The last group is the current group. -/
   groups : Array Vars
   /-- The boxes that are being built, with the innermost last. -/
@@ -367,8 +377,6 @@ structure St where
   cursor : Int := 0
   /-- The depth of the last box stacked (`none` before the first box). -/
   prevDepth : Option Int := none
-  /-- Vertical space to add after the paragraph being built. -/
-  pendingSkip : Int := 0
   /-- `true` if the next paragraph starts without its indentation. -/
   noIndent : Bool := false
   /-- Warnings. -/
@@ -494,7 +502,7 @@ def readStar : M Bool := do
   | some t => unread #[t]; return false
   | none => return false
 
-/-- Counts the tokens that an expansion made against the caps. -/
+/-- Counts the tokens that an expansion makes or reads against the caps. -/
 def countExpansion (at_ : Tok) (n : Nat) : M Unit := do
   let (cfg, _) ← read
   let s ← get
@@ -512,10 +520,15 @@ def expandMacro (t : Tok) (m : Macro) : M Unit := do
     args := args.push ((← readOptional?).getD d)
   for _ in [args.size:m.params] do
     args := args.push (← readArg t)
+  -- the expansion is counted before it is made. A body that is longer than its expansion, as with
+  -- empty arguments, counts itself.
+  let size := m.body.foldl (init := 0) fun n b => match b with
+    | .param k => n + (args[k - 1]?.getD #[]).size
+    | _ => n + 1
+  countExpansion t (max size m.body.size)
   let body := m.body.foldl (init := #[]) fun acc b => match b with
     | .param n => acc ++ (args[n - 1]?.getD #[])
     | b => acc.push b
-  countExpansion t body.size
   unread body
 
 /-! ### Numbers, lengths and glue -/
@@ -567,14 +580,14 @@ def readSigns : M Bool := do
 
 /-- Reads digits. Returns their value and the digits. -/
 def readDigits : M (Nat × List Nat) := do
-  let mut ds : List Nat := []
+  let mut ds : Array Nat := #[]
   for _ in [0:(← get).input.size + 1] do
     match ← next? with
     | some t@(.char c _ _) =>
-      if c.isDigit then ds := ds ++ [c.toNat - '0'.toNat] else unread #[t]; break
+      if c.isDigit then ds := ds.push (c.toNat - '0'.toNat) else unread #[t]; break
     | some t => unread #[t]; break
     | none => break
-  return (ds.foldl (fun a d => min (a * 10 + d) 0x7FFFFFFF) 0, ds)
+  return (ds.foldl (fun a d => min (a * 10 + d) 0x7FFFFFFF) 0, ds.toList)
 
 /-- Reads an integer (TeX's `scan_int`, decimal only). -/
 def readInt (at_ : Tok) : M Int := do
@@ -684,10 +697,9 @@ def readGlue (at_ : Tok) : M Glue := do
     g := { g with shrink := s, shrinkOrder := o }
   return g
 
-/-- Reads glue from a whole argument (`\hspace{…}`, `\setlength{…}{…}`). `\fill` alone is
-`0pt plus 1fill`. `\stretch{n}` is `0pt plus n fill`. -/
-def readGlueArg (at_ : Tok) : M Glue := do
-  let arg ← readArg at_
+/-- The glue that a whole argument gives. `\fill` alone is `0pt plus 1fill`. An argument that is
+not glue is an error. -/
+def glueOfArg (at_ : Tok) (arg : Array Tok) : M Glue := do
   match arg.toList.filter (!·.isSpace) with
   | [.cs "fill" _] => return { stretch := 65536, stretchOrder := 2 }
   | [.cs "hfill" _] => return { stretch := 65536, stretchOrder := 2 }
@@ -699,6 +711,9 @@ def readGlueArg (at_ : Tok) : M Glue := do
     modify fun s => { s with input := saved }
     if rest.any (!·.isSpace) then failAt at_ "Extra tokens in a length"
     return g
+
+/-- Reads glue from a whole argument (`\hspace{…}`, `\setlength{…}{…}`). -/
+def readGlueArg (at_ : Tok) : M Glue := do glueOfArg at_ (← readArg at_)
 
 /-! ### Fonts and the horizontal list -/
 
@@ -921,9 +936,9 @@ and stacked. On the vertical list, TeX's interline penalties go between the line
 penalty is `\interlinepenalty`, with `\clubpenalty` after the first line, `\widowpenalty`
 before the last line and `\brokenpenalty` after a hyphen. When a display follows,
 `\displaywidowpenalty` replaces `\widowpenalty`.
-The vertical material made in each line goes after that line. An empty paragraph (after a
-display) adds no line. Inside a list, the lines take the margin and width of the list (LaTeX's
-`\parshape`). -/
+The vertical material made in each line goes after that line (`lineOfNode`). An empty paragraph
+(after a display) adds no line. Inside a list, the lines take the margin and width of the list
+(LaTeX's `\parshape`). -/
 def endParagraph (display : Bool := false) : M Unit := do
   flushRun
   let s ← get
@@ -958,21 +973,30 @@ def endParagraph (display : Bool := false) : M Unit := do
     modify fun s => { s with warnings := s.warnings ++ r.warnings, width := v.p.hsize,
                              breakWork := s.breakWork + r.work }
     let ls := setLines items p r.breaks
-    let ranges := lineRanges items (r.breaks.map (·.pos))
+    -- the material made in each line: the time is linear in the list and the material
+    let mut made : Array (Array LeAnTeX.Doc.VNode) := #[]
+    if !adjust.isEmpty then
+      made := Array.replicate ls.size #[]
+      let lineOf := lineOfNode (lineRanges items (r.breaks.map (·.pos)))
+      for (i, n) in adjust do
+        made := made.modify (lineOf[i]?.getD (ls.size - 1)) (·.push n)
     let noClub := (← get).noClub
     let clubMax := (← get).clubMax
     for h : k in [0:ls.size] do
       let l := ls[k]
-      if l.glue.sign == 2 && l.glue.ratio == 1 && l.natural > l.width then
-        let msg := s!"overfull line by {l.natural - l.width} sp"
+      let excess := l.excess
+      if excess > 0 then
+        let msg := s!"overfull line by {excess} sp"
         modify fun s => { s with warnings := s.warnings.push msg }
       let y ← stack l.height l.depth
-      modify fun s => { s with lines := s.lines.push (l, y) }
+      let after := made[k]?.getD #[]
+      let skip := after.foldl (init := (0 : Int)) fun a n => match n with
+        | .glue g _ => a + g.width
+        | _ => a
+      modify fun s => { s with lines := s.lines.push (l, y), cursor := s.cursor + skip }
       if empty then continue
       appendV (.hbox l.width l.height l.depth l.indent l.nodes l.glue)
-      -- the material made in this line: before its break, after the previous line's
-      for (i, n) in adjust do
-        if lineOf ranges ls.size i == k then pushV n
+      for n in after do pushV n
       if k + 1 < ls.size then
         let mut pen := v.interlinePenalty
         if k == 0 && !noClub then pen := pen + (if clubMax then 10000 else v.clubPenalty)
@@ -986,28 +1010,15 @@ def endParagraph (display : Bool := false) : M Unit := do
       if !empty then
         let (em, _) ← fontUnits
         modify fun s => { s with preDisplay := preDisplaySize l em }
-  let skip := (← get).pendingSkip
   -- a paragraph interrupted by a display keeps its `\clubpenalty`: LaTeX's `\everypar`, which
   -- resets it after a heading, runs only when a new paragraph starts
-  modify fun s => { s with cursor := s.cursor + skip, pendingSkip := 0, noClub := false,
-                           clubMax := display && s.clubMax }
-where
-  /-- The line that holds material made before node `i`. This is the first line whose break is
-  at or after `i`, or the last line if there is no such line. A break removes glue and
-  penalties from the start of a line. Material made in them goes with the line before, as
-  LuaTeX moves a `\vadjust` there. -/
-  lineOf (ranges : Array (Nat × Nat)) (n i : Nat) : Nat :=
-    match ranges.findIdx? (fun r => i ≤ r.2) with
-    | some k =>
-      if k > 0 && i < (ranges[k]?.map (·.1)).getD 0 then k - 1 else k
-    | none => n - 1
+  modify fun s => { s with noClub := false, clubMax := display && s.clubMax }
 
 /-- Adds vertical space. Between paragraphs, the space is added immediately. Inside a
 paragraph, it is added after the line that it is in. This is how LaTeX's `\vspace` adds
 `\vskip` glue followed by zero glue, through `\vadjust` in a paragraph. -/
 def vspace (g : Glue) : M Unit := do
   if (← get).hmode then
-    modify fun s => { s with pendingSkip := s.pendingSkip + g.width }
     adjustV (.glue g 0)
     adjustV (.glue {} 0)
   else
@@ -1015,12 +1026,19 @@ def vspace (g : Glue) : M Unit := do
     pushV (.glue g 0)
     pushV (.glue {} 0)
 
-/-- The text macros as KaTeX macro definitions, for formulas. -/
+/-- The text macros as KaTeX macro definitions, for formulas. They are counted
+(`Settings.maxFormulaMacros`). -/
 def mathMacros : M (Array (String × String)) := do
+  let (cfg, _) ← read
   let v ← vars
+  let n := (← get).formulaMacros + v.macros.size
+  if n > cfg.maxFormulaMacros then
+    fail s!"Too many macros for the formulas: more than {cfg.maxFormulaMacros} in all formulas \
+      together"
+  modify fun s => { s with formulaMacros := n }
   return v.macros.toArray.filterMap fun (name, m) =>
     if m.default.isSome then none
-    else some ("\\" ++ name, String.join (m.body.toList.map Tok.text))
+    else some ("\\" ++ name, m.source.get)
 
 /-- The families of the TeX-rule layout at the current size, made one time for each size. The
 result is `none` when the document has no metric files or when a font is missing. -/
@@ -1252,14 +1270,21 @@ def inlineFormula (at_ : Tok) (src : String) : M Unit := do
     push (.kern 0 .explicit)
   modify fun s => { s with sf := 1000 }
 
-/-- Reads the source of a formula up to its closing delimiter (`$`, `$$`, `\)` or `\]`). -/
+/-- Reads the source of a formula up to its closing delimiter (`$`, `$$`, `\)` or `\]`). The
+delimiters inside braces belong to a formula in the text of this one
+(`$x \text{ if $y$ holds}$`). -/
 def readFormula (at_ : Tok) (close : Tok → Bool) (double : Bool) : M String := do
   let mut out := ""
+  let mut depth := 0
   for _ in [0:(← get).input.size + 1] do
     match ← next? with
-    | none => failAt at_ "Missing $ inserted (formula not closed)"
+    | none =>
+      if depth > 0 then failAt at_ "Missing } inserted (a brace in the formula is not closed)"
+      failAt at_ "Missing $ inserted (formula not closed)"
     | some t =>
-      if close t then
+      if t.isBegin then depth := depth + 1
+      else if t.isEnd then depth := depth - 1
+      if depth == 0 && close t then
         if double then
           match ← next? with
           | some u => if !close u then failAt u "Display math should end with $$"
@@ -1712,12 +1737,26 @@ def textCommand (t : Tok) (name : String) : M Unit := do
     else beginBox t
   | "mbox" => beginBox t
   | "\\" | "newline" =>
-    let _ ← readStar
-    let _ ← readOptional?
+    -- LaTeX's `\newline` has no star and no argument
+    let mut star := false
+    let mut skip : Option Glue := none
+    if name == "\\" then
+      -- the star can follow spaces, but not with amsmath, which redefines `\@ifstar`
+      if (← get).doc.packages.contains "amsmath" then star := ← readStar
+      else
+        match ← nextNonSpace? with
+        | some (.char '*' 12 _) => star := true
+        | some u => unread #[u]
+        | none => pure ()
+      if let some arg ← readOptional? then skip := some (← glueOfArg t arg)
     if (← get).hmode then
       flushRun
       modify fun s => { s with hlist := match s.hlist.back? with
                                | some (.glue ..) => s.hlist.pop | _ => s.hlist }
+      -- LaTeX's `\vadjust` with `\nobreak` and `\vskip`, which has no effect in a box
+      if (← get).boxes.isEmpty then
+        if star then adjustV (.penalty 10000)
+        if let some g := skip then adjustV (.glue g 0)
       push (.glue { stretch := 65536, stretchOrder := 1 } 0)
       push (.penalty (-10000))
   | "hspace" =>
@@ -1737,7 +1776,10 @@ def textCommand (t : Tok) (name : String) : M Unit := do
   | "quad" => startParagraph; push (.glue { width := em } 0)
   | "qquad" => startParagraph; push (.glue { width := 2 * em } 0)
   | "enspace" => startParagraph; push (.kern (em / 2) .explicit)
-  | "," => startParagraph; push (.kern (em / 6) .explicit)
+  | "," =>
+    -- LaTeX's `\kern .16667em`
+    startParagraph
+    push (.kern (texTimes em 0 (roundDecimals [1, 6, 6, 6, 7]).toNat) .explicit)
   | " " => startParagraph; addSpace (some 1000)
   | "/" => pure ()
   | "-" =>

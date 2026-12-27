@@ -11,11 +11,14 @@ The tokenizer of the text layer and the TeX units. Source text becomes tokens wi
 category codes. Lengths written in the source become scaled points, as TeX calculates them.
 
 * **Tokens.** `\` starts a control sequence: a run of letters (the spaces after it are
-  skipped) or one other character. `{` and `}` make a group, and `$` shifts to math. `&`
+  skipped) or one other character. A `\` before a tab or a line end is the control space `\ `,
+  as LaTeX defines it. `{` and `}` make a group, and `$` shifts to math. `&`
   aligns, and `#` marks a macro parameter. `^` and `_` are the scripts of math, and `~` is
-  active. `%` makes a comment to the end of the line (and the indentation of the next line).
-  Runs of spaces and a single line end are one space. An empty line is `\par`. Other
-  characters stand for themselves.
+  active. `%` makes a comment to the end of the line, line end included. The next line starts
+  as each line does: its indentation is skipped, and if it is empty it is `\par`.
+  Runs of spaces and a single line end are one space. An empty line is `\par`. A line ends at a
+  line feed, a carriage return, or a carriage return and a line feed. Other characters stand for
+  themselves.
 * **Units.** `pt`, `pc`, `in`, `bp`, `cm`, `mm`, `dd`, `cc`, `sp`, and `em` and `ex` of the
   current font. The conversion uses the decimal rounding of TeX (seventeen digits) and its
   conversion ratios. Thus `12.5pt` is 819200 sp and `1in` is 4736286 sp, as in TeX.
@@ -87,6 +90,11 @@ def catcode (c : Char) : Nat :=
   | '~' => 13 | ' ' | '\t' => 10
   | c => if c.isAlpha then 11 else 12
 
+/-- The position after the line end at `i`: a carriage return and the line feed after it are one
+line end. -/
+def afterLineEnd (cs : Array Char) (i : Nat) : Nat :=
+  if cs[i]? == some '\r' && cs[i + 1]? == some '\n' then i + 2 else i + 1
+
 /-- The tokens of source text (see the module docstring). The time is linear in the source. -/
 def tokenize (src : String) : Array Tok := Id.run do
   let cs := src.toList.toArray
@@ -112,14 +120,21 @@ def tokenize (src : String) : Array Tok := Id.run do
           let d := cs[i]?.getD ' '
           if d.isAlpha then name := name.push d; i := i + 1 else break
         out := out.push (.cs name start); skipSpace := true
+      else if first == '\n' || first == '\r' then
+        -- a control space, and the next line starts
+        out := out.push (.cs " " start); i := afterLineEnd cs i
+        skipSpace := true; lineBlank := true
       else
-        out := out.push (.cs first.toString start); i := i + 1
-        skipSpace := first == ' '
+        out := out.push (.cs (if first == '\t' then " " else first.toString) start); i := i + 1
+        skipSpace := first == ' ' || first == '\t'
     else if c == '%' then
       for _ in [i:n] do
-        if cs[i]?.getD '\n' == '\n' then break
+        let d := cs[i]?.getD '\n'
+        if d == '\n' || d == '\r' then break
         i := i + 1
-      i := i + 1
+      i := afterLineEnd cs i
+      -- the next line starts: its indentation is skipped, and an empty line is `\par`
+      lineBlank := true
       for _ in [i:n] do
         let d := cs[i]?.getD 'x'
         if d == ' ' || d == '\t' then i := i + 1 else break
@@ -134,7 +149,7 @@ def tokenize (src : String) : Array Tok := Id.run do
         skipSpace := true
       else if !skipSpace then out := out.push (.char ' ' 10 i); skipSpace := true
       lineBlank := true
-      i := i + 1
+      i := afterLineEnd cs i
     else if c == ' ' || c == '\t' then
       if !skipSpace then out := out.push (.char ' ' 10 i); skipSpace := true
       i := i + 1

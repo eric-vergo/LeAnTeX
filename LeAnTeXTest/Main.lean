@@ -20,6 +20,7 @@ import LeAnTeXTest.Bounds
 import LeAnTeXTest.Required
 import LeAnTeXTest.PureChecks
 import LeAnTeXTest.ConsumerChecks
+import LeAnTeXTest.ParserChecks
 
 /-!
 # The differential test and the parity report
@@ -47,6 +48,8 @@ It then lays out every formula and compares the box tree with KaTeX's
   difference of the trees.
 * `lake exe leantex-test --text`: only the text-mode fixtures and the font reader
   (`LeAnTeXTest.TextFixtures`, `LeAnTeXTest.Font`), which `lake test` also runs.
+* `lake exe leantex-test --parser`: only the checks of the parser on single formulas
+  (`LeAnTeXTest.ParserChecks`), which `lake test` also runs.
 * `lake exe leantex-test --backend`: only the back ends' goldens and checks
   (`LeAnTeXTest.BackendChecks`), which `lake test` also runs.
 * `lake exe leantex-test --tex-math`: only the checks of the TeX-rule layout
@@ -416,8 +419,16 @@ def textChecks : IO (Array String) := do
     (← BackendChecks.run) ++ (← DocChecks.run) ++ (← TeXMathChecks.run) ++ (← PureChecks.run) ++
     (← ConsumerChecks.run) ++ (← boundsFailures)
 
+/-- The checks of the parser on single formulas that do not hold (`ParserChecks`). -/
+def parserFailures : Array String :=
+  ParserChecks.checks.filterMap fun (n, ok) => if ok then none else some s!"FAIL parser: {n}"
+
 /-- Run everything; see the module docstring for the modes. -/
 def main (args : List String) : IO UInt32 := do
+  if args == ["--parser"] then
+    for f in parserFailures do IO.println f
+    IO.println s!"parser checks: {ParserChecks.checks.size} run"
+    return if parserFailures.isEmpty then 0 else 1
   if args == ["--consumer"] then
     let fails ← ConsumerChecks.run
     for f in fails do IO.println s!"FAIL {f}"
@@ -647,6 +658,10 @@ def main (args : List String) : IO UInt32 := do
       if !ok then regressions := regressions.push s!"comparison: {name}"
     IO.println s!"comparison checks: {(comparators.filter (·.2)).length} of \
       {comparators.length} hold"
+    -- the parser on single formulas
+    for f in parserFailures do regressions := regressions.push f
+    IO.println s!"parser checks: {ParserChecks.checks.size - parserFailures.size} of \
+      {ParserChecks.checks.size} hold"
     -- the display-list checks
     let failed := DisplayChecks.displayChecks.filter (!·.2)
     for (name, _) in failed do regressions := regressions.push s!"display list: {name}"

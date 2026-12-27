@@ -57,6 +57,8 @@ inline-limits
 itemize
 label-heading
 lengths
+line-ends
+line-ends-amsmath
 linebreak
 lists-deep
 lists-mixed

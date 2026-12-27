@@ -9,7 +9,7 @@ Written by `lake exe leantex-test --update-doc` (`LeAnTeXTest/DocChecks.lean`). 
 | first held-out set (written blind) | 18 / 20 | 466 / 469 | 195 | 467 | 3 / 3 | 0 | 0 |
 | second held-out set (written blind) | 10 / 10 | 400 / 400 | 170 | 400 | 5 / 10 | 3 | 2 |
 
-Formulas the TeX-rule layout refused although the metric files were there, set by the KaTeX-compatible layout instead: 3 (held-13@983, held-20@624, blind-06@1780).
+Formulas the TeX-rule layout refused although the metric files were there, set by the KaTeX-compatible layout instead: 4 (line-ends-amsmath@720, held-13@983, held-20@624, blind-06@1780).
 
 | Feature | Documents agreeing | Lines at the same place | Of them with a formula (position only) | Within 1 pt | Page breaks confirmed by line text | Matched by count | Undetermined |
 |---|---|---|---|---|---|---|---|
@@ -88,6 +88,8 @@ Formulas the TeX-rule layout refused although the metric files were there, set b
 | itemize | yes | 10 / 10 |  |
 | label-heading | yes | 5 / 5 |  |
 | lengths | yes | 18 / 18 |  |
+| line-ends | yes | 17 / 17 |  |
+| line-ends-amsmath | yes | 18 / 18 |  |
 | linebreak | yes | 18 / 18 |  |
 | lists-deep | yes | 24 / 24 |  |
 | lists-mixed | yes | 26 / 26 |  |

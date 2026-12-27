@@ -484,7 +484,10 @@ def functionHandler (key : String) : Option Handler :=
       | _ => htmlData value
     let named := (← settings).htmlIds && (c.funcName == "\\htmlId" || c.funcName == "\\htmlData")
     if !named && !(← isTrusted none) then untrustedCmd c.funcName c.token
-    else return .html (← curMode) .absent attributes (← argAt args 1).ordargument
+    else
+      for (key, _) in attributes do
+        unless validAttributeName key do perr s!"Invalid attribute name '{key}'"
+      return .html (← curMode) .absent attributes (← argAt args 1).ordargument
   | "\\html@mathml" => some fun _ _ args _ => do
     return .htmlmathml (← curMode) .absent (← argAt args 0).ordargument (← argAt args 1).ordargument
   | "\\includegraphics" => some fun _ c args opt => do
@@ -662,7 +665,6 @@ where
       | [_] => perr s!"\\htmlData key/value '{item}' missing equals sign"
       | k :: rest =>
         let key := "data-" ++ jsTrim k
-        unless validAttributeName key do perr s!"Invalid attribute name '{key}'"
         let v := "=".intercalate rest
         attrs := match attrs.findIdx? (·.1 == key) with
           | some j => attrs.setIfInBounds j (key, v)

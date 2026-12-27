@@ -53,9 +53,10 @@ def quote (s : String) : String := Id.run do
     else out := out.push c
   return out.push '"'
 
-/-- A number as text. Integers have no fraction part. Other numbers use Lean's notation. -/
+/-- A number as text. Integers have no fraction part. Other numbers use Lean's notation. A value
+that is not finite is `null`, as in JavaScript's `JSON.stringify`: JSON has no such number. -/
 def numText (x : Float) : String :=
-  if x.isNaN then "null"
+  if x.isNaN || x.isInf then "null"
   else if x == x.floor && x.abs < 1e15 then
     if x < 0 then "-" ++ toString (-x).toUInt64.toNat else toString x.toUInt64.toNat
   else toString x

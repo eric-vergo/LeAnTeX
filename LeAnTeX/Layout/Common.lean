@@ -266,25 +266,46 @@ def canCombine (prev next : Box) : Bool :=
     prev.style.sameAs next.style
 
 /-- Merges runs of symbols that can be combined (`tryCombineChars`). The texts are joined. The
-height and depth are the maxima. The italic correction is that of the last symbol. -/
+height and depth are the maxima. The italic correction is that of the last symbol. The time is
+linear in the texts. -/
 def tryCombineChars (xs : Array Box) : Array Box := Id.run do
+  let locs := fun (b : Box) =>
+    if b.charLocs.isEmpty then Array.replicate b.text.length b.loc else b.charLocs
   let mut out : Array Box := #[]
+  -- the run at the end: its box with the text of its first symbol, and what it joins when it has
+  -- more than one symbol
+  let mut run : Option Box := none
+  let mut more := false
+  let mut text := ""
+  let mut charLocs : Array OLoc := #[]
   for x in xs do
-    match out.back? with
+    match run with
     | some p =>
       if p.isSymbol && x.isSymbol && canCombine p x then
-        let kind := match p.kind with
-          | .symbol t f => .symbol (t ++ x.text) f
-          | k => k
-        let locs := fun (b : Box) =>
-          if b.charLocs.isEmpty then Array.replicate b.text.length b.loc else b.charLocs
-        let merged : Box :=
-          { p with kind, height := max p.height x.height, depth := max p.depth x.depth,
-                   italic := x.italic, charLocs := locs p ++ locs x }
-        out := out.pop.push merged
-      else out := out.push x
-    | none => out := out.push x
+        if !more then
+          more := true
+          text := p.text
+          charLocs := locs p
+        text := text ++ x.text
+        charLocs := charLocs ++ locs x
+        run := some { p with height := max p.height x.height, depth := max p.depth x.depth,
+                             italic := x.italic }
+      else
+        out := out.push (if more then joined p text charLocs else p)
+        run := some x
+        more := false
+        text := ""
+        charLocs := #[]
+    | none => run := some x
+  if let some p := run then out := out.push (if more then joined p text charLocs else p)
   return out
+where
+  /-- A symbol with the text and the locations of its run. -/
+  joined (p : Box) (text : String) (charLocs : Array OLoc) : Box :=
+    let kind := match p.kind with
+      | .symbol _ f => .symbol text f
+      | k => k
+    { p with kind, charLocs }
 
 /-- A span with classes, children, the classes and color of the options, and a style
 (`makeSpan`). The span is sized from its children. -/

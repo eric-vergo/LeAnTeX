@@ -77,12 +77,18 @@ The work has a limit:
 * the input can have at most `Params.maxNodes` nodes
 * the active list can have at most `Params.maxActive` breakpoints
 * all passes together can take at most `Params.maxWork` steps. A step is a visit of an active
-  breakpoint. An insertion or removal counts as the length of the list.
+  breakpoint. An insertion or removal counts as the length of the list. With
+  `Params.forcedOnly`, a step is a node.
 
 If the work goes past any of these limits, `breakParagraph` returns an error that names the
-limit. Thus the work of a paragraph is at most `maxWork` plus a constant times its number of
-nodes, for all parameters. Without the step budget, a paragraph with `\tolerance=10000` and a
-wide `\hsize` keeps thousands of breakpoints active. Then its work grows with their product.
+limit. A pass stops at the step that goes past the budget. Outside these steps, a pass does a
+constant amount of work for each node, the nodes of the discretionary texts included: the start of
+the line after each break comes from one backward pass over the list (`keptTable`). Thus the
+work of a paragraph is at most `maxWork` plus a constant times its number of nodes, for all
+parameters. The number of steps of each result is at most `maxWork` (`breakParagraph_work` in
+`LeAnTeX.Text.Proofs`). The constant for each node comes from the reading of the program. Without
+the step budget, a paragraph with `\tolerance=10000` and a wide `\hsize` keeps thousands of
+breakpoints active. Then its work grows with their product.
 
 ## References
 
@@ -272,14 +278,25 @@ def legalBreak (items : Array HNode) (i : Nat) : Bool :=
   legalAt items i (i > 0 && (items[i - 1]?.map precedesBreak).getD false) true
 
 /-- The first index at or after `j` that holds a node that is not dropped at the start of a
-line. If there is no such index, the result is the size of the list. -/
-def firstKept (items : Array HNode) (j : Nat) : Nat := Id.run do
-  let mut k := j
-  for _ in [j:items.size] do
-    match items[k]? with
-    | some n => if n.discardable then k := k + 1 else break
-    | none => break
-  return k
+line. If there is no such index, the result is the size of the list, or `j` past the end. -/
+def firstKept (items : Array HNode) (j : Nat) : Nat :=
+  if h : j < items.size then
+    if items[j].discardable then firstKept items (j + 1) else j
+  else j
+termination_by items.size - j
+
+/-- The loop of `keptTable`, from node `k` back to the first node. `next` is the first kept
+index at or after `k`, and `acc` holds the first kept indices from the end back to `k`. -/
+def keptGo (items : Array HNode) : (k next : Nat) → Array Nat → Array Nat
+  | 0, _, acc => acc
+  | k + 1, next, acc =>
+    let next := if (items[k]?.map HNode.discardable).getD false then next else k
+    keptGo items k next (acc.push next)
+
+/-- `firstKept items j` for each `j` up to the size of the list, from one backward pass: the
+time is linear in the list (`keptTable_getElem?` in `LeAnTeX.Text.Proofs`). -/
+def keptTable (items : Array HNode) : Array Nat :=
+  (keptGo items items.size items.size #[items.size]).reverse
 
 namespace LineBreak
 
@@ -422,6 +439,8 @@ def tryBreak (ps : Pass) (s : State) (pi : Int) (hyph : Bool) (pos : Nat) (atEnd
   let fuel := 8 * (s.act.size + 2)
   for _ in [0:fuel] do
     s := { s with work := s.work + 1 }
+    -- `runPass` gives the error
+    if s.work > ps.p.maxWork then break
     let atLast := j ≥ s.act.size
     let l := (s.act[j]?.map (·.line)).getD 0
     if atLast || l > oldL then
@@ -465,11 +484,14 @@ def tryBreak (ps : Pass) (s : State) (pi : Int) (hyph : Bool) (pos : Nat) (atEnd
 
 /-- The result of one pass: the steps taken up to now (from `work`, the steps of the earlier
 passes). If the pass got to the end of the paragraph with breakpoints left, the result also has
-the active list after the final break. -/
-def runPass (ps : Pass) (items : Array HNode) (prefixes : Array Totals) (hyphenate : Bool)
+the active list after the final break. `prefixes` holds the totals before each node, and `kept`
+is `keptTable items`. -/
+def runPass (ps : Pass) (items : Array HNode) (prefixes : Array Totals) (kept : Array Nat)
+    (hyphenate : Bool)
     (work : Nat := 0) : Except BreakError (Nat × Option State) := Id.run do
   let n := items.size
   let pre := fun (i : Nat) => prefixes[i]?.getD default
+  let lineStart := fun (i : Nat) => pre (kept[i]?.getD n)
   let initial : Active :=
     { line := ps.p.prevGraf + 1, fitness := 2, hyphenated := false, total := 0,
       passive := none, start := {} }
@@ -482,12 +504,12 @@ def runPass (ps : Pass) (items : Array HNode) (prefixes : Array Totals) (hyphena
       match node with
       | .disc pen pr po _ _ =>
         let cur := pre i + { w := listWidth pr }
-        let start := if po.isEmpty then pre (firstKept items (i + 1))
+        let start := if po.isEmpty then lineStart (i + 1)
           else pre (i + 1) - { w := listWidth po }
         s := tryBreak ps s pen true i false cur start
       | _ =>
         let pen := match node with | .penalty p => p | _ => 0
-        s := tryBreak ps s pen false i false (pre i) (pre (firstKept items i))
+        s := tryBreak ps s pen false i false (pre i) (lineStart i)
       if s.overflow then return .error .tooManyActive
       if s.work > ps.p.maxWork then return .error (.tooMuchWork ps.p.maxWork)
     prevBreakable := precedesBreak node
@@ -578,6 +600,7 @@ def breakParagraphCore (items : Array HNode) (p : Params := {}) : Except BreakEr
   for n in nodes do
     acc := acc + Totals.ofNode n
     prefixes := prefixes.push acc
+  let kept := keptTable nodes
   let bg := Totals.ofGlue p.leftSkip.finiteShrink + Totals.ofGlue p.rightSkip.finiteShrink
   let (lastSpecial, firstWidth, secondWidth) :=
     if !p.parShape.isEmpty then
@@ -597,7 +620,7 @@ def breakParagraphCore (items : Array HNode) (p : Params := {}) : Except BreakEr
   let mut result : Option Breaks := none
   let mut work := 0
   for (num, ps, hyphenate) in passes do
-    let (w, r) ← runPass ps nodes prefixes hyphenate work
+    let (w, r) ← runPass ps nodes prefixes kept hyphenate work
     work := w
     match r with
     | none => pure ()
@@ -614,8 +637,10 @@ def breakParagraphCore (items : Array HNode) (p : Params := {}) : Except BreakEr
 horizontal list of the paragraph. Usually it ends with `\penalty10000` and `\parfillskip`. The
 breaks of the result are legal breakpoints of `items` (`legalBreak`) or the end, in increasing
 order. The last break is at the end (`checkBreaks`, proved in `LeAnTeX.Text.Proofs`). The
-result is an error for an input past the caps or for a malformed discretionary. -/
+steps of the result are at most `p.maxWork`. The result is an error for an input past the caps or
+for a malformed discretionary. -/
 def breakParagraph (items : Array HNode) (p : Params := {}) : Except BreakError Breaks :=
-  (breakParagraphCore items p).bind (checkBreaks items)
+  (breakParagraphCore items p).bind fun r =>
+    if r.work > p.maxWork then .error (.tooMuchWork p.maxWork) else checkBreaks items r
 
 end LeAnTeX.Text

@@ -16,6 +16,8 @@ open LeAnTeX.Text
 #print axioms breakParagraph_legal
 #print axioms breakParagraph_increasing
 #print axioms breakParagraph_ends
+#print axioms breakParagraph_work
+#print axioms keptTable_getElem?
 #print axioms points_minima
 #print axioms badness_le
 #print axioms lineRanges_first

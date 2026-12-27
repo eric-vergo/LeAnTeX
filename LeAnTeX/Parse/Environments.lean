@@ -149,18 +149,32 @@ where
     let sw ← getMacro "\\@eqnsw"
     let on := match sw with | some (.str "1") => true | _ => false
     return some (ts.push (.inl (o.autoTag == some true && on)))
-  /-- JavaScript's `parseFloat`: the longest decimal prefix after the leading spaces. -/
+  /-- JavaScript's `parseFloat`: the longest decimal prefix after the leading spaces, with its
+  exponent. It gives NaN for a text without a number, and also for `Infinity`. -/
   jsParseFloat (s : String) : Float :=
     let cs := s.toList.dropWhile isJsSpace
     let (sign, cs) := match cs with
       | '-' :: r => ("-", r) | '+' :: r => ("", r) | r => ("", r)
     let ip := cs.takeWhile Char.isDigit
     let rest := cs.dropWhile Char.isDigit
-    let fp := match rest with
-      | '.' :: r => r.takeWhile Char.isDigit
-      | _ => []
+    let (fp, rest) := match rest with
+      | '.' :: r => (r.takeWhile Char.isDigit, r.dropWhile Char.isDigit)
+      | r => ([], r)
     if ip.isEmpty && fp.isEmpty then 0.0 / 0.0
-    else decimalToFloat (sign ++ String.ofList ip ++ "." ++ String.ofList fp)
+    else
+      let exp : Int := match rest with
+        | c :: r =>
+          if c != 'e' && c != 'E' then 0
+          else match r with
+            | '-' :: r => -(digits r)
+            | '+' :: r => digits r
+            | r => digits r
+        | [] => 0
+      decimalToFloat (sign ++ String.ofList ip ++ "." ++ String.ofList fp) exp
+  /-- The value of the digits at the start of a text (0 for none), at most 10⁹. -/
+  digits (cs : List Char) : Int :=
+    ((cs.takeWhile Char.isDigit).foldl (init := 0) fun n c =>
+      min 1000000000 (n * 10 + (c.toNat - '0'.toNat)) : Nat)
 
 /-- Cells set in display style for environment names starting with `d`, else text style. -/
 private def dCellStyle (envName : String) : String :=

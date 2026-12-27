@@ -91,6 +91,8 @@ corpus/doc/inline-limits.tex
 corpus/doc/itemize.tex
 corpus/doc/label-heading.tex
 corpus/doc/lengths.tex
+corpus/doc/line-ends-amsmath.tex
+corpus/doc/line-ends.tex
 corpus/doc/linebreak.tex
 corpus/doc/lists-deep.tex
 corpus/doc/lists-mixed.tex
@@ -250,6 +252,8 @@ fixtures/doc/inline-limits.json
 fixtures/doc/itemize.json
 fixtures/doc/label-heading.json
 fixtures/doc/lengths.json
+fixtures/doc/line-ends-amsmath.json
+fixtures/doc/line-ends.json
 fixtures/doc/linebreak.json
 fixtures/doc/lists-deep.json
 fixtures/doc/lists-mixed.json

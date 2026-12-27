@@ -32,6 +32,8 @@ that makes the line as long as its line length.
 * `lineRanges`: the nodes of the input that each line takes, and the nodes that are dropped
   between lines.
 * `setLines`: the lines of a paragraph.
+* `Line.excess`: how far a line is overfull.
+* `lineOfNode`: the line that takes the vertical material made at each node.
 -/
 
 namespace LeAnTeX.Text
@@ -104,6 +106,16 @@ def measure (nodes : Array HNode) : Int × Array Int × Array Int × Int × Int 
       | _ => (max h n.height, max d n.depth)
     (w + n.width, st, sh, h, d)
 
+/-- How far a line is overfull, as TeX's `hpack` reports it: its natural width less its length and
+less its total shrink. The result is 0 for a line that fits, or that has infinite shrink. TeX
+reports only an excess above `\hfuzz`. This is the exact excess. -/
+def Line.excess (l : Line) : Int :=
+  if l.natural ≤ l.width then 0
+  else
+    let (_, _, shrink, _, _) := measure l.nodes
+    if shrink.any (· != 0) (start := 1) then 0
+    else max 0 (l.natural - l.width - shrink[0]?.getD 0)
+
 /-- `pruneFrom` with at most `fuel` steps. -/
 def pruneGo (items : Array HNode) (stop : Nat) : Nat → Nat → Nat
   | 0, k => k
@@ -136,6 +148,19 @@ def lineRanges (items : Array HNode) (breaks : Array Nat) : Array (Nat × Nat) :
       | 0 => 0
       | j + 1 => nextStart items (breaks[j]?.getD 0) breaks[k],
      breaks[k])
+
+/-- For each position in the list up to the last break, the line that takes the vertical material
+made before that node. This is the first line whose break is at or after the node. A break removes
+glue and penalties from the start of the next line. Material made in them goes with the line before,
+as LuaTeX moves a `\vadjust` there. `ranges` comes from `lineRanges`. The time is linear in the
+list. -/
+def lineOfNode (ranges : Array (Nat × Nat)) : Array Nat := Id.run do
+  let mut out := #[]
+  for h : k in [0:ranges.size] do
+    let (a, b) := ranges[k]
+    for i in [out.size:b + 1] do
+      out := out.push (if k > 0 && i < a then k - 1 else k)
+  return out
 
 /-- The lines of a paragraph broken at `breaks` (from `breakParagraph`), with their glue set
 for their lengths. -/

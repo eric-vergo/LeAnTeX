@@ -34,9 +34,9 @@ What LeAnTeX does today, and what comes next.
   own `maxTokens` (20000 by default, `defaultMaxTokens`; KaTeX has no such limit) bounds the
   tokens all macro expansions produce together and, fifty times over, the tokens read as
   arguments (an argument inside others is read once per level); `maxNesting` (1000 by
-  default) bounds the nesting of groups, arguments and environments, and with it the parser's
-  recursion. Past either, an error. These budget the expansion and the nesting; they are not a
-  bound on the cost of every later stage (`docs/text.md`, *Bounds*).
+  default) bounds the nesting of groups, arguments, environments and the accents on one letter,
+  and with it the parser's recursion. Past either, an error. These budget the expansion and the
+  nesting; they are not a bound on the cost of every later stage (`docs/text.md`, *Bounds*).
 - Box tree JSON (`Layout/BoxJson.lean`): total, by well-founded recursion. `partial` remains in
   the parse stage, `Json.lean` and `Parse/NodeJson.lean` (`docs/layout.md`, *Termination*).
 - Speed, 10 × 10 matrix (`lake exe leantex-test --bench-matrix`), in processor cycles on one
@@ -56,7 +56,8 @@ What LeAnTeX does today, and what comes next.
   hyphenation points of the 1,691 words; for all 174 paragraphs the breaks, total demerits, line
   lengths, natural widths and glue settings from TeX's item lists; and the front end gives TeX's
   item lists, lines and paragraph boxes from the corpus source. Theorems: legal and increasing
-  breaks (checked by the line breaker on its result, so true by construction), the lines'
+  breaks and at most the budgeted steps (checked by the line breaker on its result, so true by
+  construction), the lines'
   nodes are the input's without the dropped ones, hyphen minima, the badness bound. `lake exe leantex-typeset` with goldens in `fixtures/typeset/`.
 - OpenType reader (`LeAnTeX/OpenType*`, `docs/opentype.md`): every table listed there; outlines
   as `LeAnTeX.Path Int` and as display-list path items. Checked against fontTools on every glyph

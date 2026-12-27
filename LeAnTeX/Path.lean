@@ -7,7 +7,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 # Paths
 
 Outlines as sequences of moves, lines, quadratic and cubic Béziers and closes, over any
-coordinate type. Glyph outlines from fonts (`LeAnTeX.Font`) are paths with exact fixed-point
+coordinate type. Glyph outlines from fonts (`LeAnTeX.OpenType`) are paths with exact fixed-point
 coordinates (`Int`, in 1/65536 of a font unit). `Path.svgData` writes a path as SVG path data.
 The `Item.path` items of the display list carry this form.
 
