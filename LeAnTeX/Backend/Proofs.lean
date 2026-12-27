@@ -143,10 +143,11 @@ theorem escape_amp (s : String) (pre post : List Char)
 example : (escape "a&b").toList = ['a'] ++ '&' :: ['a', 'm', 'p', ';', 'b'] := by
   simp [escape, escapeList, escapeChar, xmlChar]
 
-/-- Each digit character is safe on a terminal. -/
-theorem terminalUnsafe_digitChar (n : Nat) : terminalUnsafe (Nat.digitChar n) = false := by
+/-- Each digit character, written with a capital letter, is safe on a terminal. -/
+theorem terminalUnsafe_digitChar (n : Nat) :
+    terminalUnsafe (Nat.digitChar n).toUpper = false := by
   by_cases h : n < 16
-  · exact (by decide : ∀ k : Fin 16, terminalUnsafe (Nat.digitChar k) = false) ⟨n, h⟩
+  · exact (by decide : ∀ k : Fin 16, terminalUnsafe (Nat.digitChar k).toUpper = false) ⟨n, h⟩
   · unfold Nat.digitChar
     repeat rw [ite_eq_right (by omega)]
     decide
@@ -169,8 +170,9 @@ theorem terminalText_safe (s : String) (c : Char) (h : c ∈ (terminalText s).to
   simp only [terminalText, String.toList_ofList, List.mem_flatMap, terminalChar] at h
   obtain ⟨d, -, h⟩ := h
   split at h
-  · simp only [List.mem_cons, List.mem_append, List.mem_replicate, List.not_mem_nil, or_false] at h
-    rcases h with rfl | rfl | rfl | (⟨-, rfl⟩ | h) | rfl
+  · simp only [List.mem_cons, List.mem_append, List.mem_replicate, List.not_mem_nil, or_false,
+      List.mem_map] at h
+    rcases h with rfl | rfl | rfl | (⟨-, rfl⟩ | ⟨e, h, rfl⟩) | rfl
     · decide
     · decide
     · decide

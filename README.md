@@ -222,7 +222,7 @@ ends' checks compare `examples/` byte for byte (`--update-examples` rewrites the
 It checks the built-in fonts (`LeAnTeXFonts`) against the font files and the manifest, runs
 `leantex-embed` on wrong font folders, and typesets 2,674 labels (the formulas of four corpora
 and some texts) with the fonts from files and with the built-in fonts: the boxes, the display
-lists, the SVG pictures and the pieces agree. 2,330 of the 2,674 are set; the others are errors
+lists, the SVG pictures and the pieces agree. 2,329 of the 2,674 are set; the others are errors
 with both. The invariants of the pieces hold for
 each label that is set and for 400 generated formulas (`LeAnTeXTest/PureChecks.lean`).
 It checks what a program that depends on LeAnTeX gets (`LeAnTeXTest/ConsumerChecks.lean`;

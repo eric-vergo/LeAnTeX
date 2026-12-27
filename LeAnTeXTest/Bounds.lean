@@ -249,7 +249,7 @@ def cases : Array Case := #[
     exe := "leantex-render", args := #["--document", "--fonts", fontDir, "@/root.tex", "@/o3"],
     files := fun _ => #[("root.tex", ("\\documentclass{article}\\begin{document}$" ++
       rep "\\sqrt[3]{" 12 ++ "x" ++ rep "}" 12 ++ "$\\end{document}").toUTF8)],
-    status := 0, expect := "pages" },
+    status := 0, expect := "1 page," },
   { name := "TeX-rule layout: a paragraph of 3000 breakable formulas in linear time",
     exe := "leantex-render", args := #["--document", "--fonts", fontDir, "@/inl.tex", "@/o4"],
     files := fun _ => #[("inl.tex", ("\\documentclass{article}\\begin{document}" ++

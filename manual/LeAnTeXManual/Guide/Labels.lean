@@ -299,7 +299,7 @@ generated formulas, not proved:
 * The names of one label are different from each other.
 * The names do not depend on the fonts.
 
-How a name changes when you change the label:
+How a name changes when you change the label (also tested, not proved):
 
 * A tag changes only if a piece before it gets the same tag. A tag never changes the name of a
   different piece.

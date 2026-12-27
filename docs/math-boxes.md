@@ -230,8 +230,8 @@ and moved so that its ink fills the ink box of TeX's character
 radicals, delimiters and arrows join, and accents, large operators and the `\big` sizes have TeX's
 size at every design size.
 
-A symbol that the math font does not have is never left out in silence. The TeX-rule layout refuses
-the formula, and the warning names the command. Differences of shape remain in a few symbols: the
+If the math font does not have a symbol, the TeX-rule layout refuses the formula, and the warning
+names the command. Differences of shape remain in a few symbols: the
 bar of `\hbar`, the slash of `\oslash`, the weight of `\diagup` and `\diagdown`, and the Fraktur
 forms of `\Re` and `\Im`.
 

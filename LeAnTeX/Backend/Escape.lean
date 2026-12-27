@@ -170,7 +170,7 @@ def terminalUnsafe (c : Char) : Bool :=
 /-- One character, as `terminalText` writes it. -/
 def terminalChar (c : Char) : List Char :=
   if terminalUnsafe c then
-    let digits := Nat.toDigits 16 c.toNat
+    let digits := (Nat.toDigits 16 c.toNat).map Char.toUpper
     '<' :: 'U' :: '+' :: (List.replicate (4 - digits.length) '0' ++ digits ++ ['>'])
   else [c]
 

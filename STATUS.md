@@ -88,7 +88,7 @@ What LeAnTeX does today, and what comes next.
   that follow the source (each symbol a leaf, a number a group) with ids of three kinds (tag from
   `\htmlId`, source text with its number, tree position), boxes and outlines in sp, lookups and the
   matching of two labels. Checked by `lake test` (`LeAnTeXTest/PureChecks.lean`): files and
-  built-in fonts give the same result on 2,674 labels (2,330 set, the others errors with both), and
+  built-in fonts give the same result on 2,674 labels (2,329 set, the others errors with both), and
   the invariants of the pieces hold on each that is set and on 400 generated formulas. Not proved.
 - Back ends (`LeAnTeX/Backend*`, `docs/back-ends.md`): SVG with glyphs as outlines defined once,
   HTML with text runs at TeX's positions in the web fonts and formulas as inline SVG;

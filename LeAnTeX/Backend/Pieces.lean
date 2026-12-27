@@ -114,7 +114,8 @@ number has the path of its first digit, `+` and the number of its other digits. 
 the second and later formulas of a label start with `f1:`, `f2:`, …. A glyph of the text
 outside formulas has the path `t` and its index among such items.
 
-What is stable, and what an edit changes:
+What is stable, and what an edit changes (checked by the tests on labels and on generated
+formulas, not proved):
 
 * The ids are a function of the text of the label and its style. The same label gives the same
   ids, in each run and on each machine. They do not depend on the fonts.
