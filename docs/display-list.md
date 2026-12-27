@@ -29,7 +29,9 @@ Item := glyph (face : Face) (char : Char) (x y size : Em) (exact shadow : Bool)
              (clip : Option (Em × Em × Em × Em)) (color) (source)
 Face := { family : String, bold italic : Bool,       -- Face.name = "Main-Regular", …
           font : Option String,                       -- a text glyph's font file
-          slant : Int, smallCaps : Bool }             -- a text glyph's slant, small capitals
+          slant : Int, smallCaps : Bool,              -- a text glyph's slant, small capitals
+          fit : Option GlyphFit }                     -- where the ink of a TeX symbol is
+GlyphFit := { left bottom right top : Int, part : Option Nat, feature : String }
 Formula := { start stop : Nat, x y width height depth : Em, source : String, display : Bool }
 Region := { x y width height depth : Em, source : Nat × Nat }
 Part := { x width : Em, line : Nat, tag : Bool }
@@ -185,6 +187,8 @@ use (their defaults leave formulas as they were):
   character maps to is drawn as its outline, a path item. `Face.slant` (thousandths of the
   height, 250 for New Computer Modern's slanted shape) is a slant the back end draws onto the
   glyph; `Face.smallCaps` says the glyph is the font's small capital of the character (`smcp`).
+  `Face.fit` is set for a symbol of the TeX-rule layout: the rectangle that its ink fills, in
+  thousandths of the size, with the piece of a glyph assembly or the OpenType feature that draws it.
 - `formulas` lists the formulas of the text: the range of items each drew, its box in its line
   and the alternative in `Formula.source`. The first part holds normalized parser input or
   visible TeX reconstructed after expansion. Continuations have an empty alternative.

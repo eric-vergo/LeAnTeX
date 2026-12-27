@@ -4,8 +4,8 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import LeAnTeX.TeXMath.Font
 import LeAnTeX.TeXMath.Data.Glyphs
+import LeAnTeX.TeXMath.Data.MathCodes
 import LeAnTeX.Layout.Display
-import LeAnTeX.Layout.Metrics
 
 /-!
 # Drawings of the boxes of the TeX-rule layout
@@ -20,16 +20,19 @@ follows:
 
 * A character of a metric font is drawn with the glyph of New Computer Modern Math
   (`NewCMMath-Book.otf`) that shows the same symbol (`LeAnTeX.TeXMath.Data.Glyphs`). It is at
-  the position and size that the metrics of TeX give it.
-* A `cmex` size variant is drawn through the `Size1`–`Size4` faces of the back ends (the `MATH`
-  variants of the math font).
+  the position and size that the metrics of TeX give it. If it is not a letter or a digit, it is
+  fitted to the ink box of TeX's character (`LeAnTeX.GlyphFit`).
 * A character of an OpenType text font is drawn with that font.
 
 The drawing is a choice of shapes, not of positions: each box keeps the dimensions of TeX.
+A list can have a character that no glyph shows, and a formula can ask for a character that its
+font does not have. `drawFault` finds both. A caller must not draw such a list, because the reader
+of the drawing cannot see that something is missing.
 
 ## Main definitions
 
 * `drawFont`: the face and character that draw a character of a font.
+* `drawFault`: why a list must not be drawn, if there is a reason.
 * `itemsOf`: the items of a list at a position.
 * `displayListOf`: the list of a formula as a display list in em of its size.
 -/
@@ -42,44 +45,47 @@ open LeAnTeX.Text (GlueSet)
 def mathDrawFont : String := "NewCMMath-Book.otf"
 
 /-- The face and character that draw a character of a font. For a metric font, they come from
-`Data.Glyphs.unicodeOf`. A character of an OpenType font is drawn as itself in that font. -/
+`Data.Glyphs`, with the place of the ink. A character of an OpenType font is drawn as itself in
+that font. -/
 def drawFont (f : MathFont) (code : Nat) : Option (Face × Char) :=
   match f with
   | .tfm t =>
-    match Data.largeOf t.name code with
-    | some (face, u) =>
-      -- a size variant: the back end's KaTeX `Size` faces pick the math font's variant
-      if face.isEmpty then some ({ font := some mathDrawFont, family := mathDrawFont }, u)
-      else some ({ family := face }, u)
-    | none =>
-      (Data.unicodeOf t.name code).map fun u =>
-        ({ font := some mathDrawFont, family := mathDrawFont }, u)
+    (Data.unicodeOf t.name code).map fun u =>
+      ({ font := some mathDrawFont, family := mathDrawFont, fit := Data.fitOf t.name code }, u)
   | .otf t =>
     some ({ font := some t.info.name, family := t.info.name, slant := t.info.slant,
             smallCaps := t.info.smallCaps }, Char.ofNat code)
 
-/-- How far to the right of its place a character of a metric font goes, when it is drawn as
-`u` in the math font. The slash of `\not` is character 54 of `cmsy`, drawn as the combining
-long solidus U+0338. In the font of TeX, this slash has no width. Its ink is over the relation
-to its right, centered 0.389 em to the right of the origin. But the combining solidus
-of the math font is centered 0.2635 em to the left of its origin. Thus the slash moves 0.653 em
-of the size. For each other character, the result is 0. -/
-def combiningShift (u : Char) (size : Int) : Int :=
-  if u.toNat == 0x0338 then Em.roundDiv (653 * size) 1000 else 0
+/-- The characters of a list that `drawFont` has no glyph for, as the name of the font and the
+code. Boxes nested deeper than `fuel` are left out. -/
+def undrawn (fs : Families) : Nat → Array Node → Array (String × Nat)
+  | 0, _ => #[]
+  | fuel + 1, l => l.foldl (init := #[]) fun out n =>
+    match n with
+    | .char f c .. =>
+      match fs.fonts[f]? with
+      | some font => if (drawFont font c).isSome then out else out.push (font.name, c)
+      | none => out.push ("font " ++ toString f, c)
+    | .box _ _ _ _ _ _ l => out ++ undrawn fs fuel l
+    | _ => out
 
-/-- The baseline of a `cmex` character drawn through a `Size` face. The glyph of that face is
-centered on the box that the metrics of TeX give the character (baseline `base`, height `h`,
-depth `d`). The metrics of KaTeX give the height and depth of the glyph. This centering is
-necessary because the size variants of the math font stand on the axis, but the variants of
-`cmex` hang from the baseline. -/
-def sizeVariantBaseline (face : Face) (u : Char) (size base h d : Int) : Int :=
-  match LeAnTeX.charMetrics u.toString face.katexName .math with
-  | some m =>
-    let hk := Em.roundDiv (m.height.raw * size) Em.unit
-    let dk := Em.roundDiv (m.depth.raw * size) Em.unit
-    let centre := base + (d - h) / 2
-    centre + (hk - dk) / 2
-  | none => base
+/-- The command that gives character `slot` of the metric file `font`, if there is one. -/
+def commandOf (font : String) (slot : Nat) : Option String :=
+  let fam := match Data.tableFamily font with
+    | "cmmi" => 1 | "cmsy" => 2 | "cmex" => 3 | "msam" => 4 | "msbm" => 5 | "cmr" => 6 | _ => 16
+  ((Data.mathChars.find? fun (_, _, f, s) => f == fam && s == slot).map (·.1)).orElse fun _ =>
+    (Data.delimiters.find? fun (_, _, f, s, f', s') =>
+      f == fam && s == slot || f' == fam && s' == slot).map (·.1)
+
+/-- Why the list `l` of a formula must not be drawn: a character that no glyph shows, or a
+character that its font does not have (`warnings`, `LeAnTeX.TeXMath.St.warnings`). The message
+names the command if there is one. The result is `none` for a list that can be drawn. -/
+def drawFault (fs : Families) (l : Array Node) (warnings : Array String) : Option String :=
+  match (undrawn fs 400 l)[0]? with
+  | some (font, c) =>
+    some s!"not supported by the TeX-rule layout: {(commandOf font c).getD "a symbol"}, which the \
+      math font does not have (character {c} of {font})"
+  | none => warnings[0]?
 
 /-- A float rounded to the nearest integer, in the range ±2³⁰ (the glue bound of TeX). -/
 def roundGlueFloat (v : Float) : Int :=
@@ -128,10 +134,7 @@ def itemsOf (fs : Families) : Nat → Bool → Array Node → GlueSet → Int �
         if let some font := fs.fonts[f]? then
           if let some (face, u) := drawFont font c then
             let base := if vertical then cy + h else cy
-            let base := if face.font.isSome then base
-              else sizeVariantBaseline face u font.size base h d
-            let gx := cx + (if face.font.isSome then combiningShift u font.size else 0)
-            out := out.push (.glyph face u ⟨gx⟩ ⟨base⟩ ⟨font.size⟩ true false none none)
+            out := out.push (.glyph face u ⟨cx⟩ ⟨base⟩ ⟨font.size⟩ true false none none)
         if vertical then cy := cy + h + d else cx := cx + w
       | .glyph f c _ w h d =>
         if let some font := fs.fonts[f]? then

@@ -641,29 +641,31 @@ def itemShape (fs : FontSet) (it : Item) (em lx ly : Int) (mirrored : Bool) :
   | .glyph face c x y size _ shadow col _ =>
     let s := sp size
     let (ox, oy) := (lx + sp x, ly + sp y)
-    let drawn : Option (Path Int × Int) := do
-      let r ← fs.resolve face c
-      let f ← fs.fonts[r.font]?
-      let p ← (f.outline r.glyph).toOption
-      return (p, f.unitsPerEm)
-    match drawn with
-    | none => (.glyph, notdefOutline ox oy s, none, col)
-    | some (p, upem) =>
-      let pl := fs.placement face c
-      let dx := (if shadow then Em.roundDiv (s * 2) 100 else 0) + Em.roundDiv (pl.dx * s) upem
-      let dy := (if shadow then Em.roundDiv s 100 else 0) - Em.roundDiv (pl.dy * s) upem
-      let den := 65536 * upem * 1000
-      let sign : Int := if mirrored then -1 else 1
-      let pt := fun (q : Point Int) =>
-        (⟨ox + dx + Em.roundDiv (sign * q.x * s * 1000 + face.slant * q.y * s) den,
-          oy + dy - Em.roundDiv (q.y * s * pl.yScale) den⟩ : Point Int)
-      let out : Path Int := ⟨p.cmds.map fun
-        | .move q => .move (pt q)
-        | .line q => .line (pt q)
-        | .quad a q => .quad (pt a) (pt q)
-        | .cubic a b q => .cubic (pt a) (pt b) (pt q)
-        | .close => .close⟩
-      (.glyph, out, none, col)
+    let outlines : Option (Array (Path Int × Int × FontSet.Placement)) :=
+      (fs.drawn face c).mapM fun (r, pl) => do
+        let f ← fs.fonts[r.font]?
+        let p ← (f.outline r.glyph).toOption
+        return (p, (f.unitsPerEm : Int), pl)
+    match outlines with
+    | none | some #[] => (.glyph, notdefOutline ox oy s, none, col)
+    | some glyphs =>
+      let cmds := glyphs.flatMap fun (p, upem, pl) =>
+        let sign : Int := if mirrored then -1 else 1
+        let dx := (if shadow then Em.roundDiv (s * 2) 100 else 0) +
+          sign * Em.roundDiv (pl.dx * s) (65536 * upem)
+        let dy := (if shadow then Em.roundDiv s 100 else 0) -
+          Em.roundDiv (pl.dy * s) (65536 * upem)
+        let den := 65536 * upem * 1000000
+        let pt := fun (q : Point Int) =>
+          (⟨ox + dx + Em.roundDiv (sign * q.x * s * pl.xScale + face.slant * q.y * s * 1000) den,
+            oy + dy - Em.roundDiv (q.y * s * pl.yScale) den⟩ : Point Int)
+        p.cmds.map fun
+          | .move q => .move (pt q)
+          | .line q => .line (pt q)
+          | .quad a q => .quad (pt a) (pt q)
+          | .cubic a b q => .cubic (pt a) (pt b) (pt q)
+          | .close => .close
+      (.glyph, ⟨cmds⟩, none, col)
   | .rule x y w h col _ => (.rule, rectPath (lx + sp x) (ly + sp y) (sp w) (sp h), none, col)
   | .path data vb par x y w h clip col _ =>
     let (px, py, pw, ph) := (lx + sp x, ly + sp y, sp w, sp h)

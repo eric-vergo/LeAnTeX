@@ -215,33 +215,35 @@ def pictureParts (fs : FontSet) (dl : DisplayList) (opts : SvgOptions) :
       let some it := dl.items[i]? | continue
       match it with
       | .glyph face c x y size _ shadow col _ =>
-        let some r := fs.resolve face c | do
+        let glyphs := fs.drawn face c
+        let s := sp size
+        if glyphs.isEmpty then
           -- a character no font has: the missing-glyph box, never nothing
-          let s := sp size
           let k := fixed s (65536 * 1000) 6
           let m := s!"{k} 0 0 {k} {ptText (lx + sp x)} {ptText (ly + sp y)}"
           body := body.push (.inl { ref := notdefId opts, matrix := m, fill := col })
-        let id ← match index[r]? with
-          | some id => pure id
-          | none =>
-            let fi := (fontIds[r.font]?).getD fontIds.size
-            fontIds := fontIds.insert r.font fi
-            let id := s!"{cssIdent opts.idPrefix}{fi}-{r.glyph}"
-            index := index.insert r id
-            order := order.push r
-            pure id
-        let s := sp size
-        let upem : Int := ((fs.fonts[r.font]?).map (·.unitsPerEm)).getD 1000
-        let (dx, dy) := if shadow then (Em.roundDiv (s * 2) 100, Em.roundDiv s 100) else (0, 0)
-        let pl := fs.placement face c
-        let dx := dx + Em.roundDiv (pl.dx * s) upem
-        let dy := dy - Em.roundDiv (pl.dy * s) upem
-        let k := fixed s (65536 * upem) 6
-        let ky := fixed (s * pl.yScale) (65536 * upem * 1000) 6
-        let a := if mirroredAt dl i then "-" ++ k else k
-        let c := fixed (-(face.slant * s)) (1000 * 65536 * upem) 6
-        let m := s!"{a} 0 {c} {ky} {ptText (lx + sp x + dx)} {ptText (ly + sp y + dy)}"
-        body := body.push (.inl { ref := id, matrix := m, fill := col })
+        for (r, pl) in glyphs do
+          let id ← match index[r]? with
+            | some id => pure id
+            | none =>
+              let fi := (fontIds[r.font]?).getD fontIds.size
+              fontIds := fontIds.insert r.font fi
+              let id := s!"{cssIdent opts.idPrefix}{fi}-{r.glyph}"
+              index := index.insert r id
+              order := order.push r
+              pure id
+          let upem : Int := ((fs.fonts[r.font]?).map (·.unitsPerEm)).getD 1000
+          let (dx, dy) := if shadow then (Em.roundDiv (s * 2) 100, Em.roundDiv s 100) else (0, 0)
+          let mirrored := mirroredAt dl i
+          let across := Em.roundDiv (pl.dx * s) (65536 * upem)
+          let dx := dx + (if mirrored then -across else across)
+          let dy := dy - Em.roundDiv (pl.dy * s) (65536 * upem)
+          let kx := fixed (s * pl.xScale) (65536 * upem * 1000000) 6
+          let ky := fixed (s * pl.yScale) (65536 * upem * 1000000) 6
+          let a := if mirrored then "-" ++ kx else kx
+          let c := fixed (-(face.slant * s)) (1000 * 65536 * upem) 6
+          let m := s!"{a} 0 {c} {ky} {ptText (lx + sp x + dx)} {ptText (ly + sp y + dy)}"
+          body := body.push (.inl { ref := id, matrix := m, fill := col })
       | .rule x y w h col _ =>
         body := body.push (.inr s!"<rect{attr "x" (ptText (lx + sp x))}\
           {attr "y" (ptText (ly + sp y))}{attr "width" (ptText (sp w))}\
