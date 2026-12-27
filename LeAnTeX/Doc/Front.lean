@@ -18,8 +18,9 @@ layer. The entry points are:
   pages. The front end runs until the labels, the uses of the page counter and the table of
   contents do not change, at most `maxPasses` times. If they still change in the last pass, the
   result says so (`DocResult.stable` and a warning). These passes are LaTeX's repeated runs,
-  without files: each pass gets the answers of the previous pass. Each pass builds the pages with TeX's page builder and LaTeX's
-  output routine (`LeAnTeX.Doc.PageBuilder`, `LeAnTeX.Doc.Output`).
+  without files: each pass gets the answers of the previous pass. Each pass builds the pages with
+  TeX's page builder and LaTeX's output routine (`LeAnTeX.Doc.PageBuilder`,
+  `LeAnTeX.Doc.Output`).
 
 ## Main definitions
 
@@ -172,14 +173,24 @@ private def definedName? (input : Array Tok) : Option String := Id.run do
   return none
 
 /-- The error of a source with undefined names, which takes the place of any later error `e`. It
-is the message and position of the first name, and it lists the others. With no undefined name,
-it is `e`. -/
-private def afterUndefined {α : Type} (e : TypesetError) : M α := do
+is the message and position of the first of the names `names`, and it lists the others. With no
+undefined name, it is `e`. -/
+private def afterUndefined (names : Array (String × Nat)) (e : TypesetError) : TypesetError :=
+  match names[0]? with
+  | none => e
+  | some (msg, pos) =>
+    let others := (names.extract 1 names.size).toList.map fun (m, p) => s!"{m} at character {p}"
+    if others.isEmpty then { message := msg, pos }
+    else { message := s!"{msg} (also: {"; ".intercalate others})", pos }
+
+/-- Executes a token (`step`). An error becomes the error of the undefined names before it. The
+handler gets those names only: with the whole state in it, each list of the state would have two
+owners, and every token would copy the lists that it changes. -/
+private def stepOrUndefined (t : Tok) : M Unit := do
   let names := (← docSt).undefinedNames
-  let some (msg, pos) := names[0]? | throw e
-  let others := (names.extract 1 names.size).toList.map fun (m, p) => s!"{m} at character {p}"
-  if others.isEmpty then throw { message := msg, pos }
-  throw { message := s!"{msg} (also: {"; ".intercalate others})", pos }
+  fun env st => match step t env st with
+    | .ok r => .ok r
+    | .error e => .error (afterUndefined names e)
 
 /-- Information from one pass. Retain no macro bodies. -/
 private structure Trace where
@@ -200,23 +211,23 @@ private def processCore (tokens : Array Tok) : M Trace := do
     match ← next? with
     | none => break
     | some t =>
-      let step := fun (t : Tok) => tryCatch (step t) afterUndefined
       if !tokens.isEmpty && (t.isCs "def" || t.isCs "newcommand" ||
           t.isCs "renewcommand" || t.isCs "providecommand") then
         let name? := definedName? (← get).input
-        step t
+        stepOrUndefined t
         if let some name := name? then
           masked := masked.insert name
       else if tokens.isEmpty || !(t.isChar '$' 3 || t.isCs "[" || t.isCs "(" || t.isCs "begin") then
-        step t
+        stepOrUndefined t
       else
         let before := (← get).input.size + 1
         let macros := (← vars).macros
-        step t
+        stepOrUndefined t
         let after := (← get).input.size
         if let some span := formulaSpan? tokens t before after macros cfg.math.macros then
           spans := spans.push span
-  if !(← docSt).undefinedNames.isEmpty then afterUndefined { message := "" }
+  let names := (← docSt).undefinedNames
+  if !names.isEmpty then throw (afterUndefined names { message := "" })
   if !(← get).input.isEmpty then fail "internal: the token budget ran out"
   if !(← get).boxes.isEmpty then fail "Missing } inserted (a box is not closed)"
   if !(← get).nest.isEmpty then fail "Missing } inserted (a footnote or float is not closed)"
