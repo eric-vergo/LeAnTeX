@@ -538,7 +538,37 @@ def mathMLChecks : Array (String × Bool) :=
       has (m "\\underbrace{a}_{b}") "<munder><mrow><munder>"),
     ("mathml: a formula inside text", has (m "\\text{a $\\frac{b}{c}$}") "<mfrac>"),
     ("mathml: an operator name with an accent under it",
-      has (m "\\varinjlim_{a}") "<mi>l</mi><mi>i</mi><mi>m</mi>")]
+      has (m "\\varinjlim_{a}") "<mi>l</mi><mi>i</mi><mi>m</mi>"),
+    ("mathml: hyphens, dashes and quotation marks in text",
+      has (m "\\text{well-known}") "<mtext>well-known</mtext>" &&
+        has (m "\\operatorname{ess-sup}") "<mi>ess-sup</mi>" &&
+        has (m "\\text{a--b --- ``r''}") "<mtext>a–b — “r”</mtext>" &&
+        has (m "\\texttt{a--b}") "<mtext>a--b</mtext>"),
+    ("mathml: letters with accents and special letters in text",
+      has (m "\\text{Poincaré, \\v{C}ech, Erd\\H{o}s, gar\\c con, na\\\"\\i ve, \\ss\\ae\\o}")
+          "<mtext>Poincaré, Čech, Erdős, garçon, naïve, ßæø</mtext>" &&
+        has (m "\\text{x \\textbf{b\\'e} $y$}") "<mtext>x bé </mtext>"),
+    ("mathml: \\not is in the relation that it negates",
+      [("a\\not\\in B", "<mo>∉</mo>"), ("a\\not= b", "<mo>≠</mo>"),
+        ("a\\not\\subset B", "<mo>⊄</mo>"), ("a\\not\\equiv b", "<mo>≢</mo>"),
+        ("a\\not\\leq^2 b", "<msup><mrow><mo>≰</mo></mrow>"),
+        ("a\\not\\prec b", "<mo>⊀</mo>"), ("a\\not\\lessapprox b", "<mo>⪅\u0338</mo>")].all
+          fun (src, want) => has (m src) want),
+    ("mathml: a pair of a relation and U+0338 is the canonical composition of Unicode",
+      negatedChars.length == 44 && negated "∈" == "∉" && negated "⊵" == "⋭" &&
+        negated "R" == "R\u0338"),
+    ("mathml: no element starts with a combining mark, which would join its tag",
+      ["\\not", "\\not\\frac{a}{b}", "a\\not", "\\text{\u0338}"].all fun src =>
+        !(has (m src) ">\u0338") && ((mathML src).toOption.isNone || has (m src) "&#x338;")),
+    ("mathml: \\widecheck and \\check are the same accent",
+      has (m "\\widecheck{x}") "<mo>ˇ</mo>" && has (m "\\check{x}") "<mo>ˇ</mo>"),
+    ("mathml: each enclosure has its own notation",
+      has (m "\\angl{n}") "<menclose notation=\"actuarial\">" &&
+        has (m "\\phase{n}") "<menclose notation=\"phasorangle\">" &&
+        has (m "\\boxed{n}") "<menclose notation=\"box\">" &&
+        !has (m "\\colorbox{red}{x}") "menclose" &&
+        has (m "\\colorbox{red}{x}") "mathbackground=\"red\"" &&
+        has (m "\\fcolorbox{red}{#aabbcc}{x}") "border: 0.04em solid red\" mathbackground=\"#aabbcc\"")]
 
 /-- The expanded alternative must draw the original formula, including overlays and nested
 SVG paths. Check the actual HTML label and copy text against the alternative being replayed. -/
