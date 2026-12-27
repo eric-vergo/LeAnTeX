@@ -3,6 +3,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import LeAnTeX
+import LeAnTeXTest.GlyphChecks
 import LeAnTeXTest.MathBoxChecks
 import LeAnTeXTest.MathMLStyleChecks
 import LeAnTeXTest.ExportChecks
@@ -703,6 +704,9 @@ def run (update : Bool := false) : IO (Array String) := do
       cs := cs.push (s!"not: the TeX-rule layout's slash of {src} is centred on the relation", ok)
   let bad := cs.filter (!·.2)
   IO.println s!"  back-end checks: {cs.size - bad.size} of {cs.size} hold"
-  return g ++ bad.map (s!"check: " ++ ·.1) ++ (← ExportChecks.run)
+  let shapes ← GlyphChecks.run fonts
+  if shapes.isNone then IO.println "  glyphs of formulas: skipped (no metric files)"
+  return g ++ bad.map (s!"check: " ++ ·.1) ++ (shapes.getD #[]).map ("formula glyphs: " ++ ·) ++
+    (← ExportChecks.run)
 
 end BackendChecks
