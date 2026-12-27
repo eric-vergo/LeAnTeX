@@ -1,0 +1,16 @@
+\documentclass{article}
+\begin{document}
+\setcounter{page}{7}
+First, page \thepage, with \arabic{page} and \the\value{page}.\label{a}
+\newpage
+Second, page \thepage. The first is on \pageref{a} and the last on \pageref{z}.
+\newpage
+\setcounter{page}{20}
+Third, page \thepage.
+\newpage
+\addtocounter{page}{5}
+Fourth, page \thepage.
+\newpage
+\stepcounter{page}
+Fifth, page \thepage.\label{z}
+\end{document}

@@ -252,6 +252,13 @@ def tagBox (at_ : Tok) (t : String) (starred : Bool) : M HNode := do
   let (w, _, _, h, d) := measure out
   return .box w h d 0 out
 
+/-- The box of an equation number: `(n)` in the roman font at the current size. -/
+def numberBox (num : String) : M HNode := do
+  let tf ← fontFor { (← vars).key with family := .roman, bold := false, shape := .upright }
+  let g := tf.shape ("(" ++ num ++ ")").toList.toArray
+  let (w, _, _, h, d) := measure g
+  return .box w h d 0 g
+
 /-- An equation environment (see the module docstring). -/
 def equationEnv (at_ : Tok) (name : String) : M Unit := do
   let (src, labels, nonum) ← readEnvBody at_ name
@@ -279,17 +286,12 @@ def equationEnv (at_ : Tok) (name : String) : M Unit := do
     let num ← match tag with
       | some (t, _) => pure ("{" ++ t ++ "}")
       | none => theCounter at_ "equation"
-    for l in labels do
-      modifyDoc fun d => { d with labels := d.labels.push (l, num) }
-      adjustV (.label l)
-    if base == "equation" then
-      let tf ← fontFor { (← vars).key with family := .roman, bold := false, shape := .upright }
-      match tag with
-      | some (t, starred) => eqno := some (← tagBox at_ t starred)
-      | none =>
-        let g := tf.shape ("(" ++ num ++ ")").toList.toArray
-        let (w, _, _, h, d) := measure g
-        eqno := some (.box w h d 0 g)
+    for l in labels do addLabel l num
+    eqno := some (← match tag with
+      | some (t, starred) => tagBox at_ t starred
+      | none => numberBox num)
+  -- without a number, the label is the one in force outside
+  else for l in labels do addLabel l (← vars).currentLabel
   -- the group the environment opened ends with it
   if name == "displaymath" then startDisplayParagraph true
   displayFormula at_ math eqno (fullWidth := ams)
@@ -456,7 +458,6 @@ def alignEnv (at_ : Tok) (name : String) : M Unit := do
       else cs := cs.push (← formula at_ src true)
     laid := laid.push cs
   -- the numbers
-  let tf ← fontFor { v.key with family := .roman, bold := false, shape := .upright }
   let mut tags : Array (Option HNode) := #[]
   for h : i in [0:rows.size] do
     let r := rows[i]
@@ -465,23 +466,15 @@ def alignEnv (at_ : Tok) (name : String) : M Unit := do
       else r.labels
     if let some (t, starred) := r.tag then
       -- amsmath's `\tag`: the text as the number, the counter not stepped
-      for l in labels do
-        modifyDoc fun d => { d with labels := d.labels.push (l, "{" ++ t ++ "}") }
-        adjustV (.label l)
+      for l in labels do addLabel l ("{" ++ t ++ "}")
       tags := tags.push (some (← tagBox at_ t starred))
     else if numbered then
       refStepCounter at_ "equation"
       let num ← theCounter at_ "equation"
-      for l in labels do
-        modifyDoc fun d => { d with labels := d.labels.push (l, num) }
-        adjustV (.label l)
-      let g := tf.shape ("(" ++ num ++ ")").toList.toArray
-      let (w, _, _, h, d) := measure g
-      tags := tags.push (some (.box w h d 0 g))
+      for l in labels do addLabel l num
+      tags := tags.push (some (← numberBox num))
     else
-      for l in labels do
-        modifyDoc fun d => { d with labels := d.labels.push (l, d.currentLabel) }
-        adjustV (.label l)
+      for l in labels do addLabel l (← vars).currentLabel
       tags := tags.push none
   -- the columns of `align`
   let ncols := laid.foldl (init := 0) fun m cs => max m cs.size
@@ -765,7 +758,16 @@ def addToLength (at_ : Tok) (set_ : Bool) : M Unit := do
 
 /-! ### The title -/
 
-/-- `\maketitle` (see the module docstring). -/
+/-- `\newpage`: ends the paragraph, then adds `\vskip -\pagedepth` (the last depth of the page,
+as LuaLaTeX shows it), `\vfil` and a forced break. It leaves `\prevdepth` as it is. -/
+def newPage : M Unit := do
+  endParagraph
+  pushV (.mark "@pagedepth")
+  pushV (.glue { stretch := 65536, stretchOrder := 1 } 0)
+  pushV (.penalty (-10000))
+
+/-- `\maketitle` (see the module docstring). It starts a page, and no float goes above the title
+on it. The page has the `plain` style. -/
 def makeTitle (at_ : Tok) : M Unit := do
   let d ← docSt
   let p := at_.pos
@@ -774,7 +776,8 @@ def makeTitle (at_ : Tok) : M Unit := do
   let (cfg, _) ← read
   let date := d.date.getD (textToks at_ cfg.today)
   let author := d.author
-  endParagraph
+  newPage
+  pushV (.mark "@notop")
   modifyDoc fun d => { d with inTitle := true, counterFormats := d.counterFormats }
   inject at_ (#[csT "leantex@null" at_, csT "vskip" at_] ++ textToks at_ "2em" ++
     #[csT "begin" at_, lb] ++ textToks at_ "center" ++ #[rb, lb, csT "LARGE" at_] ++
@@ -785,6 +788,6 @@ def makeTitle (at_ : Tok) : M Unit := do
     #[rb, csT "par" at_, rb, csT "vskip" at_] ++ textToks at_ "1em" ++
     #[lb, csT "large" at_] ++ date ++ #[rb, csT "end" at_, lb] ++ textToks at_ "center" ++
     #[rb, csT "par" at_, csT "vskip" at_] ++ textToks at_ "1.5em" ++
-    #[csT "leantex@endtitle" at_])
+    #[csT "thispagestyle" at_, lb] ++ textToks at_ "plain" ++ #[rb, csT "leantex@endtitle" at_])
 
 end LeAnTeX.Text.Typeset

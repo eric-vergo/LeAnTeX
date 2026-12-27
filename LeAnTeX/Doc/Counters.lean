@@ -124,7 +124,7 @@ def NumberStyle.format? (st : NumberStyle) (n : Int) : Option String :=
       else if n == 0 then some "" else none
   | .alphUpper => if 1 ≤ n && n ≤ 26 then some (Char.ofNat ('A'.toNat + n.toNat - 1)).toString
       else if n == 0 then some "" else none
-  | .fnsymbol => if n == 0 then some "" else fnSymbols[n.toNat - 1]?
+  | .fnsymbol => if n == 0 then some "" else if n < 0 then none else fnSymbols[n.toNat - 1]?
 
 /-- The answer of the previous pass for a reference, if there is a label with that key. The
 answer is the text of the label, or its page when `page` is `true`. -/

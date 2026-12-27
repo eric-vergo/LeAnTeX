@@ -180,6 +180,7 @@ private def finishCell (at_ : Tok) (extra : Int) : M Unit := do
   let some t ← curTable | failAt at_ "internal: no table"
   if (← get).groups.size != t.depth then
     failAt at_ "Missing } inserted (a group in a table cell is not closed)"
+  let mut moved := #[]
   let cell ← if t.pcell then do
       let (_, sd) ← arrayStrut
       if (← get).hmode then
@@ -192,6 +193,8 @@ private def finishCell (at_ : Tok) (extra : Int) : M Unit := do
         push (.rule 0 0 (sd + max 0 extra))
       let some (_, items) ← closeFrame | failAt at_ "internal: no cell list"
       let col := cellColumn t
+      -- the box of the cell keeps no anchors: they go out with the row
+      moved := anchorsOf items (VNode.levels items)
       let b := vpack items
       -- a \vtop: the first line's top on the baseline
       let h := match items[0]? with
@@ -211,6 +214,7 @@ private def finishCell (at_ : Tok) (extra : Int) : M Unit := do
       let (w, _, _, h, d) := measure content
       pure ({ content, width := w, height := h, depth := d, span := t.span, own := t.own } : Cell)
   endGroup at_
+  for k in moved do adjustV (.label k)
   let touched := t.touched || !cell.content.isEmpty
   modifyTable fun t => { t with cells := t.cells.push cell, col := t.col + t.span, span := 1,
                                 own := none, touched }

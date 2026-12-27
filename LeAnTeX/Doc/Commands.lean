@@ -38,9 +38,17 @@ cannot reach these commands.
   `\refstepcounter` (which sets the text that a `\label` records), `\value`, `\the<x>` (a
   macro that can be redefined), `\arabic` … `\fnsymbol`.
 * **References**: `\label` records the text of the current label and an anchor in the vertical
-  list. The page of the label is the page that the anchor falls on. `\ref`, `\pageref` and
-  `\eqref` give the answer of the previous pass, or `??` with a warning, as LaTeX does on its
-  first run.
+  list. The current label is local to groups, as in LaTeX, so that after a list, a footnote or a
+  theorem it is again the label of the section. The page of the label is the page that the
+  anchor falls on. `\ref`, `\pageref` and `\eqref` give the answer of the previous pass, or
+  `??` with a warning, as LaTeX does on its first run. The table of contents sets the title of a
+  heading without its `\label` and `\footnote`. (LaTeX sets the note a second time there.)
+* **The page counter**: the pages are made after the source is read. Thus `\setcounter{page}`,
+  `\pagenumbering`, `\pagestyle`, `\thispagestyle` and a new `\thepage` leave a `PageOp` in the
+  vertical list, and the numbering of the pages carries them out. A use of the counter (`\thepage`,
+  `\arabic{page}`, `\value{page}`) prints the value that the previous pass found at its place.
+  The value is that of the page that holds the place. LaTeX itself can print the number of the
+  page before, when its page builder has not yet cut the page there.
 * **Vertical**: `\addvspace` and `\addpenalty` as LaTeX defines them (with a comparison to
   `\lastskip`), `\smallskip`, `\medskip`, `\bigskip`, `\vfill`, `\vskip`, `\newpage`,
   `\clearpage`, `\pagebreak`, `\nopagebreak`.
@@ -56,6 +64,17 @@ def docSt : M DocState := return (← get).doc
 /-- Changes the document state. -/
 def modifyDoc (f : DocState → DocState) : M Unit :=
   modify fun s => { s with doc := f s.doc }
+
+/-- The most undefined names that one run collects. -/
+def maxUndefined : Nat := 50
+
+/-- Reports an undefined name with `msg`. The front end goes on, and the error comes at the end
+of the source or at the next error. -/
+def undefinedName (at_ : Tok) (msg : String) : M Unit := do
+  let names := (← docSt).undefinedNames
+  if names.any (·.1 == msg) then return
+  modifyDoc fun d => { d with undefinedNames := names.push (msg, at_.pos) }
+  if names.size + 1 ≥ maxUndefined then failAt at_ msg
 
 /-- A control sequence token for the front end's own use. -/
 def csT (name : String) (at_ : Tok) : Tok := .cs name at_.pos
@@ -82,9 +101,10 @@ def textToks (at_ : Tok) (s : String) : Array Tok :=
 def classP : M ClassParams := return classParams (← docSt).options
 
 /-- TeX's `\lastskip`: the last item of the vertical list if it is glue, and zero glue if
-not. -/
+not. A silent item (`VNode.silent`) does not count. -/
 def lastSkip : M Glue := do
-  match (← get).vlist.back? with
+  let l := (← get).vlist
+  match VNode.lastBefore? l l.size with
   | some (.glue g _) => return g
   | _ => return {}
 
@@ -134,6 +154,44 @@ def newAnchor : M String := do
   modifyDoc fun d => { d with anchors := d.anchors + 1 }
   return s!"@anchor{d.anchors}"
 
+/-- Leaves a page operation at the current place (`PageOp`). The result is the key of its
+anchor. -/
+def pageOp (op : PageOp) : M String := do
+  let key := VNode.silentPrefix.toString ++ "page" ++ toString (← docSt).anchors
+  modifyDoc fun d => { d with anchors := d.anchors + 1, pageOps := d.pageOps.insert key op }
+  adjustV (.label key)
+  return key
+
+/-- The value of a counter. The value of `page` is the one that the previous pass found at this
+place. The first pass gives the value that the source set last. -/
+def counterValue (name : String) : M Int := do
+  let d ← docSt
+  let now := d.counters.value name
+  if name != "page" then return now
+  if let some v := d.pageValue then return v
+  let key ← pageOp .read
+  return ((d.refs[key]?).bind (·.1.toInt?)).getD now
+
+/-- Sets a counter (`\setcounter`). -/
+def setCounter (name : String) (v : Int) : M Unit := do
+  modifyDoc fun d => { d with counters := d.counters.set name v }
+  if name == "page" then let _ ← pageOp (.set v)
+
+/-- Adds to a counter (`\addtocounter`). -/
+def addToCounter (name : String) (v : Int) : M Unit := do
+  modifyDoc fun d => { d with counters := d.counters.add name v }
+  if name == "page" then let _ ← pageOp (.add v)
+
+/-- The body of `\thepage` now. -/
+def pageFormat : M (Array Tok) := return (((← vars).macros["thepage"]?).map (·.body)).getD #[]
+
+/-- Records the definition of `\thepage` for the feet of the pages if it is not `before`. -/
+def notePageFormat (before : Array Tok) : M Unit := do
+  let now ← pageFormat
+  if now != before then
+    let _ ← pageOp (.format now)
+    modifyDoc fun d => { d with pageFormatSet := true }
+
 /-- Defines a counter, with a `\the<name>` that prints it in arabic (or with `fmt`). -/
 def defineCounter (name : String) (within : Option String := none)
     (fmt : Option String := none) : M Unit := do
@@ -165,17 +223,14 @@ def expandText (at_ : Tok) (ts : Array Tok) : M String := do
         let v ← vars
         if let some m := v.macros[name]? then expandMacro t m
         else if let some st := NumberStyle.ofName? name then
-          let c ← readWord t
-          let n := (← docSt).counters.value c
+          let n ← counterValue (← readWord t)
           out := out ++ (st.format? n).getD "?"
         else if name == "value" then
-          let c ← readWord t
-          out := out ++ toString ((← docSt).counters.value c)
+          out := out ++ toString (← counterValue (← readWord t))
         else if name == "the" then
           match ← next? with
           | some (.cs "value" _) =>
-            let c ← readWord t
-            out := out ++ toString ((← docSt).counters.value c)
+            out := out ++ toString (← counterValue (← readWord t))
           | some u => unread #[u]
           | none => pure ()
         else if name == "protect" || name == "relax" then pure ()
@@ -194,6 +249,7 @@ def theCounter (at_ : Tok) (name : String) : M String :=
 def stepCounter (at_ : Tok) (name : String) : M Unit := do
   needCounter at_ name
   modifyDoc fun d => { d with counters := d.counters.step name }
+  if name == "page" then let _ ← pageOp (.add 1)
   let txt ← theCounter at_ name
   modifyDoc fun d => { d with steps := d.steps.push (name, txt) }
 
@@ -208,18 +264,28 @@ def refStepCounter (at_ : Tok) (name : String) : M Unit := do
     | "enumiv" => "\\theenumi (\\theenumii )\\theenumiii "
     | _ => ""
   let txt ← expandText at_ (tokenize (pre ++ "\\the" ++ name ++ " "))
-  modifyDoc fun d => { d with currentLabel := txt }
+  modifyVars fun v => { v with currentLabel := txt }
 
 /-! ### Labels and references -/
+
+/-- Records the text of a label. A second label with the same key is reported by its name
+(`shown`), as LaTeX does. -/
+def recordLabel (key shown text : String) : M Unit := do
+  if (← docSt).labels.any (·.1 == key) then
+    let msg := s!"Label '{shown}' multiply defined"
+    modifyDoc fun d => { d with warnings := d.warnings.push msg }
+  modifyDoc fun d => { d with labels := d.labels.push (key, text) }
+
+/-- Records a label with its text, and puts its anchor at the current place. -/
+def addLabel (key text : String) : M Unit := do
+  recordLabel key key text
+  adjustV (.label key)
 
 /-- `\label{key}`: the text of the current label, and an anchor at the place of the label. -/
 def label (at_ : Tok) : M Unit := do
   let key ← readWord at_
   let d ← docSt
-  if d.labels.any (·.1 == key) then
-    modifyDoc fun d => { d with warnings := d.warnings.push s!"Label '{key}' multiply defined" }
-  modifyDoc fun d => { d with labels := d.labels.push (key, d.currentLabel) }
-  adjustV (.label key)
+  addLabel key (← vars).currentLabel
   -- LaTeX writes the label to its auxiliary file; in vertical mode right after a heading
   -- (`@nobreak`) the write is followed by `\nobreak` twice, as LuaLaTeX shows. An item's
   -- label still leaves TeX in vertical mode (LaTeX's `@inlabel`): the paragraph here holds no
@@ -242,10 +308,12 @@ def label (at_ : Tok) : M Unit := do
     | _ => pure ()
 
 /-- The answer of the previous pass for a key: its text (`page` false) or page. If there is no
-answer, the result is `??`, with a warning. -/
+answer, or if the label is on no page, the result is `??`, with a warning. -/
 def refText (key : String) (page : Bool) : M String := do
   match lookupRef (← docSt).refs key page with
-  | some s => return s
+  | some s =>
+    if s == "??" then modifyDoc fun d => { d with undefinedRefs := d.undefinedRefs.push key }
+    return s
   | none =>
     modifyDoc fun d => { d with undefinedRefs := d.undefinedRefs.push key }
     return "??"
@@ -379,6 +447,40 @@ where
   /-- The three decimal digits of a number below 1000. -/
   digits3 (n : Nat) : List Nat := [n / 100, n / 10 % 10, n % 10]
 
+/-- The title of a heading as the table of contents sets it: without the `\label` and
+`\footnote` commands in it, which belong to the heading. -/
+def contentsTitle (title : Array Tok) : Array Tok := Id.run do
+  let mut out := #[]
+  let mut i := 0
+  for _ in [0:title.size + 1] do
+    let some t := title[i]? | break
+    if t.isCs "label" || t.isCs "footnote" then
+      i := skipSpaces (i + 1)
+      if t.isCs "footnote" && (title[i]?.any (·.isChar '[' 12)) then
+        for _ in [i:title.size] do
+          i := i + 1
+          if title[i - 1]?.any (·.isChar ']' 12) then break
+        i := skipSpaces i
+      i := skipArg i
+    else
+      out := out.push t
+      i := i + 1
+  return out
+where
+  /-- The first index from `i` that is not a space. -/
+  skipSpaces (i : Nat) : Nat := Id.run do
+    for k in [i:title.size] do
+      if !(title[k]?.any Tok.isSpace) then return k
+    return title.size
+  /-- The index after the argument at `i`: a group or one token. -/
+  skipArg (i : Nat) : Nat := Id.run do
+    let mut depth := 0
+    for k in [i:title.size] do
+      if title[k]?.any Tok.isBegin then depth := depth + 1
+      if title[k]?.any Tok.isEnd then depth := depth - 1
+      if depth == 0 then return k + 1
+    return title.size
+
 /-- A heading (`\section` … `\subparagraph`): see the module docstring. -/
 def heading (at_ : Tok) (name : String) (spec : SectionSpec) : M Unit := do
   let star ← readStar
@@ -400,7 +502,8 @@ def heading (at_ : Tok) (name : String) (spec : SectionSpec) : M Unit := do
   let indent := if spec.indentParindent then #[csT "hskip" at_, csT "parindent" at_] else #[]
   let anchor ← newAnchor
   if !star then
-    let e : TocEntry := { level := spec.level, number := num, title := short.getD title, anchor }
+    let shown := contentsTitle (short.getD title)
+    let e : TocEntry := { level := spec.level, number := num, title := shown, anchor }
     modifyDoc fun d => { d with toc := d.toc.push e }
   if spec.skipAfter.1 > 0 then
     -- a displayed heading: a paragraph of its own, hanging from its number

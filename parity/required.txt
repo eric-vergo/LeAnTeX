@@ -60,6 +60,7 @@ corpus/doc/float-pagedepth.tex
 corpus/doc/float-top.tex
 corpus/doc/flush-declarations.tex
 corpus/doc/footnote-club.tex
+corpus/doc/footnotes-number.tex
 corpus/doc/footnotes-pages.tex
 corpus/doc/footnotes-split.tex
 corpus/doc/footnotes.tex
@@ -101,10 +102,16 @@ corpus/doc/options-11pt.tex
 corpus/doc/options-12pt-a4.tex
 corpus/doc/options-12pt.tex
 corpus/doc/options-a4.tex
+corpus/doc/pages-counter.tex
 corpus/doc/pages-long.tex
+corpus/doc/pages-numbering.tex
+corpus/doc/pagestyle-change.tex
 corpus/doc/pagestyle-empty.tex
 corpus/doc/quote-nested.tex
 corpus/doc/quote.tex
+corpus/doc/refs-caption.tex
+corpus/doc/refs-groups.tex
+corpus/doc/refs-heading.tex
 corpus/doc/refs.tex
 corpus/doc/rules.tex
 corpus/doc/sections-basic.tex
@@ -120,6 +127,8 @@ corpus/doc/tabular.tex
 corpus/doc/theorem-amsthm.tex
 corpus/doc/theorem.tex
 corpus/doc/thispagestyle.tex
+corpus/doc/title-float.tex
+corpus/doc/title-plain.tex
 corpus/doc/title-thanks.tex
 corpus/doc/title.tex
 corpus/doc/toc-none.tex
@@ -195,6 +204,7 @@ fixtures/doc/float-pagedepth.json
 fixtures/doc/float-top.json
 fixtures/doc/flush-declarations.json
 fixtures/doc/footnote-club.json
+fixtures/doc/footnotes-number.json
 fixtures/doc/footnotes-pages.json
 fixtures/doc/footnotes-split.json
 fixtures/doc/footnotes.json
@@ -235,10 +245,16 @@ fixtures/doc/options-11pt.json
 fixtures/doc/options-12pt-a4.json
 fixtures/doc/options-12pt.json
 fixtures/doc/options-a4.json
+fixtures/doc/pages-counter.json
 fixtures/doc/pages-long.json
+fixtures/doc/pages-numbering.json
+fixtures/doc/pagestyle-change.json
 fixtures/doc/pagestyle-empty.json
 fixtures/doc/quote-nested.json
 fixtures/doc/quote.json
+fixtures/doc/refs-caption.json
+fixtures/doc/refs-groups.json
+fixtures/doc/refs-heading.json
 fixtures/doc/refs.json
 fixtures/doc/rules.json
 fixtures/doc/sections-basic.json
@@ -254,6 +270,8 @@ fixtures/doc/tabular.json
 fixtures/doc/theorem-amsthm.json
 fixtures/doc/theorem.json
 fixtures/doc/thispagestyle.json
+fixtures/doc/title-float.json
+fixtures/doc/title-plain.json
 fixtures/doc/title-thanks.json
 fixtures/doc/title.json
 fixtures/doc/toc-none.json

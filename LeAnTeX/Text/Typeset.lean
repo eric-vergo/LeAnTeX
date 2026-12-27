@@ -225,6 +225,8 @@ structure Vars where
   /-- `true` if `\\` ends the paragraph (LaTeX's `\centering`, `\raggedright`,
   `\raggedleft`). -/
   crPar : Bool := false
+  /-- LaTeX's `\@currentlabel`: the text that a `\label` records. -/
+  currentLabel : String := ""
   deriving Inhabited
 
 /-- The reason that source cannot be typeset. It has a message and the source offset (in
@@ -869,7 +871,8 @@ def startParagraph : M Unit := do
     | none => indent
   let cursor := if s.prevDepth.isSome then s.cursor + v.parSkip.width else s.cursor
   let vlist := if s.afterDisplay then s.vlist
-    else if s.nest.isEmpty || !s.vlist.isEmpty then s.vlist.push (.glue v.parSkip 3)
+    else if s.nest.isEmpty || !s.vlist.all LeAnTeX.Doc.VNode.silent then
+      s.vlist.push (.glue v.parSkip 3)
     else s.vlist
   set { s with hmode := true, hlist := indent, sf := 1000, noIndent := false, cursor, vlist,
                noClub := false, clubMax := if s.afterDisplay then s.clubMax else s.doc.noBreak,

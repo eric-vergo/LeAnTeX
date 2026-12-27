@@ -15,9 +15,10 @@ layer. The entry points are:
 * `typeset`: a fragment of LaTeX (with no `\documentclass`) to a `Document` of lines, as the
   text layer always did.
 * `typesetDocument`: a whole LaTeX document (`\documentclass{article}` … `\end{document}`) to
-  pages. The front end runs until the labels and the table of contents do not change, at most
-  `maxPasses` times. These passes are LaTeX's repeated runs, without files: each pass gets the
-  answers of the previous pass. Each pass builds the pages with TeX's page builder and LaTeX's
+  pages. The front end runs until the labels, the uses of the page counter and the table of
+  contents do not change, at most `maxPasses` times. If they still change in the last pass, the
+  result says so (`DocResult.stable` and a warning). These passes are LaTeX's repeated runs,
+  without files: each pass gets the answers of the previous pass. Each pass builds the pages with TeX's page builder and LaTeX's
   output routine (`LeAnTeX.Doc.PageBuilder`, `LeAnTeX.Doc.Output`).
 
 ## Main definitions
@@ -70,6 +71,12 @@ def command (t : Tok) (name : String) : M Unit := do
   let v ← vars
   if let some m := v.macros[name]? then expandMacro t m; return
   if ← docCommand t name then return
+  if name == "def" || name == "renewcommand" then
+    -- a new `\thepage` is also the text of the feet
+    let before ← pageFormat
+    textCommand t name
+    notePageFormat before
+    return
   let basic := (fontDecl name v.key).isSome || (textFontCommand name).isSome ||
     isIntParam name || isGlueParam name || isDimenParam name || basicNames.contains name
   if basic then textCommand t name
@@ -250,7 +257,7 @@ open LeAnTeX.Text LeAnTeX.Text.Typeset
 
 /-- A typeset document. It has:
 
-* its pages
+* its pages, and if the references on them are final
 * the fonts that the glyphs index
 * the labels (key, text, page)
 * the table of contents (level, number, title as source text, page)
@@ -260,6 +267,9 @@ open LeAnTeX.Text LeAnTeX.Text.Typeset
 structure DocResult where
   /-- The pages. -/
   pages : Array Page
+  /-- `true` if the last pass gave the references and contents that it was given. If not, the
+  passes ran out, some numbers can be wrong, and the warnings say so. -/
+  stable : Bool := true
   /-- The fonts, as glyph nodes index them. -/
   fonts : Array (FontInfo × Int)
   /-- The labels: key, text, page. -/
@@ -306,37 +316,60 @@ def makePages (vlist : Array VNode) : Typeset.M (Array Page) := do
     | .error e => fail e
   let mut pages := #[]
   let mut number : Int := 1
+  let mut style := "plain"
+  let mut format : Array Tok := tokenize "\\arabic{page}"
   for o in outs do
     let body := if cfg.continuous then
         let b := makeColumn cp o cp.textWidth boxes
         vpack b.content
       else makeColumn cp o cp.textWidth boxes
     let fl := (o.top ++ o.bottom ++ o.floatPage).filterMap fun i => boxes[i]?
-    let anchors := anchorsOf o.items 64 ++ anchorsOf fl 64 ++
-      (o.inserts.foldl (init := #[]) fun acc (_, m) => acc ++ anchorsOf m 64)
-    let style := match d.thisPageStyles.find? (fun (k, _) => anchors.contains k) with
-      | some (_, st) => st
-      | none => d.pageStyle
+    let anchorsIn := fun (l : Array VNode) => anchorsOf l (VNode.levels l)
+    let anchors := anchorsIn o.items ++ anchorsIn fl ++
+      (o.inserts.foldl (init := #[]) fun acc (_, m) => acc ++ anchorsIn m)
+    -- what the source says about this page, in order
+    let mut only : Option String := none
+    let mut numbers := #[]
+    for a in anchors do
+      match d.pageOps[a]? with
+      | some (.set v) => number := v
+      | some (.add v) => number := number + v
+      | some (.format f) => format := f
+      | some (.style s) => style := s
+      | some (.thisStyle s) => only := some s
+      | some .read => numbers := numbers.push (a, number)
+      | none => pure ()
     let bodyX := inch + cp.oddSideMargin
     let bodyY := inch + cp.topMargin + cp.headHeight + cp.headSep
-    let text := toString number
-    let foot ← if style == "empty" then pure none else some <$> footLine text cp.textWidth
+    let text ← pageText format number
+    let foot ← if only.getD style == "empty" then pure none else some <$> footLine text cp.textWidth
     let textHeight := if cfg.continuous then body.height + body.depth else cp.textHeight
     let footY := bodyY + textHeight + cp.footSkip
     let pg : Page :=
       { number, text, width := cp.paperWidth,
           height := if cfg.continuous then footY + inch else cp.paperHeight, body,
-        bodyX, bodyY, foot, footX := bodyX, footY, anchors }
+        bodyX, bodyY, foot, footX := bodyX, footY, anchors, numbers }
     pages := pages.push pg
     number := number + 1
   return pages
 where
+  /-- The page number `v` as `\thepage` prints it, with `format` as its body. A command that is
+  not a macro or a number style is reported. -/
+  pageText (format : Array Tok) (v : Int) : Typeset.M String := do
+    modifyDoc fun d => { d with pageValue := some v }
+    let text := (← expandText (.cs "thepage" 0) format).trimAscii.toString
+    modifyDoc fun d => { d with pageValue := none }
+    let msg := s!"\\thepage has a command that a page number cannot have: {text}"
+    if text.contains '\\' && !(← docSt).warnings.contains msg then
+      modifyDoc fun d => { d with warnings := d.warnings.push msg }
+    return text
   /-- The foot of the `plain` style: the page number, centered, in the normal font. -/
   footLine (text : String) (width : Int) : Typeset.M VNode := do
     let cp ← classP
     let size := ((cp.sizes.find? (·.name == "normalsize")).map (·.size)).getD 655360
     let tf ← fontFor { size := size }
-    let glyphs := tf.shape text.toList.toArray
+    let words := (text.splitOn " ").map fun w => tf.shape (tf.info.textChars w.toList.toArray)
+    let glyphs := (words.intersperse #[HNode.glue (tf.space 1000) 13]).toArray.flatten
     let fil : HNode := .glue { stretch := 65536, stretchOrder := 1 } 0
     let nodes := #[fil] ++ glyphs ++ #[fil]
     let (nat, st, sh, h, dp) := measure nodes
@@ -366,9 +399,12 @@ def typesetDocument.sameToc (a b : Array (TocEntry × String)) : Bool :=
       e.level == f.level && e.number == f.number && tokText e.title == tokText f.title &&
         p == q
 
+/-- The number of passes at most, if the caller does not give one. -/
+def defaultPasses : Nat := 8
+
 /-- Run the document passes and keep only the final pass's source map. -/
 private def documentCore (collect : Bool) (src : String) (resolve : FontResolver)
-    (cfg : LeAnTeX.Text.Settings := {}) (maxPasses : Nat := 4) :
+    (cfg : LeAnTeX.Text.Settings := {}) (maxPasses : Nat := defaultPasses) :
     Except TypesetError (Sourced DocResult) := do
   if src.length > cfg.maxSource then
     throw { message := s!"source too long: more than {cfg.maxSource} characters" }
@@ -379,6 +415,7 @@ private def documentCore (collect : Bool) (src : String) (resolve : FontResolver
   let mut prevToc : Array (TocEntry × String) := #[]
   let mut last : Option (Array Page × St × Trace) := none
   let mut passes := 0
+  let mut stable := false
   let ts := tokenize prepared
   let track := collect && prepared == src
   for _ in [0:max 1 maxPasses] do
@@ -389,20 +426,23 @@ private def documentCore (collect : Bool) (src : String) (resolve : FontResolver
     if !s.doc.documentMode then
       throw { message := "Not a document: \\documentclass is missing" }
     let pageOf := fun (key : String) =>
-      ((pages.find? (·.anchors.contains key)).map (·.text)).getD "??"
+      ((pages.findRev? (·.anchors.contains key)).map (·.text)).getD "??"
     let newRefs : Std.HashMap String (String × String) :=
       s.doc.labels.foldl (init := {}) fun m (k, t) => m.insert k (t, pageOf k)
+    let newRefs := pages.foldl (init := newRefs) fun m p =>
+      p.numbers.foldl (init := m) fun m (k, v) => m.insert k (toString v, p.text)
     let newToc := s.doc.toc.map fun e => (e, pageOf e.anchor)
     let same := typesetDocument.sameRefs newRefs refs && typesetDocument.sameToc newToc prevToc
     last := some (pages, s, trace)
     refs := newRefs
     prevToc := newToc
+    stable := same
     if same then break
   let some (pages, s, trace) := last | throw { message := "internal: no pass ran" }
   let pageOf := fun (key : String) =>
     ((pages.find? (·.anchors.contains key)).map (·.text)).getD "??"
   return ⟨{
-    pages, fonts := s.fonts, passes,
+    pages, stable, fonts := s.fonts, passes,
     labels := s.doc.labels.map fun (k, t) => (k, t, pageOf k)
     toc := s.doc.toc.map fun e => (e.level, e.number, tokText e.title, pageOf e.anchor)
     steps := s.doc.steps, probes := s.doc.probes, mathFallbacks := s.mathFallbacks
@@ -418,13 +458,13 @@ error in one of these cases:
 * the source goes past a cap of `cfg`
 * the source is not a document (no `\documentclass`). -/
 def typesetDocument (src : String) (resolve : FontResolver) (cfg : LeAnTeX.Text.Settings := {})
-    (maxPasses : Nat := 4) : Except TypesetError DocResult :=
+    (maxPasses : Nat := defaultPasses) : Except TypesetError DocResult :=
   (documentCore false src resolve cfg maxPasses).map Sourced.result
 
 /-- Typeset a document and collect direct formula spans from the final pass. If verbatim
 preprocessing rewrites the input, no offsets in that rewritten string are used. -/
 def typesetDocumentWithSources (src : String) (resolve : FontResolver)
-    (cfg : LeAnTeX.Text.Settings := {}) (maxPasses : Nat := 4) :
+    (cfg : LeAnTeX.Text.Settings := {}) (maxPasses : Nat := defaultPasses) :
     Except TypesetError (Sourced DocResult) :=
   documentCore true src resolve cfg maxPasses
 

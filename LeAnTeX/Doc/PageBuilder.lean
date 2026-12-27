@@ -240,8 +240,7 @@ def vertBreak (items : Array VNode) (h d : Int) : Nat × Int := Id.run do
     let p := items[i]?
     let pi? : Option Int := match p with
       | none => some (-10000)
-      | some (.glue ..) => if precedesBreak (if i == 0 then none else items[i - 1]?)
-          then some 0 else none
+      | some (.glue ..) => if precedesBreak (VNode.lastBefore? items i) then some 0 else none
       | some (.kern _) => match items[i + 1]? with
         | some (.glue ..) | none => some 0
         | _ => none
@@ -650,15 +649,20 @@ def Builder.step (b : Builder) (p : PageParams) : Builder := Id.run do
     let g := VNode.glue { width := -depth } 0
     return { b with contrib := b.contrib.pop.push g }
   | .mark "@clearpage" =>
-    if !b.page.isEmpty then return b.contribute n
+    if !b.page.all VNode.silent then return b.contribute n
     return { b with contrib := b.contrib.pop }.flushFloats p
+  | .mark "@notop" =>
+    -- the title of a document: no float goes to the top of its page (LaTeX's `\maketitle` sets
+    -- `\@topnum` to zero)
+    return { b with fl := { b.fl with topNum := 0 } }.contribute n
   | .label _ | .mark _ => return b.contribute n
   | .ins .. => return b.insert p n
   | .float i => return b.placeFloat p i
   | .glue .. | .kern _ | .penalty _ =>
     if !b.boxThere then return { b with contrib := b.contrib.pop }
     let pi? : Option Int := match n with
-      | .glue .. => if precedesBreak b.page.back? then some 0 else none
+      | .glue .. =>
+        if precedesBreak (VNode.lastBefore? b.page b.page.size) then some 0 else none
       | .kern _ => match b.peek2 with
         | some (.glue ..) => some 0
         | _ => none
