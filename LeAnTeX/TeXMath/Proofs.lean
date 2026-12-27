@@ -24,6 +24,8 @@ Theorems about the functions that the layout runs.
   after punctuation (a conditional thin space, as in the table of TeX).
 * At natural size, the width of `hpack` is the sum of the widths of its children, and its
   height and depth are at least the height and depth of each child.
+* The quotient and the remainder of `xOverN` give back the number that was divided, for divisors
+  of both signs.
 -/
 
 namespace LeAnTeX.TeXMath
@@ -107,6 +109,33 @@ operation. -/
 example (p : Params) (mu : Int) :
     Style.script.isLarge = false ∧ interAtomGlue p 0 2 Style.script mu = none := by
   constructor <;> rfl
+
+/-- The quotient `q` and the remainder `r` of `xOverN x n` satisfy `x = n * q + r`. -/
+theorem xOverN_spec (x n : Int) : n * (xOverN x n).1 + (xOverN x n).2 = x := by
+  unfold xOverN
+  by_cases h0 : n = 0
+  · simp [h0]
+  have h₁ := Int.mul_tdiv_add_tmod x n
+  have h₂ := Int.mul_tdiv_add_tmod (-x) n
+  by_cases hn : n < 0
+  · by_cases hx : 0 ≤ -x
+    · simp [h0, hn]; omega
+    · simp [h0, hn]; omega
+  · by_cases hx : 0 ≤ x
+    · simp [h0, hn, hx]; omega
+    · simp [h0, hn, hx]; omega
+
+/-- The remainder of `xOverN` is nearer to zero than the divisor. -/
+theorem xOverN_remainder_lt (x n : Int) (h : n ≠ 0) : (xOverN x n).2.natAbs < n.natAbs := by
+  have key : ∀ a b : Int, b ≠ 0 → (a.tmod b).natAbs < b.natAbs := fun a b hb => by
+    rw [Int.natAbs_tmod]
+    exact Nat.mod_lt _ (Int.natAbs_pos.mpr hb)
+  unfold xOverN
+  have h₁ := key x n h
+  have h₂ := key (-x) n h
+  by_cases hn : n < 0
+  · by_cases hx : -x ≥ 0 <;> simp_all
+  · by_cases hx : x ≥ 0 <;> simp_all
 
 /-- The width of `hpack` at natural size is the sum of the widths of its children. -/
 theorem hpack_width (l : Array Node) :
