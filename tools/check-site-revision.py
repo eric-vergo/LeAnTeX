@@ -33,7 +33,8 @@ CHAPTERS = {
         "docs/text.md", "docs/math-boxes.md", "docs/documents.md",
     ],
     "Getting-Started": [
-        "lean-toolchain", "fonts/newcomputermodern", "docs/font-licence-summary.md",
+        "lean-toolchain", "lean-toolchain", "fonts/newcomputermodern",
+        "docs/font-licence-summary.md",
     ],
     "Guide": [],
     "Guide/Back-Ends": ["docs/back-ends.md"] * 5,
