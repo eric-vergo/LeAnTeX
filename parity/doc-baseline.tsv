@@ -31,6 +31,9 @@ eqnarray
 equation
 float-after-heading
 float-bottom
+float-clearpage-bottom
+float-clearpage-default
+float-clearpage-here
 float-default
 float-deferred
 float-here

@@ -64,6 +64,9 @@ corpus/doc/eqnarray.tex
 corpus/doc/equation.tex
 corpus/doc/float-after-heading.tex
 corpus/doc/float-bottom.tex
+corpus/doc/float-clearpage-bottom.tex
+corpus/doc/float-clearpage-default.tex
+corpus/doc/float-clearpage-here.tex
 corpus/doc/float-default.tex
 corpus/doc/float-deferred.tex
 corpus/doc/float-here-vertical.tex
@@ -234,6 +237,9 @@ fixtures/doc/eqnarray.json
 fixtures/doc/equation.json
 fixtures/doc/float-after-heading.json
 fixtures/doc/float-bottom.json
+fixtures/doc/float-clearpage-bottom.json
+fixtures/doc/float-clearpage-default.json
+fixtures/doc/float-clearpage-here.json
 fixtures/doc/float-default.json
 fixtures/doc/float-deferred.json
 fixtures/doc/float-here-vertical.json

@@ -169,6 +169,9 @@ structure FloatSt where
   bot : Array Nat := #[]
   /-- The deferred floats, in order. -/
   deferred : Array Nat := #[]
+  /-- `true` if `\maxdepth` is 0. LaTeX's `\@addtobot` sets it to 0, and it stays 0 until a
+  page with text is put out. -/
+  zeroMaxDepth : Bool := false
   deriving Inhabited
 
 /-- The parameters of the page builder. -/
@@ -385,8 +388,7 @@ def peek2 (b : Builder) : Option VNode := b.contrib[b.contrib.size - 2]?
 /-- Starts the specifications of a page (TeX's `freeze_page_specs`). -/
 def freeze (b : Builder) (p : PageParams) : Builder :=
   { b with started := true, goal := b.vsize, hs := {},
-           -- LaTeX's `\@addtobot` sets `\maxdepth` to 0
-           maxDepth := if b.fl.bot.isEmpty then p.maxDepth else 0,
+           maxDepth := if b.fl.zeroMaxDepth then 0 else p.maxDepth,
            least := awfulBad, best := none }
 
 /-- Takes the next contribution onto the page, with the depth limit (TeX's `contribute`). -/
@@ -503,7 +505,7 @@ where
     else if f.bottom && fl.botNum > 0 && f.size ≤ fl.botRoom && fl.colRoom ≥ req + bsep then
       some { fl with bot := fl.bot.push i, botNum := fl.botNum - 1, colNum := fl.colNum - 1,
                      botRoom := fl.botRoom - f.size - fp.floatSep.width,
-                     colRoom := fl.colRoom - f.size - bsep }
+                     colRoom := fl.colRoom - f.size - bsep, zeroMaxDepth := true }
     else none
   /-- The floats of a page of floats, from the deferred floats, in order. With `force`, every
   float can go. If not, only the floats that permit `p` can go. The result has these floats,
@@ -564,17 +566,20 @@ def Builder.placeFloat (b : Builder) (p : PageParams) (i : Nat) : Builder := Id.
                   contrib := b.contrib ++ #[.penalty 10000, .penalty f.penalty] }
 
 /-- Puts out every deferred float on pages of floats (LaTeX's `\clearpage`). When no text came
-to the page, the floats already given to its top or bottom also go on these pages. -/
+to the page, the floats already given to its top or bottom also go on these pages. The page
+after them starts with the whole text height, because it has none of these floats. Its
+`\maxdepth` stays 0 if one of them was at the bottom (`FloatSt.zeroMaxDepth`). -/
 def Builder.flushFloats (b : Builder) (p : PageParams) : Builder := Id.run do
+  let zeroMaxDepth := b.fl.zeroMaxDepth
   let mut b := b
   let mut deferred := (b.fl.top ++ b.fl.bot ++ b.fl.deferred).qsort (· < ·)
-  b := { b with fl := { b.fl with top := #[], bot := #[] } }
   for _ in [0:deferred.size + 1] do
     if deferred.isEmpty then break
     let (taken, rest, _) := Builder.startPage.takeFloatPage p deferred true
     b := { b with pages := b.pages.push { items := #[], size := p.vsize, floatPage := taken } }
     deferred := rest
-  return { b with fl := { b.fl with deferred := #[] } }
+  b := b.startPage p #[]
+  return { b with fl := { b.fl with zeroMaxDepth } }
 
 /-- Cuts the page at the best break (TeX's `fire_up`). The result has:
 

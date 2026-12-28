@@ -211,7 +211,7 @@ Four sets, which must be read together (`lake test` prints each row; `lake exe l
 
 | Set | Documents agreeing | Lines at the same place (to the sp) | Of them with a formula (position only) | Within 1 pt | Page breaks matched by line text: confirmed / matched by count / undetermined, of all |
 |---|---|---|---|---|---|
-| reference and regression documents: 121 written to cover the features, the math ones included, or to hold a difference that was corrected (tuned on) | 121 / 121 | 2637 / 2637 | 340 | 2637 | 39 / 0 / 11, of 50 |
+| reference and regression documents: 124 written to cover the features, the math ones included, or to hold a difference that was corrected (tuned on) | 124 / 124 | 3061 / 3061 | 340 | 3061 | 43 / 0 / 16, of 59 |
 | fresh documents written blind | 10 / 10 | 398 / 398 | 74 | 398 | 8 / 1 / 1, of 10 |
 | first held-out set | 18 / 20 | 466 / 469 | 195 | 467 | 3 / 0 / 0, of 3 |
 | second held-out set | 10 / 10 | 400 / 400 | 170 | 400 | 5 / 3 / 2, of 10 |
@@ -268,8 +268,11 @@ the semicolon, the regression document written for it:
   not; the next pass knows it); a page with bottom floats has a `\maxdepth` of 0, and ends without
   the page-depth correction of `\newpage`; a float in a paragraph after a space ends as `\@Esphack`
   (`\nobreak\hskip\z@skip`, spaces after it ignored); floats waiting for a page that no text
-  reached go on a page of floats at `\clearpage`. `float-bottom`; `float-deferred`,
-  `float-here-vertical`, `float-pagedepth`, `float-after-heading`, `float-types`.
+  reached go on a page of floats at `\clearpage`, and the page after it has the whole text
+  height, with a `\maxdepth` of 0 if one of them was given to the bottom of the page.
+  `float-bottom`; `float-deferred`, `float-here-vertical`, `float-pagedepth`,
+  `float-after-heading`, `float-types`, `float-clearpage-here`, `float-clearpage-default`,
+  `float-clearpage-bottom`.
 * Vertical material made among the glue a line break removes goes with the line before (as
   LuaTeX moves a `\vadjust`), and images are sized as graphicx computes it (`\Gscale@div`, the
   LuaTeX driver's natural size in big points): `article` (its `[ht]` table); `image-scale`.
@@ -360,8 +363,8 @@ the page builder takes at most `PageParams.maxSteps` steps; at most eight passes
 text is taken out of the source before it is read; image paths must be relative without `..`,
 images are asked from the caller (`Settings.images`), at most `Settings.maxImage` bytes, PNG or
 SVG with a size, and an SVG is drawn as an image (its scripts do not run in the document). A
-formula is parsed under the math parser's caps (`docs/text.md`, *Bounds*). The tests run 786
-mutated documents (six from each of the 131 reference and fresh documents), each ending in pages or
+formula is parsed under the math parser's caps (`docs/text.md`, *Bounds*). The tests run 804
+mutated documents (six from each of the 134 reference and fresh documents), each ending in pages or
 an error, and run the command-line programs on hostile sources under a CPU-time limit, each
 held to its exit status and to ceilings on its peak memory and CPU time, measured after the run
 (`lake exe leantex-test --bounds`).
