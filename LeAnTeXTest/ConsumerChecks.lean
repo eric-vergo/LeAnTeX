@@ -273,27 +273,46 @@ def dynlibArgs : IO (Array String) := do
     let file ← IO.FS.realPath (lib / s!"{f}.{dynlibExt}")
     return if ← file.pathExists then some s!"--load-dynlib={file}" else none
 
+/-- The argument that loads Lake's shared library, below the Lean installation `sysroot`, as a
+plugin; none if the file does not exist. The elaborators of the commands of a lakefile (`package`,
+`require`) are builtin ones of Lake: they are there only when Lake's compiled code is in the
+process, and `import Lake` does not load it. The `lean` program is not linked to that library on
+any system. Lean's linker flags for a user's shared library name it on every system; on Linux they
+tell the linker to leave it out of a library that does not use it, and on macOS they do not, so
+there LeAnTeX's own library (`dynlibArgs`) should bring it in. The check does not rely on that. -/
+def lakePlugin (sysroot : System.FilePath) : IO (Array String) := do
+  let dir := if System.Platform.isWindows then sysroot / "bin" else sysroot / "lib" / "lean"
+  let file := dir / s!"libLake_shared.{dynlibExt}"
+  return if ← file.pathExists then #[s!"--plugin={file}"] else #[]
+
 /-- Elaborates every code block of `README.md` in Lean (`asFile`) in a scratch folder, with the
-built library on the search path; the `#eval` commands run. The result names each block that
+built library on the search path and, for a block of a lakefile, Lake's shared library as a plugin
+(`lakePlugin`); the `#eval` commands run. The result names each block that
 Lean refuses, with its messages. -/
 def readmeChecks : IO (Array (String × Bool)) := do
   let readme ← IO.FS.readFile "README.md"
   let blocks := fenced readme "lean"
   let scratch ← IO.FS.realPath ".lake" <&> (· / s!"leantex-test-readme-{← IO.monoNanosNow}")
   IO.FS.createDirAll scratch
-  let lean := (← Lean.findSysroot) / "bin" / "lean"
+  let sysroot ← Lean.findSysroot
+  let lean := sysroot / "bin" / "lean"
   let lib ← IO.FS.realPath (".lake" / "build" / "lib" / "lean")
-  let lake := (← Lean.findSysroot) / "lib" / "lean"
+  let lake := sysroot / "lib" / "lean"
   let dynlibs ← dynlibArgs
+  let plugin ← lakePlugin sysroot
   let mut refused := #[]
   for h : i in [0:blocks.size] do
     let name := s!"Readme{i}"
     IO.FS.writeFile (scratch / s!"{name}.lean") (asFile blocks[i])
+    let lakefile := blocks[i].startsWith "require"
     let r ← IO.Process.output
-      { cmd := lean.toString, cwd := scratch, args := dynlibs ++ #["--root=.", s!"{name}.lean"],
+      { cmd := lean.toString, cwd := scratch,
+        args := dynlibs ++ (if lakefile then plugin else #[]) ++ #["--root=.", s!"{name}.lean"],
         env := #[("LEAN_PATH", some s!"{lib}:{lake}")] }
     if r.exitCode != 0 || (r.stdout.splitOn "error").length > 1 then
-      refused := refused.push s!"block {i}: {r.stdout}{r.stderr}"
+      let note := if lakefile && plugin.isEmpty then
+        s!"(no shared library of Lake below {sysroot})\n" else ""
+      refused := refused.push s!"block {i}: {note}{r.stdout}{r.stderr}"
   IO.FS.removeDirAll scratch
   for m in refused do IO.eprintln s!"readme: {m}"
   return #[(s!"readme: every Lean block of the README elaborates against the library \
