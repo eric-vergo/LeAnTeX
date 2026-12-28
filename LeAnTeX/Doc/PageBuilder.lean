@@ -106,8 +106,8 @@ structure FloatSpec where
   /-- `true` for the placement `!`: the limits on the number and the size of the floats of a page
   of text do not apply. -/
   force : Bool := false
-  /-- `true` for the placement `H`: the float is set where it is given, with no regard to the
-  room. -/
+  /-- `true` for the placement `H`: the box of the float is set where it is given, with no regard to
+  the room. The list has the glue above and below it. -/
   exactly : Bool := false
   /-- The type. -/
   kind : String := "figure"
@@ -411,7 +411,9 @@ structure Builder where
   holdInserts : Array (Nat × Array VNode) := #[]
   deriving Inhabited
 
-/-- The mark before the box of the float `i` when the float is set in the text. -/
+/-- The mark directly after the box of the float `i` when the float is set in the text. It is not
+before the box, because a page can be cut between an item and the `\topskip` glue of the box after
+it (`precedesBreak`). No break is possible between the box and the mark. -/
 def floatMark (i : Nat) : String := "@float" ++ toString i
 
 /-- LaTeX's `\vbox{}` before a penalty that calls the output routine. The mark in it tells this
@@ -658,13 +660,14 @@ def Builder.startPage (b : Builder) (p : PageParams) (deferred : Array Nat) : Bu
     fl := placed.getD { fl with deferred := fl.deferred.push i }
   return { b with fl }
 
-/-- The float `i` in the text: `\intextsep` above and below its box. -/
+/-- The float `i` in the text: `\intextsep` above and below its box, with the mark of the float
+directly after the box (`floatMark`). -/
 def hereNodes (p : PageParams) (f : FloatSpec) (i : Nat) : Array VNode :=
   let back := match f.unskip with
     | some g =>
       #[VNode.glue { g with width := -g.width, stretch := -g.stretch, shrink := -g.shrink } 0]
     | none => #[]
-  #[.glue p.fp.inTextSep 0, .mark (floatMark i), f.box, .penalty 0, .glue p.fp.inTextSep 0] ++
+  #[.glue p.fp.inTextSep 0, f.box, .mark (floatMark i), .penalty 0, .glue p.fp.inTextSep 0] ++
     back
 
 /-- LaTeX's `\addpenalty` at the end of the page `l` that the output routine gives back: the
@@ -702,11 +705,13 @@ def FloatSt.addToPage (fl : FloatSt) (p : PageParams) (f : FloatSpec) (i : Nat) 
 which take the page so far (`Builder.output`): `\penalty-10004`, an empty box, and a penalty that
 tells if the float is in a paragraph. If the page is too full already, the first break first puts
 out a page that ends at its best break, and the float comes after it. A float with the placement
-`H`, and every float with `PageParams.floatsHere`, is set in place without the output routine. -/
+`H` is only its box, and with `PageParams.floatsHere` every other float is set in place without the
+output routine. -/
 def Builder.giveFloat (b : Builder) (p : PageParams) (i : Nat) : Builder := Id.run do
   let b := { b with contrib := b.contrib.pop }
   let some f := p.floats[i]? | return b
-  if p.floatsHere || f.exactly then
+  if f.exactly then return { b with contrib := b.contrib ++ #[.mark (floatMark i), f.box] }
+  if p.floatsHere then
     let nodes := #[.penalty f.penalty] ++ hereNodes p f i ++ #[.penalty 10000]
     return { b with contrib := b.contrib ++ nodes.reverse }
   let after := if f.unskip.isSome then floatPenalty else floatPenaltyInPar
@@ -753,7 +758,9 @@ def Builder.placeFloat (b : Builder) (p : PageParams) (c : Cut) : Builder := Id.
   was, because LaTeX does not start a new column here.
 * If not, every float that waits goes on pages of floats, and so do the floats given to the top or
   bottom of this page. The next page has the whole text height. Its `\maxdepth` stays 0 if one of
-  these floats was at the bottom (`FloatSt.zeroMaxDepth`). -/
+  these floats was at the bottom (`FloatSt.zeroMaxDepth`). LaTeX's `\vsplit` of the page leaves its
+  labels and the `\write` of `\clearpage` at the top of the next page. After such an item, the page
+  can be cut above its first box (`precedesBreak`), when that box has no room below a float. -/
 def Builder.clearPage (b : Builder) (p : PageParams) (c : Cut) : Builder := Id.run do
   if c.inserts.isEmpty then
     let (b, _) := b.floatPages p (b.fl.top ++ b.fl.bot ++ b.fl.deferred) true
@@ -761,7 +768,7 @@ def Builder.clearPage (b : Builder) (p : PageParams) (c : Cut) : Builder := Id.r
       else b.fl.nextPage p
     let labels := c.items.filter fun n => n matches .label _
     return { b with fl := { fl with colRoom := p.vsize, deferred := #[] } }.resume p
-      (labels ++ c.held)
+      (labels.push (.mark "@write") ++ c.held)
   let page : PageOut :=
     { items := c.items, size := b.bestSize, inserts := c.inserts, penalty := c.penalty,
       top := b.fl.top, bottom := b.fl.bot, maxDepth := b.maxDepth, cleared := true }
@@ -892,17 +899,15 @@ def Builder.step (b : Builder) (p : PageParams) : Builder := Id.run do
       return { b.contribute n with hs }
 
 /-- The boxes of a list in order, by their sizes (width, height, depth). The result does not
-include the boxes that the page builder adds (`emptyBox`, and a float set here, which follows its
-`floatMark`) or the material of insertions. -/
+include the boxes that the page builder adds (`emptyBox`, and a float set here, whose `floatMark`
+follows it) or the material of insertions. -/
 def boxSizes (items : Array VNode) : Array (Int × Int × Int) := Id.run do
   let mut out := #[]
-  let mut skip := false
   for n in items do
     match n with
-    | .mark t => if t.startsWith "@float" then skip := true
+    | .mark t => if t.startsWith "@float" then out := out.pop
     | .hbox .. | .vbox .. | .rule .. =>
-      if skip then skip := false
-      else if !isEmptyBox n then out := out.push (n.extent, n.height, n.depth)
+      if !isEmptyBox n then out := out.push (n.extent, n.height, n.depth)
     | _ => pure ()
   return out
 
@@ -976,10 +981,11 @@ def Builder.holds (b : Builder) : Bool :=
   b.boxThere || b.page.any (· matches .ins ..) || !b.fl.top.isEmpty || !b.fl.bot.isEmpty ||
     !b.fl.deferred.isEmpty || !b.current.isEmpty || !b.holdPage.isEmpty || !b.holdInserts.isEmpty
 
-/-- The loop of the page builder (see `buildPages`). -/
+/-- The loop of the page builder (see `buildPages`). As in LaTeX, the first page starts with what
+the `\clearpage` of the class leaves (`Builder.clearPage`). -/
 def buildPagesCore (items : Array VNode) (p : PageParams) :
     Except String (Array PageOut) := Id.run do
-  let mut b := (({ contrib := items.reverse } : Builder).startPage p #[]).resume p #[]
+  let mut b := (({ contrib := items.reverse } : Builder).startPage p #[]).resume p #[.mark "@write"]
   for _ in [0:p.maxSteps] do
     if b.contrib.isEmpty then
       if !b.holds then return .ok b.pages

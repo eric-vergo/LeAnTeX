@@ -175,6 +175,16 @@ def endCell.vboxNode (items : Array VNode) (g : GlueSet) (w h d : Int)
     | _ => acc
   .box w h d 0 (parts.push (.kern w .explicit))
 
+/-- Adds a float to the vertical material (`adjustV`). A float with the placement `H` has
+`\intextsep` above and below it, but not in the list of a cell, which the float leaves with the
+row. -/
+def adjustFloat (idx : Nat) : M Unit := do
+  let sep : Array VNode ←
+    if (← get).nest.isEmpty && ((← docSt).floats[idx]?).any (·.inText) then
+      pure #[.glue (← classP).inTextSep 0]
+    else pure #[]
+  for n in sep ++ #[.float idx] ++ sep do adjustV n
+
 /-- Ends the current cell and records its material in the row. -/
 private def finishCell (at_ : Tok) (extra : Int) : M Unit := do
   let some t ← curTable | failAt at_ "internal: no table"
@@ -215,7 +225,10 @@ private def finishCell (at_ : Tok) (extra : Int) : M Unit := do
       let (w, _, _, h, d) := measure content
       pure ({ content, width := w, height := h, depth := d, span := t.span, own := t.own } : Cell)
   endGroup at_
-  for n in moved do adjustV n
+  for n in moved do
+    match n with
+    | .float idx => adjustFloat idx
+    | n => adjustV n
   let touched := t.touched || !cell.content.isEmpty
   modifyTable fun t => { t with cells := t.cells.push cell, col := t.col + t.span, span := 1,
                                 own := none, touched }

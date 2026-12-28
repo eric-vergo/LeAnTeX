@@ -155,6 +155,9 @@ structure FloatItem where
   endsHeading : Bool := false
   deriving Inhabited
 
+/-- `true` for the placement `H` of the package `float`: the float is a box of the text. -/
+def FloatItem.inText (f : FloatItem) : Bool := f.placement.contains 'H'
+
 /-- What a message calls the float: `Table 2`, or `a table without a caption`. -/
 def FloatItem.name (f : FloatItem) : String :=
   match f.number with

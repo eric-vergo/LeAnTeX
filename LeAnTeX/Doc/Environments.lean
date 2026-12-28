@@ -331,10 +331,24 @@ def footnote (at_ : Tok) (thanks : Bool := false) : M Unit := do
     modifyDoc fun d => { d with thanks := d.thanks.push note }
   else footnoteText at_ mark body
 
+/-- Sets the float `idx` with the placement `H` in the text, as the package `float` does: the
+paragraph ends, and the box of the float goes to the vertical list with `\intextsep` above and below
+it and with the interline glue of a box. -/
+def floatInText (idx : Nat) : M Unit := do
+  endParagraph
+  let sep := (← classP).inTextSep
+  let box := ((← docSt).floats[idx]?.map (·.box)).getD default
+  pushV (.glue sep 0)
+  if let some g := interlineGlue (← interline) (← get).vPrev box.height then pushV g
+  pushV (.float idx)
+  modify fun s => { s with vPrev := box.depth }
+  pushV (.glue sep 0)
+
 /-- Closes a group. A nested vertical list or a box that began with the group is finished.
 The list of a footnote becomes its insertion. -/
 def closeGroup (at_ : Tok) : M Unit := do
   let s ← get
+  let mut inText := none
   if let some fr := s.nest.back? then
     if fr.depth == s.groups.size then
       let v ← vars
@@ -354,7 +368,11 @@ def closeGroup (at_ : Tok) : M Unit := do
           -- the first pass takes it that the float is set here
           if endsHeading && !s.doc.refs.contains (movedFloatKey idx) then
             modifyDoc fun d => { d with noBreak := false, afterHeading := false }
-          adjustV (.float idx)
+          -- a float with the placement `H` is set after the group, with the parameters outside it;
+          -- in a box it goes out with the line
+          if (s.doc.floats[idx]?).any (·.inText) && s.nest.isEmpty && s.boxes.isEmpty then
+            inText := some idx
+          else adjustFloat idx
         | .intertext =>
           modifyDoc fun d => { d with aligns := d.aligns.modify (d.aligns.size - 1) fun a =>
                                       { a with texts := a.texts.push content,
@@ -369,6 +387,7 @@ def closeGroup (at_ : Tok) : M Unit := do
   let before := (← vars).pageFormat
   endGroup at_
   notePageFormat before
+  if let some idx := inText then floatInText idx
 
 /-- The end of an environment after its own end code: closes the group. -/
 def endEnvGroup (at_ : Tok) : M Unit := do
