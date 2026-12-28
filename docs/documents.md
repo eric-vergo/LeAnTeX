@@ -3,8 +3,8 @@
 LeAnTeX's document layer typesets whole LaTeX documents of the `article` class into pages by
 LaTeX's own constructions: TeX's vertical lists and page builder, LaTeX's output routine with
 its floats and footnotes, sectioning, counters, cross-references, the table of contents, lists,
-theorems, tables and figures. The tests compare the lines of 189 articles, in four sets, with
-LuaLaTeX's recorded pages to the scaled point; 187 agree on every line. All four sets are regression
+theorems, tables and figures. The tests compare the lines of 193 articles, in four sets, with
+LuaLaTeX's recorded pages to the scaled point; 191 agree on every line. All four sets are regression
 tests, so these figures say little about other articles. Lines with
 a formula are checked by position alone, including when the KaTeX-compatible layout supplies
 the formula. See *Agreement with LuaLaTeX* below.
