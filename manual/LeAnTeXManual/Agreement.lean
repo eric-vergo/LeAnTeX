@@ -35,7 +35,7 @@ The sets of inputs have different relations to the development of the library:
   For the two held-out sets, a separate test checks each page break at a position in the source.
 
 For the lines of a document that contain a formula, the comparison uses only the position of
-the line. This includes three lines that use the KaTeX-compatible layout.
+the line. This includes four lines that use the KaTeX-compatible layout.
 The table of the README gives these limits for each figure. This chapter quotes the
 table, and then adds the table of the output of this build.
 

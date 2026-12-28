@@ -22,3 +22,4 @@ open LeAnTeX.Doc
 #print axioms safeImagePath_relative
 #print axioms safeImagePath_noParent
 #print axioms romanLower_nonpos
+#print axioms fnsymbol_format?_eq_none

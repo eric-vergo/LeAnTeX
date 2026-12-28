@@ -299,8 +299,8 @@ TeX; a formula that layout refuses is one box of the KaTeX-compatible layout, an
 warnings count such formulas and give the offsets of the first three (`DocResult.mathFallbacks`;
 `parity/DOC.md` lists them for the corpus).
 
-Two other formulas use that fallback, `\cong` in `held-20` and `\%` in `blind-06`.
-Their lines agree in position. This result does not establish identical glyphs or spacing.
+Three other formulas use that fallback: `\cong` in `held-20`, `\%` in `blind-06`, and a formula in
+`\text` in a formula in `line-ends-amsmath`. Their lines agree in position. This result does not establish identical glyphs or spacing.
 
 ### Regression coverage
 

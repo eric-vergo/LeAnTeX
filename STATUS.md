@@ -119,7 +119,7 @@ What LeAnTeX does today, and what comes next.
   398 of 398 lines. The two held-out sets are also regression tests. The first matches on
   18 of 20 documents and 466 of 469 lines (195 by position alone). The second matches on
   10 of 10 documents and 400 of 400 lines (170 by position alone). The tests check lines
-  with formulas by position alone, including three that use the KaTeX-compatible fallback.
+  with formulas by position alone, including four that use the KaTeX-compatible fallback.
   Separate checks locate all 13 page breaks in these two sets by source offset. See
   `docs/documents.md` for the controls and remaining differences.
   List parameters probed against LuaLaTeX at every level for three sizes

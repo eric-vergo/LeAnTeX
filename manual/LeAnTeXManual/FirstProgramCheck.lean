@@ -35,6 +35,6 @@ def LeAnTeXManual.checkFirstProgram : IO Unit := do
       unless (← IO.FS.readFile (out / "fonts" / f)) == (← IO.FS.readFile (folder / f)) do
         throw <| IO.userError s!"the license text {f} is not that of the repository"
     return names
-  unless names.any (·.endsWith ".otf") do throwError "the program copied no font"
+  unless names.any (·.endsWith ".otf") do throw <| IO.userError "the program copied no font"
 
 run_cmd checkFirstProgram
