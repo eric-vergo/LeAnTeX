@@ -114,8 +114,8 @@ What LeAnTeX does today, and what comes next.
   lengths, the title and abstract, `tabular`, `\includegraphics` of PNG and SVG,
   colors, `\part` and `\appendix`, `\numberwithin`, `eqnarray`, `\url` and `\href` as text,
   bibliographies (`thebibliography`, `\bibitem`, `\cite`). Against LuaLaTeX
-  (`tools/doc-reference.sh`, `parity/DOC.md`), line by line to the sp: the 149 reference and
-  regression documents agree on 5,503 of 5,503 lines. All ten fresh documents agree on
+  (`tools/doc-reference.sh`, `parity/DOC.md`), line by line to the sp: the 153 reference and
+  regression documents agree on 5,749 of 5,749 lines. All ten fresh documents agree on
   398 of 398 lines. The two held-out sets are also regression tests. The first matches on
   18 of 20 documents and 466 of 469 lines (195 by position alone). The second matches on
   10 of 10 documents and 400 of 400 lines (170 by position alone). The tests check lines
@@ -127,7 +127,7 @@ What LeAnTeX does today, and what comes next.
   `examples/article/`. Theorems: the pages' boxes have the sizes of the vertical list's boxes
   in order, and the pages have every footnote's boxes and every float one time (checked by the page
   builder on its result, so true by construction), counters, references, image paths. 300 random
-  documents, paged and continuous, have each marked word of their source one time. 954 mutated documents
+  documents, paged and continuous, have each marked word of their source one time. 978 mutated documents
   end in pages or an error.
 - TeX-rule math layout (`LeAnTeX/TeXMath*`, `docs/math-boxes.md`): a TFM reader in pure Lean
   (checked as TeX checks a file, scaled as TeX scales it, fuzzed), TeX's Appendix G with TeX's

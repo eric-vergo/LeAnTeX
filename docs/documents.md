@@ -138,11 +138,17 @@ character of text and formulas that no font has.
   floats when the deferred ones fill `\floatpagefraction`, then the deferred floats at its top
   or bottom; `\clearpage` and the document's end put out every deferred float and the rest of the
   footnotes. With `!`, the limits on the number of floats and on their part of the page do not
-  apply. `[H]` sets the float where it is given, also without the package `float`. A float has
+  apply. `[H]` sets the float where it is given, also without the package `float`: the paragraph
+  ends, and the box of the float stands in the text with `\intextsep` above and below it. Such a
+  float does not go through the output routine. A float has
   `\normalsize`, no indentation, no `\parskip` and `\sloppy`. A float higher than the page has a page
   of its own, with the warning `Float too large for page`. A float in a float or in a footnote is
   LaTeX's error `Not in outer par mode`. Not implemented: two-column floats, `\suppressfloats`,
   `\FloatBarrier`.
+* **A split footnote and a float.** When a float goes through the output routine on a page that
+  already has a part of a footnote, and the rest of that footnote waits for the next page, LaTeX can
+  print the rest above the beginning. LeAnTeX keeps the order of the text, so the lines and the page
+  breaks can differ there.
 * **Footnotes** in a float or in another footnote have a mark but no text on the pages, as in LaTeX.
   LaTeX says nothing; here a warning has the text. A footnote in a table cell or in an `\intertext`
   is on the page. (LaTeX loses its text.)
@@ -228,7 +234,7 @@ Four sets, which must be read together (`lake test` prints each row; `lake exe l
 
 | Set | Documents agreeing | Lines at the same place (to the sp) | Of them with a formula (position only) | Within 1 pt | Page breaks matched by line text: confirmed / matched by count / undetermined, of all |
 |---|---|---|---|---|---|
-| reference and regression documents: 149 written to cover the features, the math ones included, or to hold a difference that was corrected (tuned on) | 149 / 149 | 5503 / 5503 | 437 | 5503 | 69 / 0 / 43, of 112 |
+| reference and regression documents: 153 written to cover the features, the math ones included, or to hold a difference that was corrected (tuned on) | 153 / 153 | 5749 / 5749 | 439 | 5749 | 77 / 0 / 45, of 122 |
 | fresh documents written blind | 10 / 10 | 398 / 398 | 74 | 398 | 8 / 1 / 1, of 10 |
 | first held-out set | 18 / 20 | 466 / 469 | 195 | 467 | 3 / 0 / 0, of 3 |
 | second held-out set | 10 / 10 | 400 / 400 | 170 | 400 | 5 / 3 / 2, of 10 |
@@ -292,8 +298,10 @@ the semicolon, the regression document written for it:
   `float-clearpage-bottom`.
 * A float after the line that makes the page too full: the page is put out first:
   `float-overfull-here`, `float-overfull-deferred`. The placement `!`: `float-force`. A float higher
-  than the page: `float-too-tall`. The parameters inside floats, captions and footnotes, also for
-  displays and lists in a footnote: `float-footnote-parameters`, `float-list-parskip`,
+  than the page: `float-too-tall`. The placement `H`: `float-exact-text`; at the top of a page with
+  floats or with the rest of a footnote, and on a page that has no room for it: `float-exact-start`,
+  `float-exact-break`, `float-exact-footnote`. The parameters inside floats, captions and footnotes,
+  also for displays and lists in a footnote: `float-footnote-parameters`, `float-list-parskip`,
   `float-list-mixed`.
 * `\clearpage` and the end of the document with the rest of a long footnote: LaTeX packs the page
   to its height, so the footnote starts lower by the depth of the last line, and the floats of the
@@ -406,8 +414,8 @@ the page builder takes at most `PageParams.maxSteps` steps; at most eight passes
 text is taken out of the source before it is read; image paths must be relative without `..`,
 images are asked from the caller (`Settings.images`), at most `Settings.maxImage` bytes, PNG or
 SVG with a size, and an SVG is drawn as an image (its scripts do not run in the document). A
-formula is parsed under the math parser's caps (`docs/text.md`, *Bounds*). The tests run 954
-mutated documents (six from each of the 159 reference and fresh documents), each ending in pages or
+formula is parsed under the math parser's caps (`docs/text.md`, *Bounds*). The tests run 978
+mutated documents (six from each of the 163 reference and fresh documents), each ending in pages or
 an error, and run the command-line programs on hostile sources under a CPU-time limit, each
 held to its exit status and to ceilings on its peak memory and CPU time, measured after the run
 (`lake exe leantex-test --bounds`).
