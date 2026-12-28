@@ -894,1171 +894,1209 @@
      "data":
      {"title": "LeAnTeX.Text.Typeset",
       "shortTitle": null,
-      "sectionNum": "5.113.",
+      "sectionNum": "5.116.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Text.Typeset", "shortTitle": null, "number": "113"}]},
+       {"title": "LeAnTeX.Text.Typeset", "shortTitle": null, "number": "116"}]},
      "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
    "api-LeAnTeX.Text.Source":
    [{"id": "api-LeAnTeX___Text___Source",
      "data":
      {"title": "LeAnTeX.Text.Source",
       "shortTitle": null,
-      "sectionNum": "5.112.",
+      "sectionNum": "5.115.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Text.Source", "shortTitle": null, "number": "112"}]},
+       {"title": "LeAnTeX.Text.Source", "shortTitle": null, "number": "115"}]},
      "address": "/API-Reference/LeAnTeX___Text___Source/"}],
    "api-LeAnTeX.Text.Proofs":
    [{"id": "api-LeAnTeX___Text___Proofs",
      "data":
      {"title": "LeAnTeX.Text.Proofs",
       "shortTitle": null,
-      "sectionNum": "5.111.",
+      "sectionNum": "5.114.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Text.Proofs", "shortTitle": null, "number": "111"}]},
+       {"title": "LeAnTeX.Text.Proofs", "shortTitle": null, "number": "114"}]},
      "address": "/API-Reference/LeAnTeX___Text___Proofs/"}],
    "api-LeAnTeX.Text.Pack":
    [{"id": "api-LeAnTeX___Text___Pack",
      "data":
      {"title": "LeAnTeX.Text.Pack",
       "shortTitle": null,
-      "sectionNum": "5.110.",
+      "sectionNum": "5.113.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Text.Pack", "shortTitle": null, "number": "110"}]},
+       {"title": "LeAnTeX.Text.Pack", "shortTitle": null, "number": "113"}]},
      "address": "/API-Reference/LeAnTeX___Text___Pack/"}],
    "api-LeAnTeX.Text.Output":
    [{"id": "api-LeAnTeX___Text___Output",
      "data":
      {"title": "LeAnTeX.Text.Output",
       "shortTitle": null,
-      "sectionNum": "5.109.",
+      "sectionNum": "5.112.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Text.Output", "shortTitle": null, "number": "109"}]},
+       {"title": "LeAnTeX.Text.Output", "shortTitle": null, "number": "112"}]},
      "address": "/API-Reference/LeAnTeX___Text___Output/"}],
    "api-LeAnTeX.Text.Node":
    [{"id": "api-LeAnTeX___Text___Node",
      "data":
      {"title": "LeAnTeX.Text.Node",
       "shortTitle": null,
-      "sectionNum": "5.108.",
+      "sectionNum": "5.111.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Text.Node", "shortTitle": null, "number": "108"}]},
+       {"title": "LeAnTeX.Text.Node", "shortTitle": null, "number": "111"}]},
      "address": "/API-Reference/LeAnTeX___Text___Node/"}],
    "api-LeAnTeX.Text.NewComputerModern":
    [{"id": "api-LeAnTeX___Text___NewComputerModern",
      "data":
      {"title": "LeAnTeX.Text.NewComputerModern",
       "shortTitle": null,
-      "sectionNum": "5.107.",
+      "sectionNum": "5.110.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
        {"title": "LeAnTeX.Text.NewComputerModern",
         "shortTitle": null,
-        "number": "107"}]},
+        "number": "110"}]},
      "address": "/API-Reference/LeAnTeX___Text___NewComputerModern/"}],
    "api-LeAnTeX.Text.LineBreak":
    [{"id": "api-LeAnTeX___Text___LineBreak",
      "data":
      {"title": "LeAnTeX.Text.LineBreak",
       "shortTitle": null,
-      "sectionNum": "5.106.",
+      "sectionNum": "5.109.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
        {"title": "LeAnTeX.Text.LineBreak",
         "shortTitle": null,
-        "number": "106"}]},
+        "number": "109"}]},
      "address": "/API-Reference/LeAnTeX___Text___LineBreak/"}],
    "api-LeAnTeX.Text.LatinModern":
    [{"id": "api-LeAnTeX___Text___LatinModern",
      "data":
      {"title": "LeAnTeX.Text.LatinModern",
       "shortTitle": null,
-      "sectionNum": "5.105.",
+      "sectionNum": "5.108.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
        {"title": "LeAnTeX.Text.LatinModern",
         "shortTitle": null,
-        "number": "105"}]},
+        "number": "108"}]},
      "address": "/API-Reference/LeAnTeX___Text___LatinModern/"}],
    "api-LeAnTeX.Text.Hyphen":
    [{"id": "api-LeAnTeX___Text___Hyphen",
      "data":
      {"title": "LeAnTeX.Text.Hyphen",
       "shortTitle": null,
-      "sectionNum": "5.104.",
+      "sectionNum": "5.107.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Text.Hyphen", "shortTitle": null, "number": "104"}]},
+       {"title": "LeAnTeX.Text.Hyphen", "shortTitle": null, "number": "107"}]},
      "address": "/API-Reference/LeAnTeX___Text___Hyphen/"}],
    "api-LeAnTeX.Text.Font":
    [{"id": "api-LeAnTeX___Text___Font",
      "data":
      {"title": "LeAnTeX.Text.Font",
       "shortTitle": null,
-      "sectionNum": "5.103.",
+      "sectionNum": "5.106.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Text.Font", "shortTitle": null, "number": "103"}]},
+       {"title": "LeAnTeX.Text.Font", "shortTitle": null, "number": "106"}]},
      "address": "/API-Reference/LeAnTeX___Text___Font/"}],
    "api-LeAnTeX.Text":
    [{"id": "api-LeAnTeX___Text",
      "data":
      {"title": "LeAnTeX.Text",
       "shortTitle": null,
-      "sectionNum": "5.102.",
+      "sectionNum": "5.105.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Text", "shortTitle": null, "number": "102"}]},
+       {"title": "LeAnTeX.Text", "shortTitle": null, "number": "105"}]},
      "address": "/API-Reference/LeAnTeX___Text/"}],
    "api-LeAnTeX.TeXMath.Tfm":
    [{"id": "api-LeAnTeX___TeXMath___Tfm",
      "data":
      {"title": "LeAnTeX.TeXMath.Tfm",
       "shortTitle": null,
-      "sectionNum": "5.101.",
+      "sectionNum": "5.104.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.TeXMath.Tfm", "shortTitle": null, "number": "101"}]},
+       {"title": "LeAnTeX.TeXMath.Tfm", "shortTitle": null, "number": "104"}]},
      "address": "/API-Reference/LeAnTeX___TeXMath___Tfm/"}],
    "api-LeAnTeX.TeXMath.Setup":
    [{"id": "api-LeAnTeX___TeXMath___Setup",
      "data":
      {"title": "LeAnTeX.TeXMath.Setup",
       "shortTitle": null,
-      "sectionNum": "5.100.",
+      "sectionNum": "5.103.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
        {"title": "LeAnTeX.TeXMath.Setup",
         "shortTitle": null,
-        "number": "100"}]},
+        "number": "103"}]},
      "address": "/API-Reference/LeAnTeX___TeXMath___Setup/"}],
    "api-LeAnTeX.TeXMath.Proofs":
    [{"id": "api-LeAnTeX___TeXMath___Proofs",
      "data":
      {"title": "LeAnTeX.TeXMath.Proofs",
       "shortTitle": null,
-      "sectionNum": "5.99.",
+      "sectionNum": "5.102.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
        {"title": "LeAnTeX.TeXMath.Proofs",
         "shortTitle": null,
-        "number": "99"}]},
+        "number": "102"}]},
      "address": "/API-Reference/LeAnTeX___TeXMath___Proofs/"}],
    "api-LeAnTeX.TeXMath.Node":
    [{"id": "api-LeAnTeX___TeXMath___Node",
      "data":
      {"title": "LeAnTeX.TeXMath.Node",
       "shortTitle": null,
-      "sectionNum": "5.98.",
+      "sectionNum": "5.101.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.TeXMath.Node", "shortTitle": null, "number": "98"}]},
+       {"title": "LeAnTeX.TeXMath.Node", "shortTitle": null, "number": "101"}]},
      "address": "/API-Reference/LeAnTeX___TeXMath___Node/"}],
    "api-LeAnTeX.TeXMath.Noad":
    [{"id": "api-LeAnTeX___TeXMath___Noad",
      "data":
      {"title": "LeAnTeX.TeXMath.Noad",
       "shortTitle": null,
-      "sectionNum": "5.97.",
+      "sectionNum": "5.100.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.TeXMath.Noad", "shortTitle": null, "number": "97"}]},
+       {"title": "LeAnTeX.TeXMath.Noad", "shortTitle": null, "number": "100"}]},
      "address": "/API-Reference/LeAnTeX___TeXMath___Noad/"}],
    "api-LeAnTeX.TeXMath.MList":
    [{"id": "api-LeAnTeX___TeXMath___MList",
      "data":
      {"title": "LeAnTeX.TeXMath.MList",
       "shortTitle": null,
-      "sectionNum": "5.96.",
+      "sectionNum": "5.99.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.TeXMath.MList", "shortTitle": null, "number": "96"}]},
+       {"title": "LeAnTeX.TeXMath.MList", "shortTitle": null, "number": "99"}]},
      "address": "/API-Reference/LeAnTeX___TeXMath___MList/"}],
    "api-LeAnTeX.TeXMath.Front":
    [{"id": "api-LeAnTeX___TeXMath___Front",
      "data":
      {"title": "LeAnTeX.TeXMath.Front",
       "shortTitle": null,
-      "sectionNum": "5.95.",
+      "sectionNum": "5.98.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.TeXMath.Front", "shortTitle": null, "number": "95"}]},
+       {"title": "LeAnTeX.TeXMath.Front", "shortTitle": null, "number": "98"}]},
      "address": "/API-Reference/LeAnTeX___TeXMath___Front/"}],
    "api-LeAnTeX.TeXMath.Font":
    [{"id": "api-LeAnTeX___TeXMath___Font",
      "data":
      {"title": "LeAnTeX.TeXMath.Font",
       "shortTitle": null,
-      "sectionNum": "5.94.",
+      "sectionNum": "5.97.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.TeXMath.Font", "shortTitle": null, "number": "94"}]},
+       {"title": "LeAnTeX.TeXMath.Font", "shortTitle": null, "number": "97"}]},
      "address": "/API-Reference/LeAnTeX___TeXMath___Font/"}],
    "api-LeAnTeX.TeXMath.Files":
    [{"id": "api-LeAnTeX___TeXMath___Files",
      "data":
      {"title": "LeAnTeX.TeXMath.Files",
       "shortTitle": null,
-      "sectionNum": "5.93.",
+      "sectionNum": "5.96.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.TeXMath.Files", "shortTitle": null, "number": "93"}]},
+       {"title": "LeAnTeX.TeXMath.Files", "shortTitle": null, "number": "96"}]},
      "address": "/API-Reference/LeAnTeX___TeXMath___Files/"}],
    "api-LeAnTeX.TeXMath.Display":
    [{"id": "api-LeAnTeX___TeXMath___Display",
      "data":
      {"title": "LeAnTeX.TeXMath.Display",
       "shortTitle": null,
-      "sectionNum": "5.92.",
+      "sectionNum": "5.95.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
        {"title": "LeAnTeX.TeXMath.Display",
         "shortTitle": null,
-        "number": "92"}]},
+        "number": "95"}]},
      "address": "/API-Reference/LeAnTeX___TeXMath___Display/"}],
    "api-LeAnTeX.TeXMath.Data.MathCodes":
    [{"id": "api-LeAnTeX___TeXMath___Data___MathCodes",
      "data":
      {"title": "LeAnTeX.TeXMath.Data.MathCodes",
       "shortTitle": null,
-      "sectionNum": "5.91.",
+      "sectionNum": "5.94.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
        {"title": "LeAnTeX.TeXMath.Data.MathCodes",
         "shortTitle": null,
-        "number": "91"}]},
+        "number": "94"}]},
      "address": "/API-Reference/LeAnTeX___TeXMath___Data___MathCodes/"}],
+   "api-LeAnTeX.TeXMath.Data.InkBoxes":
+   [{"id": "api-LeAnTeX___TeXMath___Data___InkBoxes",
+     "data":
+     {"title": "LeAnTeX.TeXMath.Data.InkBoxes",
+      "shortTitle": null,
+      "sectionNum": "5.93.",
+      "searchPriority": 50,
+      "context":
+      [{"title": "LeAnTeX", "shortTitle": null, "number": null},
+       {"title": "API Reference", "shortTitle": null, "number": "5"},
+       {"title": "LeAnTeX.TeXMath.Data.InkBoxes",
+        "shortTitle": null,
+        "number": "93"}]},
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
    "api-LeAnTeX.TeXMath.Data.Glyphs":
    [{"id": "api-LeAnTeX___TeXMath___Data___Glyphs",
      "data":
      {"title": "LeAnTeX.TeXMath.Data.Glyphs",
       "shortTitle": null,
-      "sectionNum": "5.90.",
+      "sectionNum": "5.92.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
        {"title": "LeAnTeX.TeXMath.Data.Glyphs",
         "shortTitle": null,
-        "number": "90"}]},
+        "number": "92"}]},
      "address": "/API-Reference/LeAnTeX___TeXMath___Data___Glyphs/"}],
    "api-LeAnTeX.TeXMath.Arith":
    [{"id": "api-LeAnTeX___TeXMath___Arith",
      "data":
      {"title": "LeAnTeX.TeXMath.Arith",
       "shortTitle": null,
-      "sectionNum": "5.89.",
+      "sectionNum": "5.91.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.TeXMath.Arith", "shortTitle": null, "number": "89"}]},
+       {"title": "LeAnTeX.TeXMath.Arith", "shortTitle": null, "number": "91"}]},
      "address": "/API-Reference/LeAnTeX___TeXMath___Arith/"}],
    "api-LeAnTeX.TeXMath":
    [{"id": "api-LeAnTeX___TeXMath",
      "data":
      {"title": "LeAnTeX.TeXMath",
       "shortTitle": null,
-      "sectionNum": "5.88.",
+      "sectionNum": "5.90.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.TeXMath", "shortTitle": null, "number": "88"}]},
+       {"title": "LeAnTeX.TeXMath", "shortTitle": null, "number": "90"}]},
      "address": "/API-Reference/LeAnTeX___TeXMath/"}],
    "api-LeAnTeX.Spec":
    [{"id": "api-LeAnTeX___Spec",
      "data":
      {"title": "LeAnTeX.Spec",
       "shortTitle": null,
-      "sectionNum": "5.87.",
+      "sectionNum": "5.89.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Spec", "shortTitle": null, "number": "87"}]},
+       {"title": "LeAnTeX.Spec", "shortTitle": null, "number": "89"}]},
      "address": "/API-Reference/LeAnTeX___Spec/"}],
    "api-LeAnTeX.Path":
    [{"id": "api-LeAnTeX___Path",
      "data":
      {"title": "LeAnTeX.Path",
       "shortTitle": null,
-      "sectionNum": "5.86.",
+      "sectionNum": "5.88.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Path", "shortTitle": null, "number": "86"}]},
+       {"title": "LeAnTeX.Path", "shortTitle": null, "number": "88"}]},
      "address": "/API-Reference/LeAnTeX___Path/"}],
    "api-LeAnTeX.Parse.Tables":
    [{"id": "api-LeAnTeX___Parse___Tables",
      "data":
      {"title": "LeAnTeX.Parse.Tables",
       "shortTitle": null,
-      "sectionNum": "5.85.",
+      "sectionNum": "5.87.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Parse.Tables", "shortTitle": null, "number": "85"}]},
+       {"title": "LeAnTeX.Parse.Tables", "shortTitle": null, "number": "87"}]},
      "address": "/API-Reference/LeAnTeX___Parse___Tables/"}],
    "api-LeAnTeX.Parse.State":
    [{"id": "api-LeAnTeX___Parse___State",
      "data":
      {"title": "LeAnTeX.Parse.State",
       "shortTitle": null,
-      "sectionNum": "5.84.",
+      "sectionNum": "5.86.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Parse.State", "shortTitle": null, "number": "84"}]},
+       {"title": "LeAnTeX.Parse.State", "shortTitle": null, "number": "86"}]},
      "address": "/API-Reference/LeAnTeX___Parse___State/"}],
    "api-LeAnTeX.Parse.Parser":
    [{"id": "api-LeAnTeX___Parse___Parser",
      "data":
      {"title": "LeAnTeX.Parse.Parser",
       "shortTitle": null,
-      "sectionNum": "5.83.",
+      "sectionNum": "5.85.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Parse.Parser", "shortTitle": null, "number": "83"}]},
+       {"title": "LeAnTeX.Parse.Parser", "shortTitle": null, "number": "85"}]},
      "address": "/API-Reference/LeAnTeX___Parse___Parser/"}],
    "api-LeAnTeX.Parse.Ops":
    [{"id": "api-LeAnTeX___Parse___Ops",
      "data":
      {"title": "LeAnTeX.Parse.Ops",
       "shortTitle": null,
-      "sectionNum": "5.82.",
+      "sectionNum": "5.84.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Parse.Ops", "shortTitle": null, "number": "82"}]},
+       {"title": "LeAnTeX.Parse.Ops", "shortTitle": null, "number": "84"}]},
      "address": "/API-Reference/LeAnTeX___Parse___Ops/"}],
    "api-LeAnTeX.Parse.NodeJson":
    [{"id": "api-LeAnTeX___Parse___NodeJson",
      "data":
      {"title": "LeAnTeX.Parse.NodeJson",
       "shortTitle": null,
-      "sectionNum": "5.81.",
+      "sectionNum": "5.83.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
        {"title": "LeAnTeX.Parse.NodeJson",
         "shortTitle": null,
-        "number": "81"}]},
+        "number": "83"}]},
      "address": "/API-Reference/LeAnTeX___Parse___NodeJson/"}],
    "api-LeAnTeX.Parse.Node":
    [{"id": "api-LeAnTeX___Parse___Node",
      "data":
      {"title": "LeAnTeX.Parse.Node",
       "shortTitle": null,
-      "sectionNum": "5.80.",
+      "sectionNum": "5.82.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Parse.Node", "shortTitle": null, "number": "80"}]},
+       {"title": "LeAnTeX.Parse.Node", "shortTitle": null, "number": "82"}]},
      "address": "/API-Reference/LeAnTeX___Parse___Node/"}],
    "api-LeAnTeX.Parse.MacroExpander":
    [{"id": "api-LeAnTeX___Parse___MacroExpander",
      "data":
      {"title": "LeAnTeX.Parse.MacroExpander",
       "shortTitle": null,
-      "sectionNum": "5.79.",
+      "sectionNum": "5.81.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
        {"title": "LeAnTeX.Parse.MacroExpander",
         "shortTitle": null,
-        "number": "79"}]},
+        "number": "81"}]},
      "address": "/API-Reference/LeAnTeX___Parse___MacroExpander/"}],
    "api-LeAnTeX.Parse.Lexer":
    [{"id": "api-LeAnTeX___Parse___Lexer",
      "data":
      {"title": "LeAnTeX.Parse.Lexer",
       "shortTitle": null,
-      "sectionNum": "5.78.",
+      "sectionNum": "5.80.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Parse.Lexer", "shortTitle": null, "number": "78"}]},
+       {"title": "LeAnTeX.Parse.Lexer", "shortTitle": null, "number": "80"}]},
      "address": "/API-Reference/LeAnTeX___Parse___Lexer/"}],
    "api-LeAnTeX.Parse.Functions":
    [{"id": "api-LeAnTeX___Parse___Functions",
      "data":
      {"title": "LeAnTeX.Parse.Functions",
       "shortTitle": null,
-      "sectionNum": "5.77.",
+      "sectionNum": "5.79.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
        {"title": "LeAnTeX.Parse.Functions",
         "shortTitle": null,
-        "number": "77"}]},
+        "number": "79"}]},
      "address": "/API-Reference/LeAnTeX___Parse___Functions/"}],
    "api-LeAnTeX.Parse.Environments":
    [{"id": "api-LeAnTeX___Parse___Environments",
      "data":
      {"title": "LeAnTeX.Parse.Environments",
       "shortTitle": null,
-      "sectionNum": "5.76.",
+      "sectionNum": "5.78.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
        {"title": "LeAnTeX.Parse.Environments",
         "shortTitle": null,
-        "number": "76"}]},
+        "number": "78"}]},
      "address": "/API-Reference/LeAnTeX___Parse___Environments/"}],
    "api-LeAnTeX.Parse.Base":
    [{"id": "api-LeAnTeX___Parse___Base",
      "data":
      {"title": "LeAnTeX.Parse.Base",
       "shortTitle": null,
-      "sectionNum": "5.75.",
+      "sectionNum": "5.77.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Parse.Base", "shortTitle": null, "number": "75"}]},
+       {"title": "LeAnTeX.Parse.Base", "shortTitle": null, "number": "77"}]},
      "address": "/API-Reference/LeAnTeX___Parse___Base/"}],
    "api-LeAnTeX.OpenType.Tables":
    [{"id": "api-LeAnTeX___OpenType___Tables",
      "data":
      {"title": "LeAnTeX.OpenType.Tables",
       "shortTitle": null,
-      "sectionNum": "5.74.",
+      "sectionNum": "5.76.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
        {"title": "LeAnTeX.OpenType.Tables",
         "shortTitle": null,
-        "number": "74"}]},
+        "number": "76"}]},
      "address": "/API-Reference/LeAnTeX___OpenType___Tables/"}],
    "api-LeAnTeX.OpenType.Math":
    [{"id": "api-LeAnTeX___OpenType___Math",
      "data":
      {"title": "LeAnTeX.OpenType.Math",
       "shortTitle": null,
-      "sectionNum": "5.73.",
+      "sectionNum": "5.75.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.OpenType.Math", "shortTitle": null, "number": "73"}]},
+       {"title": "LeAnTeX.OpenType.Math", "shortTitle": null, "number": "75"}]},
      "address": "/API-Reference/LeAnTeX___OpenType___Math/"}],
    "api-LeAnTeX.OpenType.Layout":
    [{"id": "api-LeAnTeX___OpenType___Layout",
      "data":
      {"title": "LeAnTeX.OpenType.Layout",
       "shortTitle": null,
-      "sectionNum": "5.72.",
+      "sectionNum": "5.74.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
        {"title": "LeAnTeX.OpenType.Layout",
         "shortTitle": null,
-        "number": "72"}]},
+        "number": "74"}]},
      "address": "/API-Reference/LeAnTeX___OpenType___Layout/"}],
    "api-LeAnTeX.OpenType.Glyf":
    [{"id": "api-LeAnTeX___OpenType___Glyf",
      "data":
      {"title": "LeAnTeX.OpenType.Glyf",
       "shortTitle": null,
-      "sectionNum": "5.71.",
+      "sectionNum": "5.73.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.OpenType.Glyf", "shortTitle": null, "number": "71"}]},
+       {"title": "LeAnTeX.OpenType.Glyf", "shortTitle": null, "number": "73"}]},
      "address": "/API-Reference/LeAnTeX___OpenType___Glyf/"}],
    "api-LeAnTeX.OpenType.Display":
    [{"id": "api-LeAnTeX___OpenType___Display",
      "data":
      {"title": "LeAnTeX.OpenType.Display",
       "shortTitle": null,
-      "sectionNum": "5.70.",
+      "sectionNum": "5.72.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
        {"title": "LeAnTeX.OpenType.Display",
         "shortTitle": null,
-        "number": "70"}]},
+        "number": "72"}]},
      "address": "/API-Reference/LeAnTeX___OpenType___Display/"}],
    "api-LeAnTeX.OpenType.Cff":
    [{"id": "api-LeAnTeX___OpenType___Cff",
      "data":
      {"title": "LeAnTeX.OpenType.Cff",
       "shortTitle": null,
-      "sectionNum": "5.69.",
+      "sectionNum": "5.71.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.OpenType.Cff", "shortTitle": null, "number": "69"}]},
+       {"title": "LeAnTeX.OpenType.Cff", "shortTitle": null, "number": "71"}]},
      "address": "/API-Reference/LeAnTeX___OpenType___Cff/"}],
    "api-LeAnTeX.OpenType.Binary":
    [{"id": "api-LeAnTeX___OpenType___Binary",
      "data":
      {"title": "LeAnTeX.OpenType.Binary",
       "shortTitle": null,
-      "sectionNum": "5.68.",
+      "sectionNum": "5.70.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
        {"title": "LeAnTeX.OpenType.Binary",
         "shortTitle": null,
-        "number": "68"}]},
+        "number": "70"}]},
      "address": "/API-Reference/LeAnTeX___OpenType___Binary/"}],
    "api-LeAnTeX.OpenType":
    [{"id": "api-LeAnTeX___OpenType",
      "data":
      {"title": "LeAnTeX.OpenType",
       "shortTitle": null,
-      "sectionNum": "5.67.",
+      "sectionNum": "5.69.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.OpenType", "shortTitle": null, "number": "67"}]},
+       {"title": "LeAnTeX.OpenType", "shortTitle": null, "number": "69"}]},
      "address": "/API-Reference/LeAnTeX___OpenType/"}],
    "api-LeAnTeX.Layout.Stretchy":
    [{"id": "api-LeAnTeX___Layout___Stretchy",
      "data":
      {"title": "LeAnTeX.Layout.Stretchy",
       "shortTitle": null,
-      "sectionNum": "5.66.",
+      "sectionNum": "5.68.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
        {"title": "LeAnTeX.Layout.Stretchy",
         "shortTitle": null,
-        "number": "66"}]},
+        "number": "68"}]},
      "address": "/API-Reference/LeAnTeX___Layout___Stretchy/"}],
    "api-LeAnTeX.Layout.Options":
    [{"id": "api-LeAnTeX___Layout___Options",
      "data":
      {"title": "LeAnTeX.Layout.Options",
       "shortTitle": null,
-      "sectionNum": "5.65.",
+      "sectionNum": "5.67.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
        {"title": "LeAnTeX.Layout.Options",
         "shortTitle": null,
-        "number": "65"}]},
+        "number": "67"}]},
      "address": "/API-Reference/LeAnTeX___Layout___Options/"}],
    "api-LeAnTeX.Layout.Metrics":
    [{"id": "api-LeAnTeX___Layout___Metrics",
      "data":
      {"title": "LeAnTeX.Layout.Metrics",
       "shortTitle": null,
-      "sectionNum": "5.64.",
+      "sectionNum": "5.66.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
        {"title": "LeAnTeX.Layout.Metrics",
         "shortTitle": null,
-        "number": "64"}]},
+        "number": "66"}]},
      "address": "/API-Reference/LeAnTeX___Layout___Metrics/"}],
    "api-LeAnTeX.Layout.Html":
    [{"id": "api-LeAnTeX___Layout___Html",
      "data":
      {"title": "LeAnTeX.Layout.Html",
       "shortTitle": null,
-      "sectionNum": "5.63.",
+      "sectionNum": "5.65.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Layout.Html", "shortTitle": null, "number": "63"}]},
+       {"title": "LeAnTeX.Layout.Html", "shortTitle": null, "number": "65"}]},
      "address": "/API-Reference/LeAnTeX___Layout___Html/"}],
    "api-LeAnTeX.Layout.Em":
    [{"id": "api-LeAnTeX___Layout___Em",
      "data":
      {"title": "LeAnTeX.Layout.Em",
       "shortTitle": null,
-      "sectionNum": "5.62.",
+      "sectionNum": "5.64.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Layout.Em", "shortTitle": null, "number": "62"}]},
+       {"title": "LeAnTeX.Layout.Em", "shortTitle": null, "number": "64"}]},
      "address": "/API-Reference/LeAnTeX___Layout___Em/"}],
    "api-LeAnTeX.Layout.Display":
    [{"id": "api-LeAnTeX___Layout___Display",
      "data":
      {"title": "LeAnTeX.Layout.Display",
       "shortTitle": null,
-      "sectionNum": "5.61.",
+      "sectionNum": "5.63.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
        {"title": "LeAnTeX.Layout.Display",
         "shortTitle": null,
-        "number": "61"}]},
+        "number": "63"}]},
      "address": "/API-Reference/LeAnTeX___Layout___Display/"}],
    "api-LeAnTeX.Layout.Delimiter":
    [{"id": "api-LeAnTeX___Layout___Delimiter",
      "data":
      {"title": "LeAnTeX.Layout.Delimiter",
       "shortTitle": null,
-      "sectionNum": "5.60.",
+      "sectionNum": "5.62.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
        {"title": "LeAnTeX.Layout.Delimiter",
         "shortTitle": null,
-        "number": "60"}]},
+        "number": "62"}]},
      "address": "/API-Reference/LeAnTeX___Layout___Delimiter/"}],
    "api-LeAnTeX.Layout.Common":
    [{"id": "api-LeAnTeX___Layout___Common",
      "data":
      {"title": "LeAnTeX.Layout.Common",
       "shortTitle": null,
-      "sectionNum": "5.59.",
+      "sectionNum": "5.61.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Layout.Common", "shortTitle": null, "number": "59"}]},
+       {"title": "LeAnTeX.Layout.Common", "shortTitle": null, "number": "61"}]},
      "address": "/API-Reference/LeAnTeX___Layout___Common/"}],
    "api-LeAnTeX.Layout.Builders.Scripts":
    [{"id": "api-LeAnTeX___Layout___Builders___Scripts",
      "data":
      {"title": "LeAnTeX.Layout.Builders.Scripts",
       "shortTitle": null,
-      "sectionNum": "5.58.",
+      "sectionNum": "5.60.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
        {"title": "LeAnTeX.Layout.Builders.Scripts",
         "shortTitle": null,
-        "number": "58"}]},
+        "number": "60"}]},
      "address": "/API-Reference/LeAnTeX___Layout___Builders___Scripts/"}],
    "api-LeAnTeX.Layout.Builders.Misc":
    [{"id": "api-LeAnTeX___Layout___Builders___Misc",
      "data":
      {"title": "LeAnTeX.Layout.Builders.Misc",
       "shortTitle": null,
-      "sectionNum": "5.57.",
+      "sectionNum": "5.59.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
        {"title": "LeAnTeX.Layout.Builders.Misc",
         "shortTitle": null,
-        "number": "57"}]},
+        "number": "59"}]},
      "address": "/API-Reference/LeAnTeX___Layout___Builders___Misc/"}],
    "api-LeAnTeX.Layout.Builders.Enclose":
    [{"id": "api-LeAnTeX___Layout___Builders___Enclose",
      "data":
      {"title": "LeAnTeX.Layout.Builders.Enclose",
       "shortTitle": null,
-      "sectionNum": "5.56.",
+      "sectionNum": "5.58.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
        {"title": "LeAnTeX.Layout.Builders.Enclose",
         "shortTitle": null,
-        "number": "56"}]},
+        "number": "58"}]},
      "address": "/API-Reference/LeAnTeX___Layout___Builders___Enclose/"}],
    "api-LeAnTeX.Layout.Builders.Basic":
    [{"id": "api-LeAnTeX___Layout___Builders___Basic",
      "data":
      {"title": "LeAnTeX.Layout.Builders.Basic",
       "shortTitle": null,
-      "sectionNum": "5.55.",
+      "sectionNum": "5.57.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
        {"title": "LeAnTeX.Layout.Builders.Basic",
         "shortTitle": null,
-        "number": "55"}]},
+        "number": "57"}]},
      "address": "/API-Reference/LeAnTeX___Layout___Builders___Basic/"}],
    "api-LeAnTeX.Layout.Builders.Array":
    [{"id": "api-LeAnTeX___Layout___Builders___Array",
      "data":
      {"title": "LeAnTeX.Layout.Builders.Array",
       "shortTitle": null,
-      "sectionNum": "5.54.",
+      "sectionNum": "5.56.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
        {"title": "LeAnTeX.Layout.Builders.Array",
         "shortTitle": null,
-        "number": "54"}]},
+        "number": "56"}]},
      "address": "/API-Reference/LeAnTeX___Layout___Builders___Array/"}],
    "api-LeAnTeX.Layout.Builders.Accents":
    [{"id": "api-LeAnTeX___Layout___Builders___Accents",
      "data":
      {"title": "LeAnTeX.Layout.Builders.Accents",
       "shortTitle": null,
-      "sectionNum": "5.53.",
+      "sectionNum": "5.55.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
        {"title": "LeAnTeX.Layout.Builders.Accents",
         "shortTitle": null,
-        "number": "53"}]},
+        "number": "55"}]},
      "address": "/API-Reference/LeAnTeX___Layout___Builders___Accents/"}],
    "api-LeAnTeX.Layout.Build":
    [{"id": "api-LeAnTeX___Layout___Build",
      "data":
      {"title": "LeAnTeX.Layout.Build",
       "shortTitle": null,
-      "sectionNum": "5.52.",
+      "sectionNum": "5.54.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Layout.Build", "shortTitle": null, "number": "52"}]},
+       {"title": "LeAnTeX.Layout.Build", "shortTitle": null, "number": "54"}]},
      "address": "/API-Reference/LeAnTeX___Layout___Build/"}],
    "api-LeAnTeX.Layout.BoxJson":
    [{"id": "api-LeAnTeX___Layout___BoxJson",
      "data":
      {"title": "LeAnTeX.Layout.BoxJson",
       "shortTitle": null,
-      "sectionNum": "5.51.",
+      "sectionNum": "5.53.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
        {"title": "LeAnTeX.Layout.BoxJson",
         "shortTitle": null,
-        "number": "51"}]},
+        "number": "53"}]},
      "address": "/API-Reference/LeAnTeX___Layout___BoxJson/"}],
    "api-LeAnTeX.Layout.Box":
    [{"id": "api-LeAnTeX___Layout___Box",
      "data":
      {"title": "LeAnTeX.Layout.Box",
       "shortTitle": null,
-      "sectionNum": "5.50.",
+      "sectionNum": "5.52.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Layout.Box", "shortTitle": null, "number": "50"}]},
+       {"title": "LeAnTeX.Layout.Box", "shortTitle": null, "number": "52"}]},
      "address": "/API-Reference/LeAnTeX___Layout___Box/"}],
    "api-LeAnTeX.Layout.Alternative":
    [{"id": "api-LeAnTeX___Layout___Alternative",
      "data":
      {"title": "LeAnTeX.Layout.Alternative",
       "shortTitle": null,
-      "sectionNum": "5.49.",
+      "sectionNum": "5.51.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
        {"title": "LeAnTeX.Layout.Alternative",
         "shortTitle": null,
-        "number": "49"}]},
+        "number": "51"}]},
      "address": "/API-Reference/LeAnTeX___Layout___Alternative/"}],
    "api-LeAnTeX.Json":
    [{"id": "api-LeAnTeX___Json",
      "data":
      {"title": "LeAnTeX.Json",
       "shortTitle": null,
-      "sectionNum": "5.48.",
+      "sectionNum": "5.50.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Json", "shortTitle": null, "number": "48"}]},
+       {"title": "LeAnTeX.Json", "shortTitle": null, "number": "50"}]},
      "address": "/API-Reference/LeAnTeX___Json/"}],
    "api-LeAnTeX.Fonts.Sha256":
    [{"id": "api-LeAnTeX___Fonts___Sha256",
      "data":
      {"title": "LeAnTeX.Fonts.Sha256",
       "shortTitle": null,
-      "sectionNum": "5.47.",
+      "sectionNum": "5.49.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Fonts.Sha256", "shortTitle": null, "number": "47"}]},
+       {"title": "LeAnTeX.Fonts.Sha256", "shortTitle": null, "number": "49"}]},
      "address": "/API-Reference/LeAnTeX___Fonts___Sha256/"}],
    "api-LeAnTeX.Fonts.Set":
    [{"id": "api-LeAnTeX___Fonts___Set",
      "data":
      {"title": "LeAnTeX.Fonts.Set",
       "shortTitle": null,
-      "sectionNum": "5.46.",
+      "sectionNum": "5.48.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Fonts.Set", "shortTitle": null, "number": "46"}]},
+       {"title": "LeAnTeX.Fonts.Set", "shortTitle": null, "number": "48"}]},
      "address": "/API-Reference/LeAnTeX___Fonts___Set/"}],
    "api-LeAnTeX.Fonts.Notice":
    [{"id": "api-LeAnTeX___Fonts___Notice",
      "data":
      {"title": "LeAnTeX.Fonts.Notice",
       "shortTitle": null,
-      "sectionNum": "5.45.",
+      "sectionNum": "5.47.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Fonts.Notice", "shortTitle": null, "number": "45"}]},
+       {"title": "LeAnTeX.Fonts.Notice", "shortTitle": null, "number": "47"}]},
      "address": "/API-Reference/LeAnTeX___Fonts___Notice/"}],
    "api-LeAnTeX.Fonts.Manifest":
    [{"id": "api-LeAnTeX___Fonts___Manifest",
      "data":
      {"title": "LeAnTeX.Fonts.Manifest",
       "shortTitle": null,
-      "sectionNum": "5.44.",
+      "sectionNum": "5.46.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
        {"title": "LeAnTeX.Fonts.Manifest",
         "shortTitle": null,
-        "number": "44"}]},
+        "number": "46"}]},
      "address": "/API-Reference/LeAnTeX___Fonts___Manifest/"}],
    "api-LeAnTeX.Fonts.Embedded":
    [{"id": "api-LeAnTeX___Fonts___Embedded",
      "data":
      {"title": "LeAnTeX.Fonts.Embedded",
       "shortTitle": null,
-      "sectionNum": "5.43.",
+      "sectionNum": "5.45.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
        {"title": "LeAnTeX.Fonts.Embedded",
         "shortTitle": null,
-        "number": "43"}]},
+        "number": "45"}]},
      "address": "/API-Reference/LeAnTeX___Fonts___Embedded/"}],
    "api-LeAnTeX.Fonts.Base64":
    [{"id": "api-LeAnTeX___Fonts___Base64",
      "data":
      {"title": "LeAnTeX.Fonts.Base64",
       "shortTitle": null,
-      "sectionNum": "5.42.",
+      "sectionNum": "5.44.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Fonts.Base64", "shortTitle": null, "number": "42"}]},
+       {"title": "LeAnTeX.Fonts.Base64", "shortTitle": null, "number": "44"}]},
      "address": "/API-Reference/LeAnTeX___Fonts___Base64/"}],
    "api-LeAnTeX.Fonts":
    [{"id": "api-LeAnTeX___Fonts",
      "data":
      {"title": "LeAnTeX.Fonts",
       "shortTitle": null,
-      "sectionNum": "5.41.",
+      "sectionNum": "5.43.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Fonts", "shortTitle": null, "number": "41"}]},
+       {"title": "LeAnTeX.Fonts", "shortTitle": null, "number": "43"}]},
      "address": "/API-Reference/LeAnTeX___Fonts/"}],
    "api-LeAnTeX.Doc.VList":
    [{"id": "api-LeAnTeX___Doc___VList",
      "data":
      {"title": "LeAnTeX.Doc.VList",
       "shortTitle": null,
-      "sectionNum": "5.40.",
+      "sectionNum": "5.42.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Doc.VList", "shortTitle": null, "number": "40"}]},
+       {"title": "LeAnTeX.Doc.VList", "shortTitle": null, "number": "42"}]},
      "address": "/API-Reference/LeAnTeX___Doc___VList/"}],
    "api-LeAnTeX.Doc.Tables":
    [{"id": "api-LeAnTeX___Doc___Tables",
      "data":
      {"title": "LeAnTeX.Doc.Tables",
       "shortTitle": null,
-      "sectionNum": "5.39.",
+      "sectionNum": "5.41.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Doc.Tables", "shortTitle": null, "number": "39"}]},
+       {"title": "LeAnTeX.Doc.Tables", "shortTitle": null, "number": "41"}]},
      "address": "/API-Reference/LeAnTeX___Doc___Tables/"}],
    "api-LeAnTeX.Doc.State":
    [{"id": "api-LeAnTeX___Doc___State",
      "data":
      {"title": "LeAnTeX.Doc.State",
       "shortTitle": null,
-      "sectionNum": "5.38.",
+      "sectionNum": "5.40.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Doc.State", "shortTitle": null, "number": "38"}]},
+       {"title": "LeAnTeX.Doc.State", "shortTitle": null, "number": "40"}]},
      "address": "/API-Reference/LeAnTeX___Doc___State/"}],
    "api-LeAnTeX.Doc.Proofs":
    [{"id": "api-LeAnTeX___Doc___Proofs",
      "data":
      {"title": "LeAnTeX.Doc.Proofs",
       "shortTitle": null,
-      "sectionNum": "5.37.",
+      "sectionNum": "5.39.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Doc.Proofs", "shortTitle": null, "number": "37"}]},
+       {"title": "LeAnTeX.Doc.Proofs", "shortTitle": null, "number": "39"}]},
      "address": "/API-Reference/LeAnTeX___Doc___Proofs/"}],
    "api-LeAnTeX.Doc.PageBuilder":
    [{"id": "api-LeAnTeX___Doc___PageBuilder",
      "data":
      {"title": "LeAnTeX.Doc.PageBuilder",
       "shortTitle": null,
-      "sectionNum": "5.36.",
+      "sectionNum": "5.38.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
        {"title": "LeAnTeX.Doc.PageBuilder",
         "shortTitle": null,
-        "number": "36"}]},
+        "number": "38"}]},
      "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
    "api-LeAnTeX.Doc.Output":
    [{"id": "api-LeAnTeX___Doc___Output",
      "data":
      {"title": "LeAnTeX.Doc.Output",
       "shortTitle": null,
-      "sectionNum": "5.35.",
+      "sectionNum": "5.37.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Doc.Output", "shortTitle": null, "number": "35"}]},
+       {"title": "LeAnTeX.Doc.Output", "shortTitle": null, "number": "37"}]},
      "address": "/API-Reference/LeAnTeX___Doc___Output/"}],
    "api-LeAnTeX.Doc.Lists":
    [{"id": "api-LeAnTeX___Doc___Lists",
      "data":
      {"title": "LeAnTeX.Doc.Lists",
       "shortTitle": null,
-      "sectionNum": "5.34.",
+      "sectionNum": "5.36.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Doc.Lists", "shortTitle": null, "number": "34"}]},
+       {"title": "LeAnTeX.Doc.Lists", "shortTitle": null, "number": "36"}]},
      "address": "/API-Reference/LeAnTeX___Doc___Lists/"}],
    "api-LeAnTeX.Doc.Graphics":
    [{"id": "api-LeAnTeX___Doc___Graphics",
      "data":
      {"title": "LeAnTeX.Doc.Graphics",
       "shortTitle": null,
-      "sectionNum": "5.33.",
+      "sectionNum": "5.35.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Doc.Graphics", "shortTitle": null, "number": "33"}]},
+       {"title": "LeAnTeX.Doc.Graphics", "shortTitle": null, "number": "35"}]},
      "address": "/API-Reference/LeAnTeX___Doc___Graphics/"}],
    "api-LeAnTeX.Doc.Front":
    [{"id": "api-LeAnTeX___Doc___Front",
      "data":
      {"title": "LeAnTeX.Doc.Front",
       "shortTitle": null,
-      "sectionNum": "5.32.",
+      "sectionNum": "5.34.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Doc.Front", "shortTitle": null, "number": "32"}]},
+       {"title": "LeAnTeX.Doc.Front", "shortTitle": null, "number": "34"}]},
      "address": "/API-Reference/LeAnTeX___Doc___Front/"}],
    "api-LeAnTeX.Doc.Environments":
    [{"id": "api-LeAnTeX___Doc___Environments",
      "data":
      {"title": "LeAnTeX.Doc.Environments",
       "shortTitle": null,
-      "sectionNum": "5.31.",
+      "sectionNum": "5.33.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
        {"title": "LeAnTeX.Doc.Environments",
         "shortTitle": null,
-        "number": "31"}]},
+        "number": "33"}]},
      "address": "/API-Reference/LeAnTeX___Doc___Environments/"}],
    "api-LeAnTeX.Doc.Counters":
    [{"id": "api-LeAnTeX___Doc___Counters",
      "data":
      {"title": "LeAnTeX.Doc.Counters",
       "shortTitle": null,
-      "sectionNum": "5.30.",
+      "sectionNum": "5.32.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Doc.Counters", "shortTitle": null, "number": "30"}]},
+       {"title": "LeAnTeX.Doc.Counters", "shortTitle": null, "number": "32"}]},
      "address": "/API-Reference/LeAnTeX___Doc___Counters/"}],
    "api-LeAnTeX.Doc.Commands":
    [{"id": "api-LeAnTeX___Doc___Commands",
      "data":
      {"title": "LeAnTeX.Doc.Commands",
       "shortTitle": null,
-      "sectionNum": "5.29.",
+      "sectionNum": "5.31.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Doc.Commands", "shortTitle": null, "number": "29"}]},
+       {"title": "LeAnTeX.Doc.Commands", "shortTitle": null, "number": "31"}]},
      "address": "/API-Reference/LeAnTeX___Doc___Commands/"}],
+   "api-LeAnTeX.Doc.Color":
+   [{"id": "api-LeAnTeX___Doc___Color",
+     "data":
+     {"title": "LeAnTeX.Doc.Color",
+      "shortTitle": null,
+      "sectionNum": "5.30.",
+      "searchPriority": 50,
+      "context":
+      [{"title": "LeAnTeX", "shortTitle": null, "number": null},
+       {"title": "API Reference", "shortTitle": null, "number": "5"},
+       {"title": "LeAnTeX.Doc.Color", "shortTitle": null, "number": "30"}]},
+     "address": "/API-Reference/LeAnTeX___Doc___Color/"}],
    "api-LeAnTeX.Doc.Class":
    [{"id": "api-LeAnTeX___Doc___Class",
      "data":
      {"title": "LeAnTeX.Doc.Class",
       "shortTitle": null,
-      "sectionNum": "5.28.",
+      "sectionNum": "5.29.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Doc.Class", "shortTitle": null, "number": "28"}]},
+       {"title": "LeAnTeX.Doc.Class", "shortTitle": null, "number": "29"}]},
      "address": "/API-Reference/LeAnTeX___Doc___Class/"}],
    "api-LeAnTeX.Doc.Blocks":
    [{"id": "api-LeAnTeX___Doc___Blocks",
      "data":
      {"title": "LeAnTeX.Doc.Blocks",
       "shortTitle": null,
-      "sectionNum": "5.27.",
+      "sectionNum": "5.28.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Doc.Blocks", "shortTitle": null, "number": "27"}]},
+       {"title": "LeAnTeX.Doc.Blocks", "shortTitle": null, "number": "28"}]},
      "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
    "api-LeAnTeX.Doc":
    [{"id": "api-LeAnTeX___Doc",
      "data":
      {"title": "LeAnTeX.Doc",
       "shortTitle": null,
-      "sectionNum": "5.26.",
+      "sectionNum": "5.27.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Doc", "shortTitle": null, "number": "26"}]},
+       {"title": "LeAnTeX.Doc", "shortTitle": null, "number": "27"}]},
      "address": "/API-Reference/LeAnTeX___Doc/"}],
    "api-LeAnTeX.Data.Unicode":
    [{"id": "api-LeAnTeX___Data___Unicode",
      "data":
      {"title": "LeAnTeX.Data.Unicode",
       "shortTitle": null,
-      "sectionNum": "5.25.",
+      "sectionNum": "5.26.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Data.Unicode", "shortTitle": null, "number": "25"}]},
+       {"title": "LeAnTeX.Data.Unicode", "shortTitle": null, "number": "26"}]},
      "address": "/API-Reference/LeAnTeX___Data___Unicode/"}],
    "api-LeAnTeX.Data.Symbols":
    [{"id": "api-LeAnTeX___Data___Symbols",
      "data":
      {"title": "LeAnTeX.Data.Symbols",
       "shortTitle": null,
-      "sectionNum": "5.24.",
+      "sectionNum": "5.25.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Data.Symbols", "shortTitle": null, "number": "24"}]},
+       {"title": "LeAnTeX.Data.Symbols", "shortTitle": null, "number": "25"}]},
      "address": "/API-Reference/LeAnTeX___Data___Symbols/"}],
    "api-LeAnTeX.Data.SvgPaths":
    [{"id": "api-LeAnTeX___Data___SvgPaths",
      "data":
      {"title": "LeAnTeX.Data.SvgPaths",
       "shortTitle": null,
-      "sectionNum": "5.23.",
+      "sectionNum": "5.24.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Data.SvgPaths", "shortTitle": null, "number": "23"}]},
+       {"title": "LeAnTeX.Data.SvgPaths", "shortTitle": null, "number": "24"}]},
      "address": "/API-Reference/LeAnTeX___Data___SvgPaths/"}],
    "api-LeAnTeX.Data.Macros":
    [{"id": "api-LeAnTeX___Data___Macros",
      "data":
      {"title": "LeAnTeX.Data.Macros",
       "shortTitle": null,
+      "sectionNum": "5.23.",
+      "searchPriority": 50,
+      "context":
+      [{"title": "LeAnTeX", "shortTitle": null, "number": null},
+       {"title": "API Reference", "shortTitle": null, "number": "5"},
+       {"title": "LeAnTeX.Data.Macros", "shortTitle": null, "number": "23"}]},
+     "address": "/API-Reference/LeAnTeX___Data___Macros/"}],
+   "api-LeAnTeX.Data.InkBoxes":
+   [{"id": "api-LeAnTeX___Data___InkBoxes",
+     "data":
+     {"title": "LeAnTeX.Data.InkBoxes",
+      "shortTitle": null,
       "sectionNum": "5.22.",
       "searchPriority": 50,
       "context":
       [{"title": "LeAnTeX", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "5"},
-       {"title": "LeAnTeX.Data.Macros", "shortTitle": null, "number": "22"}]},
-     "address": "/API-Reference/LeAnTeX___Data___Macros/"}],
+       {"title": "LeAnTeX.Data.InkBoxes", "shortTitle": null, "number": "22"}]},
+     "address": "/API-Reference/LeAnTeX___Data___InkBoxes/"}],
    "api-LeAnTeX.Data.HyphenEnglish":
    [{"id": "api-LeAnTeX___Data___HyphenEnglish",
      "data":
@@ -2523,6 +2561,13 @@
       {"display": "cdSvg",
        "context": ["LeAnTeX", "Guide", "Math", "The KaTeX-Compatible Layout"]}},
      "address": "/Guide/Math/"}],
+   "FirstProgram.writeAll":
+   [{"id": "FirstProgram___writeAll",
+     "data":
+     {"/Getting-Started/#FirstProgram___writeAll":
+      {"display": "writeAll",
+       "context": ["LeAnTeX", "Getting Started", "A Complete Program"]}},
+     "address": "/Getting-Started/"}],
    "FirstProgram.main":
    [{"id": "FirstProgram___main",
      "data":
@@ -2575,6 +2620,10 @@
    [{"id": "LeAnTeX___wideCharacterFont",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Layout___Common/"}],
+   "LeAnTeX.walkMediumSpaces":
+   [{"id": "LeAnTeX___walkMediumSpaces",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Layout___Html/"}],
    "LeAnTeX.walkLeaves":
    [{"id": "LeAnTeX___walkLeaves",
      "data": null,
@@ -2631,6 +2680,10 @@
    [{"id": "LeAnTeX___typesetLabel",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Backend___Label/"}],
+   "LeAnTeX.tryCombineChars.joined":
+   [{"id": "LeAnTeX___tryCombineChars___joined",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Layout___Common/"}],
    "LeAnTeX.tryCombineChars":
    [{"id": "LeAnTeX___tryCombineChars",
      "data": null,
@@ -2783,6 +2836,10 @@
    [{"id": "LeAnTeX___scriptFromCodepoint",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Layout___Common/"}],
+   "LeAnTeX.scientificToFloat":
+   [{"id": "LeAnTeX___scientificToFloat",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Parse___Ops/"}],
    "LeAnTeX.scanArgument":
    [{"id": "LeAnTeX___scanArgument",
      "data": null,
@@ -2823,6 +2880,10 @@
    [{"id": "LeAnTeX___ptPerUnit",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Layout___Common/"}],
+   "LeAnTeX.protocolFromUrl.go":
+   [{"id": "LeAnTeX___protocolFromUrl___go",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Parse___Ops/"}],
    "LeAnTeX.protocolFromUrl":
    [{"id": "LeAnTeX___protocolFromUrl",
      "data": null,
@@ -2939,6 +3000,10 @@
    [{"id": "LeAnTeX___parseArray___endRow",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Parse___Environments/"}],
+   "LeAnTeX.parseArray.digits":
+   [{"id": "LeAnTeX___parseArray___digits",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Parse___Environments/"}],
    "LeAnTeX.parseArray":
    [{"id": "LeAnTeX___parseArray",
      "data": null,
@@ -2999,6 +3064,10 @@
    [{"id": "LeAnTeX___mkOps",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Parse___Parser/"}],
+   "LeAnTeX.mediumSpaceWidth":
+   [{"id": "LeAnTeX___mediumSpaceWidth",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Layout___Html/"}],
    "LeAnTeX.measureLabel":
    [{"id": "LeAnTeX___measureLabel",
      "data": null,
@@ -3887,6 +3956,10 @@
    [{"id": "LeAnTeX___Text___ncmSmall",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___NewComputerModern/"}],
+   "LeAnTeX.Text.missingWarning":
+   [{"id": "LeAnTeX___Text___missingWarning",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Font/"}],
    "LeAnTeX.Text.measure":
    [{"id": "LeAnTeX___Text___measure",
      "data": null,
@@ -3901,6 +3974,10 @@
      "address": "/API-Reference/LeAnTeX___Text___NewComputerModern/"}],
    "LeAnTeX.Text.listWidth":
    [{"id": "LeAnTeX___Text___listWidth",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Node/"}],
+   "LeAnTeX.Text.listLevels":
+   [{"id": "LeAnTeX___Text___listLevels",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Node/"}],
    "LeAnTeX.Text.lineRanges_stop":
@@ -3919,6 +3996,10 @@
    [{"id": "LeAnTeX___Text___lineRanges",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Pack/"}],
+   "LeAnTeX.Text.lineOfNode":
+   [{"id": "LeAnTeX___Text___lineOfNode",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Pack/"}],
    "LeAnTeX.Text.ligatureRun":
    [{"id": "LeAnTeX___Text___ligatureRun",
      "data": null,
@@ -3935,6 +4016,26 @@
    [{"id": "LeAnTeX___Text___latinModernFile",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___LatinModern/"}],
+   "LeAnTeX.Text.keptTable_getElem?":
+   [{"id": "LeAnTeX___Text___keptTable_getElem___",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Proofs/"}],
+   "LeAnTeX.Text.keptTable":
+   [{"id": "LeAnTeX___Text___keptTable",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___LineBreak/"}],
+   "LeAnTeX.Text.keptGo_getElem?":
+   [{"id": "LeAnTeX___Text___keptGo_getElem___",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Proofs/"}],
+   "LeAnTeX.Text.keptGo":
+   [{"id": "LeAnTeX___Text___keptGo",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___LineBreak/"}],
+   "LeAnTeX.Text.isMissingWarning":
+   [{"id": "LeAnTeX___Text___isMissingWarning",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Font/"}],
    "LeAnTeX.Text.infBad":
    [{"id": "LeAnTeX___Text___infBad",
      "data": null,
@@ -3947,6 +4048,10 @@
    [{"id": "LeAnTeX___Text___hpackGlue",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Pack/"}],
+   "LeAnTeX.Text.firstKept_step":
+   [{"id": "LeAnTeX___Text___firstKept_step",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Proofs/"}],
    "LeAnTeX.Text.firstKept":
    [{"id": "LeAnTeX___Text___firstKept",
      "data": null,
@@ -3959,6 +4064,10 @@
    [{"id": "LeAnTeX___Text___cube_le",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Proofs/"}],
+   "LeAnTeX.Text.codePoint":
+   [{"id": "LeAnTeX___Text___codePoint",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Font/"}],
    "LeAnTeX.Text.checkBreaks":
    [{"id": "LeAnTeX___Text___checkBreaks",
      "data": null,
@@ -3967,6 +4076,10 @@
    [{"id": "LeAnTeX___Text___catcode",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Source/"}],
+   "LeAnTeX.Text.breakParagraph_work":
+   [{"id": "LeAnTeX___Text___breakParagraph_work",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Proofs/"}],
    "LeAnTeX.Text.breakParagraph_legal":
    [{"id": "LeAnTeX___Text___breakParagraph_legal",
      "data": null,
@@ -4003,6 +4116,10 @@
    [{"id": "LeAnTeX___Text___awfulBad",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___LineBreak/"}],
+   "LeAnTeX.Text.afterLineEnd":
+   [{"id": "LeAnTeX___Text___afterLineEnd",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Source/"}],
    "LeAnTeX.Text.Vars.widowPenalty":
    [{"id": "LeAnTeX___Text___Vars___mk",
      "data": null,
@@ -4036,6 +4153,10 @@
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
    "LeAnTeX.Text.Vars.parFillSkip":
+   [{"id": "LeAnTeX___Text___Vars___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+   "LeAnTeX.Text.Vars.pageFormat":
    [{"id": "LeAnTeX___Text___Vars___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
@@ -4091,6 +4212,10 @@
    [{"id": "LeAnTeX___Text___Vars___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+   "LeAnTeX.Text.Vars.currentLabel":
+   [{"id": "LeAnTeX___Text___Vars___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
    "LeAnTeX.Text.Vars.crPar":
    [{"id": "LeAnTeX___Text___Vars___mk",
      "data": null,
@@ -4143,6 +4268,10 @@
    [{"id": "LeAnTeX___Text___TypesetError___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+   "LeAnTeX.Text.Typeset.warnWide":
+   [{"id": "LeAnTeX___Text___Typeset___warnWide",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
    "LeAnTeX.Text.Typeset.vspace":
    [{"id": "LeAnTeX___Text___Typeset___vspace",
      "data": null,
@@ -4159,6 +4288,10 @@
    [{"id": "LeAnTeX___Text___Typeset___usePackage",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Commands/"}],
+   "LeAnTeX.Text.Typeset.urlText":
+   [{"id": "LeAnTeX___Text___Typeset___urlText",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
    "LeAnTeX.Text.Typeset.unread":
    [{"id": "LeAnTeX___Text___Typeset___unread",
      "data": null,
@@ -4167,8 +4300,16 @@
    [{"id": "LeAnTeX___Text___Typeset___unhex",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
+   "LeAnTeX.Text.Typeset.undefinedName":
+   [{"id": "LeAnTeX___Text___Typeset___undefinedName",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Commands/"}],
    "LeAnTeX.Text.Typeset.tokText":
    [{"id": "LeAnTeX___Text___Typeset___tokText",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Commands/"}],
+   "LeAnTeX.Text.Typeset.tocLine.partLine":
+   [{"id": "LeAnTeX___Text___Typeset___tocLine___partLine",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Commands/"}],
    "LeAnTeX.Text.Typeset.tocLine":
@@ -4183,6 +4324,10 @@
    [{"id": "LeAnTeX___Text___Typeset___textToks",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Commands/"}],
+   "LeAnTeX.Text.Typeset.textSymbol?":
+   [{"id": "LeAnTeX___Text___Typeset___textSymbol___",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
    "LeAnTeX.Text.Typeset.textFontCommand":
    [{"id": "LeAnTeX___Text___Typeset___textFontCommand",
      "data": null,
@@ -4195,10 +4340,22 @@
    [{"id": "LeAnTeX___Text___Typeset___texTimes",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+   "LeAnTeX.Text.Typeset.texLogo":
+   [{"id": "LeAnTeX___Text___Typeset___texLogo",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
    "LeAnTeX.Text.Typeset.texFormula":
    [{"id": "LeAnTeX___Text___Typeset___texFormula",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+   "LeAnTeX.Text.Typeset.takeQedHere.dropQed":
+   [{"id": "LeAnTeX___Text___Typeset___takeQedHere___dropQed",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
+   "LeAnTeX.Text.Typeset.takeQedHere":
+   [{"id": "LeAnTeX___Text___Typeset___takeQedHere",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
    "LeAnTeX.Text.Typeset.tagBox":
    [{"id": "LeAnTeX___Text___Typeset___tagBox",
      "data": null,
@@ -4267,6 +4424,10 @@
    [{"id": "LeAnTeX___Text___Typeset___specialLetter___",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
+   "LeAnTeX.Text.Typeset.sourcePos":
+   [{"id": "LeAnTeX___Text___Typeset___sourcePos",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
    "LeAnTeX.Text.Typeset.skipOneSpace":
    [{"id": "LeAnTeX___Text___Typeset___skipOneSpace",
      "data": null,
@@ -4295,10 +4456,18 @@
    [{"id": "LeAnTeX___Text___Typeset___setGlue",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+   "LeAnTeX.Text.Typeset.setCounter":
+   [{"id": "LeAnTeX___Text___Typeset___setCounter",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Commands/"}],
    "LeAnTeX.Text.Typeset.scriptSize":
    [{"id": "LeAnTeX___Text___Typeset___scriptSize",
      "data": null,
-     "address": "/API-Reference/LeAnTeX___Doc___Environments/"}],
+     "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+   "LeAnTeX.Text.Typeset.scanDimen":
+   [{"id": "LeAnTeX___Text___Typeset___scanDimen",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
    "LeAnTeX.Text.Typeset.scaleBy":
    [{"id": "LeAnTeX___Text___Typeset___scaleBy",
      "data": null,
@@ -4315,6 +4484,10 @@
    [{"id": "LeAnTeX___Text___Typeset___ruleSpec",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
+   "LeAnTeX.Text.Typeset.ruleNode":
+   [{"id": "LeAnTeX___Text___Typeset___ruleNode",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
    "LeAnTeX.Text.Typeset.reference":
    [{"id": "LeAnTeX___Text___Typeset___reference",
      "data": null,
@@ -4325,6 +4498,10 @@
      "address": "/API-Reference/LeAnTeX___Doc___Commands/"}],
    "LeAnTeX.Text.Typeset.refStepCounter":
    [{"id": "LeAnTeX___Text___Typeset___refStepCounter",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Commands/"}],
+   "LeAnTeX.Text.Typeset.recordLabel":
+   [{"id": "LeAnTeX___Text___Typeset___recordLabel",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Commands/"}],
    "LeAnTeX.Text.Typeset.readWord":
@@ -4387,10 +4564,26 @@
    [{"id": "LeAnTeX___Text___Typeset___readDigits",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+   "LeAnTeX.Text.Typeset.readColor":
+   [{"id": "LeAnTeX___Text___Typeset___readColor",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Environments/"}],
    "LeAnTeX.Text.Typeset.readArg":
    [{"id": "LeAnTeX___Text___Typeset___readArg",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+   "LeAnTeX.Text.Typeset.qedInFormula":
+   [{"id": "LeAnTeX___Text___Typeset___qedInFormula",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
+   "LeAnTeX.Text.Typeset.qedHere":
+   [{"id": "LeAnTeX___Text___Typeset___qedHere",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
+   "LeAnTeX.Text.Typeset.qedBox":
+   [{"id": "LeAnTeX___Text___Typeset___qedBox",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
    "LeAnTeX.Text.Typeset.qed":
    [{"id": "LeAnTeX___Text___Typeset___qed",
      "data": null,
@@ -4413,6 +4606,18 @@
      "address": "/API-Reference/LeAnTeX___Doc___Environments/"}],
    "LeAnTeX.Text.Typeset.prepareVerbatim.startsAt":
    [{"id": "LeAnTeX___Text___Typeset___prepareVerbatim___startsAt",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
+   "LeAnTeX.Text.Typeset.prepareVerbatim.namesAfter":
+   [{"id": "LeAnTeX___Text___Typeset___prepareVerbatim___namesAfter",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
+   "LeAnTeX.Text.Typeset.prepareVerbatim.lineFeeds":
+   [{"id": "LeAnTeX___Text___Typeset___prepareVerbatim___lineFeeds",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
+   "LeAnTeX.Text.Typeset.prepareVerbatim.isLineEnd":
+   [{"id": "LeAnTeX___Text___Typeset___prepareVerbatim___isLineEnd",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
    "LeAnTeX.Text.Typeset.prepareVerbatim.isLetterAt":
@@ -4439,16 +4644,52 @@
    [{"id": "LeAnTeX___Text___Typeset___pngNatural",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Graphics/"}],
+   "LeAnTeX.Text.Typeset.plainFont":
+   [{"id": "LeAnTeX___Text___Typeset___plainFont",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Lists/"}],
+   "LeAnTeX.Text.Typeset.part":
+   [{"id": "LeAnTeX___Text___Typeset___part",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Commands/"}],
    "LeAnTeX.Text.Typeset.parsePreamble":
    [{"id": "LeAnTeX___Text___Typeset___parsePreamble",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Tables/"}],
+   "LeAnTeX.Text.Typeset.parboxRestore":
+   [{"id": "LeAnTeX___Text___Typeset___parboxRestore",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Lists/"}],
    "LeAnTeX.Text.Typeset.paramBody":
    [{"id": "LeAnTeX___Text___Typeset___paramBody",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+   "LeAnTeX.Text.Typeset.pageOp":
+   [{"id": "LeAnTeX___Text___Typeset___pageOp",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Commands/"}],
    "LeAnTeX.Text.Typeset.openFrame":
    [{"id": "LeAnTeX___Text___Typeset___openFrame",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+   "LeAnTeX.Text.Typeset.openBox":
+   [{"id": "LeAnTeX___Text___Typeset___openBox",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
+   "LeAnTeX.Text.Typeset.numberBox":
+   [{"id": "LeAnTeX___Text___Typeset___numberBox",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
+   "LeAnTeX.Text.Typeset.notePageFormat":
+   [{"id": "LeAnTeX___Text___Typeset___notePageFormat",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Commands/"}],
+   "LeAnTeX.Text.Typeset.noteMissing":
+   [{"id": "LeAnTeX___Text___Typeset___noteMissing",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+   "LeAnTeX.Text.Typeset.noteFormulaSize":
+   [{"id": "LeAnTeX___Text___Typeset___noteFormulaSize",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
    "LeAnTeX.Text.Typeset.nextNonSpace?":
@@ -4470,7 +4711,7 @@
    "LeAnTeX.Text.Typeset.newPage":
    [{"id": "LeAnTeX___Text___Typeset___newPage",
      "data": null,
-     "address": "/API-Reference/LeAnTeX___Doc___Environments/"}],
+     "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
    "LeAnTeX.Text.Typeset.newEnvironment":
    [{"id": "LeAnTeX___Text___Typeset___newEnvironment",
      "data": null,
@@ -4519,6 +4760,18 @@
    [{"id": "LeAnTeX___Text___Typeset___modifyDoc",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Commands/"}],
+   "LeAnTeX.Text.Typeset.maxUndefined":
+   [{"id": "LeAnTeX___Text___Typeset___maxUndefined",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Commands/"}],
+   "LeAnTeX.Text.Typeset.maxMissing":
+   [{"id": "LeAnTeX___Text___Typeset___maxMissing",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+   "LeAnTeX.Text.Typeset.mathQuad":
+   [{"id": "LeAnTeX___Text___Typeset___mathQuad",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
    "LeAnTeX.Text.Typeset.mathMacros":
    [{"id": "LeAnTeX___Text___Typeset___mathMacros",
      "data": null,
@@ -4535,6 +4788,10 @@
    [{"id": "LeAnTeX___Text___Typeset___makeTitle",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
+   "LeAnTeX.Text.Typeset.layOut":
+   [{"id": "LeAnTeX___Text___Typeset___layOut",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
    "LeAnTeX.Text.Typeset.lastSkip":
    [{"id": "LeAnTeX___Text___Typeset___lastSkip",
      "data": null,
@@ -4555,10 +4812,22 @@
    [{"id": "LeAnTeX___Text___Typeset___keyword",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+   "LeAnTeX.Text.Typeset.katexTree":
+   [{"id": "LeAnTeX___Text___Typeset___katexTree",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+   "LeAnTeX.Text.Typeset.katexNode":
+   [{"id": "LeAnTeX___Text___Typeset___katexNode",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
    "LeAnTeX.Text.Typeset.katexFormula":
    [{"id": "LeAnTeX___Text___Typeset___katexFormula",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+   "LeAnTeX.Text.Typeset.joinLabels":
+   [{"id": "LeAnTeX___Text___Typeset___joinLabels",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Lists/"}],
    "LeAnTeX.Text.Typeset.itemizeLabel":
    [{"id": "LeAnTeX___Text___Typeset___itemizeLabel",
      "data": null,
@@ -4587,6 +4856,10 @@
    [{"id": "LeAnTeX___Text___Typeset___isDimenParam",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+   "LeAnTeX.Text.Typeset.isAdjustMark":
+   [{"id": "LeAnTeX___Text___Typeset___isAdjustMark",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
    "LeAnTeX.Text.Typeset.interline":
    [{"id": "LeAnTeX___Text___Typeset___interline",
      "data": null,
@@ -4603,6 +4876,10 @@
    [{"id": "LeAnTeX___Text___Typeset___includeGraphics",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Graphics/"}],
+   "LeAnTeX.Text.Typeset.holdLabel":
+   [{"id": "LeAnTeX___Text___Typeset___holdLabel",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Lists/"}],
    "LeAnTeX.Text.Typeset.hline":
    [{"id": "LeAnTeX___Text___Typeset___hline",
      "data": null,
@@ -4631,6 +4908,14 @@
    [{"id": "LeAnTeX___Text___Typeset___gscaleDiv",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Graphics/"}],
+   "LeAnTeX.Text.Typeset.glueOfArg":
+   [{"id": "LeAnTeX___Text___Typeset___glueOfArg",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+   "LeAnTeX.Text.Typeset.gatherPlace":
+   [{"id": "LeAnTeX___Text___Typeset___gatherPlace",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
    "LeAnTeX.Text.Typeset.freezeGlue":
    [{"id": "LeAnTeX___Text___Typeset___freezeGlue",
      "data": null,
@@ -4659,10 +4944,18 @@
    [{"id": "LeAnTeX___Text___Typeset___flushRun",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+   "LeAnTeX.Text.Typeset.flushLabel":
+   [{"id": "LeAnTeX___Text___Typeset___flushLabel",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Lists/"}],
    "LeAnTeX.Text.Typeset.flushGlue":
    [{"id": "LeAnTeX___Text___Typeset___flushGlue",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Lists/"}],
+   "LeAnTeX.Text.Typeset.floatInText":
+   [{"id": "LeAnTeX___Text___Typeset___floatInText",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Environments/"}],
    "LeAnTeX.Text.Typeset.fitLast":
    [{"id": "LeAnTeX___Text___Typeset___fitLast",
      "data": null,
@@ -4699,8 +4992,20 @@
    [{"id": "LeAnTeX___Text___Typeset___exSkip",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Commands/"}],
+   "LeAnTeX.Text.Typeset.esphack":
+   [{"id": "LeAnTeX___Text___Typeset___esphack",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+   "LeAnTeX.Text.Typeset.equationEnv.underNumber":
+   [{"id": "LeAnTeX___Text___Typeset___equationEnv___underNumber",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
    "LeAnTeX.Text.Typeset.equationEnv":
    [{"id": "LeAnTeX___Text___Typeset___equationEnv",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
+   "LeAnTeX.Text.Typeset.eqnArray":
+   [{"id": "LeAnTeX___Text___Typeset___eqnArray",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
    "LeAnTeX.Text.Typeset.enumLabel":
@@ -4719,10 +5024,10 @@
    [{"id": "LeAnTeX___Text___Typeset___endRow",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Tables/"}],
-   "LeAnTeX.Text.Typeset.endParagraph.lineOf":
-   [{"id": "LeAnTeX___Text___Typeset___endParagraph___lineOf",
+   "LeAnTeX.Text.Typeset.endProof":
+   [{"id": "LeAnTeX___Text___Typeset___endProof",
      "data": null,
-     "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+     "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
    "LeAnTeX.Text.Typeset.endParagraph":
    [{"id": "LeAnTeX___Text___Typeset___endParagraph",
      "data": null,
@@ -4767,10 +5072,6 @@
    [{"id": "LeAnTeX___Text___Typeset___docCommand___dimOf",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Environments/"}],
-   "LeAnTeX.Text.Typeset.docCommand.addPenaltyAlways":
-   [{"id": "LeAnTeX___Text___Typeset___docCommand___addPenaltyAlways",
-     "data": null,
-     "address": "/API-Reference/LeAnTeX___Doc___Environments/"}],
    "LeAnTeX.Text.Typeset.docCommand":
    [{"id": "LeAnTeX___Text___Typeset___docCommand",
      "data": null,
@@ -4787,6 +5088,10 @@
    [{"id": "LeAnTeX___Text___Typeset___dimFrom",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Tables/"}],
+   "LeAnTeX.Text.Typeset.defineMacro":
+   [{"id": "LeAnTeX___Text___Typeset___defineMacro",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
    "LeAnTeX.Text.Typeset.defineCounter":
    [{"id": "LeAnTeX___Text___Typeset___defineCounter",
      "data": null,
@@ -4795,6 +5100,10 @@
    [{"id": "LeAnTeX___Text___Typeset___defMacro",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+   "LeAnTeX.Text.Typeset.decimalFactor":
+   [{"id": "LeAnTeX___Text___Typeset___decimalFactor",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Graphics/"}],
    "LeAnTeX.Text.Typeset.curTable":
    [{"id": "LeAnTeX___Text___Typeset___curTable",
      "data": null,
@@ -4803,10 +5112,26 @@
    [{"id": "LeAnTeX___Text___Typeset___csT",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Commands/"}],
+   "LeAnTeX.Text.Typeset.counterValue":
+   [{"id": "LeAnTeX___Text___Typeset___counterValue",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Commands/"}],
    "LeAnTeX.Text.Typeset.countExpansion":
    [{"id": "LeAnTeX___Text___Typeset___countExpansion",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+   "LeAnTeX.Text.Typeset.contentsTitle.skipSpaces":
+   [{"id": "LeAnTeX___Text___Typeset___contentsTitle___skipSpaces",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Commands/"}],
+   "LeAnTeX.Text.Typeset.contentsTitle.skipArg":
+   [{"id": "LeAnTeX___Text___Typeset___contentsTitle___skipArg",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Commands/"}],
+   "LeAnTeX.Text.Typeset.contentsTitle":
+   [{"id": "LeAnTeX___Text___Typeset___contentsTitle",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Commands/"}],
    "LeAnTeX.Text.Typeset.composeAccent":
    [{"id": "LeAnTeX___Text___Typeset___composeAccent",
      "data": null,
@@ -4815,6 +5140,10 @@
    [{"id": "LeAnTeX___Text___Typeset___command",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Front/"}],
+   "LeAnTeX.Text.Typeset.coloredFormula":
+   [{"id": "LeAnTeX___Text___Typeset___coloredFormula",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
    "LeAnTeX.Text.Typeset.colExtra":
    [{"id": "LeAnTeX___Text___Typeset___colExtra",
      "data": null,
@@ -4827,6 +5156,10 @@
    [{"id": "LeAnTeX___Text___Typeset___closeFrame",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+   "LeAnTeX.Text.Typeset.clearPage":
+   [{"id": "LeAnTeX___Text___Typeset___clearPage",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
    "LeAnTeX.Text.Typeset.classSize":
    [{"id": "LeAnTeX___Text___Typeset___classSize",
      "data": null,
@@ -4839,6 +5172,10 @@
    [{"id": "LeAnTeX___Text___Typeset___cite",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Lists/"}],
+   "LeAnTeX.Text.Typeset.checkDimen":
+   [{"id": "LeAnTeX___Text___Typeset___checkDimen",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
    "LeAnTeX.Text.Typeset.cellColumn":
    [{"id": "LeAnTeX___Text___Typeset___cellColumn",
      "data": null,
@@ -4859,6 +5196,10 @@
    [{"id": "LeAnTeX___Text___Typeset___breakPenalty",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Environments/"}],
+   "LeAnTeX.Text.Typeset.bracketDisplay":
+   [{"id": "LeAnTeX___Text___Typeset___bracketDisplay",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
    "LeAnTeX.Text.Typeset.bibList":
    [{"id": "LeAnTeX___Text___Typeset___bibList",
      "data": null,
@@ -4943,10 +5284,26 @@
    [{"id": "LeAnTeX___Text___Typeset___alignTab",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Environments/"}],
+   "LeAnTeX.Text.Typeset.alignRows":
+   [{"id": "LeAnTeX___Text___Typeset___alignRows",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
+   "LeAnTeX.Text.Typeset.alignPlaces":
+   [{"id": "LeAnTeX___Text___Typeset___alignPlaces",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
    "LeAnTeX.Text.Typeset.alignEnv":
    [{"id": "LeAnTeX___Text___Typeset___alignEnv",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
+   "LeAnTeX.Text.Typeset.afterSpace":
+   [{"id": "LeAnTeX___Text___Typeset___afterSpace",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+   "LeAnTeX.Text.Typeset.afterPart":
+   [{"id": "LeAnTeX___Text___Typeset___afterPart",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Commands/"}],
    "LeAnTeX.Text.Typeset.afterHeading":
    [{"id": "LeAnTeX___Text___Typeset___afterHeading",
      "data": null,
@@ -4955,6 +5312,18 @@
    [{"id": "LeAnTeX___Text___Typeset___adjustV",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+   "LeAnTeX.Text.Typeset.adjustMark":
+   [{"id": "LeAnTeX___Text___Typeset___adjustMark",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+   "LeAnTeX.Text.Typeset.adjustFloat":
+   [{"id": "LeAnTeX___Text___Typeset___adjustFloat",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Tables/"}],
+   "LeAnTeX.Text.Typeset.addressText":
+   [{"id": "LeAnTeX___Text___Typeset___addressText",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
    "LeAnTeX.Text.Typeset.addVSpace":
    [{"id": "LeAnTeX___Text___Typeset___addVSpace",
      "data": null,
@@ -4963,12 +5332,20 @@
    [{"id": "LeAnTeX___Text___Typeset___addToLength",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
+   "LeAnTeX.Text.Typeset.addToCounter":
+   [{"id": "LeAnTeX___Text___Typeset___addToCounter",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Commands/"}],
    "LeAnTeX.Text.Typeset.addSpace":
    [{"id": "LeAnTeX___Text___Typeset___addSpace",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
    "LeAnTeX.Text.Typeset.addPenalty":
    [{"id": "LeAnTeX___Text___Typeset___addPenalty",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Commands/"}],
+   "LeAnTeX.Text.Typeset.addLabel":
+   [{"id": "LeAnTeX___Text___Typeset___addLabel",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Commands/"}],
    "LeAnTeX.Text.Typeset.addChar":
@@ -5023,10 +5400,6 @@
    [{"id": "LeAnTeX___Text___Typeset___St___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
-   "LeAnTeX.Text.Typeset.St.pendingSkip":
-   [{"id": "LeAnTeX___Text___Typeset___St___mk",
-     "data": null,
-     "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
    "LeAnTeX.Text.Typeset.St.paragraphs":
    [{"id": "LeAnTeX___Text___Typeset___St___mk",
      "data": null,
@@ -5044,6 +5417,10 @@
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
    "LeAnTeX.Text.Typeset.St.mk":
+   [{"id": "LeAnTeX___Text___Typeset___St___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+   "LeAnTeX.Text.Typeset.St.missing":
    [{"id": "LeAnTeX___Text___Typeset___St___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
@@ -5072,6 +5449,10 @@
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
    "LeAnTeX.Text.Typeset.St.groups":
+   [{"id": "LeAnTeX___Text___Typeset___St___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+   "LeAnTeX.Text.Typeset.St.formulaMacros":
    [{"id": "LeAnTeX___Text___Typeset___St___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
@@ -5119,6 +5500,42 @@
    [{"id": "LeAnTeX___Text___Typeset___St___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+   "LeAnTeX.Text.Typeset.Prepared.text":
+   [{"id": "LeAnTeX___Text___Typeset___Prepared___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
+   "LeAnTeX.Text.Typeset.Prepared.pieces":
+   [{"id": "LeAnTeX___Text___Typeset___Prepared___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
+   "LeAnTeX.Text.Typeset.Prepared.mk":
+   [{"id": "LeAnTeX___Text___Typeset___Prepared___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
+   "LeAnTeX.Text.Typeset.Prepared":
+   [{"id": "LeAnTeX___Text___Typeset___Prepared___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
+   "LeAnTeX.Text.Typeset.Piece.src":
+   [{"id": "LeAnTeX___Text___Typeset___Piece___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
+   "LeAnTeX.Text.Typeset.Piece.out":
+   [{"id": "LeAnTeX___Text___Typeset___Piece___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
+   "LeAnTeX.Text.Typeset.Piece.mk":
+   [{"id": "LeAnTeX___Text___Typeset___Piece___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
+   "LeAnTeX.Text.Typeset.Piece.copied":
+   [{"id": "LeAnTeX___Text___Typeset___Piece___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
+   "LeAnTeX.Text.Typeset.Piece":
+   [{"id": "LeAnTeX___Text___Typeset___Piece___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
    "LeAnTeX.Text.Typeset.Outer.vlist":
    [{"id": "LeAnTeX___Text___Typeset___Outer___mk",
      "data": null,
@@ -5177,6 +5594,30 @@
      "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
    "LeAnTeX.Text.Typeset.M":
    [{"id": "LeAnTeX___Text___Typeset___M",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+   "LeAnTeX.Text.Typeset.LaidOut.width":
+   [{"id": "LeAnTeX___Text___Typeset___LaidOut___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+   "LeAnTeX.Text.Typeset.LaidOut.startsWithGlue":
+   [{"id": "LeAnTeX___Text___Typeset___LaidOut___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+   "LeAnTeX.Text.Typeset.LaidOut.shrink":
+   [{"id": "LeAnTeX___Text___Typeset___LaidOut___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+   "LeAnTeX.Text.Typeset.LaidOut.pack":
+   [{"id": "LeAnTeX___Text___Typeset___LaidOut___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+   "LeAnTeX.Text.Typeset.LaidOut.mk":
+   [{"id": "LeAnTeX___Text___Typeset___LaidOut___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+   "LeAnTeX.Text.Typeset.LaidOut":
+   [{"id": "LeAnTeX___Text___Typeset___LaidOut___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
    "LeAnTeX.Text.Typeset.Frame.outer":
@@ -5251,8 +5692,32 @@
    [{"id": "LeAnTeX___Text___Typeset___AlignRow___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
+   "LeAnTeX.Text.Typeset.AlignRow.before":
+   [{"id": "LeAnTeX___Text___Typeset___AlignRow___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
    "LeAnTeX.Text.Typeset.AlignRow":
    [{"id": "LeAnTeX___Text___Typeset___AlignRow___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
+   "LeAnTeX.Text.Typeset.AlignPlaces.shift":
+   [{"id": "LeAnTeX___Text___Typeset___AlignPlaces___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
+   "LeAnTeX.Text.Typeset.AlignPlaces.sep":
+   [{"id": "LeAnTeX___Text___Typeset___AlignPlaces___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
+   "LeAnTeX.Text.Typeset.AlignPlaces.mk":
+   [{"id": "LeAnTeX___Text___Typeset___AlignPlaces___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
+   "LeAnTeX.Text.Typeset.AlignPlaces.below":
+   [{"id": "LeAnTeX___Text___Typeset___AlignPlaces___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
+   "LeAnTeX.Text.Typeset.AlignPlaces":
+   [{"id": "LeAnTeX___Text___Typeset___AlignPlaces___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Blocks/"}],
    "LeAnTeX.Text.Totals.w":
@@ -5459,11 +5924,19 @@
    [{"id": "LeAnTeX___Text___Settings___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+   "LeAnTeX.Text.Settings.maxPageText":
+   [{"id": "LeAnTeX___Text___Settings___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
    "LeAnTeX.Text.Settings.maxImagesTotal":
    [{"id": "LeAnTeX___Text___Settings___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
    "LeAnTeX.Text.Settings.maxImage":
+   [{"id": "LeAnTeX___Text___Settings___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+   "LeAnTeX.Text.Settings.maxFormulaMacros":
    [{"id": "LeAnTeX___Text___Settings___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
@@ -5651,6 +6124,10 @@
    [{"id": "LeAnTeX___Text___NcmFace___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___NewComputerModern/"}],
+   "LeAnTeX.Text.Macro.source":
+   [{"id": "LeAnTeX___Text___Macro___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
    "LeAnTeX.Text.Macro.params":
    [{"id": "LeAnTeX___Text___Macro___mk",
      "data": null,
@@ -5867,6 +6344,10 @@
    [{"id": "LeAnTeX___Text___Line___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Pack/"}],
+   "LeAnTeX.Text.Line.excess":
+   [{"id": "LeAnTeX___Text___Line___excess",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Pack/"}],
    "LeAnTeX.Text.Line.depth":
    [{"id": "LeAnTeX___Text___Line___mk",
      "data": null,
@@ -5905,6 +6386,10 @@
      "address": "/API-Reference/LeAnTeX___Text___Node/"}],
    "LeAnTeX.Text.HNode.penalty":
    [{"id": "LeAnTeX___Text___HNode___glyph",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Node/"}],
+   "LeAnTeX.Text.HNode.nesting":
+   [{"id": "LeAnTeX___Text___HNode___nesting",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Node/"}],
    "LeAnTeX.Text.HNode.math":
@@ -6051,6 +6536,10 @@
    [{"id": "LeAnTeX___Text___FontKey___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Font/"}],
+   "LeAnTeX.Text.FontKey.color":
+   [{"id": "LeAnTeX___Text___FontKey___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Font/"}],
    "LeAnTeX.Text.FontKey.bold":
    [{"id": "LeAnTeX___Text___FontKey___mk",
      "data": null,
@@ -6113,6 +6602,10 @@
      "address": "/API-Reference/LeAnTeX___Text___Font/"}],
    "LeAnTeX.Text.FontInfo.features":
    [{"id": "LeAnTeX___Text___FontInfo___features",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Font/"}],
+   "LeAnTeX.Text.FontInfo.color":
+   [{"id": "LeAnTeX___Text___FontInfo___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Text___Font/"}],
    "LeAnTeX.Text.FontInfo.chars":
@@ -6287,10 +6780,22 @@
    [{"id": "LeAnTeX___TeXMath___xnOverD",
      "data": null,
      "address": "/API-Reference/LeAnTeX___TeXMath___Arith/"}],
+   "LeAnTeX.TeXMath.xOverN_spec":
+   [{"id": "LeAnTeX___TeXMath___xOverN_spec",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Proofs/"}],
+   "LeAnTeX.TeXMath.xOverN_remainder_lt":
+   [{"id": "LeAnTeX___TeXMath___xOverN_remainder_lt",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Proofs/"}],
    "LeAnTeX.TeXMath.xOverN":
    [{"id": "LeAnTeX___TeXMath___xOverN",
      "data": null,
      "address": "/API-Reference/LeAnTeX___TeXMath___Arith/"}],
+   "LeAnTeX.TeXMath.wordAt":
+   [{"id": "LeAnTeX___TeXMath___wordAt",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Front/"}],
    "LeAnTeX.TeXMath.vpack":
    [{"id": "LeAnTeX___TeXMath___vpack",
      "data": null,
@@ -6303,8 +6808,16 @@
    [{"id": "LeAnTeX___TeXMath___unsupported",
      "data": null,
      "address": "/API-Reference/LeAnTeX___TeXMath___Front/"}],
+   "LeAnTeX.TeXMath.undrawn":
+   [{"id": "LeAnTeX___TeXMath___undrawn",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Display/"}],
    "LeAnTeX.TeXMath.toMathList":
    [{"id": "LeAnTeX___TeXMath___toMathList",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Front/"}],
+   "LeAnTeX.TeXMath.thinAfterDots":
+   [{"id": "LeAnTeX___TeXMath___thinAfterDots",
      "data": null,
      "address": "/API-Reference/LeAnTeX___TeXMath___Front/"}],
    "LeAnTeX.TeXMath.tfmFor":
@@ -6331,6 +6844,10 @@
    [{"id": "LeAnTeX___TeXMath___texLiveTfmDirs",
      "data": null,
      "address": "/API-Reference/LeAnTeX___TeXMath___Files/"}],
+   "LeAnTeX.TeXMath.symbolFont":
+   [{"id": "LeAnTeX___TeXMath___symbolFont",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Front/"}],
    "LeAnTeX.TeXMath.symbolCode":
    [{"id": "LeAnTeX___TeXMath___symbolCode",
      "data": null,
@@ -6367,10 +6884,6 @@
    [{"id": "LeAnTeX___TeXMath___skewOf",
      "data": null,
      "address": "/API-Reference/LeAnTeX___TeXMath___Setup/"}],
-   "LeAnTeX.TeXMath.sizeVariantBaseline":
-   [{"id": "LeAnTeX___TeXMath___sizeVariantBaseline",
-     "data": null,
-     "address": "/API-Reference/LeAnTeX___TeXMath___Display/"}],
    "LeAnTeX.TeXMath.secondPass":
    [{"id": "LeAnTeX___TeXMath___secondPass",
      "data": null,
@@ -6411,6 +6924,14 @@
    [{"id": "LeAnTeX___TeXMath___paletteOf",
      "data": null,
      "address": "/API-Reference/LeAnTeX___TeXMath___Front/"}],
+   "LeAnTeX.TeXMath.paintNode":
+   [{"id": "LeAnTeX___TeXMath___paintNode",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___MList/"}],
+   "LeAnTeX.TeXMath.paintList":
+   [{"id": "LeAnTeX___TeXMath___paintList",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___MList/"}],
    "LeAnTeX.TeXMath.overbar":
    [{"id": "LeAnTeX___TeXMath___overbar",
      "data": null,
@@ -6427,6 +6948,18 @@
    [{"id": "LeAnTeX___TeXMath___newChar",
      "data": null,
      "address": "/API-Reference/LeAnTeX___TeXMath___MList/"}],
+   "LeAnTeX.TeXMath.nestedAccents.go":
+   [{"id": "LeAnTeX___TeXMath___nestedAccents___go",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Front/"}],
+   "LeAnTeX.TeXMath.nestedAccents":
+   [{"id": "LeAnTeX___TeXMath___nestedAccents",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Front/"}],
+   "LeAnTeX.TeXMath.nestedAccentBox":
+   [{"id": "LeAnTeX___TeXMath___nestedAccentBox",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Front/"}],
    "LeAnTeX.TeXMath.negGlue":
    [{"id": "LeAnTeX___TeXMath___negGlue",
      "data": null,
@@ -6479,6 +7012,10 @@
    [{"id": "LeAnTeX___TeXMath___mathGlue",
      "data": null,
      "address": "/API-Reference/LeAnTeX___TeXMath___MList/"}],
+   "LeAnTeX.TeXMath.mathDrawFontBold":
+   [{"id": "LeAnTeX___TeXMath___mathDrawFontBold",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Display/"}],
    "LeAnTeX.TeXMath.mathDrawFont":
    [{"id": "LeAnTeX___TeXMath___mathDrawFont",
      "data": null,
@@ -6555,8 +7092,20 @@
    [{"id": "LeAnTeX___TeXMath___italicOf",
      "data": null,
      "address": "/API-Reference/LeAnTeX___TeXMath___Font/"}],
+   "LeAnTeX.TeXMath.isPunct":
+   [{"id": "LeAnTeX___TeXMath___isPunct",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Front/"}],
+   "LeAnTeX.TeXMath.isDrawable":
+   [{"id": "LeAnTeX___TeXMath___isDrawable",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Front/"}],
    "LeAnTeX.TeXMath.isDots":
    [{"id": "LeAnTeX___TeXMath___isDots",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Front/"}],
+   "LeAnTeX.TeXMath.isClosing":
+   [{"id": "LeAnTeX___TeXMath___isClosing",
      "data": null,
      "address": "/API-Reference/LeAnTeX___TeXMath___Front/"}],
    "LeAnTeX.TeXMath.interAtomGlue_script":
@@ -6643,10 +7192,10 @@
    [{"id": "LeAnTeX___TeXMath___drawFont",
      "data": null,
      "address": "/API-Reference/LeAnTeX___TeXMath___Display/"}],
-   "LeAnTeX.TeXMath.dotsInSource":
-   [{"id": "LeAnTeX___TeXMath___dotsInSource",
+   "LeAnTeX.TeXMath.drawFault":
+   [{"id": "LeAnTeX___TeXMath___drawFault",
      "data": null,
-     "address": "/API-Reference/LeAnTeX___TeXMath___Front/"}],
+     "address": "/API-Reference/LeAnTeX___TeXMath___Display/"}],
    "LeAnTeX.TeXMath.dots":
    [{"id": "LeAnTeX___TeXMath___dots",
      "data": null,
@@ -6691,10 +7240,18 @@
    [{"id": "LeAnTeX___TeXMath___composite",
      "data": null,
      "address": "/API-Reference/LeAnTeX___TeXMath___Front/"}],
-   "LeAnTeX.TeXMath.combiningShift":
-   [{"id": "LeAnTeX___TeXMath___combiningShift",
+   "LeAnTeX.TeXMath.commandOf":
+   [{"id": "LeAnTeX___TeXMath___commandOf",
      "data": null,
      "address": "/API-Reference/LeAnTeX___TeXMath___Display/"}],
+   "LeAnTeX.TeXMath.coloredField":
+   [{"id": "LeAnTeX___TeXMath___coloredField",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Front/"}],
+   "LeAnTeX.TeXMath.colored":
+   [{"id": "LeAnTeX___TeXMath___colored",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Front/"}],
    "LeAnTeX.TeXMath.cleanBox":
    [{"id": "LeAnTeX___TeXMath___cleanBox",
      "data": null,
@@ -6731,6 +7288,10 @@
    [{"id": "LeAnTeX___TeXMath___attachScripts",
      "data": null,
      "address": "/API-Reference/LeAnTeX___TeXMath___Front/"}],
+   "LeAnTeX.TeXMath.atomOf":
+   [{"id": "LeAnTeX___TeXMath___atomOf",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Front/"}],
    "LeAnTeX.TeXMath.arrayBox":
    [{"id": "LeAnTeX___TeXMath___arrayBox",
      "data": null,
@@ -6739,6 +7300,10 @@
    [{"id": "LeAnTeX___TeXMath___alphabetFam",
      "data": null,
      "address": "/API-Reference/LeAnTeX___TeXMath___Front/"}],
+   "LeAnTeX.TeXMath.accentee":
+   [{"id": "LeAnTeX___TeXMath___accentee",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___MList/"}],
    "LeAnTeX.TeXMath.accentMap":
    [{"id": "LeAnTeX___TeXMath___accentMap",
      "data": null,
@@ -7191,6 +7756,10 @@
    [{"id": "LeAnTeX___TeXMath___Node___char",
      "data": null,
      "address": "/API-Reference/LeAnTeX___TeXMath___Node/"}],
+   "LeAnTeX.TeXMath.Node.paint":
+   [{"id": "LeAnTeX___TeXMath___Node___paint",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Node/"}],
    "LeAnTeX.TeXMath.Node.math":
    [{"id": "LeAnTeX___TeXMath___Node___char",
      "data": null,
@@ -7221,6 +7790,10 @@
      "address": "/API-Reference/LeAnTeX___TeXMath___Node/"}],
    "LeAnTeX.TeXMath.Node.depth":
    [{"id": "LeAnTeX___TeXMath___Node___depth",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Node/"}],
+   "LeAnTeX.TeXMath.Node.count":
+   [{"id": "LeAnTeX___TeXMath___Node___count",
      "data": null,
      "address": "/API-Reference/LeAnTeX___TeXMath___Node/"}],
    "LeAnTeX.TeXMath.Node.char":
@@ -7495,6 +8068,10 @@
    [{"id": "LeAnTeX___TeXMath___FrontCtx___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___TeXMath___Front/"}],
+   "LeAnTeX.TeXMath.FrontCtx.units":
+   [{"id": "LeAnTeX___TeXMath___FrontCtx___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Front/"}],
    "LeAnTeX.TeXMath.FrontCtx.strutHeight":
    [{"id": "LeAnTeX___TeXMath___FrontCtx___mk",
      "data": null,
@@ -7523,11 +8100,15 @@
    [{"id": "LeAnTeX___TeXMath___FrontCtx___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___TeXMath___Front/"}],
-   "LeAnTeX.TeXMath.FrontCtx.dots":
+   "LeAnTeX.TeXMath.FrontCtx.dollar":
    [{"id": "LeAnTeX___TeXMath___FrontCtx___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___TeXMath___Front/"}],
    "LeAnTeX.TeXMath.FrontCtx.displayMath":
+   [{"id": "LeAnTeX___TeXMath___FrontCtx___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Front/"}],
+   "LeAnTeX.TeXMath.FrontCtx.closes":
    [{"id": "LeAnTeX___TeXMath___FrontCtx___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___TeXMath___Front/"}],
@@ -7659,12 +8240,8 @@
    [{"id": "LeAnTeX___TeXMath___Data___tableFamily",
      "data": null,
      "address": "/API-Reference/LeAnTeX___TeXMath___Data___Glyphs/"}],
-   "LeAnTeX.TeXMath.Data.sizedTable":
-   [{"id": "LeAnTeX___TeXMath___Data___sizedTable",
-     "data": null,
-     "address": "/API-Reference/LeAnTeX___TeXMath___Data___Glyphs/"}],
-   "LeAnTeX.TeXMath.Data.sizedMap":
-   [{"id": "LeAnTeX___TeXMath___Data___sizedMap",
+   "LeAnTeX.TeXMath.Data.pieceTable":
+   [{"id": "LeAnTeX___TeXMath___Data___pieceTable",
      "data": null,
      "address": "/API-Reference/LeAnTeX___TeXMath___Data___Glyphs/"}],
    "LeAnTeX.TeXMath.Data.mathCodes":
@@ -7675,10 +8252,214 @@
    [{"id": "LeAnTeX___TeXMath___Data___mathChars",
      "data": null,
      "address": "/API-Reference/LeAnTeX___TeXMath___Data___MathCodes/"}],
-   "LeAnTeX.TeXMath.Data.largeOf":
-   [{"id": "LeAnTeX___TeXMath___Data___largeOf",
+   "LeAnTeX.TeXMath.Data.inkTables":
+   [{"id": "LeAnTeX___TeXMath___Data___inkTables",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.inkMap":
+   [{"id": "LeAnTeX___TeXMath___Data___inkMap",
      "data": null,
      "address": "/API-Reference/LeAnTeX___TeXMath___Data___Glyphs/"}],
+   "LeAnTeX.TeXMath.Data.ink9":
+   [{"id": "LeAnTeX___TeXMath___Data___ink9",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink8":
+   [{"id": "LeAnTeX___TeXMath___Data___ink8",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink7":
+   [{"id": "LeAnTeX___TeXMath___Data___ink7",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink6":
+   [{"id": "LeAnTeX___TeXMath___Data___ink6",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink5":
+   [{"id": "LeAnTeX___TeXMath___Data___ink5",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink49":
+   [{"id": "LeAnTeX___TeXMath___Data___ink49",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink48":
+   [{"id": "LeAnTeX___TeXMath___Data___ink48",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink47":
+   [{"id": "LeAnTeX___TeXMath___Data___ink47",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink46":
+   [{"id": "LeAnTeX___TeXMath___Data___ink46",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink45":
+   [{"id": "LeAnTeX___TeXMath___Data___ink45",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink44":
+   [{"id": "LeAnTeX___TeXMath___Data___ink44",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink43":
+   [{"id": "LeAnTeX___TeXMath___Data___ink43",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink42":
+   [{"id": "LeAnTeX___TeXMath___Data___ink42",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink41":
+   [{"id": "LeAnTeX___TeXMath___Data___ink41",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink40":
+   [{"id": "LeAnTeX___TeXMath___Data___ink40",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink4":
+   [{"id": "LeAnTeX___TeXMath___Data___ink4",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink39":
+   [{"id": "LeAnTeX___TeXMath___Data___ink39",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink38":
+   [{"id": "LeAnTeX___TeXMath___Data___ink38",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink37":
+   [{"id": "LeAnTeX___TeXMath___Data___ink37",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink36":
+   [{"id": "LeAnTeX___TeXMath___Data___ink36",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink35":
+   [{"id": "LeAnTeX___TeXMath___Data___ink35",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink34":
+   [{"id": "LeAnTeX___TeXMath___Data___ink34",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink33":
+   [{"id": "LeAnTeX___TeXMath___Data___ink33",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink32":
+   [{"id": "LeAnTeX___TeXMath___Data___ink32",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink31":
+   [{"id": "LeAnTeX___TeXMath___Data___ink31",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink30":
+   [{"id": "LeAnTeX___TeXMath___Data___ink30",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink3":
+   [{"id": "LeAnTeX___TeXMath___Data___ink3",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink29":
+   [{"id": "LeAnTeX___TeXMath___Data___ink29",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink28":
+   [{"id": "LeAnTeX___TeXMath___Data___ink28",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink27":
+   [{"id": "LeAnTeX___TeXMath___Data___ink27",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink26":
+   [{"id": "LeAnTeX___TeXMath___Data___ink26",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink25":
+   [{"id": "LeAnTeX___TeXMath___Data___ink25",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink24":
+   [{"id": "LeAnTeX___TeXMath___Data___ink24",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink23":
+   [{"id": "LeAnTeX___TeXMath___Data___ink23",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink22":
+   [{"id": "LeAnTeX___TeXMath___Data___ink22",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink21":
+   [{"id": "LeAnTeX___TeXMath___Data___ink21",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink20":
+   [{"id": "LeAnTeX___TeXMath___Data___ink20",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink2":
+   [{"id": "LeAnTeX___TeXMath___Data___ink2",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink19":
+   [{"id": "LeAnTeX___TeXMath___Data___ink19",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink18":
+   [{"id": "LeAnTeX___TeXMath___Data___ink18",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink17":
+   [{"id": "LeAnTeX___TeXMath___Data___ink17",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink16":
+   [{"id": "LeAnTeX___TeXMath___Data___ink16",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink15":
+   [{"id": "LeAnTeX___TeXMath___Data___ink15",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink14":
+   [{"id": "LeAnTeX___TeXMath___Data___ink14",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink13":
+   [{"id": "LeAnTeX___TeXMath___Data___ink13",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink12":
+   [{"id": "LeAnTeX___TeXMath___Data___ink12",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink11":
+   [{"id": "LeAnTeX___TeXMath___Data___ink11",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink10":
+   [{"id": "LeAnTeX___TeXMath___Data___ink10",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink1":
+   [{"id": "LeAnTeX___TeXMath___Data___ink1",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
+   "LeAnTeX.TeXMath.Data.ink0":
+   [{"id": "LeAnTeX___TeXMath___Data___ink0",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___InkBoxes/"}],
    "LeAnTeX.TeXMath.Data.glyphTable":
    [{"id": "LeAnTeX___TeXMath___Data___glyphTable",
      "data": null,
@@ -7689,6 +8470,14 @@
      "address": "/API-Reference/LeAnTeX___TeXMath___Data___Glyphs/"}],
    "LeAnTeX.TeXMath.Data.fontFamily":
    [{"id": "LeAnTeX___TeXMath___Data___fontFamily",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___Glyphs/"}],
+   "LeAnTeX.TeXMath.Data.fitOf":
+   [{"id": "LeAnTeX___TeXMath___Data___fitOf",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Data___Glyphs/"}],
+   "LeAnTeX.TeXMath.Data.featureTable":
+   [{"id": "LeAnTeX___TeXMath___Data___featureTable",
      "data": null,
      "address": "/API-Reference/LeAnTeX___TeXMath___Data___Glyphs/"}],
    "LeAnTeX.TeXMath.Data.delimiters":
@@ -8015,6 +8804,50 @@
    [{"id": "LeAnTeX___Source___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Parse___Base/"}],
+   "LeAnTeX.SizeState.whole":
+   [{"id": "LeAnTeX___SizeState___start",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Parse___Ops/"}],
+   "LeAnTeX.SizeState.unit":
+   [{"id": "LeAnTeX___SizeState___start",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Parse___Ops/"}],
+   "LeAnTeX.SizeState.step":
+   [{"id": "LeAnTeX___SizeState___step",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Parse___Ops/"}],
+   "LeAnTeX.SizeState.start":
+   [{"id": "LeAnTeX___SizeState___start",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Parse___Ops/"}],
+   "LeAnTeX.SizeState.run_append":
+   [{"id": "LeAnTeX___SizeState___run_append",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Parse___Ops/"}],
+   "LeAnTeX.SizeState.run":
+   [{"id": "LeAnTeX___SizeState___run",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Parse___Ops/"}],
+   "LeAnTeX.SizeState.letter":
+   [{"id": "LeAnTeX___SizeState___start",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Parse___Ops/"}],
+   "LeAnTeX.SizeState.lead":
+   [{"id": "LeAnTeX___SizeState___start",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Parse___Ops/"}],
+   "LeAnTeX.SizeState.gap":
+   [{"id": "LeAnTeX___SizeState___start",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Parse___Ops/"}],
+   "LeAnTeX.SizeState.fraction":
+   [{"id": "LeAnTeX___SizeState___start",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Parse___Ops/"}],
+   "LeAnTeX.SizeState":
+   [{"id": "LeAnTeX___SizeState___start",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Parse___Ops/"}],
    "LeAnTeX.Settings.trust":
    [{"id": "LeAnTeX___Settings___mk",
      "data": null,
@@ -8068,6 +8901,10 @@
      "data": null,
      "address": "/API-Reference/LeAnTeX___Parse___Base/"}],
    "LeAnTeX.Settings.globalGroup":
+   [{"id": "LeAnTeX___Settings___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Parse___Base/"}],
+   "LeAnTeX.Settings.genfracDelimiters":
    [{"id": "LeAnTeX___Settings___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Parse___Base/"}],
@@ -8855,11 +9692,19 @@
    [{"id": "LeAnTeX___OpenType___Names___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___OpenType___Tables/"}],
+   "LeAnTeX.OpenType.MathVariants.verticalParts":
+   [{"id": "LeAnTeX___OpenType___MathVariants___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___OpenType___Math/"}],
    "LeAnTeX.OpenType.MathVariants.vertical":
    [{"id": "LeAnTeX___OpenType___MathVariants___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___OpenType___Math/"}],
    "LeAnTeX.OpenType.MathVariants.mk":
+   [{"id": "LeAnTeX___OpenType___MathVariants___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___OpenType___Math/"}],
+   "LeAnTeX.OpenType.MathVariants.horizontalParts":
    [{"id": "LeAnTeX___OpenType___MathVariants___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___OpenType___Math/"}],
@@ -10147,10 +10992,6 @@
    [{"id": "LeAnTeX___Label___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Backend___Label/"}],
-   "LeAnTeX.Label.missingGlyphs":
-   [{"id": "LeAnTeX___Label___missingGlyphs",
-     "data": null,
-     "address": "/API-Reference/LeAnTeX___Backend___Label/"}],
    "LeAnTeX.Label.maxdimen":
    [{"id": "LeAnTeX___Label___maxdimen",
      "data": null,
@@ -10659,6 +11500,14 @@
    [{"id": "LeAnTeX___Item___glyph",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Layout___Display/"}],
+   "LeAnTeX.Item.colored":
+   [{"id": "LeAnTeX___Item___colored",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
+   "LeAnTeX.Item.color?":
+   [{"id": "LeAnTeX___Item___color___",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Text___Typeset/"}],
    "LeAnTeX.Item":
    [{"id": "LeAnTeX___Item___glyph",
      "data": null,
@@ -10723,6 +11572,38 @@
    [{"id": "LeAnTeX___Group___bin",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Spec/"}],
+   "LeAnTeX.GlyphFit.top":
+   [{"id": "LeAnTeX___GlyphFit___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Layout___Display/"}],
+   "LeAnTeX.GlyphFit.right":
+   [{"id": "LeAnTeX___GlyphFit___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Layout___Display/"}],
+   "LeAnTeX.GlyphFit.part":
+   [{"id": "LeAnTeX___GlyphFit___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Layout___Display/"}],
+   "LeAnTeX.GlyphFit.mk":
+   [{"id": "LeAnTeX___GlyphFit___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Layout___Display/"}],
+   "LeAnTeX.GlyphFit.left":
+   [{"id": "LeAnTeX___GlyphFit___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Layout___Display/"}],
+   "LeAnTeX.GlyphFit.feature":
+   [{"id": "LeAnTeX___GlyphFit___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Layout___Display/"}],
+   "LeAnTeX.GlyphFit.bottom":
+   [{"id": "LeAnTeX___GlyphFit___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Layout___Display/"}],
+   "LeAnTeX.GlyphFit":
+   [{"id": "LeAnTeX___GlyphFit___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Layout___Display/"}],
    "LeAnTeX.FunctionSpec.type":
    [{"id": "LeAnTeX___FunctionSpec___mk",
      "data": null,
@@ -11103,6 +11984,10 @@
    [{"id": "LeAnTeX___Face___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Layout___Display/"}],
+   "LeAnTeX.Face.fit":
+   [{"id": "LeAnTeX___Face___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Layout___Display/"}],
    "LeAnTeX.Face.family":
    [{"id": "LeAnTeX___Face___mk",
      "data": null,
@@ -11291,6 +12176,10 @@
    [{"id": "LeAnTeX___Doc___typesetDocument",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Front/"}],
+   "LeAnTeX.Doc.takeFloatPage":
+   [{"id": "LeAnTeX___Doc___takeFloatPage",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
    "LeAnTeX.Doc.sizes12":
    [{"id": "LeAnTeX___Doc___sizes12",
      "data": null,
@@ -11339,6 +12228,14 @@
    [{"id": "LeAnTeX___Doc___pruneTop",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.prevDepthMark?":
+   [{"id": "LeAnTeX___Doc___prevDepthMark___",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___VList/"}],
+   "LeAnTeX.Doc.prevDepthMark":
+   [{"id": "LeAnTeX___Doc___prevDepthMark",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___VList/"}],
    "LeAnTeX.Doc.precedesBreak":
    [{"id": "LeAnTeX___Doc___precedesBreak",
      "data": null,
@@ -11347,6 +12244,10 @@
    [{"id": "LeAnTeX___Doc___positions",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___VList/"}],
+   "LeAnTeX.Doc.placedFloats":
+   [{"id": "LeAnTeX___Doc___placedFloats",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
    "LeAnTeX.Doc.pass":
    [{"id": "LeAnTeX___Doc___pass",
      "data": null,
@@ -11355,10 +12256,34 @@
    [{"id": "LeAnTeX___Doc___pagesPartition",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.pagesInsertSizes":
+   [{"id": "LeAnTeX___Doc___pagesInsertSizes",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
    "LeAnTeX.Doc.pagesBoxSizes":
    [{"id": "LeAnTeX___Doc___pagesBoxSizes",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.movedFloatKey":
+   [{"id": "LeAnTeX___Doc___movedFloatKey",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___State/"}],
+   "LeAnTeX.Doc.missing_eq_nil":
+   [{"id": "LeAnTeX___Doc___missing_eq_nil",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Proofs/"}],
+   "LeAnTeX.Doc.missing":
+   [{"id": "LeAnTeX___Doc___missing",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.mergeInserts":
+   [{"id": "LeAnTeX___Doc___mergeInserts",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.makePages.pageText":
+   [{"id": "LeAnTeX___Doc___makePages___pageText",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Front/"}],
    "LeAnTeX.Doc.makePages.footLine":
    [{"id": "LeAnTeX___Doc___makePages___footLine",
      "data": null,
@@ -11391,10 +12316,26 @@
    [{"id": "LeAnTeX___Doc___listLevel",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Class/"}],
+   "LeAnTeX.Doc.isPlainFormat":
+   [{"id": "LeAnTeX___Doc___isPlainFormat",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Front/"}],
+   "LeAnTeX.Doc.isEmptyBox":
+   [{"id": "LeAnTeX___Doc___isEmptyBox",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
    "LeAnTeX.Doc.interlineGlue":
    [{"id": "LeAnTeX___Doc___interlineGlue",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___VList/"}],
+   "LeAnTeX.Doc.insertsComplete":
+   [{"id": "LeAnTeX___Doc___insertsComplete",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.insertSizes":
+   [{"id": "LeAnTeX___Doc___insertSizes",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
    "LeAnTeX.Doc.insHeight":
    [{"id": "LeAnTeX___Doc___insHeight",
      "data": null,
@@ -11411,10 +12352,18 @@
    [{"id": "LeAnTeX___Doc___holdsText",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Output/"}],
+   "LeAnTeX.Doc.holdPenalty":
+   [{"id": "LeAnTeX___Doc___holdPenalty",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
    "LeAnTeX.Doc.highestOrder":
    [{"id": "LeAnTeX___Doc___highestOrder",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___VList/"}],
+   "LeAnTeX.Doc.hereNodes":
+   [{"id": "LeAnTeX___Doc___hereNodes",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
    "LeAnTeX.Doc.hText.ligatureText":
    [{"id": "LeAnTeX___Doc___hText___ligatureText",
      "data": null,
@@ -11439,6 +12388,10 @@
    [{"id": "LeAnTeX___Doc___glueM",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Class/"}],
+   "LeAnTeX.Doc.givenFloats":
+   [{"id": "LeAnTeX___Doc___givenFloats",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
    "LeAnTeX.Doc.fracOf":
    [{"id": "LeAnTeX___Doc___fracOf",
      "data": null,
@@ -11447,18 +12400,62 @@
    [{"id": "LeAnTeX___Doc___footnoteRule",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Output/"}],
+   "LeAnTeX.Doc.fnsymbol_format?_eq_none":
+   [{"id": "LeAnTeX___Doc___fnsymbol_format____eq_none",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Proofs/"}],
    "LeAnTeX.Doc.fnSymbols":
    [{"id": "LeAnTeX___Doc___fnSymbols",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Counters/"}],
+   "LeAnTeX.Doc.floatsComplete":
+   [{"id": "LeAnTeX___Doc___floatsComplete",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.floatPenaltyInPar":
+   [{"id": "LeAnTeX___Doc___floatPenaltyInPar",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.floatPenalty":
+   [{"id": "LeAnTeX___Doc___floatPenalty",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.floatMark":
+   [{"id": "LeAnTeX___Doc___floatMark",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.emptyBox":
+   [{"id": "LeAnTeX___Doc___emptyBox",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
    "LeAnTeX.Doc.deplorable":
    [{"id": "LeAnTeX___Doc___deplorable",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.defaultPasses":
+   [{"id": "LeAnTeX___Doc___defaultPasses",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Front/"}],
+   "LeAnTeX.Doc.clearPenalty":
+   [{"id": "LeAnTeX___Doc___clearPenalty",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
    "LeAnTeX.Doc.classParams":
    [{"id": "LeAnTeX___Doc___classParams",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Class/"}],
+   "LeAnTeX.Doc.buildPages_missing":
+   [{"id": "LeAnTeX___Doc___buildPages_missing",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Proofs/"}],
+   "LeAnTeX.Doc.buildPages_inserts":
+   [{"id": "LeAnTeX___Doc___buildPages_inserts",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Proofs/"}],
+   "LeAnTeX.Doc.buildPages_floats":
+   [{"id": "LeAnTeX___Doc___buildPages_floats",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Proofs/"}],
    "LeAnTeX.Doc.buildPages_boxes":
    [{"id": "LeAnTeX___Doc___buildPages_boxes",
      "data": null,
@@ -11490,9 +12487,21 @@
    "LeAnTeX.Doc.anchorsOf":
    [{"id": "LeAnTeX___Doc___anchorsOf",
      "data": null,
-     "address": "/API-Reference/LeAnTeX___Doc___Output/"}],
+     "address": "/API-Reference/LeAnTeX___Doc___VList/"}],
+   "LeAnTeX.Doc.addPenaltyTo":
+   [{"id": "LeAnTeX___Doc___addPenaltyTo",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
    "LeAnTeX.Doc.VNode.vbox":
    [{"id": "LeAnTeX___Doc___VNode___hbox",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___VList/"}],
+   "LeAnTeX.Doc.VNode.silentPrefix":
+   [{"id": "LeAnTeX___Doc___VNode___silentPrefix",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___VList/"}],
+   "LeAnTeX.Doc.VNode.silent":
+   [{"id": "LeAnTeX___Doc___VNode___silent",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___VList/"}],
    "LeAnTeX.Doc.VNode.rule":
@@ -11503,8 +12512,20 @@
    [{"id": "LeAnTeX___Doc___VNode___hbox",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___VList/"}],
+   "LeAnTeX.Doc.VNode.nesting":
+   [{"id": "LeAnTeX___Doc___VNode___nesting",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___VList/"}],
    "LeAnTeX.Doc.VNode.mark":
    [{"id": "LeAnTeX___Doc___VNode___hbox",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___VList/"}],
+   "LeAnTeX.Doc.VNode.levels":
+   [{"id": "LeAnTeX___Doc___VNode___levels",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___VList/"}],
+   "LeAnTeX.Doc.VNode.lastBefore?":
+   [{"id": "LeAnTeX___Doc___VNode___lastBefore___",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___VList/"}],
    "LeAnTeX.Doc.VNode.label":
@@ -11835,11 +12856,23 @@
    [{"id": "LeAnTeX___Doc___PageParams___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.PageParams.hasKind":
+   [{"id": "LeAnTeX___Doc___PageParams___hasKind",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
    "LeAnTeX.Doc.PageParams.fp":
    [{"id": "LeAnTeX___Doc___PageParams___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.PageParams.floatsHere":
+   [{"id": "LeAnTeX___Doc___PageParams___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
    "LeAnTeX.Doc.PageParams.floats":
+   [{"id": "LeAnTeX___Doc___PageParams___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.PageParams.baselineSkip":
    [{"id": "LeAnTeX___Doc___PageParams___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
@@ -11863,6 +12896,10 @@
    [{"id": "LeAnTeX___Doc___PageOut___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.PageOut.maxDepth":
+   [{"id": "LeAnTeX___Doc___PageOut___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
    "LeAnTeX.Doc.PageOut.items":
    [{"id": "LeAnTeX___Doc___PageOut___mk",
      "data": null,
@@ -11875,6 +12912,10 @@
    [{"id": "LeAnTeX___Doc___PageOut___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.PageOut.cleared":
+   [{"id": "LeAnTeX___Doc___PageOut___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
    "LeAnTeX.Doc.PageOut.bottom":
    [{"id": "LeAnTeX___Doc___PageOut___mk",
      "data": null,
@@ -11883,11 +12924,43 @@
    [{"id": "LeAnTeX___Doc___PageOut___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.PageOp.thisStyle":
+   [{"id": "LeAnTeX___Doc___PageOp___set",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___State/"}],
+   "LeAnTeX.Doc.PageOp.style":
+   [{"id": "LeAnTeX___Doc___PageOp___set",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___State/"}],
+   "LeAnTeX.Doc.PageOp.set":
+   [{"id": "LeAnTeX___Doc___PageOp___set",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___State/"}],
+   "LeAnTeX.Doc.PageOp.read":
+   [{"id": "LeAnTeX___Doc___PageOp___set",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___State/"}],
+   "LeAnTeX.Doc.PageOp.format":
+   [{"id": "LeAnTeX___Doc___PageOp___set",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___State/"}],
+   "LeAnTeX.Doc.PageOp.add":
+   [{"id": "LeAnTeX___Doc___PageOp___set",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___State/"}],
+   "LeAnTeX.Doc.PageOp":
+   [{"id": "LeAnTeX___Doc___PageOp___set",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___State/"}],
    "LeAnTeX.Doc.Page.width":
    [{"id": "LeAnTeX___Doc___Page___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Output/"}],
    "LeAnTeX.Doc.Page.text":
+   [{"id": "LeAnTeX___Doc___Page___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Output/"}],
+   "LeAnTeX.Doc.Page.numbers":
    [{"id": "LeAnTeX___Doc___Page___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Output/"}],
@@ -11939,6 +13012,58 @@
    [{"id": "LeAnTeX___Doc___Page___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Output/"}],
+   "LeAnTeX.Doc.OpenProof.symbol":
+   [{"id": "LeAnTeX___Doc___OpenProof___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___State/"}],
+   "LeAnTeX.Doc.OpenProof.pending":
+   [{"id": "LeAnTeX___Doc___OpenProof___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___State/"}],
+   "LeAnTeX.Doc.OpenProof.mk":
+   [{"id": "LeAnTeX___Doc___OpenProof___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___State/"}],
+   "LeAnTeX.Doc.OpenProof":
+   [{"id": "LeAnTeX___Doc___OpenProof___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___State/"}],
+   "LeAnTeX.Doc.OpenAlign.texts":
+   [{"id": "LeAnTeX___Doc___OpenAlign___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___State/"}],
+   "LeAnTeX.Doc.OpenAlign.strutSkips":
+   [{"id": "LeAnTeX___Doc___OpenAlign___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___State/"}],
+   "LeAnTeX.Doc.OpenAlign.strutSkip":
+   [{"id": "LeAnTeX___Doc___OpenAlign___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___State/"}],
+   "LeAnTeX.Doc.OpenAlign.skip":
+   [{"id": "LeAnTeX___Doc___OpenAlign___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___State/"}],
+   "LeAnTeX.Doc.OpenAlign.pairs":
+   [{"id": "LeAnTeX___Doc___OpenAlign___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___State/"}],
+   "LeAnTeX.Doc.OpenAlign.name":
+   [{"id": "LeAnTeX___Doc___OpenAlign___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___State/"}],
+   "LeAnTeX.Doc.OpenAlign.mk":
+   [{"id": "LeAnTeX___Doc___OpenAlign___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___State/"}],
+   "LeAnTeX.Doc.OpenAlign.body":
+   [{"id": "LeAnTeX___Doc___OpenAlign___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___State/"}],
+   "LeAnTeX.Doc.OpenAlign":
+   [{"id": "LeAnTeX___Doc___OpenAlign___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___State/"}],
    "LeAnTeX.Doc.NumberStyle.romanUpper":
    [{"id": "LeAnTeX___Doc___NumberStyle___arabic",
      "data": null,
@@ -12171,7 +13296,19 @@
    [{"id": "LeAnTeX___Doc___FrameKind___footnote",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___State/"}],
+   "LeAnTeX.Doc.FrameKind.qedSymbol":
+   [{"id": "LeAnTeX___Doc___FrameKind___footnote",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___State/"}],
    "LeAnTeX.Doc.FrameKind.parbox":
+   [{"id": "LeAnTeX___Doc___FrameKind___footnote",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___State/"}],
+   "LeAnTeX.Doc.FrameKind.isCell":
+   [{"id": "LeAnTeX___Doc___FrameKind___isCell",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___State/"}],
+   "LeAnTeX.Doc.FrameKind.intertext":
    [{"id": "LeAnTeX___Doc___FrameKind___footnote",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___State/"}],
@@ -12187,6 +13324,10 @@
    [{"id": "LeAnTeX___Doc___FrameKind___footnote",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___State/"}],
+   "LeAnTeX.Doc.FloatSt.zeroMaxDepth":
+   [{"id": "LeAnTeX___Doc___FloatSt___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
    "LeAnTeX.Doc.FloatSt.topRoom":
    [{"id": "LeAnTeX___Doc___FloatSt___mk",
      "data": null,
@@ -12203,8 +13344,20 @@
    [{"id": "LeAnTeX___Doc___FloatSt___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.FloatSt.nextPage":
+   [{"id": "LeAnTeX___Doc___FloatSt___nextPage",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
    "LeAnTeX.Doc.FloatSt.mk":
    [{"id": "LeAnTeX___Doc___FloatSt___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.FloatSt.mid":
+   [{"id": "LeAnTeX___Doc___FloatSt___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.FloatSt.full":
+   [{"id": "LeAnTeX___Doc___FloatSt___full",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
    "LeAnTeX.Doc.FloatSt.deferred":
@@ -12231,8 +13384,24 @@
    [{"id": "LeAnTeX___Doc___FloatSt___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.FloatSt.addToTopOrBottom":
+   [{"id": "LeAnTeX___Doc___FloatSt___addToTopOrBottom",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.FloatSt.addToPage":
+   [{"id": "LeAnTeX___Doc___FloatSt___addToPage",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.FloatSt.addToBottom":
+   [{"id": "LeAnTeX___Doc___FloatSt___addToBottom",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
    "LeAnTeX.Doc.FloatSt":
    [{"id": "LeAnTeX___Doc___FloatSt___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.FloatSpec.whenDeferred":
+   [{"id": "LeAnTeX___Doc___FloatSpec___whenDeferred",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
    "LeAnTeX.Doc.FloatSpec.unskip":
@@ -12241,6 +13410,10 @@
      "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
    "LeAnTeX.Doc.FloatSpec.top":
    [{"id": "LeAnTeX___Doc___FloatSpec___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.FloatSpec.textMin":
+   [{"id": "LeAnTeX___Doc___FloatSpec___textMin",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
    "LeAnTeX.Doc.FloatSpec.size":
@@ -12252,6 +13425,14 @@
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
    "LeAnTeX.Doc.FloatSpec.page":
+   [{"id": "LeAnTeX___Doc___FloatSpec___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.FloatSpec.onlyPage":
+   [{"id": "LeAnTeX___Doc___FloatSpec___onlyPage",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.FloatSpec.name":
    [{"id": "LeAnTeX___Doc___FloatSpec___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
@@ -12267,12 +13448,24 @@
    [{"id": "LeAnTeX___Doc___FloatSpec___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.FloatSpec.force":
+   [{"id": "LeAnTeX___Doc___FloatSpec___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.FloatSpec.exactly":
+   [{"id": "LeAnTeX___Doc___FloatSpec___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
    "LeAnTeX.Doc.FloatSpec.box":
    [{"id": "LeAnTeX___Doc___FloatSpec___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
    "LeAnTeX.Doc.FloatSpec.bottom":
    [{"id": "LeAnTeX___Doc___FloatSpec___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.FloatSpec.allowed":
+   [{"id": "LeAnTeX___Doc___FloatSpec___allowed",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
    "LeAnTeX.Doc.FloatSpec":
@@ -12351,11 +13544,23 @@
    [{"id": "LeAnTeX___Doc___FloatItem___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___State/"}],
+   "LeAnTeX.Doc.FloatItem.name":
+   [{"id": "LeAnTeX___Doc___FloatItem___name",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___State/"}],
    "LeAnTeX.Doc.FloatItem.mk":
    [{"id": "LeAnTeX___Doc___FloatItem___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___State/"}],
    "LeAnTeX.Doc.FloatItem.kind":
+   [{"id": "LeAnTeX___Doc___FloatItem___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___State/"}],
+   "LeAnTeX.Doc.FloatItem.inText":
+   [{"id": "LeAnTeX___Doc___FloatItem___inText",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___State/"}],
+   "LeAnTeX.Doc.FloatItem.endsHeading":
    [{"id": "LeAnTeX___Doc___FloatItem___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___State/"}],
@@ -12419,15 +13624,15 @@
    [{"id": "LeAnTeX___Doc___DocState___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___State/"}],
+   "LeAnTeX.Doc.DocState.undefinedNames":
+   [{"id": "LeAnTeX___Doc___DocState___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___State/"}],
    "LeAnTeX.Doc.DocState.toc":
    [{"id": "LeAnTeX___Doc___DocState___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___State/"}],
    "LeAnTeX.Doc.DocState.title":
-   [{"id": "LeAnTeX___Doc___DocState___mk",
-     "data": null,
-     "address": "/API-Reference/LeAnTeX___Doc___State/"}],
-   "LeAnTeX.Doc.DocState.thisPageStyles":
    [{"id": "LeAnTeX___Doc___DocState___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___State/"}],
@@ -12455,6 +13660,10 @@
    [{"id": "LeAnTeX___Doc___DocState___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___State/"}],
+   "LeAnTeX.Doc.DocState.proofs":
+   [{"id": "LeAnTeX___Doc___DocState___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___State/"}],
    "LeAnTeX.Doc.DocState.probes":
    [{"id": "LeAnTeX___Doc___DocState___mk",
      "data": null,
@@ -12463,7 +13672,15 @@
    [{"id": "LeAnTeX___Doc___DocState___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___State/"}],
-   "LeAnTeX.Doc.DocState.pageStyle":
+   "LeAnTeX.Doc.DocState.pageValue":
+   [{"id": "LeAnTeX___Doc___DocState___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___State/"}],
+   "LeAnTeX.Doc.DocState.pageOps":
+   [{"id": "LeAnTeX___Doc___DocState___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___State/"}],
+   "LeAnTeX.Doc.DocState.pageFormats":
    [{"id": "LeAnTeX___Doc___DocState___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___State/"}],
@@ -12472,6 +13689,10 @@
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___State/"}],
    "LeAnTeX.Doc.DocState.options":
+   [{"id": "LeAnTeX___Doc___DocState___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___State/"}],
+   "LeAnTeX.Doc.DocState.notes":
    [{"id": "LeAnTeX___Doc___DocState___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___State/"}],
@@ -12551,10 +13772,6 @@
    [{"id": "LeAnTeX___Doc___DocState___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___State/"}],
-   "LeAnTeX.Doc.DocState.currentLabel":
-   [{"id": "LeAnTeX___Doc___DocState___mk",
-     "data": null,
-     "address": "/API-Reference/LeAnTeX___Doc___State/"}],
    "LeAnTeX.Doc.DocState.counters":
    [{"id": "LeAnTeX___Doc___DocState___mk",
      "data": null,
@@ -12563,11 +13780,19 @@
    [{"id": "LeAnTeX___Doc___DocState___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___State/"}],
+   "LeAnTeX.Doc.DocState.colors":
+   [{"id": "LeAnTeX___Doc___DocState___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___State/"}],
    "LeAnTeX.Doc.DocState.author":
    [{"id": "LeAnTeX___Doc___DocState___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___State/"}],
    "LeAnTeX.Doc.DocState.anchors":
+   [{"id": "LeAnTeX___Doc___DocState___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___State/"}],
+   "LeAnTeX.Doc.DocState.aligns":
    [{"id": "LeAnTeX___Doc___DocState___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___State/"}],
@@ -12588,6 +13813,10 @@
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Front/"}],
    "LeAnTeX.Doc.DocResult.steps":
+   [{"id": "LeAnTeX___Doc___DocResult___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Front/"}],
+   "LeAnTeX.Doc.DocResult.stable":
    [{"id": "LeAnTeX___Doc___DocResult___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Front/"}],
@@ -12623,6 +13852,30 @@
    [{"id": "LeAnTeX___Doc___DocResult___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Front/"}],
+   "LeAnTeX.Doc.Cut.penalty":
+   [{"id": "LeAnTeX___Doc___Cut___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.Cut.mk":
+   [{"id": "LeAnTeX___Doc___Cut___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.Cut.items":
+   [{"id": "LeAnTeX___Doc___Cut___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.Cut.inserts":
+   [{"id": "LeAnTeX___Doc___Cut___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.Cut.held":
+   [{"id": "LeAnTeX___Doc___Cut___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.Cut":
+   [{"id": "LeAnTeX___Doc___Cut___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
    "LeAnTeX.Doc.Counters.value":
    [{"id": "LeAnTeX___Doc___Counters___value",
      "data": null,
@@ -12643,10 +13896,6 @@
    [{"id": "LeAnTeX___Doc___Counters___set",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Counters/"}],
-   "LeAnTeX.Doc.Counters.resetWithin":
-   [{"id": "LeAnTeX___Doc___Counters___resetWithin",
-     "data": null,
-     "address": "/API-Reference/LeAnTeX___Doc___Counters/"}],
    "LeAnTeX.Doc.Counters.newCounter_value":
    [{"id": "LeAnTeX___Doc___Counters___newCounter_value",
      "data": null,
@@ -12659,10 +13908,18 @@
    [{"id": "LeAnTeX___Doc___Counters___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___State/"}],
+   "LeAnTeX.Doc.Counters.allWithin":
+   [{"id": "LeAnTeX___Doc___Counters___allWithin",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Counters/"}],
    "LeAnTeX.Doc.Counters.add_value":
    [{"id": "LeAnTeX___Doc___Counters___add_value",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___Proofs/"}],
+   "LeAnTeX.Doc.Counters.addReset":
+   [{"id": "LeAnTeX___Doc___Counters___addReset",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Counters/"}],
    "LeAnTeX.Doc.Counters.add":
    [{"id": "LeAnTeX___Doc___Counters___add",
      "data": null,
@@ -12719,6 +13976,58 @@
    [{"id": "LeAnTeX___Doc___Column___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___State/"}],
+   "LeAnTeX.Doc.Color.unit?":
+   [{"id": "LeAnTeX___Doc___Color___unit___",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Color/"}],
+   "LeAnTeX.Doc.Color.toHex":
+   [{"id": "LeAnTeX___Doc___Color___toHex",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Color/"}],
+   "LeAnTeX.Doc.Color.r":
+   [{"id": "LeAnTeX___Doc___Color___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Color/"}],
+   "LeAnTeX.Doc.Color.ofModel?":
+   [{"id": "LeAnTeX___Doc___Color___ofModel___",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Color/"}],
+   "LeAnTeX.Doc.Color.ofByte":
+   [{"id": "LeAnTeX___Doc___Color___ofByte",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Color/"}],
+   "LeAnTeX.Doc.Color.mk":
+   [{"id": "LeAnTeX___Doc___Color___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Color/"}],
+   "LeAnTeX.Doc.Color.mix":
+   [{"id": "LeAnTeX___Doc___Color___mix",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Color/"}],
+   "LeAnTeX.Doc.Color.hexValue?":
+   [{"id": "LeAnTeX___Doc___Color___hexValue___",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Color/"}],
+   "LeAnTeX.Doc.Color.g":
+   [{"id": "LeAnTeX___Doc___Color___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Color/"}],
+   "LeAnTeX.Doc.Color.eval?":
+   [{"id": "LeAnTeX___Doc___Color___eval___",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Color/"}],
+   "LeAnTeX.Doc.Color.base":
+   [{"id": "LeAnTeX___Doc___Color___base",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Color/"}],
+   "LeAnTeX.Doc.Color.b":
+   [{"id": "LeAnTeX___Doc___Color___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Color/"}],
+   "LeAnTeX.Doc.Color":
+   [{"id": "LeAnTeX___Doc___Color___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___Color/"}],
    "LeAnTeX.Doc.ClassParams.topSkip":
    [{"id": "LeAnTeX___Doc___ClassParams___mk",
      "data": null,
@@ -12891,16 +14200,12 @@
    [{"id": "LeAnTeX___Doc___Builder___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
-   "LeAnTeX.Doc.Builder.startPage.topOrBottom":
-   [{"id": "LeAnTeX___Doc___Builder___startPage___topOrBottom",
-     "data": null,
-     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
-   "LeAnTeX.Doc.Builder.startPage.takeFloatPage":
-   [{"id": "LeAnTeX___Doc___Builder___startPage___takeFloatPage",
-     "data": null,
-     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
    "LeAnTeX.Doc.Builder.startPage":
    [{"id": "LeAnTeX___Doc___Builder___startPage",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.Builder.resume":
+   [{"id": "LeAnTeX___Doc___Builder___resume",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
    "LeAnTeX.Doc.Builder.records":
@@ -12927,6 +14232,10 @@
    [{"id": "LeAnTeX___Doc___Builder___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.Builder.output":
+   [{"id": "LeAnTeX___Doc___Builder___output",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
    "LeAnTeX.Doc.Builder.mk":
    [{"id": "LeAnTeX___Doc___Builder___mk",
      "data": null,
@@ -12951,16 +14260,32 @@
    [{"id": "LeAnTeX___Doc___Builder___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.Builder.holds":
+   [{"id": "LeAnTeX___Doc___Builder___holds",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.Builder.holdPage":
+   [{"id": "LeAnTeX___Doc___Builder___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.Builder.holdInserts":
+   [{"id": "LeAnTeX___Doc___Builder___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
    "LeAnTeX.Doc.Builder.goal":
    [{"id": "LeAnTeX___Doc___Builder___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.Builder.giveFloat":
+   [{"id": "LeAnTeX___Doc___Builder___giveFloat",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
    "LeAnTeX.Doc.Builder.freeze":
    [{"id": "LeAnTeX___Doc___Builder___freeze",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
-   "LeAnTeX.Doc.Builder.flushFloats":
-   [{"id": "LeAnTeX___Doc___Builder___flushFloats",
+   "LeAnTeX.Doc.Builder.floatPages":
+   [{"id": "LeAnTeX___Doc___Builder___floatPages",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
    "LeAnTeX.Doc.Builder.fl":
@@ -12971,12 +14296,20 @@
    [{"id": "LeAnTeX___Doc___Builder___fire",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.Builder.current":
+   [{"id": "LeAnTeX___Doc___Builder___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
    "LeAnTeX.Doc.Builder.contribute":
    [{"id": "LeAnTeX___Doc___Builder___contribute",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
    "LeAnTeX.Doc.Builder.contrib":
    [{"id": "LeAnTeX___Doc___Builder___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
+   "LeAnTeX.Doc.Builder.clearPage":
+   [{"id": "LeAnTeX___Doc___Builder___clearPage",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Doc___PageBuilder/"}],
    "LeAnTeX.Doc.Builder.breakpoint":
@@ -13085,6 +14418,10 @@
      "address": "/API-Reference/LeAnTeX___Layout___Display/"}],
    "LeAnTeX.DisplayList":
    [{"id": "LeAnTeX___DisplayList___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Layout___Display/"}],
+   "LeAnTeX.Display.symbolAdvance":
+   [{"id": "LeAnTeX___Display___symbolAdvance",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Layout___Display/"}],
    "LeAnTeX.Display.svgPathData":
@@ -13495,6 +14832,46 @@
    [{"id": "LeAnTeX___Data___mathSymbolList",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Data___Symbols/"}],
+   "LeAnTeX.Data.inkTables":
+   [{"id": "LeAnTeX___Data___inkTables",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Data___InkBoxes/"}],
+   "LeAnTeX.Data.ink8":
+   [{"id": "LeAnTeX___Data___ink8",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Data___InkBoxes/"}],
+   "LeAnTeX.Data.ink7":
+   [{"id": "LeAnTeX___Data___ink7",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Data___InkBoxes/"}],
+   "LeAnTeX.Data.ink6":
+   [{"id": "LeAnTeX___Data___ink6",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Data___InkBoxes/"}],
+   "LeAnTeX.Data.ink5":
+   [{"id": "LeAnTeX___Data___ink5",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Data___InkBoxes/"}],
+   "LeAnTeX.Data.ink4":
+   [{"id": "LeAnTeX___Data___ink4",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Data___InkBoxes/"}],
+   "LeAnTeX.Data.ink3":
+   [{"id": "LeAnTeX___Data___ink3",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Data___InkBoxes/"}],
+   "LeAnTeX.Data.ink2":
+   [{"id": "LeAnTeX___Data___ink2",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Data___InkBoxes/"}],
+   "LeAnTeX.Data.ink1":
+   [{"id": "LeAnTeX___Data___ink1",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Data___InkBoxes/"}],
+   "LeAnTeX.Data.ink0":
+   [{"id": "LeAnTeX___Data___ink0",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Data___InkBoxes/"}],
    "LeAnTeX.Data.hyphenEnglishPatterns":
    [{"id": "LeAnTeX___Data___hyphenEnglishPatterns",
      "data": null,
@@ -13843,6 +15220,10 @@
    [{"id": "LeAnTeX___Box___sizeOf_lt_of_mem_children",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Layout___BoxJson/"}],
+   "LeAnTeX.Box.shrinkMediumSpace":
+   [{"id": "LeAnTeX___Box___shrinkMediumSpace",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Layout___Html/"}],
    "LeAnTeX.Box.setStyleStr":
    [{"id": "LeAnTeX___Box___setStyleStr",
      "data": null,
@@ -13863,6 +15244,10 @@
    [{"id": "LeAnTeX___Box___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Layout___Box/"}],
+   "LeAnTeX.Box.mediumSpace":
+   [{"id": "LeAnTeX___Box___mediumSpace",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Layout___Html/"}],
    "LeAnTeX.Box.maxFontSize":
    [{"id": "LeAnTeX___Box___mk",
      "data": null,
@@ -13971,6 +15356,10 @@
    [{"id": "LeAnTeX___Backend___xmlChar",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Backend___Escape/"}],
+   "LeAnTeX.Backend.withMark":
+   [{"id": "LeAnTeX___Backend___withMark",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___MathML/"}],
    "LeAnTeX.Backend.visibleTeX":
    [{"id": "LeAnTeX___Backend___visibleTeX",
      "data": null,
@@ -13995,12 +15384,28 @@
    [{"id": "LeAnTeX___Backend___unescapeList",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Backend___Escape/"}],
+   "LeAnTeX.Backend.textChar":
+   [{"id": "LeAnTeX___Backend___textChar",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___MathML/"}],
+   "LeAnTeX.Backend.terminalUnsafe_digitChar":
+   [{"id": "LeAnTeX___Backend___terminalUnsafe_digitChar",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___Proofs/"}],
    "LeAnTeX.Backend.terminalUnsafe":
    [{"id": "LeAnTeX___Backend___terminalUnsafe",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Backend___Escape/"}],
+   "LeAnTeX.Backend.terminalText_safe":
+   [{"id": "LeAnTeX___Backend___terminalText_safe",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___Proofs/"}],
    "LeAnTeX.Backend.terminalText":
    [{"id": "LeAnTeX___Backend___terminalText",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___Escape/"}],
+   "LeAnTeX.Backend.terminalChar":
+   [{"id": "LeAnTeX___Backend___terminalChar",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Backend___Escape/"}],
    "LeAnTeX.Backend.symbolToken":
@@ -14047,6 +15452,10 @@
    [{"id": "LeAnTeX___Backend___rowOf",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Backend___MathML/"}],
+   "LeAnTeX.Backend.renderWithWarnings":
+   [{"id": "LeAnTeX___Backend___renderWithWarnings",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___Render/"}],
    "LeAnTeX.Backend.render":
    [{"id": "LeAnTeX___Backend___render",
      "data": null,
@@ -14059,12 +15468,8 @@
    [{"id": "LeAnTeX___Backend___ptText",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Backend___Escape/"}],
-   "LeAnTeX.Backend.privateUse":
-   [{"id": "LeAnTeX___Backend___privateUse",
-     "data": null,
-     "address": "/API-Reference/LeAnTeX___Backend___Fonts/"}],
-   "LeAnTeX.Backend.plainText":
-   [{"id": "LeAnTeX___Backend___plainText",
+   "LeAnTeX.Backend.plainText?":
+   [{"id": "LeAnTeX___Backend___plainText___",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Backend___MathML/"}],
    "LeAnTeX.Backend.pictureParts":
@@ -14091,6 +15496,34 @@
    [{"id": "LeAnTeX___Backend___notdefId",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Backend___Svg/"}],
+   "LeAnTeX.Backend.nodeText?":
+   [{"id": "LeAnTeX___Backend___nodeText___",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___MathML/"}],
+   "LeAnTeX.Backend.negatedChars":
+   [{"id": "LeAnTeX___Backend___negatedChars",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___MathML/"}],
+   "LeAnTeX.Backend.negated":
+   [{"id": "LeAnTeX___Backend___negated",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___MathML/"}],
+   "LeAnTeX.Backend.negate?":
+   [{"id": "LeAnTeX___Backend___negate___",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___MathML/"}],
+   "LeAnTeX.Backend.missingGlyphs":
+   [{"id": "LeAnTeX___Backend___missingGlyphs",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___Fonts/"}],
+   "LeAnTeX.Backend.mergeNot":
+   [{"id": "LeAnTeX___Backend___mergeNot",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___MathML/"}],
+   "LeAnTeX.Backend.mem_toDigits":
+   [{"id": "LeAnTeX___Backend___mem_toDigits",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___Proofs/"}],
    "LeAnTeX.Backend.maxDepth":
    [{"id": "LeAnTeX___Backend___maxDepth",
      "data": null,
@@ -14123,10 +15556,42 @@
    [{"id": "LeAnTeX___Backend___keepElement",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Backend___Svg/"}],
+   "LeAnTeX.Backend.katexInk":
+   [{"id": "LeAnTeX___Backend___katexInk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___Fonts/"}],
+   "LeAnTeX.Backend.katexForm":
+   [{"id": "LeAnTeX___Backend___katexForm",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___Fonts/"}],
+   "LeAnTeX.Backend.katexFit":
+   [{"id": "LeAnTeX___Backend___katexFit",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___Fonts/"}],
+   "LeAnTeX.Backend.katexDots":
+   [{"id": "LeAnTeX___Backend___katexDots",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___Fonts/"}],
+   "LeAnTeX.Backend.isThick":
+   [{"id": "LeAnTeX___Backend___isThick",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___Fonts/"}],
+   "LeAnTeX.Backend.isPrivateUse":
+   [{"id": "LeAnTeX___Backend___isPrivateUse",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___Fonts/"}],
    "LeAnTeX.Backend.isOperatorChar":
    [{"id": "LeAnTeX___Backend___isOperatorChar",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Backend___MathML/"}],
+   "LeAnTeX.Backend.isNot":
+   [{"id": "LeAnTeX___Backend___isNot",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___MathML/"}],
+   "LeAnTeX.Backend.isCombiningMark":
+   [{"id": "LeAnTeX___Backend___isCombiningMark",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___Escape/"}],
    "LeAnTeX.Backend.imageDefs":
    [{"id": "LeAnTeX___Backend___imageDefs",
      "data": null,
@@ -14231,16 +15696,32 @@
    [{"id": "LeAnTeX___Backend___escape_no_apos",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Backend___Proofs/"}],
+   "LeAnTeX.Backend.escape_amp":
+   [{"id": "LeAnTeX___Backend___escape_amp",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___Proofs/"}],
    "LeAnTeX.Backend.escapeList_safe":
    [{"id": "LeAnTeX___Backend___escapeList_safe",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___Proofs/"}],
+   "LeAnTeX.Backend.escapeList_amp":
+   [{"id": "LeAnTeX___Backend___escapeList_amp",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Backend___Proofs/"}],
    "LeAnTeX.Backend.escapeList":
    [{"id": "LeAnTeX___Backend___escapeList",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Backend___Escape/"}],
+   "LeAnTeX.Backend.escapeContent":
+   [{"id": "LeAnTeX___Backend___escapeContent",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___Escape/"}],
    "LeAnTeX.Backend.escapeChar_safe":
    [{"id": "LeAnTeX___Backend___escapeChar_safe",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___Proofs/"}],
+   "LeAnTeX.Backend.escapeChar_amp":
+   [{"id": "LeAnTeX___Backend___escapeChar_amp",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Backend___Proofs/"}],
    "LeAnTeX.Backend.escapeChar":
@@ -14251,6 +15732,18 @@
    [{"id": "LeAnTeX___Backend___escape",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Backend___Escape/"}],
+   "LeAnTeX.Backend.entities":
+   [{"id": "LeAnTeX___Backend___entities",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___Escape/"}],
+   "LeAnTeX.Backend.dotTriangle":
+   [{"id": "LeAnTeX___Backend___dotTriangle",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___Fonts/"}],
+   "LeAnTeX.Backend.documentWarnings":
+   [{"id": "LeAnTeX___Backend___documentWarnings",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___Document/"}],
    "LeAnTeX.Backend.decimalOf":
    [{"id": "LeAnTeX___Backend___decimalOf",
      "data": null,
@@ -14267,6 +15760,10 @@
    [{"id": "LeAnTeX___Backend___cssColor___",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Backend___Escape/"}],
+   "LeAnTeX.Backend.combiningAccent?":
+   [{"id": "LeAnTeX___Backend___combiningAccent___",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___MathML/"}],
    "LeAnTeX.Backend.bpText":
    [{"id": "LeAnTeX___Backend___bpText",
      "data": null,
@@ -14487,6 +15984,26 @@
    [{"id": "LeAnTeX___Backend___MathMLCtx___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Backend___MathML/"}],
+   "LeAnTeX.Backend.KatexForm.part":
+   [{"id": "LeAnTeX___Backend___KatexForm___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___Fonts/"}],
+   "LeAnTeX.Backend.KatexForm.mk":
+   [{"id": "LeAnTeX___Backend___KatexForm___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___Fonts/"}],
+   "LeAnTeX.Backend.KatexForm.feature":
+   [{"id": "LeAnTeX___Backend___KatexForm___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___Fonts/"}],
+   "LeAnTeX.Backend.KatexForm.code":
+   [{"id": "LeAnTeX___Backend___KatexForm___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___Fonts/"}],
+   "LeAnTeX.Backend.KatexForm":
+   [{"id": "LeAnTeX___Backend___KatexForm___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___Fonts/"}],
    "LeAnTeX.Backend.HtmlRun.y":
    [{"id": "LeAnTeX___Backend___HtmlRun___mk",
      "data": null,
@@ -14663,24 +16180,40 @@
    [{"id": "LeAnTeX___Backend___Fonts___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Backend___Setup/"}],
+   "LeAnTeX.Backend.FontSet.withFeature":
+   [{"id": "LeAnTeX___Backend___FontSet___withFeature",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___Fonts/"}],
    "LeAnTeX.Backend.FontSet.text":
    [{"id": "LeAnTeX___Backend___FontSet___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Backend___Fonts/"}],
-   "LeAnTeX.Backend.FontSet.sizeVariant":
-   [{"id": "LeAnTeX___Backend___FontSet___sizeVariant",
+   "LeAnTeX.Backend.FontSet.sansItalic":
+   [{"id": "LeAnTeX___Backend___FontSet___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___Fonts/"}],
+   "LeAnTeX.Backend.FontSet.sansBold":
+   [{"id": "LeAnTeX___Backend___FontSet___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___Fonts/"}],
+   "LeAnTeX.Backend.FontSet.sans":
+   [{"id": "LeAnTeX___Backend___FontSet___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Backend___Fonts/"}],
    "LeAnTeX.Backend.FontSet.resolve":
    [{"id": "LeAnTeX___Backend___FontSet___resolve",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Backend___Fonts/"}],
-   "LeAnTeX.Backend.FontSet.placement":
-   [{"id": "LeAnTeX___Backend___FontSet___placement",
+   "LeAnTeX.Backend.FontSet.placeIn":
+   [{"id": "LeAnTeX___Backend___FontSet___placeIn",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Backend___Fonts/"}],
    "LeAnTeX.Backend.FontSet.ofBytes":
    [{"id": "LeAnTeX___Backend___FontSet___ofBytes",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___Fonts/"}],
+   "LeAnTeX.Backend.FontSet.mono":
+   [{"id": "LeAnTeX___Backend___FontSet___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Backend___Fonts/"}],
    "LeAnTeX.Backend.FontSet.mk":
@@ -14703,6 +16236,10 @@
    [{"id": "LeAnTeX___Backend___FontSet___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Backend___Fonts/"}],
+   "LeAnTeX.Backend.FontSet.greekCapital":
+   [{"id": "LeAnTeX___Backend___FontSet___greekCapital",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___Fonts/"}],
    "LeAnTeX.Backend.FontSet.glyphWithFallback":
    [{"id": "LeAnTeX___Backend___FontSet___glyphWithFallback",
      "data": null,
@@ -14715,8 +16252,20 @@
    [{"id": "LeAnTeX___Backend___FontSet___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Backend___Fonts/"}],
+   "LeAnTeX.Backend.FontSet.fitted":
+   [{"id": "LeAnTeX___Backend___FontSet___fitted",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___Fonts/"}],
+   "LeAnTeX.Backend.FontSet.fitOf":
+   [{"id": "LeAnTeX___Backend___FontSet___fitOf",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___Fonts/"}],
    "LeAnTeX.Backend.FontSet.fallbackAdvance":
    [{"id": "LeAnTeX___Backend___FontSet___fallbackAdvance",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___Fonts/"}],
+   "LeAnTeX.Backend.FontSet.drawn":
+   [{"id": "LeAnTeX___Backend___FontSet___drawn",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Backend___Fonts/"}],
    "LeAnTeX.Backend.FontSet.boldItalic":
@@ -14724,6 +16273,10 @@
      "data": null,
      "address": "/API-Reference/LeAnTeX___Backend___Fonts/"}],
    "LeAnTeX.Backend.FontSet.Placement.yScale":
+   [{"id": "LeAnTeX___Backend___FontSet___Placement___mk",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___Backend___Fonts/"}],
+   "LeAnTeX.Backend.FontSet.Placement.xScale":
    [{"id": "LeAnTeX___Backend___FontSet___Placement___mk",
      "data": null,
      "address": "/API-Reference/LeAnTeX___Backend___Fonts/"}],
