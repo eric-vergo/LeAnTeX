@@ -272,6 +272,12 @@ def checks (fonts : Fonts) (tfms : Std.HashMap String TeXMath.Tfm) : Array (Stri
         String.ofList (letters.map (·.1)).toList == "acebdf" &&
           (ys.zip (ys.drop 1)).all fun (a, b) => b - a > 24 * 65536
       | .error _ => false),
+    ("floats: the warning for the package float says that the placement H is supported",
+      match run ("\\documentclass{article}\\usepackage{float}\\begin{document}\\begin{figure}[H]a" ++
+          "\\end{figure}\\end{document}") defaultPasses with
+      | .ok r => r.warnings == #["Package 'float' is not available: the placement [H] is supported, \
+          its other commands are not"]
+      | .error _ => false),
     ("floats: every float of a continuous page is where it is given",
       let body := String.join (List.replicate 6 "x\\begin{figure}y\\end{figure}\n\n")
       match typesetDocument (article body) fonts.resolver { cfg with continuous := true } with

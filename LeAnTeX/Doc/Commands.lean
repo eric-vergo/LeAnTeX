@@ -425,7 +425,10 @@ def usePackage (at_ : Tok) : M Unit := do
   for raw in names.splitOn "," do
     let n := raw.trimAscii.toString
     if !knownPackages.contains n then
-      modifyDoc fun d => { d with warnings := d.warnings.push s!"Package '{n}' is not available" }
+      let rest := if n == "float" then
+        ": the placement [H] is supported, its other commands are not" else ""
+      modifyDoc fun d => { d with
+        warnings := d.warnings.push s!"Package '{n}' is not available{rest}" }
     else if !(← docSt).packages.contains n then
       modifyDoc fun d => { d with packages := d.packages.push n }
     if n == "amsthm" then
