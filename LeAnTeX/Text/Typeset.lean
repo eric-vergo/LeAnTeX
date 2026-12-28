@@ -1221,17 +1221,30 @@ def _root_.LeAnTeX.Item.colored (it : Item) (color : Option String) : Item :=
   | it => it
 
 /-- A formula in the current color: the items without a color get it, and a color name that
-`\definecolor` or the package `xcolor` defines gets its value. -/
-def coloredFormula (n : HNode) : M HNode := do
+/-- The error for a color in a document without a package for colors. -/
+def needsColorPackage : String := "Colors need \\usepackage{xcolor} or \\usepackage{color}"
+
+/-- The color of an item. -/
+def _root_.LeAnTeX.Item.color? : Item → Option String
+  | .glyph _ _ _ _ _ _ _ col _ | .rule _ _ _ _ col _ | .path _ _ _ _ _ _ _ _ col _ => col
+  | _ => none
+
+`\definecolor` or the package `xcolor` defines gets its value. Another name is an error. -/
+def coloredFormula (at_ : Tok) (n : HNode) : M HNode := do
   let .math w h d dl size := n | return n
   let current := (← vars).key.color
   let doc := (← get).doc
   let named := doc.packages.contains "color" || doc.packages.contains "xcolor"
-  if current.isNone && !named then return n
+  if current.isNone && !named && !doc.documentMode then return n
   let value := fun (c : String) =>
     if !named || c.startsWith "#" then c
     else ((LeAnTeX.Doc.Color.eval? doc.colors c).map (·.toHex)).getD c
   let items := dl.items.map fun it => match it.colored current with
+  -- the same errors as in text
+  for it in dl.items do
+    if let some c := it.color? then
+      if !named && doc.documentMode then failAt at_ needsColorPackage
+      if named && !(value c).startsWith "#" then failAt at_ s!"Undefined color '{c}'"
     | .glyph f c x y s e sh col src => .glyph f c x y s e sh (col.map value) src
     | .rule x y w h col src => .rule x y w h (col.map value) src
     | .path d vb par x y w h clip col src => .path d vb par x y w h clip (col.map value) src
@@ -1271,7 +1284,7 @@ def layOut (at_ : Tok) (src : String) (display : Bool) : M LaidOut := do
       shrink := (LeAnTeX.TeXMath.glueTotals h).2
       startsWithGlue
       pack := fun to => do
-        let node ← coloredFormula (mathChunk fs h size src display to)
+        let node ← coloredFormula at_ (mathChunk fs h size src display to)
         if display && (← read).1.probes then
           let set := match LeAnTeX.TeXMath.hpack h to with
             | .box _ _ _ _ _ g _ => g
@@ -1289,10 +1302,10 @@ def layOut (at_ : Tok) (src : String) (display : Bool) : M LaidOut := do
     shrink := #[shrink, 0, 0, 0]
     startsWithGlue := false
     pack := fun to => do
-      let some to := to | coloredFormula natural
+      let some to := to | coloredFormula at_ natural
       let less := Em.roundDiv ((natural.width - to) * Em.unit) size
       match katexNode (b.shrinkMediumSpace ⟨less⟩) src display size with
-      | .math _ h d dl size => coloredFormula (.math to h d dl size)
+      | .math _ h d dl size => coloredFormula at_ (.math to h d dl size)
       | n => return n }
 
 /-- Lays out a formula at the current size as one node at its natural width (or an error). -/
@@ -1321,11 +1334,11 @@ def inlineFormula (at_ : Tok) (src : String) : M Unit := do
   let size := (← vars).key.size
   let penalties := (← get).hmode && (← get).boxes.isEmpty
   match ← texFormulaTree at_ src false penalties with
-  | none => push (← coloredFormula (← katexFormula at_ src false))
+  | none => push (← coloredFormula at_ (← katexFormula at_ src false))
   | some (h, fs, src) =>
     push (.kern 0 .explicit)
     let chunk := fun (part : Array LeAnTeX.TeXMath.Node) (first : Bool) =>
-      coloredFormula (mathChunk fs part size (if first then src else "") false)
+      coloredFormula at_ (mathChunk fs part size (if first then src else "") false)
     let mut part : Array LeAnTeX.TeXMath.Node := #[]
     let mut first := true
     for n in h do

@@ -409,7 +409,7 @@ packages `color` and `xcolor` define these commands. -/
 def readColor (at_ : Tok) : M String := do
   let d ← docSt
   if !(d.packages.contains "color" || d.packages.contains "xcolor") then
-    failAt at_ "Colors need \\usepackage{xcolor} or \\usepackage{color}"
+    failAt at_ needsColorPackage
   let model ← readOptional?
   let value ← readWord at_
   let c := match model.map fun m => (tokText m).trimAscii.toString with
