@@ -243,9 +243,10 @@ detail and what comes next.
   `docs/text.md` and `docs/documents.md` list the missing commands. The text of a footnote in a
   float or in another footnote is not on the pages, as in LaTeX, but a warning has it.
 - **Floats and page breaks** agree with LuaLaTeX in every reference document, also with many waiting
-  floats and with alignments wider than the line. This is tested, not proved. One known difference:
-  when a float is given on a page with a footnote that is too long for it, LaTeX can print the rest of
-  the footnote above its beginning. LeAnTeX keeps the order of the text.
+  floats and with alignments wider than the line. This is tested, not proved. In other documents the
+  lines or the page breaks can differ, for example with a long footnote and a float on the same page,
+  with a blank line after `\paragraph{…}`, and with `\vspace*` at the top of a page, which has no
+  effect. `docs/documents.md` has the list (*Known differences*).
 - **Warnings**: an overfull line is reported for any excess; LaTeX is silent up to 0.1 pt.
 - **Cost**: the limits on the input do not bound the time or the memory of every stage. With
   `maxNesting := none`, a very deep formula can be drawn incompletely without a message.

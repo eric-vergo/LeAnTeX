@@ -35,7 +35,7 @@ example with the library, and its HTML loads the fonts from the repository's `fo
   column; `twocolumn` is an error); the class's page layout, sizes and spacing for each option,
   taken from LuaLaTeX (`fixtures/doc/class/`). Packages: `amsmath`, `amssymb`, `amsthm`,
   `graphicx`, `color`, `xcolor`, `url`, `hyperref`, `verbatim` change what they change here;
-  others are reported and ignored.
+  others are reported and ignored. Of the package `float`, the placement `[H]` is here.
 * **Structure**: `\title`, `\author` (`\and`), `\date` (`\today` is `Settings.today`: output never
   depends on the clock), `\thanks`, `\maketitle`; `abstract`; `\part`, `\section` … `\subparagraph` with
   starred forms and an optional short title, numbered to the third level; `\appendix`;
@@ -60,7 +60,8 @@ example with the library, and its HTML loads the fonts from the repository's `fo
   is a group: it has no space around a lone `+` or `=`, its spaces do not shrink in a display about
   as wide as the line (so a number can go below the formula there and not here), and `\color` at the
   start of an equation also colors its number. LeAnTeX does none of this. There is no color box in
-  text.
+  text. The names that the options `dvipsnames`, `svgnames` and `x11names` of `xcolor` add are not
+  here: such a name is an error, unless `\definecolor` defines it.
 * **Lengths**: `\newlength`, `\setlength`, `\addtolength` of user lengths and of the layout's
   (`\parindent`, `\parskip`, `\textwidth`, `\baselineskip`, …).
 * **Lists**: `itemize`, `enumerate`, `description` nested to six levels in all, `itemize` and `enumerate` to four each (counted apart, as LaTeX counts them), with the class's labels
@@ -145,10 +146,6 @@ character of text and formulas that no font has.
   of its own, with the warning `Float too large for page`. A float in a float or in a footnote is
   LaTeX's error `Not in outer par mode`. Not implemented: two-column floats, `\suppressfloats`,
   `\FloatBarrier`.
-* **A split footnote and a float.** When a float goes through the output routine on a page that
-  already has a part of a footnote, and the rest of that footnote waits for the next page, LaTeX can
-  print the rest above the beginning. LeAnTeX keeps the order of the text, so the lines and the page
-  breaks can differ there.
 * **Footnotes** in a float or in another footnote have a mark but no text on the pages, as in LaTeX.
   LaTeX says nothing; here a warning has the text. A footnote in a table cell or in an `\intertext`
   is on the page. (LaTeX loses its text.)
@@ -362,6 +359,8 @@ the semicolon, the regression document written for it:
 | In an `align` wider than the line, a cell in a right-aligned column can start 1 sp further left. | — | Not in the recorded documents |
 | `split` | — | not modelled |
 
+Differences that no recorded document shows are under *Known differences*.
+
 Formulas are set by the TeX-rule layout when the Computer Modern metric files are installed
 (`docs/math-boxes.md`), inline formulas breaking after relations and binary operations as in
 TeX; a formula that layout refuses is one box of the KaTeX-compatible layout, and the document's
@@ -410,9 +409,10 @@ layout. Not modelled: `split`.
 ## Bounds and untrusted input
 
 Source is untrusted. The text layer's caps apply (source length, tokens, expansions, nesting);
-the page builder takes at most `PageParams.maxSteps` steps; at most eight passes run; verbatim
-text is taken out of the source before it is read; image paths must be relative without `..`,
-images are asked from the caller (`Settings.images`), at most `Settings.maxImage` bytes, PNG or
+the page builder takes at most `PageParams.maxSteps` steps (each float on a page counts the items of
+that page again, so thousands of floats among thousands of items can reach the limit, which is an
+error); at most eight passes run; verbatim text is taken out of the source before it is read; image
+paths must be relative without `..`, images are asked from the caller (`Settings.images`), at most `Settings.maxImage` bytes, PNG or
 SVG with a size, and an SVG is drawn as an image (its scripts do not run in the document). A
 formula is parsed under the math parser's caps (`docs/text.md`, *Bounds*). The tests run 978
 mutated documents (six from each of the 163 reference and fresh documents), each ending in pages or
@@ -482,3 +482,30 @@ implemented*.
 | Running heads (`headings`, `myheadings`, `fancyhdr`), `\markboth` | Small for the class's own styles. |
 | PDF output | Not in this layer; the SVG and HTML back ends draw the pages. |
 | Fonts beyond New Computer Modern and Latin Modern, OpenType features other than `liga`, `kern`, `smcp` | See `docs/text.md`. |
+
+### Known differences
+
+In these cases LeAnTeX sets a document that LaTeX sets too, but the lines or the page breaks can
+differ. In every such document that was tried, all the text is on the pages.
+
+* **A split footnote and a float.** When a float is given on a page that already has a part of a
+  footnote, and the rest of that footnote waits for the next page, LaTeX can print the rest above the
+  beginning. LeAnTeX keeps the order of the text.
+* **Very long footnotes, then floats.** When floats follow very long footnotes, the footnotes and
+  the text can be divided over the pages in another way.
+* **`\paragraph` and `\subparagraph`.** The title stands on a line of its own when a blank line or
+  vertical space follows it, and when an `[H]` float follows it directly. LaTeX puts the title on the
+  first line of the next paragraph, after the float.
+* **`\vspace*`** is the same as `\vspace`. At the top of a page the space vanishes; in LaTeX it stays.
+* **A long footnote in the title of a numbered section** is indented from its second line on, as the
+  title is. In LaTeX it is not indented.
+* **A footnote that ends with a list** starts a few points too high.
+* **A word directly after a `\label`, a float or a footnote**, without a space between them, can be
+  hyphenated where LuaLaTeX does not hyphenate it, or the reverse.
+* **`[H]` in a table cell or in a box**: the float comes after the line that holds the table or the
+  box. In LaTeX it stands in the cell; in an `\mbox` it is an error.
+* **An `[H]` float higher than the page as the first thing in a document** is on page 1. LaTeX leaves
+  page 1 empty.
+* **`\noindent` directly before a list, a float, `\vspace` or `\pagebreak`**: LaTeX makes an empty
+  paragraph there, and LeAnTeX does not. The text after it can be some points higher or lower, and
+  `\pagebreak` breaks the page before the next line, not after it.
