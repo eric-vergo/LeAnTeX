@@ -114,8 +114,8 @@ What LeAnTeX does today, and what comes next.
   lengths, the title and abstract, `tabular`, `\includegraphics` of PNG and SVG,
   colors, `\part` and `\appendix`, `\numberwithin`, `eqnarray`, `\url` and `\href` as text,
   bibliographies (`thebibliography`, `\bibitem`, `\cite`). Against LuaLaTeX
-  (`tools/doc-reference.sh`, `parity/DOC.md`), line by line to the sp: the 121 reference and
-  regression documents agree on 2,637 of 2,637 lines. All ten fresh documents agree on
+  (`tools/doc-reference.sh`, `parity/DOC.md`), line by line to the sp: the 124 reference and
+  regression documents agree on 3,061 of 3,061 lines. All ten fresh documents agree on
   398 of 398 lines. The two held-out sets are also regression tests. The first matches on
   18 of 20 documents and 466 of 469 lines (195 by position alone). The second matches on
   10 of 10 documents and 400 of 400 lines (170 by position alone). The tests check lines
@@ -126,7 +126,7 @@ What LeAnTeX does today, and what comes next.
   (`tools/list-params.sh`). Paged SVG and HTML (`leantex-render --document`),
   `examples/article/`. Theorems: the pages' boxes have the sizes of the vertical list's boxes
   in order (checked by the page builder on its result, so true by construction), counters,
-  references, image paths. 786 mutated documents end in pages or an error.
+  references, image paths. 804 mutated documents end in pages or an error.
 - TeX-rule math layout (`LeAnTeX/TeXMath*`, `docs/math-boxes.md`): a TFM reader in pure Lean
   (checked as TeX checks a file, scaled as TeX scales it, fuzzed), TeX's Appendix G with TeX's
   rounding and LuaTeX's six differences, LaTeX's math codes recorded from LuaLaTeX, the
