@@ -31,9 +31,10 @@ their positions from `document.css` and `web.css` instead of `style` attributes.
 (`\includegraphics`) are read from the source file's directory only: a path that is not
 relative, contains `..`, or leads (through a link) outside that directory is refused, as is a
 file over 16 MiB. Formulas are set with TeX's own rules and the Computer Modern metric files
-read from the directories `--tfm` names (by default those of `/usr/local/texlive/*`), when they
-are there; else with the KaTeX-compatible layout. Without `--document`, `--tfm` is ignored
-with a warning: a fragment's formulas are laid out by the KaTeX-compatible layout.
+read from the directories `--tfm` names (by default those of `/usr/local/texlive/*` and
+`/usr/share/texlive`), when they are there; else with the KaTeX-compatible layout. Without
+`--document`, `--tfm` is ignored with a warning: a fragment's formulas are laid out by the
+KaTeX-compatible layout.
 
 The output folder of `--document` is self-contained. Without `--font-url`, the font files that
 the HTML pages and style sheets use are copied into `OUTDIR/fonts/`, and the pages find them at
@@ -408,7 +409,7 @@ def renderDocument (fonts : Fonts) (a : Args) (src out : String) : IO UInt32 := 
     | IO.eprintln s!"{terminalText src}: error: source too long"; return 1
   let dir := (System.FilePath.mk src).parent.getD "."
   let images ← loadImages dir source
-  let dirs ← if a.tfm.isEmpty then TeXMath.texLiveTfmDirs else pure (a.tfm.map (⟨·⟩))
+  let dirs ← if a.tfm.isEmpty then TeXMath.defaultTfmDirs else pure (a.tfm.map (⟨·⟩))
   let (tfms, refused) ← TeXMath.readTfmDirs dirs
   for r in refused do IO.eprintln s!"warning: metric file refused: {r}"
   if tfms.isEmpty && !a.tfm.isEmpty then

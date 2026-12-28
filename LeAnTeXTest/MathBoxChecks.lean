@@ -19,8 +19,8 @@ laid out by the KaTeX-compatible layout instead and counted apart. The KaTeX-com
 layout's own boxes are compared too, for the record.
 
 The Computer Modern metric files are read from a TeX installation (`LEANTEX_TFM_DIRS`, a
-colon-separated list of directories, or the `tfm` directories of `/usr/local/texlive/*`);
-without one the comparison is skipped with a note.
+colon-separated list of directories, or the `tfm` directories of `/usr/local/texlive/*` and
+`/usr/share/texlive`); without one the comparison is skipped with a note.
 
 The formulas of `corpus/math-box/heldout.tsv` are compared in the same way and counted apart. They
 come from the sources of other projects (`tools/math-box-heldout.py`), so their rate says how the
@@ -36,7 +36,7 @@ Live's. -/
 def tfmDirs : IO (Array System.FilePath) := do
   if let some v ← IO.getEnv "LEANTEX_TFM_DIRS" then
     return (v.splitOn ":").toArray.filter (!·.isEmpty) |>.map (⟨·⟩)
-  texLiveTfmDirs
+  defaultTfmDirs
 
 /-- The metric files read once per run; empty without a TeX installation. -/
 initialize tfmCache : IO.Ref (Option (Std.HashMap String LeAnTeX.TeXMath.Tfm)) ← IO.mkRef none

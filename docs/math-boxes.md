@@ -28,11 +28,11 @@ installation the tests run against (its documentation tree is not installed; the
 sources say only that the fonts must not be changed under the same names). The files are not
 committed: a program reads them at run time from a TeX installation
 (`LeAnTeX.TeXMath.readTfmDirs`, `leantex-render --document --tfm DIR`, in the tests
-`LEANTEX_TFM_DIRS`, by default the directories of `/usr/local/texlive/*`); without one,
-formulas are laid out by the KaTeX-compatible layout, and `lake test` skips the comparisons
-below and the baselined documents that have formulas, each with a note. The committed
-recordings of TeX's output (`fixtures/math-box/`) are LuaLaTeX's typeset results for the
-corpus's formulas: each formula's box and its whole node list, which holds for every character
+`LEANTEX_TFM_DIRS`, by default the directories of `/usr/local/texlive/*` and
+`/usr/share/texlive`); without one, formulas are laid out by the KaTeX-compatible layout, and
+`lake test` skips the comparisons below and the baselined documents that have formulas, each with
+a note. The committed recordings of TeX's output (`fixtures/math-box/`) are LuaLaTeX's
+typeset results for the corpus's formulas: each formula's box and its whole node list, which holds for every character
 the font, the size, the slot and the width, height and depth TeX set it at, and the kerns, glue
 and boxes between them. They are the numbers any DVI or PDF file made with these fonts carries,
 and for the characters the formulas use they are the metric files' own dimensions at those

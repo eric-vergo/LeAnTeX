@@ -61,10 +61,11 @@ end of its window, so a bad offset or length is a `FontError` naming the table. 
   tight box and an FNV-1a hash of the outline. The test reads the same file (matched by size
   and hash) and compares everything: all 4802 glyphs of Latin Modern Math and every glyph of the
   fourteen Latin Modern text fonts the box fixtures use agree. The Latin Modern fonts are found
-  in TeX Live (`LEANTEX_FONT_DIRS` overrides the search) and skipped when absent; two small
-  fonts made by `tools/test-fonts.py` (one CFF font exercising every path operator, subroutines,
-  hint masks and flex, with `liga` and pair and class kerning; one TrueType font with implied
-  points, a scaled composite and a `kern` table) are committed and always checked.
+  in TeX Live, from its installer or from Debian's and Ubuntu's packages (`LEANTEX_FONT_DIRS`
+  overrides the search) and skipped when absent; two small fonts made by `tools/test-fonts.py`
+  (one CFF font exercising every path operator, subroutines, hint masks and flex, with
+  `liga` and pair and class kerning; one TrueType font with implied points, a
+  scaled composite and a `kern` table) are committed and always checked.
 - **TeX.** Every box of `fixtures/text/boxes.jsonl` (`docs/text-reference.md`) is rebuilt from
   the reader's character map, ligatures, advances and kerning, scaled as TeX scales them, and
   must give TeX's glyphs, widths and kerns. A box with a character that the font does not have would

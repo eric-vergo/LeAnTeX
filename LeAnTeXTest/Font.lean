@@ -17,8 +17,10 @@ import LeAnTeXTest.JsonParse
   constants, the whole character map, and every glyph's advance, left side bearing,
   control-point box, tight box and outline (by hash). The two test fonts of
   `tools/test-fonts.py` are committed; the Latin Modern fonts are looked for in TeX Live
-  (`LEANTEX_FONT_DIRS`, a colon-separated list, or `/usr/local/texlive/*/texmf-dist/fonts/
-  opentype/public/{lm,lm-math}`) and skipped, with a note, when absent or different.
+  (`LEANTEX_FONT_DIRS`, a colon-separated list, or `fonts/opentype/public/{lm,lm-math}`
+  of the trees `/usr/local/texlive/*/texmf-dist`, `/usr/share/texlive/texmf-dist` and
+  `/usr/share/texmf`, the last two of Debian's and Ubuntu's packages) and skipped, with a
+  note, when absent or different.
 * Against TeX (`fixtures/text/boxes.jsonl`): every recorded box's glyphs, their widths and the
   kerns between them, as LuaTeX set them, follow from TeX substitutions and the reader's
   character map, `liga` ligatures, advances and `GPOS` kerning, scaled to the box's size.
@@ -68,11 +70,13 @@ def fontDirs : IO (Array System.FilePath) := do
   if let some v ← IO.getEnv "LEANTEX_FONT_DIRS" then
     return (v.splitOn ":").toArray.filter (!·.isEmpty) |>.map (⟨·⟩)
   let root : System.FilePath := "/usr/local/texlive"
-  if !(← root.isDir) then return #[]
+  let years ← if ← root.isDir then root.readDir else pure #[]
+  let packaged : Array System.FilePath := #["/usr/share/texlive/texmf-dist", "/usr/share/texmf"]
+  let trees := years.map (·.path / "texmf-dist") ++ packaged
   let mut out := #[]
-  for e in ← root.readDir do
+  for t in trees do
     for sub in ["lm", "lm-math"] do
-      out := out.push (e.path / "texmf-dist" / "fonts" / "opentype" / "public" / sub)
+      out := out.push (t / "fonts" / "opentype" / "public" / sub)
   return out
 
 /-- The file of a font: the committed test fonts in `fixtures/font/`, others from `fontDirs`. -/

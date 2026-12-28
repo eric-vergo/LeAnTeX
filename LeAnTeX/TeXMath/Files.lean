@@ -15,7 +15,9 @@ it. It reads at most `maxTfmBytes` bytes. If a file fails the checks of the read
 
 ## Main definitions
 
-* `texLiveTfmDirs`: the directories of the metric files in `/usr/local/texlive/*`.
+* `texLiveTfmDirs`: the directories of the metric files of the TeX Live trees in a folder.
+* `defaultTfmDirs`: these directories for the folders where TeX Live's installer and the packages
+  of Debian and Ubuntu put TeX Live.
 * `readTfmDirs`: the metric files that it finds, reads and checks.
 -/
 
@@ -26,17 +28,24 @@ of a font is much lower. -/
 def maxTfmBytes : Nat := 1048576
 
 /-- The directories of the Computer Modern and AMS metric files of each TeX Live under `root`
-(`/usr/local/texlive` by default). These directories are
+(`/usr/local/texlive` by default): of `root` itself, if it has a folder `texmf-dist`, and of each
+folder in it. These directories are
 `texmf-dist/fonts/tfm/public/{cm, amsfonts/cmextra, amsfonts/symbols, amsfonts/euler}`. -/
 def texLiveTfmDirs (root : System.FilePath := "/usr/local/texlive") :
     IO (Array System.FilePath) := do
   if !(← root.isDir) then return #[]
   let mut out := #[]
-  for e in ← root.readDir do
-    let t := e.path / "texmf-dist" / "fonts" / "tfm" / "public"
+  for d in #[root] ++ (← root.readDir).map (·.path) do
+    let t := d / "texmf-dist" / "fonts" / "tfm" / "public"
     for sub in ["cm", "amsfonts/cmextra", "amsfonts/symbols", "amsfonts/euler"] do
       if ← (t / sub).isDir then out := out.push (t / sub)
   return out
+
+/-- The directories of the metric files that a program uses when the user names none: those of
+`/usr/local/texlive`, where the installer of TeX Live puts one folder for each year, then those
+of `/usr/share/texlive`, where the packages of Debian and Ubuntu put their one tree. -/
+def defaultTfmDirs : IO (Array System.FilePath) := do
+  return (← texLiveTfmDirs) ++ (← texLiveTfmDirs "/usr/share/texlive")
 
 /-- The metric files of `mathTfmNames` that are in `dirs`, read and checked, and the refused
 files with the reason. For each file, the first directory that has the file is used. -/

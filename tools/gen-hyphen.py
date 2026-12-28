@@ -12,7 +12,8 @@
 #
 # Usage, from the repository root:
 #   python3 -I tools/gen-hyphen.py [TEXMF-DIST]
-# (default: the first /usr/local/texlive/*/texmf-dist that has the files)
+# (default: the first of /usr/local/texlive/*/texmf-dist and /usr/share/texlive/texmf-dist, where
+# Debian and Ubuntu put TeX Live, that has the files)
 
 import glob
 import textwrap
@@ -28,7 +29,8 @@ def find_root():
     """The texmf-dist directory given on the command line, or the first TeX Live one found."""
     if len(sys.argv) > 1:
         return sys.argv[1]
-    for d in sorted(glob.glob("/usr/local/texlive/*/texmf-dist")):
+    for d in (sorted(glob.glob("/usr/local/texlive/*/texmf-dist"))
+              + ["/usr/share/texlive/texmf-dist"]):
         if os.path.exists(os.path.join(d, SUB, "txt", "hyph-en-us.pat.txt")):
             return d
     sys.exit("gen-hyphen: no TeX Live tree with hyph-en-us found")
