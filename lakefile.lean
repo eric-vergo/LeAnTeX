@@ -18,6 +18,7 @@ LaTeX file with the text layer; `leantex-render` writes a LaTeX fragment as SVG 
 open Lake DSL
 
 package leantex where
+  version := v!"0.1.0"
   leanOptions := #[⟨`linter.missingDocs, true⟩, ⟨`autoImplicit, false⟩]
 
 /-- The text of the GUST Font License, which `LeAnTeX.Fonts.Notice` holds. -/

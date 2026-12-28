@@ -24,6 +24,9 @@ The checks of the parts of LeAnTeX that a program which depends on it relies on:
 * **The license texts.** `LeAnTeX.Fonts.licenseTexts` holds the texts of the GUST Font License,
   of the LaTeX Project Public License and of the package's `License.txt`, each as its file in
   `fonts/` has it.
+* **Drawing.** A program that draws a display list with its own renderer, through `FontSet.drawn`,
+  `FontSet.fonts` and `OpenType.Font.outline` with the units that `README.md` states, gets the ink
+  of the pieces of the label (`Label.pieces`).
 * **The README.** Every code block of `README.md` in Lean is elaborated against the built
   library, in a scratch folder, as a project that depends on LeAnTeX would elaborate it; its
   `#eval` commands run.
@@ -31,7 +34,8 @@ The checks of the parts of LeAnTeX that a program which depends on it relies on:
 ## Main definitions
 
 * `ConsumerChecks.refusalChecks`, `ConsumerChecks.libraryChecks`,
-  `ConsumerChecks.licenseChecks`, `ConsumerChecks.readmeChecks`, `ConsumerChecks.run`.
+  `ConsumerChecks.licenseChecks`, `ConsumerChecks.drawingChecks`, `ConsumerChecks.readmeChecks`,
+  `ConsumerChecks.run`.
 -/
 
 namespace ConsumerChecks
@@ -190,6 +194,54 @@ def licenseChecks : IO (Array (String × Bool)) := do
       (Fonts.packageLicense.splitOn "All fonts are distributed under the GUST license").length
         == 2)]
 
+/-- The ink of the glyphs of a display list whose em is `em` sp, in sp with `y` down (left, top,
+right, bottom), as a program calculates it in floating point from the public interface. -/
+def drawnInk (fs : Backend.FontSet) (dl : DisplayList) (em : Int) :
+    Array (Float × Float × Float × Float) := Id.run do
+  let mut out := #[]
+  for (line, lx, ly) in Backend.linePlacement dl em do
+    for i in [line.start:line.stop] do
+      let some (.glyph face c x y size ..) := dl.items[i]? | continue
+      let ox := Float.ofInt (lx + Backend.spOf em x)
+      let oy := Float.ofInt (ly + Backend.spOf em y)
+      let mut ink : Option (Float × Float × Float × Float) := none
+      for (r, place) in fs.drawn face c do
+        let some f := fs.fonts[r.font]? | continue
+        let .ok (some b) := f.bounds r.glyph | continue
+        let k := Float.ofInt (Backend.spOf em size) / (65536 * f.unitsPerEm.toFloat)
+        let px := fun (v : Int) =>
+          ox + (Float.ofInt v * place.xScale.toFloat / 1000000 + Float.ofInt place.dx) * k
+        let py := fun (v : Int) =>
+          oy - (Float.ofInt v * place.yScale.toFloat / 1000000 + Float.ofInt place.dy) * k
+        let (l, t, r, b) := (px b.xMin, py b.yMax, px b.xMax, py b.yMin)
+        ink := some (match ink with
+          | some (l', t', r', b') => (min l l', min t t', max r r', max b b')
+          | none => (l, t, r, b))
+      if let some u := ink then out := out.push u
+  return out
+
+/-- Labels with letters, fitted symbols, dots, pieces of tall delimiters and text. -/
+def drawnLabels : List String :=
+  ["$x^2+y_1$", "$a\\cdots b\\ldots$", "$\\because\\therefore\\digamma\\hat{x}'$",
+    "$\\left(\\begin{matrix}1\\\\2\\\\3\\\\4\\end{matrix}\\right]$",
+    "$\\sum_{i}^n\\not=\\Bigl\\{$", "time \\textbf{in} s"]
+
+/-- The checks of a program that draws by itself: the ink of each glyph is that of the leaf of
+`Label.pieces` for the same item, to 8 sp. -/
+def drawingChecks : Array (String × Bool) :=
+  drawnLabels.toArray.map fun src =>
+    (s!"drawing: the glyphs of {src} through FontSet.drawn have the ink of the label's pieces",
+      match typesetLabel fonts src with
+      | .error _ => false
+      | .ok l =>
+        let mine := drawnInk l.fonts l.list Label.em
+        let theirs := l.pieces.filterMap fun p =>
+          if p.kind matches .glyph then p.outline.bounds else none
+        let near := fun (a : Float) (b : Int) => (a - Float.ofInt b).abs ≤ 8
+        mine.size == theirs.size && mine.size > 2 && theirs.all fun b =>
+          mine.any fun (x0, y0, x1, y1) =>
+            near x0 b.xMin && near y0 b.yMin && near x1 b.xMax && near y1 b.yMax)
+
 /-- The code blocks of a Markdown text whose fence line is exactly "```" followed by `lang`, in
 order, each without its fences. -/
 def fenced (text lang : String) : Array String := Id.run do
@@ -245,11 +297,12 @@ def readmeChecks : IO (Array (String × Bool)) := do
   IO.FS.removeDirAll scratch
   for m in refused do IO.eprintln s!"readme: {m}"
   return #[(s!"readme: every Lean block of the README elaborates against the library \
-      ({blocks.size} blocks, {refused.size} refused)", blocks.size ≥ 4 && refused.isEmpty)]
+      ({blocks.size} blocks, {refused.size} refused)", blocks.size ≥ 6 && refused.isEmpty)]
 
 /-- Runs the checks; prints the summary, returns the failures. -/
 def run : IO (Array String) := do
-  let cs := refusalChecks ++ (← libraryChecks) ++ (← licenseChecks) ++ (← readmeChecks)
+  let cs := refusalChecks ++ (← libraryChecks) ++ (← licenseChecks) ++ drawingChecks ++
+    (← readmeChecks)
   let bad := cs.filter (!·.2)
   IO.println s!"  consumer checks: {cs.size - bad.size} of {cs.size} hold"
   return bad.map (s!"check: " ++ ·.1)

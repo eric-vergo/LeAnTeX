@@ -15,6 +15,8 @@ as its base, exponent `3` and the original TeX as an annotation. This example us
 parser. A full document needs more inputs, including font metrics. See the
 [quick start](#quick-start) and [back ends](docs/back-ends.md) for setup and limits.
 
+This is version 0.1.0.
+
 **Manual:** <https://eric-vergo.github.io/LeAnTeX/> (getting started, a guide to each part,
 the agreement figures, what is proved, and the API reference).
 
@@ -120,6 +122,54 @@ given to other people with the fonts in it must show `LeAnTeX.Fonts.notice`
 ([the license on one page](docs/font-licence-summary.md)). The design, the measurements and
 the limits are in [docs/design/pure-fonts-and-parts.md](docs/design/pure-fonts-and-parts.md).
 
+## Drawing with your own renderer
+
+A program that draws by itself has two ways. `Label.pieces` gives every glyph, rule and path of a
+label as an outline in scaled points (65536 to a TeX point), with `y` down. It needs no knowledge of
+the fonts. Or the program goes through a display list and asks `FontSet.drawn` for each glyph:
+
+```lean
+import LeAnTeX
+
+open LeAnTeX LeAnTeX.Backend
+
+/-- The outlines of a display list whose em is `em` sp: the font size, the units per em, the placement
+of the outline, its origin in sp (`y` down) and the outline. -/
+def outlines (fs : FontSet) (dl : DisplayList) (em : Int) :
+    Array (Int × Nat × FontSet.Placement × (Int × Int) × Path Int) := Id.run do
+  let mut out := #[]
+  for (line, lx, ly) in linePlacement dl em do
+    for i in [line.start:line.stop] do
+      let some (.glyph face c x y size ..) := dl.items[i]? | continue
+      for (r, place) in fs.drawn face c do
+        let some f := fs.fonts[r.font]? | continue
+        let .ok p := f.outline r.glyph | continue
+        out := out.push
+          (spOf em size, f.unitsPerEm, place, (lx + spOf em x, ly + spOf em y), p)
+  return out
+```
+
+These are the public names, all in `LeAnTeX.Backend`, and their units:
+
+- `linePlacement dl em`: the lines of the list, each with its origin in sp.
+- `spOf em x`: a length of the list in sp. The display list has its lengths in em.
+- `FontSet.drawn face c`: the glyphs that draw the character, each a `GlyphRef` (the name of the font
+  in `FontSet.fonts` and the glyph index) with its `FontSet.Placement`. There can be more than one:
+  dots are three periods. The array is empty if no font has the character. Then draw
+  `notdefPath`, the missing-glyph box (SVG path data for 1000 units to the em, `y` down);
+  `missingGlyphs` gives the warnings.
+- `FontSet.Placement`: `xScale` and `yScale` in millionths, `dx` (right) and `dy` (up) in 1/65536 of
+  a font unit. First scale the outline about its origin, then shift it. The placement is not the
+  identity for most symbols, so a renderer that takes the glyph alone (`FontSet.resolve`) draws them
+  in the wrong place and size.
+- `OpenType.Font.outline`: the outline in 1/65536 of a font unit, `y` up. A point `(x, y)` goes to
+  `x * xScale / 10⁶ + dx` and `y * yScale / 10⁶ + dy`, and that times
+  `size / (65536 * unitsPerEm)` is its distance from the origin in sp.
+
+Besides this, an item can be slanted (`Face.slant`, thousandths of the height) or a shadow, and
+`DisplayList.mirrored` has the ranges of items that are drawn reflected. Rules and paths have their
+rectangles in em (`docs/display-list.md`).
+
 ## Command-line programs
 
 The repository builds five executables (four live in `LeAnTeXTest/`, `leantex-embed` is
@@ -157,7 +207,7 @@ detail and what comes next.
 | OpenType reader | every glyph of fifteen Latin Modern fonts as fontTools reads it; TeX's 80 recorded boxes reproduced; fuzzed ([reader](docs/opentype.md)) |
 | Text layer | 174 of 174 paragraphs and 1,691 of 1,691 words (2,686 hyphenation points) as LuaLaTeX sets them ([text mode](docs/text.md), [reference](docs/text-reference.md)) |
 | TeX-rule math layout | all 13,338 formula boxes it builds are TeX's to the sp with TeX's characters and rules at TeX's places, and so are the 2,200 it builds from formulas of other projects; the outlines drawn are New Computer Modern's, and a few symbols have another shape (*Known limits*); the 444 boxes of formulas it refuses fall back to the KaTeX-compatible layout ([formula boxes](docs/math-boxes.md), [report](parity/MATHBOX.md)) |
-| Documents | 115 of 115 reference documents and 10 of 10 fresh ones agree line by line. The two sets written blind now serve as regression tests. The first matches on 18 of 20 documents, the second on 10 of 10. All 13 page breaks match at the probed source positions. Formula lines are checked by position alone ([documents](docs/documents.md), [report](parity/DOC.md)) |
+| Documents | 121 of 121 reference documents and 10 of 10 fresh ones agree line by line. The two sets written blind now serve as regression tests. The first matches on 18 of 20 documents, the second on 10 of 10. All 13 page breaks match at the probed source positions. Formula lines are checked by position alone ([documents](docs/documents.md), [report](parity/DOC.md)) |
 | Back ends | SVG, HTML and MathML ([back ends](docs/back-ends.md)); the escaping function is proved to leave no `<`, `>`, `"` or `'`, to write `&` only at the start of one of its five entities, and to decode back to its input, less the characters XML cannot carry; that every writer passes all text through it is tested, not proved |
 | Fonts | the GUST-licensed files of New Computer Modern 8.1.1, unmodified, with a manifest `lake test` checks ([fonts](fonts/README.md)); also as values of a program (`LeAnTeXFonts`), checked against the manifest when they are built |
 | Labels and pieces | `typesetLabel`: a label's box in sp and its display list, without effects; `Label.pieces`: glyphs and groups with stable ids, boxes and outlines ([design](docs/design/pure-fonts-and-parts.md)); tested, not proved |
@@ -170,7 +220,12 @@ detail and what comes next.
   glyph that shows its symbol, or a warning; and that the pieces of radicals, delimiters and arrows
   join and stay in their box. It does not compare outlines with KaTeX's or TeX's. The shapes are
   New Computer Modern's: the bar of `\hbar`, the slash of `\oslash`, the weight of `\diagup` and
-  `\diagdown` and the forms of `\Re` and `\Im` are visibly different.
+  `\diagdown`, the forms of `\Re` and `\Im`, and the digits in `\mathfrak` (TeX's are old-style
+  figures) are visibly different. A left quote in a formula is a grave accent in the TeX-rule
+  layout, as LuaLaTeX with `fontspec` draws it, and a quote in the KaTeX-compatible layout.
+- **`\mathscr`** is set by the KaTeX-compatible layout, with a warning when the TeX-rule layout is on.
+  Its letters are the round-hand script of New Computer Modern, not the font of the package
+  `mathrsfs`. `\mathcal` has the calligraphic letters.
 - **Lines with a formula** are compared with LuaLaTeX by position only.
 - **Refused formulas.** The TeX-rule layout does not build `\notin`, `\cong`, `\models`, `\ddots`,
   `\vdots`, `\overbrace`, extensible arrows, `\boldsymbol`, `aligned`, arrays with rules, a formula
@@ -258,7 +313,7 @@ for equality.
 | Parser: 11,885 of the 11,885 representable cases (11,886 recorded). Layout: 10,855 laid out as KaTeX does, the other 1,030 rejected by both | `lake test` (its first lines); `parity/REPORT.md`, `parity/LAYOUT.md` | the parse tree or the error (class, raw and full message, position, length), with the warnings, of an accepted and of a rejected formula; the box tree with its kinds, texts and classes exact and its numbers within three tolerances: 1e-4 em for unrounded numbers, one unit of KaTeX's four-decimal rounding (1e-4 em) for CSS lengths, one SVG unit (1/1000 em) for SVG data (`docs/layout.md`); for a formula both reject, KaTeX's error (class and message) and warnings. All equal KaTeX's recorded ones for every representable case of the committed corpora | anything about formulas outside the corpora, or about the recorded case with a lone surrogate, which is left out. A local corpus that `.gitignore` names (`corpus/NAME.jsonl`) is counted too, so a checkout with one prints larger totals (`LEANTEX_COMMITTED_CORPORA=1 lake test` leaves it out; the manual runs the driver that way); any other corpus file that `parity/required.txt` does not list fails `lake test` |
 | Text: 174 of 174 paragraphs, 1,691 of 1,691 words (2,686 hyphenation points), 80 boxes | `lake exe leantex-test --text` | LuaLaTeX's recorded horizontal lists, breaks, demerits, glue settings, hyphenation points and boxes, with every length equal to the sp and glue ratios as LuaTeX rounds them | with Latin Modern only where TeX Live's fonts are installed (else those rows are skipped with a note; the New Computer Modern rows always run). |
 | Formula boxes: 13,342 of 13,782 the same to the sp: 13,338 of the 13,338 the TeX-rule layout builds and 4 of the 444 it refuses | `lake test`, `lake exe leantex-test --math-boxes`; `parity/MATHBOX.md` | width, height and depth equal LuaLaTeX's for 2,297 formulas in two styles at three sizes. The characters and rules of the 13,338 boxes are at TeX's places, and the whole node list, in every field the recorder writes, is TeX's for 9,942 (`docs/math-boxes.md`) | needs the Computer Modern metric files of a TeX installation (skipped with a note without them). The boxes of formulas the layout refuses are set by the KaTeX-compatible layout and are not TeX's but for 4. The formulas were chosen and generated here and the layout was developed against them; of 1,113 formulas from other projects it builds 2,200 of 2,226 boxes, all TeX's |
-| Documents developed with: 115 of 115 reference and regression documents (2,230 of 2,230 lines, 221 of them with a formula and compared by position only), 10 of 10 fresh documents (398 of 398 lines, 74 by position only) | `lake test`, `lake exe leantex-test --doc-table`; `parity/DOC.md` | every line of every page at LuaLaTeX's position to the sp, with its text but for a line with a formula (our text of it is its source, LuaLaTeX's the math fonts' glyphs), a private-use character of either text read through the fonts' own ligature and small-capital tables; the labels (keys, texts, pages; the bibliography's keys are not recorded); the contents (numbers, titles, pages) of a document that prints them; the counter steps of the sectioning, equation, float, footnote and list counters | how the layer does on documents it was not tuned on: these were written for it or it was corrected against them. The text of the lines with a formula. Formula layout needs the Computer Modern metric files for these results |
+| Documents developed with: 121 of 121 reference and regression documents (2,637 of 2,637 lines, 340 of them with a formula and compared by position only), 10 of 10 fresh documents (398 of 398 lines, 74 by position only) | `lake test`, `lake exe leantex-test --doc-table`; `parity/DOC.md` | every line of every page at LuaLaTeX's position to the sp, with its text but for a line with a formula (our text of it is its source, LuaLaTeX's the math fonts' glyphs), a private-use character of either text read through the fonts' own ligature and small-capital tables; the labels (keys, texts, pages; the bibliography's keys are not recorded); the contents (numbers, titles, pages) of a document that prints them; the counter steps of the sectioning, equation, float, footnote and list counters | how the layer does on documents it was not tuned on: these were written for it or it was corrected against them. The text of the lines with a formula. Formula layout needs the Computer Modern metric files for these results |
 | First held-out set: 18 of 20 documents, 466 of 469 lines (195 by position only) | `lake test`, `lake exe leantex-test --doc-table heldout` | the same comparison on twenty documents written without reading the library | an independent test of new articles. The library was corrected against this set. Two lines use the KaTeX-compatible fallback. A fixed date, the display with `\notin` and a text accent differ from LuaLaTeX |
 | Second held-out set: 10 of 10 documents, 400 of 400 lines (170 by position only), page breaks matched by line text in input order: 5 of 10 confirmed by text, 3 matched by count, 2 undetermined | `lake test`, `lake exe leantex-test --doc-table heldout-2` | the same comparison on ten articles written blind and used to correct the library. Separate source probes verify each page break, including those marked undetermined in the text comparison | general accuracy for new articles or identical math glyphs. One line uses the KaTeX-compatible fallback |
 | Display list against a browser; rendering against LuaLaTeX's (`STATUS.md`, `docs/display-list.md`, `docs/back-ends.md`) | `tools/check-display.mjs`, `tools/tex-render-compare.sh`, `tools/doc-render-compare.sh` | what those documents say | reproducible from the commit alone: they need KaTeX's built distribution and Chromium, or LuaLaTeX and macOS, and are not part of `lake test`; their figures are those of the last run |
