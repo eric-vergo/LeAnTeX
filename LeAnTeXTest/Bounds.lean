@@ -240,6 +240,32 @@ def cases : Array Case := #[
     exe := "leantex-render", args := #["--math", "--fonts", fontDir, "@/args.tex", "@/args.svg"],
     files := fun _ => #[("args.tex", (rep "\\frac{1}{" 5000 ++ "x" ++ rep "}" 5000).toUTF8)],
     expect := "arguments nested in each other", maxUserMs := 10000 },
+  { name := "document: a \\thepage of 10000 characters on 100 pages is an error that names the limit",
+    exe := "leantex-render",
+    args := #["--document", "--fonts", fontDir, "@/longpage.tex", "@/longpage"],
+    files := fun _ => #[("longpage.tex", ("\\documentclass{article}" ++ "\\renewcommand{\\thepage}{" ++ rep "x" 10000 ++
+      "}\\begin{document}" ++ rep "a\\newpage " 100 ++
+      "\\end{document}").toUTF8)],
+    status := 1, expect := "maxPageText", maxUserMs := 5000 },
+  { name := "document: a \\thepage of 100000 characters is not read again at the end of a group",
+    exe := "leantex-render",
+    args := #["--document", "--fonts", fontDir, "@/pagegroups.tex", "@/pagegroups"],
+    files := fun _ => #[("pagegroups.tex", ("\\documentclass{article}" ++ "\\begin{document}\\pagestyle{empty}" ++
+      "\\renewcommand{\\thepage}{" ++ rep "x" 100000 ++ "}a " ++ rep "{}" 20000 ++
+      "\\end{document}").toUTF8)],
+    status := 0, expect := "1 page", maxUserMs := 5000 },
+  { name := "document: 80000 \\usepackage in linear time",
+    exe := "leantex-render",
+    args := #["--document", "--fonts", fontDir, "@/packages.tex", "@/packages"],
+    files := fun _ => #[("packages.tex", ("\\documentclass{article}" ++ rep "\\usepackage{a}\n" 80000 ++ "\\begin{document}a" ++
+      "\\end{document}").toUTF8)],
+    status := 0, expect := "1 page", maxUserMs := 8000 },
+  { name := "document: a length of 100000 digits is larger than the largest dimension",
+    exe := "leantex-render",
+    args := #["--document", "--fonts", fontDir, "@/longlength.tex", "@/longlength"],
+    files := fun _ => #[("longlength.tex", ("\\documentclass{article}" ++ "\\begin{document}a\\hspace{" ++ rep "1" 100000 ++ "pt}b" ++
+      "\\end{document}").toUTF8)],
+    status := 1, expect := "Dimension too large", maxUserMs := 5000 },
   { name := "document: 40000 one-line paragraphs are paged in linear time",
     exe := "leantex-render", args := #["--document", "--fonts", fontDir, "@/pars.tex", "@/o7"],
     files := fun _ => #[("pars.tex", ("\\documentclass{article}\\begin{document}" ++

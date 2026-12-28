@@ -90,7 +90,8 @@ The text layer sets maximum values for these quantities (`LeAnTeX.Text.Settings`
 * the tokens that all macro expansions make
 * the number of expansions
 * the nesting of groups and boxes
-* the macros that all formulas together are given.
+* the macros that all formulas together are given
+* the text of the page numbers of all pages.
 
 The line breaker sets maximum values for the nodes of a paragraph, its active breakpoints and
 its steps (`LeAnTeX.Text.Params`, for each paragraph). It also sets a maximum for the steps in
@@ -106,11 +107,11 @@ maximum for the nesting of lists in lists.
 ```lean (name := textDefaults)
 #eval let s : LeAnTeX.Text.Settings := {}
   (s.maxSource, s.maxTokens, s.maxExpansions, s.maxDepth, s.maxFormulaMacros,
-    s.maxBreakWork)
+    s.maxBreakWork, s.maxPageText)
 ```
 
 ```leanOutput textDefaults
-(4000000, 1000000, 100000, 200, 50000000, 100000000)
+(4000000, 1000000, 100000, 200, 50000000, 100000000, 100000)
 ```
 
 ```lean (name := breakDefaults)

@@ -1069,7 +1069,9 @@ def prepareVerbatim (src : String) : Except (Nat × String) Prepared := Id.run d
   -- the length of `out`, and its pieces
   let mut len := 0
   let mut pieces : Array Piece := #[{ out := 0, src := 0, copied := true }]
-  let mut packages : List String := []
+  -- of the packages that the source loads, those that change how the source is read
+  let mut comments := false
+  let mut addresses := false
   let mut ownComment := false
   let mut i := 0
   for _ in [0:n + 1] do
@@ -1096,16 +1098,14 @@ def prepareVerbatim (src : String) : Except (Nat × String) Prepared := Id.run d
         let raw := if raw.endsWith "\n" then (raw.dropEnd 1).toString else raw
         made := some ("\\\uE000{" ++ hexOf raw ++ "}")
         i := e + end_.length
-    else if c == '\\' && startsAt cs i "\\begin{comment}" && !ownComment &&
-        (packages.contains "comment" || packages.contains "verbatim") then
+    else if c == '\\' && startsAt cs i "\\begin{comment}" && !ownComment && comments then
       match find cs i "\\end{comment}" with
       | none => return .error (i, "\\begin{comment} not ended")
       | some e =>
         made := some "\\\uE003"
         i := e + "\\end{comment}".length
     else if c == '\\' && (startsAt cs i "\\url" && !(isLetterAt cs (i + 4)) ||
-        startsAt cs i "\\href" && !(isLetterAt cs (i + 5))) &&
-        (packages.contains "url" || packages.contains "hyperref") then
+        startsAt cs i "\\href" && !(isLetterAt cs (i + 5))) && addresses then
       -- the address up to its closing brace, with `%` as an ordinary character
       let mut j := i + (if cs[i + 1]? == some 'u' then 4 else 5)
       for _ in [j:n] do
@@ -1143,7 +1143,9 @@ def prepareVerbatim (src : String) : Except (Nat × String) Prepared := Id.run d
         i := j + 1
     else if c == '\\' then
       if startsAt cs i "\\usepackage" || startsAt cs i "\\RequirePackage" then
-        packages := packages ++ namesAfter cs i
+        let names := namesAfter cs i
+        comments := comments || names.contains "comment" || names.contains "verbatim"
+        addresses := addresses || names.contains "url" || names.contains "hyperref"
       if startsAt cs i "\\newenvironment" || startsAt cs i "\\renewenvironment" then
         if namesAfter cs i == ["comment"] then ownComment := true
       i := min n (i + 2)
@@ -1299,10 +1301,12 @@ def addToLength (at_ : Tok) (set_ : Bool) : M Unit := do
     let ng : Glue := if set_ then g else
       { width := old.width + g.width, stretch := old.stretch + g.stretch,
         shrink := old.shrink + g.shrink }
+    for v in [ng.width, ng.stretch, ng.shrink] do checkDimen at_ v
     modifyDoc fun d => { d with lengths := d.lengths.insert reg ng }
   else
     let some c := cur | failAt at_ s!"Undefined length \\{reg}"
     let ng : Glue := if set_ then g else { g with width := c + g.width }
+    checkDimen at_ ng.width
     let ok ← setGlue reg (if isGlueParam reg then ng else { width := ng.width })
     if !ok then failAt at_ s!"\\{reg} cannot be changed"
 

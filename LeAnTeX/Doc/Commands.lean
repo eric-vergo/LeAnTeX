@@ -183,22 +183,19 @@ def addToCounter (name : String) (v : Int) : M Unit := do
   modifyDoc fun d => { d with counters := d.counters.add name v }
   if name == "page" then let _ ← pageOp (.add v)
 
-/-- The body of `\thepage` now. -/
-def pageFormat : M (Array Tok) := return (((← vars).macros["thepage"]?).map (·.body)).getD #[]
-
-/-- Records the definition of `\thepage` for the feet of the pages if it is not `before`. -/
-def notePageFormat (before : Array Tok) : M Unit := do
-  let now ← pageFormat
-  if now != before then
-    let _ ← pageOp (.format now)
-    modifyDoc fun d => { d with pageFormatSet := true }
+/-- Records the definition of `\thepage` for the feet of the pages if it is not the definition
+with the number `before` (`Vars.pageFormat`). -/
+def notePageFormat (before : Nat) : M Unit := do
+  let v ← vars
+  if v.pageFormat != before then
+    let _ ← pageOp (.format (((v.macros["thepage"]?).map (·.body)).getD #[]))
 
 /-- Defines a counter, with a `\the<name>` that prints it in arabic (or with `fmt`). -/
 def defineCounter (name : String) (within : Option String := none)
     (fmt : Option String := none) : M Unit := do
   modifyDoc fun d => { d with counters := d.counters.newCounter name within }
   let body := tokenize (fmt.getD s!"\\arabic\{{name}}")
-  modifyVars fun v => { v with macros := v.macros.insert ("the" ++ name) { params := 0, body } }
+  defineMacro ("the" ++ name) { params := 0, body }
 
 /-- `true` if a counter is defined. -/
 def hasCounter (name : String) : M Bool := return (← docSt).counters.table.contains name
@@ -432,7 +429,8 @@ def usePackage (at_ : Tok) : M Unit := do
     let n := raw.trimAscii.toString
     if !knownPackages.contains n then
       modifyDoc fun d => { d with warnings := d.warnings.push s!"Package '{n}' is not available" }
-    modifyDoc fun d => { d with packages := d.packages.push n }
+    else if !(← docSt).packages.contains n then
+      modifyDoc fun d => { d with packages := d.packages.push n }
     if n == "amsthm" then
       let body := #[csT "leantex@openbox" at_]
       modifyVars fun v =>

@@ -71,7 +71,8 @@ full document. Source is untrusted. These values have caps:
 * the nesting of groups and boxes
 * the steps of the line breaker (for each paragraph and over the document,
   `Settings.maxBreakWork`)
-* the macros given to the formulas (`Settings.maxFormulaMacros`).
+* the macros given to the formulas (`Settings.maxFormulaMacros`)
+* the text of the page numbers of all pages (`Settings.maxPageText`).
 
 Past a cap, the result is an error that names the cap. The caps count these quantities. They are not
 a proved bound on the time of each stage.
@@ -123,6 +124,9 @@ structure Settings where
   /-- The maximum number of macros that all formulas together are given. Each formula gets each
   macro of the text that is defined where the formula is. -/
   maxFormulaMacros : Nat := 50000000
+  /-- The maximum number of characters and tokens of the page numbers (`\thepage`) in the feet of
+  all pages together. -/
+  maxPageText : Nat := 100000
   /-- The hyphenation patterns (`Patterns.english`, LaTeX's default). -/
   patterns : Patterns := Patterns.english
   /-- `true` if the text layer hyphenates. -/
@@ -174,6 +178,9 @@ structure Vars where
   key : FontKey := {}
   /-- The macros. -/
   macros : Std.HashMap String Macro := {}
+  /-- The number of the definition of `\thepage` that applies (`defineMacro`). A group restores
+  it, so two places have the same number if and only if they have the same definition. -/
+  pageFormat : Nat := 0
   /-- The parameters of the line breaker. -/
   p : Params := {}
   /-- `\hyphenpenalty`. -/
@@ -636,10 +643,14 @@ def texTimes (v : Int) (whole f : Nat) : Int :=
   let fracPart := if v ≥ 0 then v * f / 65536 else -((-v) * f / 65536)
   v * whole + fracPart
 
+/-- Fails if the length `v` (sp) is larger than the largest dimension of TeX, 16383.99998 pt. -/
+def checkDimen (at_ : Tok) (v : Int) : M Unit := do
+  if v.natAbs ≥ 1073741824 then failAt at_ "Dimension too large (the limit is 16383.99998pt)"
+
 /-- Reads a dimension (TeX's `scan_dimen`): a decimal number and a unit, or an internal
 dimension with an optional factor before it (`0.5\textwidth`). With `infinite`, `fil`,
 `fill` and `filll` are also units, and the order is returned. -/
-def readDimen (at_ : Tok) (infinite : Bool := false) : M (Int × Nat) := do
+def scanDimen (at_ : Tok) (infinite : Bool) : M (Int × Nat) := do
   let neg ← readSigns
   let sign := fun (v : Int) => if neg then -v else v
   match ← nextNonSpace? with
@@ -684,6 +695,13 @@ def readDimen (at_ : Tok) (infinite : Bool := false) : M (Int × Nat) := do
       let (num, den) := (unitRatio u).getD (1, 1)
       return (sign (scaleUnit whole f num den), 0)
   failAt at_ "Illegal unit of measure (pt inserted)"
+
+/-- Reads a dimension (`scanDimen`) that is not larger than TeX's largest dimension
+(`checkDimen`). -/
+def readDimen (at_ : Tok) (infinite : Bool := false) : M (Int × Nat) := do
+  let (v, order) ← scanDimen at_ infinite
+  checkDimen at_ v
+  return (v, order)
 
 /-- Reads glue: a dimension with optional `plus` and `minus` parts. -/
 def readGlue (at_ : Tok) : M Glue := do
@@ -1738,6 +1756,15 @@ def paramBody (body : Array Tok) (n : Nat) : M (Array Tok) := do
     | t => out := out.push t; i := i + 1
   return out
 
+/-- Defines a macro in the current group. Each definition of `\thepage` gets a new number
+(`Vars.pageFormat`). -/
+def defineMacro (name : String) (m : Macro) : M Unit := do
+  modifyVars fun v => { v with macros := v.macros.insert name m }
+  if name == "thepage" then
+    let n := (← get).doc.pageFormats + 1
+    modify fun s => { s with doc := { s.doc with pageFormats := n } }
+    modifyVars fun v => { v with pageFormat := n }
+
 /-- `\newcommand`, `\renewcommand`, `\providecommand`: `kind` 0, 1, 2. -/
 def newCommand (at_ : Tok) (kind : Nat) : M Unit := do
   let _ ← readStar
@@ -1754,7 +1781,7 @@ def newCommand (at_ : Tok) (kind : Nat) : M Unit := do
   if kind == 0 && exists_ then failAt at_ s!"Command \\{name} already defined"
   if kind == 1 && !exists_ then failAt at_ s!"Command \\{name} undefined"
   if kind == 2 && exists_ then return
-  modifyVars fun v => { v with macros := v.macros.insert name { params := n, default, body } }
+  defineMacro name { params := n, default, body }
 where
   /-- `true` if the front end itself defines `name`. -/
   isBuiltin (name : String) : Bool :=
@@ -1783,7 +1810,7 @@ def defMacro (at_ : Tok) : M Unit := do
       if t.isBegin then
         let body ← readGroupBody t
         let body ← paramBody body n
-        modifyVars fun v => { v with macros := v.macros.insert name { params := n, body } }
+        defineMacro name { params := n, body }
         return
       else failAt t "Only undelimited parameters are supported in \\def"
     | none => failAt at_ "Missing { in \\def"

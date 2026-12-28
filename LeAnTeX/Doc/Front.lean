@@ -74,7 +74,7 @@ def command (t : Tok) (name : String) : M Unit := do
   if ← docCommand t name then return
   if name == "def" || name == "renewcommand" then
     -- a new `\thepage` is also the text of the feet
-    let before ← pageFormat
+    let before := (← vars).pageFormat
     textCommand t name
     notePageFormat before
     return
@@ -184,11 +184,16 @@ private def afterUndefined (names : Array (String × Nat)) (e : TypesetError) : 
     if others.isEmpty then { message := msg, pos }
     else { message := s!"{msg} (also: {"; ".intercalate others})", pos }
 
+/-- The undefined names up to now. It is not inlined, so its caller holds the names only and not the
+document state. -/
+@[noinline] private def undefinedNamesNow : M (Array (String × Nat)) :=
+  return (← docSt).undefinedNames
+
 /-- Executes a token (`step`). An error becomes the error of the undefined names before it. The
 handler gets those names only: with the whole state in it, each list of the state would have two
 owners, and every token would copy the lists that it changes. -/
 private def stepOrUndefined (t : Tok) : M Unit := do
-  let names := (← docSt).undefinedNames
+  let names ← undefinedNamesNow
   fun env st => match step t env st with
     | .ok r => .ok r
     | .error e => .error (afterUndefined names e)
@@ -318,7 +323,8 @@ structure DocResult where
   deriving Inhabited
 
 /-- The pages of a pass. The main vertical list goes through the page builder and the output
-routine. The result has the page numbers, the foot lines and the anchors of each page. -/
+routine. The result has the page numbers, the foot lines and the anchors of each page. The page
+numbers of all pages together have at most `Settings.maxPageText` characters and tokens. -/
 def makePages (vlist : Array VNode) : Typeset.M (Array Page) := do
   let d ← docSt
   let cp := classParams d.options
@@ -344,6 +350,9 @@ def makePages (vlist : Array VNode) : Typeset.M (Array Page) := do
   let mut number : Int := 1
   let mut style := "plain"
   let mut format : Array Tok := tokenize "\\arabic{page}"
+  -- the characters and tokens of the page numbers up to now
+  let mut textSize := 0
+  let mut told := false
   for o in outs do
     let body := if cfg.continuous then
         let b := makeColumn cp o cp.textWidth boxes
@@ -368,6 +377,14 @@ def makePages (vlist : Array VNode) : Typeset.M (Array Page) := do
     let bodyX := inch + cp.oddSideMargin
     let bodyY := inch + cp.topMargin + cp.headHeight + cp.headSep
     let text ← pageText format number
+    textSize := textSize + max format.size text.length
+    if textSize > cfg.maxPageText then
+      fail s!"\\thepage too long: the page numbers of all pages have more than {cfg.maxPageText} \
+        characters or tokens (maxPageText)"
+    if !told && text.contains '\\' then
+      told := true
+      let msg := s!"\\thepage has a command that a page number cannot have: {text}"
+      modifyDoc fun d => { d with warnings := d.warnings.push msg }
     let foot ← if only.getD style == "empty" then pure none else some <$> footLine text cp.textWidth
     let textHeight := if cfg.continuous then body.height + body.depth else cp.textHeight
     let footY := bodyY + textHeight + cp.footSkip
@@ -380,14 +397,11 @@ def makePages (vlist : Array VNode) : Typeset.M (Array Page) := do
   return pages
 where
   /-- The page number `v` as `\thepage` prints it, with `format` as its body. A command that is
-  not a macro or a number style is reported. -/
+  not a macro or a number style is in it as its source text. -/
   pageText (format : Array Tok) (v : Int) : Typeset.M String := do
     modifyDoc fun d => { d with pageValue := some v }
     let text := (← expandText (.cs "thepage" 0) format).trimAscii.toString
     modifyDoc fun d => { d with pageValue := none }
-    let msg := s!"\\thepage has a command that a page number cannot have: {text}"
-    if text.contains '\\' && !(← docSt).warnings.contains msg then
-      modifyDoc fun d => { d with warnings := d.warnings.push msg }
     return text
   /-- The foot of the `plain` style: the page number, centered, in the normal font. -/
   footLine (text : String) (width : Int) : Typeset.M VNode := do

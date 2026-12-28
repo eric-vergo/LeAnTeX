@@ -356,11 +356,9 @@ def closeGroup (at_ : Tok) : M Unit := do
           modifyDoc fun d => { d with proofs := d.proofs.modify (d.proofs.size - 1) fun p =>
                                       { p with symbol := line } }
         | _ => pure ()
-  if (← docSt).pageFormatSet then
-    let before ← pageFormat
-    endGroup at_
-    notePageFormat before
-  else endGroup at_
+  let before := (← vars).pageFormat
+  endGroup at_
+  notePageFormat before
 
 /-- The end of an environment after its own end code: closes the group. -/
 def endEnvGroup (at_ : Tok) : M Unit := do
@@ -488,7 +486,7 @@ def docCommand (t : Tok) (name : String) : M Bool := do
     if (← vars).macros.contains name then failAt t s!"Command \\{name} already defined"
     let body := textToks t (if star then "\\operatorname*" else "\\operatorname") ++
       #[Tok.char '{' 1 t.pos] ++ body ++ #[Tok.char '}' 2 t.pos]
-    modifyVars fun v => { v with macros := v.macros.insert name { params := 0, body } }
+    defineMacro name { params := 0, body }
   | "numberwithin" =>
     let style ← readOptional?
     let name ← readWord t
@@ -500,7 +498,9 @@ def docCommand (t : Tok) (name : String) : M Bool := do
     modifyDoc fun d => { d with counters := d.counters.addReset name within }
     let body := #[csT ("the" ++ within) t] ++ textToks t "." ++
       style.getD #[csT "arabic" t] ++ textToks t ("{" ++ name ++ "}")
-    modifyVars fun v => { v with macros := v.macros.insert ("the" ++ name) { params := 0, body } }
+    let before := (← vars).pageFormat
+    defineMacro ("the" ++ name) { params := 0, body }
+    notePageFormat before
   | "part" => part t
   | "leantex@afterpart" => afterPart t
   | "leantex@nobreakv" => pushV (.penalty 10000)
@@ -824,10 +824,12 @@ def docCommand (t : Tok) (name : String) : M Bool := do
     let st ← readWord t
     if (NumberStyle.ofName? st).isNone then failAt t s!"Unknown page numbering '{st}'"
     setCounter "page" 1
-    let before ← pageFormat
+    let before := (← vars).pageFormat
     let m : Macro := { params := 0, body := tokenize s!"\\{st}\{page}" }
+    defineMacro "thepage" m
+    let n := (← vars).pageFormat
     modify fun s => { s with groups := s.groups.map fun v =>
-      { v with macros := v.macros.insert "thepage" m } }
+      { v with macros := v.macros.insert "thepage" m, pageFormat := n } }
     notePageFormat before
   | _ => return false
   return true

@@ -156,8 +156,10 @@ The defaults are LaTeX's article class at ten points: `\hsize` 345 pt, `\parinde
 
 Source is untrusted. The front end caps the source length, the tokens all macro expansions produce
 together (`Settings.maxTokens`), the number of expansions, the nesting of groups and boxes and the
-macros that the formulas are given (`Settings.maxFormulaMacros`); past a cap the result is an
-error. An expansion is counted before it is made. The line breaker caps the nodes, the active
+macros that the formulas are given (`Settings.maxFormulaMacros`). In a document it also caps the
+characters and tokens of the page numbers (`\thepage`) of all pages together
+(`Settings.maxPageText`). Past a cap the result is an error that names it. A length larger than
+TeX's largest dimension (16383.99998pt) is an error too ("Dimension too large"). An expansion is counted before it is made. The line breaker caps the nodes, the active
 breakpoints and its steps (`Params.maxNodes`, `Params.maxActive`, `Params.maxWork` per paragraph,
 `Settings.maxBreakWork` over the document). A step is one active breakpoint at one possible break.
 A paragraph that is broken took at most `maxWork` steps (`breakParagraph_work`); the rest of the

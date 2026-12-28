@@ -392,8 +392,8 @@ structure DocState where
   thanks : Array (Array Tok) := #[]
   /-- What the source says about the pages, by the key of the anchor. -/
   pageOps : Std.HashMap String PageOp := {}
-  /-- `true` if the source gave a definition of `\thepage` (a `PageOp.format`). -/
-  pageFormatSet : Bool := false
+  /-- The number of definitions of `\thepage` up to now, in all groups. -/
+  pageFormats : Nat := 0
   /-- The value of the page counter while the foot of a page is made. `none` while the source is
   read. -/
   pageValue : Option Int := none
