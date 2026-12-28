@@ -57,6 +57,48 @@ open LeAnTeX.Doc
 /-- LaTeX's flush glue: `0pt plus 1fil`. -/
 def flushGlue : Glue := { stretch := 65536, stretchOrder := 1 }
 
+/-- LaTeX's `\@parboxrestore`, for a box `width` wide: no indentation, no `\parskip`, no margins and
+`\sloppy` (with the em of the font that is current now). -/
+def parboxRestore (width : Int) : M Unit := do
+  let (em, _) ← fontUnits
+  modifyVars fun v =>
+    { v with
+      p := { v.p with hsize := width, leftSkip := {}, rightSkip := {}, parShape := #[],
+                      tolerance := 9999, emergencyStretch := 3 * em },
+      lineWidth := none, totalLeftMargin := 0, parFillSkip := flushGlue, parIndent := 0,
+      parSkip := {}, crPar := false }
+
+/-- `\normalfont` in the size `size` of the class, without a color. -/
+def plainFont (size : String) : M Unit := do
+  flushRun
+  modifyVars fun v => { v with key := { family := .roman, bold := false, shape := .upright,
+                                        size := v.key.size } }
+  let _ ← setSize size
+
+/-- Takes back the paragraph of an `\item` that has no text yet. LaTeX's `\item` only keeps the
+label, and the next paragraph starts with it (`startParagraph`). So a list or a float directly after
+an `\item` starts between paragraphs. The result is `true` if a label waits. -/
+def holdLabel : M Bool := do
+  flushRun
+  let s ← get
+  if !s.hmode then return s.doc.inLabel
+  if s.doc.lists.isEmpty then return false
+  let #[label@(.box ..), .penalty 0] := s.hlist | return false
+  let vlist : Array VNode := match s.vlist.back? with
+    | some (.glue _ 3) => s.vlist.pop
+    | _ => s.vlist
+  set { s with hmode := false, hlist := #[], adjust := #[], clubMax := false,
+               vlist := vlist ++ s.adjust.map Prod.snd,
+               doc := { s.doc with inLabel := true, labelBox := some label,
+                                   noBreak := s.clubMax } }
+  return true
+
+/-- A paragraph that has only the label that waits, if one does (`holdLabel`). -/
+def flushLabel : M Unit := do
+  if (← docSt).inLabel then
+    startParagraph
+    endParagraph
+
 /-- Starts a list (`\list` and `\@trivlist`). The function applies the parameters of the level
 first. Then it applies `setup` (the settings of the environment). Then it makes the records of
 the vertical skips and sets the new margins.
@@ -76,6 +118,7 @@ only `\topsep` (`\@topsep\thm@preskip`, `\@topsepadd\thm@postskip`). These skips
 `\partopsep` and the outer `\parskip`. -/
 def beginList (at_ : Tok) (setup : ListLevel → ListLevel) (trivial : Bool := false)
     (ams : Bool := false) : M Unit := do
+  let noParList ← holdLabel
   let d ← docSt
   let enclosing := d.lists.back?
   let depth := (d.lists.filter (!·.trivial)).size + 1
@@ -114,7 +157,6 @@ def beginList (at_ : Tok) (setup : ListLevel → ListLevel) (trivial : Bool := f
     else { topSepAdd with width := topSepAdd.width + v.parSkip.width,
                           stretch := topSepAdd.stretch + v.parSkip.stretch,
                           shrink := topSepAdd.shrink + v.parSkip.shrink }
-  let noParList := d.inLabel
   let l := { l with topSepAdd, topSepItem, outerParSkip := v.parSkip, newList := true,
                     noParList }
   modifyDoc fun d => { d with lists := d.lists.push l }
@@ -139,20 +181,32 @@ def item (at_ : Tok) : M Unit := do
   let some l := (← docSt).lists.back?
     | failAt at_ "Lonely \\item--perhaps a missing list environment"
   if (← get).hmode then endParagraph
+  let mut outerLabel := none
+  if !(l.newList && l.noParList) then flushLabel
   if l.newList then
-    if !l.noParList then
-      if !(← docSt).noBreak then
-        addPenalty (-51)
-        addVSpace l.topSepItem
-        addVSpace (negGlue (← vars).parSkip)
-      else
-        -- right after a heading (LaTeX's `\@nbitem`): `\addvspace` of the outer `\parskip`
-        -- less the list's, so that the skip after the heading stays what it was once the
-        -- item's paragraph adds the list's `\parskip`
-        let ps := (← vars).parSkip
-        let o := l.outerParSkip
-        addVSpace { o with width := o.width - ps.width, stretch := o.stretch - ps.stretch,
-                           shrink := o.shrink - ps.shrink }
+    if l.noParList then
+      -- directly after an outer `\item` (LaTeX's `\@donoparitem`): one line has both labels
+      let ls ← lastSkip
+      let v ← vars
+      let o := l.outerParSkip
+      pushV (.glue (negGlue ls) 0)
+      pushV (.glue { ls with width := ls.width + o.width - v.parSkip.width,
+                             stretch := ls.stretch + o.stretch - v.parSkip.stretch,
+                             shrink := ls.shrink + o.shrink - v.parSkip.shrink } 0)
+      outerLabel := (← docSt).labelBox
+      modifyDoc fun d => { d with inLabel := false, labelBox := none }
+    else if !(← docSt).noBreak then
+      addPenalty (-51)
+      addVSpace l.topSepItem
+      addVSpace (negGlue (← vars).parSkip)
+    else
+      -- right after a heading (LaTeX's `\@nbitem`): `\addvspace` of the outer `\parskip`
+      -- less the list's, so that the skip after the heading stays what it was once the
+      -- item's paragraph adds the list's `\parskip`
+      let ps := (← vars).parSkip
+      let o := l.outerParSkip
+      addVSpace { o with width := o.width - ps.width, stretch := o.stretch - ps.stretch,
+                         shrink := o.shrink - ps.shrink }
   else
     addPenalty (-51)
     addVSpace l.itemSep
@@ -178,10 +232,23 @@ def item (at_ : Tok) : M Unit := do
   -- the item's paragraph starts with the label box (no indentation)
   modify fun s => { s with noIndent := true }
   startParagraph
+  if let some b := outerLabel then
+    push (.glue { width := -l.leftMargin } 0)
+    push b
+    push (.glue { width := l.leftMargin } 0)
   inject at_ (#[csT "hbox" at_, lb, csT "hskip" at_] ++ dim l.itemIndent ++
     #[csT "hskip" at_] ++ dim (-l.labelWidth) ++ #[csT "hskip" at_] ++ dim (-l.labelSep) ++
-    made ++ #[csT "hskip" at_] ++ dim l.labelSep ++ #[rb, csT "penalty" at_] ++
+    made ++ #[csT "hskip" at_] ++ dim l.labelSep ++ #[rb, csT "leantex@joinlabels" at_,
+    csT "penalty" at_] ++
     textToks at_ "0 " ++ #[csT "leantex@ignorespaces" at_])
+
+/-- After the label of an `\item`: one box for it and the labels before it in the line. -/
+def joinLabels : M Unit := do
+  flushRun
+  let l := (← get).hlist
+  if l.size > 1 then
+    let (w, _, _, h, d) := measure l
+    modify fun s => { s with hlist := #[.box w h d 0 l] }
 
 /-- A label in a box `w` wide, flush right (see `fitLabel` for a wider label). -/
 def labelBox (at_ : Tok) : M Unit := do
@@ -223,6 +290,7 @@ def fitLast (at_ : Tok) : M Unit := fitLabel at_ false
 /-- Ends a list (see the module docstring). -/
 def endList (at_ : Tok) : M Unit := do
   let some l := (← docSt).lists.back? | failAt at_ "internal: no list to end"
+  flushLabel
   if (← get).hmode then endParagraph
   if !l.noParList then
     let ls ← lastSkip

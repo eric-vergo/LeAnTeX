@@ -123,6 +123,13 @@ def levels (l : Array VNode) : Nat := l.foldl (fun m n => max m n.nesting) 0 + 1
 
 end VNode
 
+/-- The mark that `\newpage` leaves: it has the `\prevdepth` of the list there. -/
+def prevDepthMark (depth : Int) : String := "@prevdepth" ++ toString depth
+
+/-- The `\prevdepth` in the mark of a `\newpage`. -/
+def prevDepthMark? (t : String) : Option Int :=
+  if t.startsWith "@prevdepth" then (t.drop 10).toString.toInt? else none
+
 /-- The anchors (labels) in a vertical list and in the lists nested in it, to a depth of `fuel`
 levels. -/
 def anchorsOf (items : Array VNode) : Nat → Array String

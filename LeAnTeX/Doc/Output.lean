@@ -103,11 +103,18 @@ def makeColumn (cp : ClassParams) (p : PageOut) (colWidth : Int) (floats : Array
       items := items.push (.glue cp.fpSep 0) |>.push (box i)
     items := items.push (.glue fil 0)
     return vpack items (some cp.textHeight)
-  let mut items := p.items
+  -- a page of `\clearpage` that has only the rest of an insertion: its items keep their box
+  let mut items := if p.cleared then
+      #[.vbox 0 p.size 0 0 p.items {}, .glue fil 0]
+    else p.items
+  -- the depth that the box of the page can have: TeX's `\maxdepth` for the page, and LaTeX's
+  -- `\@maxdepth` for the box that `\@makecol` makes when there are footnotes
+  let mut boxMaxDepth := p.maxDepth
   match p.inserts.find? (·.1 == footnoteClass) with
   | some (_, fn) =>
     if !fn.isEmpty then
       items := items.push (.glue cp.footinsSkip 0) ++ footnoteRule colWidth ++ fn
+      boxMaxDepth := cp.maxDepth
   | none => pure ()
   let negSep : Glue :=
     { cp.floatSep with
@@ -118,13 +125,13 @@ def makeColumn (cp : ClassParams) (p : PageOut) (colWidth : Int) (floats : Array
     for i in p.top do
       pre := pre.push (box i) |>.push (.glue cp.floatSep 0)
     items := pre ++ #[.glue negSep 0, .glue cp.textFloatSep 0] ++ items
+    boxMaxDepth := min boxMaxDepth p.maxDepth
   if !p.bottom.isEmpty then
     let mut post := #[VNode.glue cp.textFloatSep 0]
     for i in p.bottom do
       post := post.push (box i) |>.push (.glue cp.floatSep 0)
     items := items ++ post.push (.glue negSep 0)
-  -- the output box's depth, as `\boxmaxdepth` (`\maxdepth`) lets it be (LaTeX's `\@makecol`)
-  let dp := min (vmeasure items).depth cp.maxDepth
+  let dp := min (vmeasure items).depth boxMaxDepth
   items := items.push (.glue { width := -dp } 0)
   items := items.push (.glue { stretch := 7, stretchOrder := 1 } 0)
   return vpack items (some cp.textHeight)

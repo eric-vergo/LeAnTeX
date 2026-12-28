@@ -137,16 +137,9 @@ def startCell (at_ : Tok) : M Unit := do
   modifyTable fun t => { t with depth, pcell := col.align == 'p', touched := false }
   if col.align == 'p' then
     let (sh, _) ← arrayStrut
-    let (em, _) ← fontUnits
     openFrame (.parbox col.width 't')
-    -- LaTeX's `\@startpbox`: `\@arrayparboxrestore` (no indentation, no `\parskip`, no margins,
-    -- `\sloppy`), the first line with the array strut's height
-    modifyVars fun v =>
-      { v with
-        p := { v.p with hsize := col.width, leftSkip := {}, rightSkip := {}, parShape := #[],
-                        tolerance := 9999, emergencyStretch := 3 * em },
-        lineWidth := none, totalLeftMargin := 0, parFillSkip := flushGlue, parIndent := 0,
-        parSkip := {}, crPar := false }
+    -- LaTeX's `\@startpbox`: the first line has the array strut's height
+    parboxRestore col.width
     inject at_ (#[csT "leantex@strut" at_, Tok.char '{' 1 at_.pos] ++ textToks at_ s!"{sh}" ++
       #[Tok.char '}' 2 at_.pos, csT "leantex@ignorespaces" at_])
   else
@@ -160,7 +153,8 @@ def startCell (at_ : Tok) : M Unit := do
 
 /-- A vertical list as a box of the horizontal list, `w` wide, `h` high and `d` deep. Each item
 is shifted to its place, with a kern back after it. -/
-def endCell.vboxNode (items : Array VNode) (g : GlueSet) (w h d : Int) : HNode :=
+def endCell.vboxNode (items : Array VNode) (g : GlueSet) (w h d : Int)
+    (levels : Nat := VNode.levels items) : HNode :=
   let tops := positions items g
   let parts := (items.zip tops).foldl (init := #[]) fun acc (n, top) =>
     match n with
@@ -172,6 +166,12 @@ def endCell.vboxNode (items : Array VNode) (g : GlueSet) (w h d : Int) : HNode :
       let rw := rw.getD w
       acc.push (HNode.box rw rh rd (top + rh - h) #[.rule rw rh rd]) |>.push
         (.kern (-rw) .explicit)
+    | .vbox bw bh bd sh c gl =>
+      match levels with
+      | 0 => acc
+      | levels + 1 =>
+        acc.push (HNode.box (bw + sh) bh bd (top + bh - h) #[.kern sh .explicit,
+          endCell.vboxNode c gl bw bh bd levels]) |>.push (.kern (-(bw + sh)) .explicit)
     | _ => acc
   .box w h d 0 (parts.push (.kern w .explicit))
 
@@ -193,8 +193,9 @@ private def finishCell (at_ : Tok) (extra : Int) : M Unit := do
         push (.rule 0 0 (sd + max 0 extra))
       let some (_, items) ← closeFrame | failAt at_ "internal: no cell list"
       let col := cellColumn t
-      -- the box of the cell keeps no anchors: they go out with the row
-      moved := anchorsOf items (VNode.levels items)
+      -- the box of the cell keeps no anchors, footnotes or floats: they go out with the row
+      moved := items.filter (fun n => n matches .ins .. | .float ..) ++
+        (anchorsOf (items.filter fun n => !(n matches .ins ..)) (VNode.levels items)).map .label
       let b := vpack items
       -- a \vtop: the first line's top on the baseline
       let h := match items[0]? with
@@ -214,7 +215,7 @@ private def finishCell (at_ : Tok) (extra : Int) : M Unit := do
       let (w, _, _, h, d) := measure content
       pure ({ content, width := w, height := h, depth := d, span := t.span, own := t.own } : Cell)
   endGroup at_
-  for k in moved do adjustV (.label k)
+  for n in moved do adjustV n
   let touched := t.touched || !cell.content.isEmpty
   modifyTable fun t => { t with cells := t.cells.push cell, col := t.col + t.span, span := 1,
                                 own := none, touched }

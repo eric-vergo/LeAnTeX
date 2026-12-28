@@ -70,6 +70,11 @@ inductive FrameKind where
   | qedSymbol
   deriving Inhabited, BEq, Repr
 
+/-- `true` for a box whose footnotes and floats go out with its line. -/
+def FrameKind.isCell : FrameKind → Bool
+  | .parbox .. => true
+  | _ => false
+
 /-- The parameters of a list environment at one level (LaTeX's `\list`, its `\@listi` …
 `\@listvi` and the environment's own settings). -/
 structure ListLevel where
@@ -149,6 +154,12 @@ structure FloatItem where
   `\@nobreak`), so it has its indentation. -/
   endsHeading : Bool := false
   deriving Inhabited
+
+/-- What a message calls the float: `Table 2`, or `a table without a caption`. -/
+def FloatItem.name (f : FloatItem) : String :=
+  match f.number with
+  | some n => s!"{if f.kind == "table" then "Table" else "Figure"} {n}"
+  | none => s!"a {f.kind} without a caption"
 
 /-- The key of `DocState.refs` that tells that the float `idx` (`FloatItem.endsHeading`) was not set
 here in the previous pass. -/
@@ -424,6 +435,8 @@ structure DocState where
   undefinedNames : Array (String × Nat) := #[]
   /-- The counter steps, in order: the counter and its printed value after the step. -/
   steps : Array (String × String) := #[]
+  /-- The number of footnotes whose text goes to the main vertical list. -/
+  notes : Nat := 0
   /-- Warnings of the document layer (undefined references, unknown packages). -/
   warnings : Array String := #[]
   /-- With `Text.Settings.probes`, explicit `\leantexprobe` records and the glyph boxes of

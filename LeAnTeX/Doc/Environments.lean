@@ -46,7 +46,8 @@ def readPriority (at_ : Tok) : M Nat := do
   | none => return 4
 
 /-- `\begin{figure}[placement]` (and `table`): a nested vertical list for the body of the
-float, in the normal size and font, with the full column width. -/
+float, in the normal size and font, with the full column width, without indentation and `\parskip`.
+A float inside a float or a footnote is an error, as in LaTeX. -/
 def beginFloat (at_ : Tok) (kind : String) : M Unit := do
   let opt ← readOptional?
   let placement := match opt with
@@ -55,6 +56,9 @@ def beginFloat (at_ : Tok) (kind : String) : M Unit := do
   let placement := if placement.isEmpty then "tbp" else placement
   for c in placement.toList do
     if !"htbpH!".contains c then failAt at_ s!"Unknown float option '{c}'"
+  if (← get).nest.any fun fr => !fr.kind.isCell then
+    failAt at_ "Not in outer par mode"
+  discard holdLabel
   let idx := (← docSt).floats.size
   let vertical := !(← get).hmode
   let v ← vars
@@ -69,20 +73,15 @@ def beginFloat (at_ : Tok) (kind : String) : M Unit := do
   let item : FloatItem := { kind, placement, penalty, unskip, spaceBefore }
   modifyDoc fun d => { d with floats := d.floats.push item }
   openFrame (.float idx)
-  let cp ← classP
-  let normal := (cp.sizes.find? (·.name == "normalsize")).getD ⟨"normalsize", 655360, 786432⟩
-  modifyVars fun v =>
-    { v with
-      key := { family := .roman, bold := false, shape := .upright, size := normal.size },
-      baselineSkip := { width := normal.baseline },
-      p := { v.p with hsize := cp.textWidth, leftSkip := {}, rightSkip := {} },
-      lineWidth := none, totalLeftMargin := 0, parFillSkip := flushGlue, crPar := false,
-      parIndent := cp.parIndent }
+  -- LaTeX's `\@xfloat`: `\@parboxrestore`, `\normalfont` and `\normalsize`
+  parboxRestore (← classP).textWidth
+  plainFont "normalsize"
   modifyDoc fun d => { d with noBreak := true }
 
 /-- `\caption[short]{text}`: steps the counter of the float, then adds `\abovecaptionskip`,
 "Figure n: text" and `\belowcaptionskip`. The caption is centered on a separate line when it
-fits. If not, it is set as a paragraph. -/
+fits. If not, it is set as a paragraph over the full width. The size is `\normalsize`, and
+`\centering` has no effect on the caption (LaTeX's `\@caption`). -/
 def caption (at_ : Tok) : M Unit := do
   let _ ← readOptional?
   let text ← readArg at_
@@ -96,8 +95,9 @@ def caption (at_ : Tok) : M Unit := do
   pushV (.glue { width := 10 * 65536 } 0)
   let name := if kind == "figure" then "Figure" else "Table"
   let p := at_.pos
-  inject at_ (#[csT "hbox" at_, Tok.char '{' 1 p] ++ textToks at_ (name ++ "~" ++ num ++ ": ") ++
-    text ++ #[Tok.char '}' 2 p, csT "leantex@captionfit" at_])
+  inject at_ (#[Tok.char '{' 1 p, csT "leantex@parboxrestore" at_, csT "normalsize" at_,
+    csT "hbox" at_, Tok.char '{' 1 p] ++ textToks at_ (name ++ "~" ++ num ++ ": ") ++
+    text ++ #[Tok.char '}' 2 p, csT "leantex@captionfit" at_, Tok.char '}' 2 p])
 
 /-- After the box of a caption: centers the box on a line of the column width when it fits.
 If not, the content of the box becomes a separate paragraph. -/
@@ -205,8 +205,7 @@ def endEnv (at_ : Tok) : M Unit := do
     if !d.inDocument then failAt at_ "\\end{document} without \\begin{document}"
     if let some e := d.envs.back? then
       failAt at_ s!"\\begin\{{e.name}} ended by \\end\{document}"
-    newPage
-    pushV (.mark "@clearpage")
+    clearPage
     modifyDoc fun d => { d with ended := true }
     -- everything after \end{document} is ignored
     modify fun s => { s with input := #[] }
@@ -250,27 +249,33 @@ def superscriptBox (text : String) (size : Int) : M HNode := do
       | some f => pure (max (f.param 14) (d + (f.param 5).natAbs / 4))
       | none => pure ((size * sup2 + 500000) / 1000000)
     | none => pure ((size * sup2 + 500000) / 1000000)
-  return .box w (h + shift) (max 0 (d - shift)) 0 #[.box w h d (-shift) g]
+  -- `\scriptspace` (0.5pt) follows the superscript
+  return .box (w + 32768) (h + shift) (max 0 (d - shift)) 0
+    #[.box w h d (-shift) g, .kern 32768 .explicit]
 
 /-- The depth of LaTeX's `\strutbox` at a `\baselineskip`: 0.3 of it. -/
 def strutDepth (baseline : Int) : Int := texTimes baseline 0 19661
 
-/-- Insert the body of a footnote at the current point. -/
+/-- Insert the body of a footnote at the current point. It has the parameters of
+`\footnotesize`, also the skips of its displays and lists, without `\parskip`. -/
 private def footnoteText (at_ : Tok) (mark : String) (body : Array Tok) : M Unit := do
   let cp ← classP
-  let some fs ← classSize "footnotesize" | failAt at_ "internal: no footnote size"
+  -- what LaTeX loses without a word: the text of a footnote inside a box of the page
+  if (← get).nest.any fun fr => !(fr.kind.isCell || fr.kind == .intertext) then
+    let text := (tokText body).trimAscii.toString
+    let msg := s!"the text of footnote {mark} is not in the output, because the footnote is in a \
+      float, in a footnote or in \\qedsymbol: {text}"
+    modifyDoc fun d => { d with warnings := d.warnings.push msg }
+  else modifyDoc fun d => { d with notes := d.notes + 1 }
   beginGroup at_
   -- the first paragraph after a heading has `\clubpenalty` 10000 (LaTeX's `\@afterheading`),
   -- and the footnote's paragraphs made in it keep that value
   let club ← if (← get).clubMax then pure 10000 else pure (← vars).clubPenalty
   openFrame .footnote
+  plainFont "footnotesize"
+  parboxRestore cp.textWidth
   modifyVars fun v =>
-    { v with
-      currentLabel := mark, clubPenalty := club
-      key := { family := .roman, bold := false, shape := .upright, size := fs.size },
-      baselineSkip := { width := fs.baseline }, interlinePenalty := 100,
-      p := { v.p with hsize := cp.textWidth, leftSkip := {}, rightSkip := {} },
-      lineWidth := none, totalLeftMargin := 0, parFillSkip := flushGlue, crPar := false }
+    { v with currentLabel := mark, clubPenalty := club, interlinePenalty := 100 }
   let p := at_.pos
   let lb := Tok.char '{' 1 p
   let rb := Tok.char '}' 2 p
@@ -671,6 +676,8 @@ def docCommand (t : Tok) (name : String) : M Bool := do
   | "hline" => hline t
   | "multicolumn" => multicolumn t
   | "leantex@labelbox" => labelBox t
+  | "leantex@joinlabels" => joinLabels
+  | "leantex@parboxrestore" => parboxRestore (← vars).p.hsize
   | "leantex@fitlast" => fitLast t
   | "leantex@fitleft" => fitLabel t true
   | "leantex@endlist" => endList t
@@ -706,13 +713,17 @@ def docCommand (t : Tok) (name : String) : M Bool := do
     modifyVars fun v => { v with p := { v.p with leftSkip := ls, rightSkip := rs },
                                  parIndent := 0, parFillSkip := pf, crPar := true }
   | "par" =>
-    if !(← get).hmode then modifyDoc fun d => { d with endPe := false }
-    return false
+    -- directly after an `\item`, LaTeX is still between paragraphs
+    if !(← holdLabel) then
+      if !(← get).hmode then modifyDoc fun d => { d with endPe := false }
+      return false
   | "tableofcontents" => tableOfContents t
   | "begingroup" => beginGroup t
   | "endgroup" => closeGroup t
   | "null" => inject t #[csT "hbox" t, .char '{' 1 t.pos, .char '}' 2 t.pos]
-  | "label" => label t
+  | "label" =>
+    discard holdLabel
+    label t
   | "ref" => reference t false false
   | "pageref" => reference t true false
   | "eqref" => reference t false true
@@ -753,9 +764,7 @@ def docCommand (t : Tok) (name : String) : M Bool := do
     | some s => inject t (textToks t s)
     | none => failAt t "Counter too large"
   | "newpage" => newPage
-  | "clearpage" | "cleardoublepage" =>
-    newPage
-    pushV (.mark "@clearpage")
+  | "clearpage" | "cleardoublepage" => clearPage
   | "caption" => caption t
   | "leantex@captionfit" => captionFit t
   | "leantex@endfloat" =>

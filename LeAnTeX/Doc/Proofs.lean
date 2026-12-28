@@ -15,11 +15,16 @@ These theorems are about the functions that the document layer calls:
   Thus the number of boxes and their sizes in order are kept. These details apply:
   * Boxes of equal size are not told apart, so the theorem does not say which box is which.
   * Glue, kerns and penalties can be discarded at breaks, and `\topskip` glue can be added.
-  * The boxes of floats set here and the material of insertions are not in the count.
+  * The boxes of floats set here and the material of insertions are not in this count. They have
+    theorems of their own.
+* `buildPages_inserts`: the pages have, in order, the sizes of the boxes of every insertion of the
+  list, also when an insertion is split over pages. So no line of a footnote is dropped.
+* `buildPages_floats`: each float of the list is on the pages, one time.
 
-  The builder makes this comparison before it returns (`pagesPartition`), so the theorem
-  holds by construction. The positions where the pages are cut (TeX's algorithm) are tested
-  against LuaLaTeX, not proved.
+  The builder makes these comparisons before it returns (`missing`), and it returns an error that
+  names what is not on the pages. So the three theorems hold by construction. The positions
+  where the pages are cut (TeX's algorithm) are tested against LuaLaTeX, not proved. That the
+  builder never gives this error is also tested, not proved.
 * `Counters.add_value`, `Counters.set_value`, `Counters.newCounter_value`: the set and add
   operations change the value of a defined counter as specified. A new counter that is not
   within another counter starts at zero.
@@ -38,18 +43,47 @@ namespace LeAnTeX.Doc
 
 open LeAnTeX.Text
 
+/-- When `buildPages` returns pages, nothing is `missing` from them. -/
+theorem buildPages_missing (items : Array VNode) (p : PageParams) (pages : Array PageOut)
+    (h : buildPages items p = .ok pages) : missing items p pages = [] := by
+  unfold buildPages at h
+  dsimp only at h
+  split at h
+  · cases h
+  · cases h
+  · split at h
+    · rename_i hm
+      cases h
+      exact hm
+    · cases h
+
+/-- `missing` is empty only for pages that pass its three checks. -/
+theorem missing_eq_nil (items : Array VNode) (p : PageParams) (pages : Array PageOut)
+    (h : missing items p pages = []) :
+    pagesPartition items pages = true ∧ insertsComplete items pages = true ∧
+      floatsComplete items pages = true := by
+  unfold missing at h
+  simp only [List.append_eq_nil_iff, ite_eq_left_iff, List.cons_ne_nil, imp_false,
+    Decidable.not_not] at h
+  exact ⟨h.1.1, h.1.2, h.2⟩
+
 /-- When `buildPages` returns pages, the pages pass `pagesPartition`. That is, the sizes of
 their boxes, in order, are the sizes of the boxes of the list (see the module docstring). -/
 theorem buildPages_boxes (items : Array VNode) (p : PageParams) (pages : Array PageOut)
-    (h : buildPages items p = .ok pages) : pagesPartition items pages = true := by
-  unfold buildPages at h
-  split at h
-  · split at h
-    · rename_i hc
-      cases h
-      exact hc
-    · cases h
-  · cases h
+    (h : buildPages items p = .ok pages) : pagesPartition items pages = true :=
+  (missing_eq_nil items p pages (buildPages_missing items p pages h)).1
+
+/-- When `buildPages` returns pages, the pages have every box of every insertion of the list: for
+each class, the sizes of the boxes agree in order. -/
+theorem buildPages_inserts (items : Array VNode) (p : PageParams) (pages : Array PageOut)
+    (h : buildPages items p = .ok pages) : insertsComplete items pages = true :=
+  (missing_eq_nil items p pages (buildPages_missing items p pages h)).2.1
+
+/-- When `buildPages` returns pages, each float of the list is on the pages, one time: in the text,
+at the top or bottom of a page, or on a page of floats. -/
+theorem buildPages_floats (items : Array VNode) (p : PageParams) (pages : Array PageOut)
+    (h : buildPages items p = .ok pages) : placedFloats pages = givenFloats items :=
+  eq_of_beq (missing_eq_nil items p pages (buildPages_missing items p pages h)).2.2
 
 /-- There is an input for which the hypothesis of `buildPages_boxes` is true. Two boxes with a
 penalty between them, on pages with room for one box, come back as two pages. -/

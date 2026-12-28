@@ -342,21 +342,40 @@ routine. The result has the page numbers, the foot lines and the anchors of each
 def makePages (vlist : Array VNode) : Typeset.M (Array Page) := do
   let d ← docSt
   let cp := classParams d.options
-  let fn : InsertClass := { skip := cp.footinsSkip, dimen := 37890286 }
-  let boxes := d.floats.map fun f => f.box.toNode
+  let (cfg, _) ← read
+  let given := vlist.foldl (init := Array.replicate d.floats.size false) fun g n => match n with
+    | .float i => g.setIfInBounds i true
+    | _ => g
+  for h : i in [0:d.floats.size] do
+    let f := d.floats[i]
+    if !given[i]?.getD false then
+      fail s!"internal: {f.name} is in no page"
+    let excess := f.box.height + f.box.depth - cp.textHeight
+    let tenths := excess * 10 / 65536
+    if excess > 0 && !cfg.continuous then
+      let msg := s!"Float too large for page by {tenths / 10}.{tenths % 10}pt: {f.name}"
+      modifyDoc fun d => { d with warnings := d.warnings.push msg }
+  if (vlist.filter (· matches .ins ..)).size != d.notes then
+    fail "internal: a footnote is in no page"
+  let fn : InsertClass :=
+    { skip := cp.footinsSkip, dimen := if cfg.continuous then 536870911 else 37890286 }
+  -- a float higher than the page counts as high as the page (LaTeX's `\@largefloatcheck`)
+  let boxes := d.floats.map fun f =>
+    if cfg.continuous then f.box.toNode
+    else ({ f.box with height := min f.box.height cp.textHeight } : VBox).toNode
   let specs := (d.floats.zip boxes).map fun (f, b) =>
     let has := fun (c : Char) => f.placement.contains c
     ({ box := b, here := has 'h', top := has 't', bottom := has 'b', page := has 'p',
-       kind := f.kind, penalty := f.penalty, unskip := f.unskip } : FloatSpec)
+       force := has '!', exactly := has 'H', kind := f.kind, name := f.name, penalty := f.penalty,
+       unskip := f.unskip } : FloatSpec)
   let fparams : FloatParams :=
     { floatSep := cp.floatSep, textFloatSep := cp.textFloatSep, inTextSep := cp.inTextSep,
       fpSep := cp.fpSep }
-  let (cfg, _) ← read
-  let specs := if cfg.continuous then specs.map fun f => { f with here := true } else specs
   let vsize := if cfg.continuous then 536870911 else cp.textHeight
   let pp : PageParams :=
     { vsize, maxDepth := cp.maxDepth, topSkip := { width := cp.topSkip },
-      inserts := fun n => if n == 254 then some fn else none, floats := specs, fp := fparams }
+      inserts := fun n => if n == 254 then some fn else none, floats := specs, fp := fparams,
+      floatsHere := cfg.continuous }
   let outs ← match buildPages vlist pp with
     | .ok o => pure o
     | .error e => fail e

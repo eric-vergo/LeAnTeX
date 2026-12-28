@@ -1221,7 +1221,6 @@ def _root_.LeAnTeX.Item.colored (it : Item) (color : Option String) : Item :=
   | .path d vb par x y w h clip col src => .path d vb par x y w h clip (col <|> color) src
   | it => it
 
-/-- A formula in the current color: the items without a color get it, and a color name that
 /-- The error for a color in a document without a package for colors. -/
 def needsColorPackage : String := "Colors need \\usepackage{xcolor} or \\usepackage{color}"
 
@@ -1230,6 +1229,7 @@ def _root_.LeAnTeX.Item.color? : Item → Option String
   | .glyph _ _ _ _ _ _ _ col _ | .rule _ _ _ _ col _ | .path _ _ _ _ _ _ _ _ col _ => col
   | _ => none
 
+/-- A formula in the current color: the items without a color get it, and a color name that
 `\definecolor` or the package `xcolor` defines gets its value. Another name is an error. -/
 def coloredFormula (at_ : Tok) (n : HNode) : M HNode := do
   let .math w h d dl size := n | return n
@@ -1240,12 +1240,12 @@ def coloredFormula (at_ : Tok) (n : HNode) : M HNode := do
   let value := fun (c : String) =>
     if !named || c.startsWith "#" then c
     else ((LeAnTeX.Doc.Color.eval? doc.colors c).map (·.toHex)).getD c
-  let items := dl.items.map fun it => match it.colored current with
   -- the same errors as in text
   for it in dl.items do
     if let some c := it.color? then
       if !named && doc.documentMode then failAt at_ needsColorPackage
       if named && !(value c).startsWith "#" then failAt at_ s!"Undefined color '{c}'"
+  let items := dl.items.map fun it => match it.colored current with
     | .glyph f c x y s e sh col src => .glyph f c x y s e sh (col.map value) src
     | .rule x y w h col src => .rule x y w h (col.map value) src
     | .path d vb par x y w h clip col src => .path d vb par x y w h clip (col.map value) src

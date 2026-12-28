@@ -37,15 +37,19 @@ algorithm, *TeX: The Program* §980–§1028. The page builder works in this seq
   for the next page.
 * **Labels** (`VNode.label`) and marks are kept on the page where they fall.
 * **Floats** (`VNode.float`) are placed as LaTeX's output routine places them (its
-  `\@addtocurcol`, `\@startcolumn`, `\@tryfcolumn` and `\@doclearpage`, see `placeFloat`).
+  `\@specialoutput`, `\@addtocurcol`, `\@startcolumn`, `\@tryfcolumn` and `\@doclearpage`; see
+  `Builder.output`). As in LaTeX, a float is a forced break with a special penalty. The output
+  routine takes the page so far, finds the place of the float, and gives the page back.
+* **The end**: the builder clears the last page as `\end{document}` does. It stops only when it
+  holds nothing more (`Builder.holds`). Then it compares the pages with the list (`missing`). If a
+  box, a part of an insertion or a float is not on them, the result is an error that names it.
 
 Every length is an integer of sp, as in TeX. The work
 is bounded. Each step does one of these operations:
 
 * It moves an item from the contributions to the page.
 * It discards an item.
-* It cuts a page. A cut moves at least one item into the page, or the work ends when nothing
-  is left.
+* It cuts a page and gives it to the output routine.
 
 `maxSteps` is the maximum number of steps.
 
@@ -56,6 +60,9 @@ is bounded. Each step does one of these operations:
 * `vertBreak`: TeX's `vert_break`.
 * `PageOut`: a page as the builder hands it to the output (TeX's `\box255`, the boxes of the
   insertions and the penalty at the break).
+* `Builder`: the state of the page builder; `Builder.step`: one step; `Builder.fire`: a cut.
+* `FloatSt.addToPage`, `takeFloatPage`, `Builder.startPage`, `Builder.clearPage`: the rules for
+  floats.
 * `buildPages`: the whole contribution list into pages.
 -/
 
@@ -96,8 +103,16 @@ structure FloatSpec where
   bottom : Bool := true
   /-- `true` if the placement `p` is permitted. -/
   page : Bool := true
+  /-- `true` for the placement `!`: the limits on the number and the size of the floats of a page
+  of text do not apply. -/
+  force : Bool := false
+  /-- `true` for the placement `H`: the float is set where it is given, with no regard to the
+  room. -/
+  exactly : Bool := false
   /-- The type. -/
   kind : String := "figure"
+  /-- What an error calls the float (`Table 2`). -/
+  name : String := ""
   /-- The penalty that LaTeX's output routine leaves where the float was given
   (`\interlinepenalty`, or 10000 directly after a heading, LaTeX's `\if@nobreak\nobreak`). A
   penalty of 10000 follows it. -/
@@ -112,6 +127,9 @@ structure FloatSpec where
 `t` too (LaTeX's "`h' float specifier changed to `ht'"). -/
 def FloatSpec.whenDeferred (f : FloatSpec) : FloatSpec :=
   { f with top := f.top || f.here && !f.bottom && !f.page }
+
+/-- `true` if the float permits only a page of floats. -/
+def FloatSpec.onlyPage (f : FloatSpec) : Bool := f.page && !(f.here || f.top || f.bottom)
 
 /-- The height that a float takes (the height and depth of its box). -/
 def FloatSpec.size (f : FloatSpec) : Int := f.box.height + f.box.depth
@@ -191,6 +209,11 @@ structure PageParams where
   floats : Array FloatSpec := #[]
   /-- The float parameters. -/
   fp : FloatParams := {}
+  /-- `\baselineskip` where the output routine runs. A page whose floats leave less room than 1.5
+  of it has no text. -/
+  baselineSkip : Int := 786432
+  /-- `true` to set each float where it is given, with no regard to the room. -/
+  floatsHere : Bool := false
 
 /-- The badness of a stretch or shrink of `t` with the total `s` (TeX's `badness`, the same
 function as for the line breaker). -/
@@ -316,6 +339,11 @@ structure PageOut where
   bottom : Array Nat := #[]
   /-- For a page that has only floats: its floats. -/
   floatPage : Array Nat := #[]
+  /-- The `\maxdepth` that the page was built with. -/
+  maxDepth : Int := 1073741823
+  /-- `true` for a page that `\clearpage` puts out because the rest of an insertion fills it. Its
+  items are packed to `size`, and `\vfil` follows them (LaTeX's `\@doclearpage`). -/
+  cleared : Bool := false
   deriving Inhabited
 
 /-- The record of an insertion class on the current page (TeX's `page_ins` records). It has:
@@ -375,7 +403,44 @@ structure Builder where
   vsize : Int := 0
   /-- The records of the floats. -/
   fl : FloatSt := {}
+  /-- The floats given to the output routine and not yet placed (LaTeX's `\@currlist`). -/
+  current : Array Nat := #[]
+  /-- The page that the output routine holds while it places a float (LaTeX's `\@holdpg`). -/
+  holdPage : Array VNode := #[]
+  /-- The insertions of that page, by class (the boxes of the classes in TeX). -/
+  holdInserts : Array (Nat × Array VNode) := #[]
   deriving Inhabited
+
+/-- The mark before the box of the float `i` when the float is set in the text. -/
+def floatMark (i : Nat) : String := "@float" ++ toString i
+
+/-- LaTeX's `\vbox{}` before a penalty that calls the output routine. The mark in it tells this
+empty box from the boxes of the document. -/
+def emptyBox : VNode := .vbox 0 0 0 0 #[.mark "@empty"] {}
+
+/-- `true` for `emptyBox`. -/
+def isEmptyBox : VNode → Bool
+  | .vbox _ _ _ _ #[.mark "@empty"] _ => true
+  | _ => false
+
+/-- LaTeX's penalty for `\clearpage`. -/
+def clearPenalty : Int := -10001
+
+/-- LaTeX's penalty after a float in a paragraph. -/
+def floatPenaltyInPar : Int := -10002
+
+/-- LaTeX's penalty after a float between paragraphs. -/
+def floatPenalty : Int := -10003
+
+/-- LaTeX's penalty before a float: the output routine takes the page so far. -/
+def holdPenalty : Int := -10004
+
+/-- The material of two lists of insertions, by class: for each class, the first list's and then
+the second's. -/
+def mergeInserts (a b : Array (Nat × Array VNode)) : Array (Nat × Array VNode) :=
+  b.foldl (init := a) fun acc (c, m) => match acc.findIdx? (·.1 == c) with
+    | some i => acc.modify i fun (c, l) => (c, l ++ m)
+    | none => acc.push (c, m)
 
 namespace Builder
 
@@ -419,8 +484,10 @@ def insert (b : Builder) (p : PageParams) (n : VNode) : Builder := Id.run do
   let ri ← match b.records.findIdx? (·.cls == cls) with
     | some i => pure i
     | none =>
-      b := { b with records := b.records.push { cls },
-                    goal := b.goal - ic.skip.width,
+      -- the material of the class that the output routine holds counts too
+      let h := insHeight (((b.holdInserts.find? (·.1 == cls)).map (·.2)).getD #[])
+      b := { b with records := b.records.push { cls, height := h },
+                    goal := b.goal - ic.skip.width - h,
                     hs := { b.hs with stretch := b.hs.stretch.modify ic.skip.stretchOrder
                                         (· + ic.skip.stretch),
                                       shrink := b.hs.shrink + ic.skip.shrink } }
@@ -457,131 +524,270 @@ def insert (b : Builder) (p : PageParams) (n : VNode) : Builder := Id.run do
 
 end Builder
 
-/-- A fraction in thousandths of a length (LaTeX's `\topfraction\textheight`). -/
-def fracOf (k x : Int) : Int := x * k / 1000
+/-- A fraction in thousandths of a length (LaTeX's `\topfraction\textheight`), with the fraction
+in units of 1/65536 as TeX reads it. -/
+def fracOf (k x : Int) : Int := x * ((k * 65536 + 500) / 1000) / 65536
 
-/-- Starts the float records of a page (LaTeX's `\@startcolumn`). A page of floats is made
-from the deferred floats while they fill at least `\floatpagefraction` of it (`\@tryfcolumn`).
-Then the deferred floats go to the top or bottom of the new page where they fit, in order. A
-float waits behind an earlier float of its type. -/
-def Builder.startPage (b : Builder) (p : PageParams) (deferred : Array Nat) : Builder := Id.run do
-  let fp := p.fp
+/-- `true` if a list of floats has one of the type of `f`. -/
+def PageParams.hasKind (p : PageParams) (l : Array Nat) (f : FloatSpec) : Bool :=
+  l.any fun j => (p.floats[j]?.map FloatSpec.kind) == some f.kind
+
+/-- The number of floats still permitted, for the float `f`: at least one for the placement `!`
+(LaTeX's `\@flsetnum`). -/
+def FloatSpec.allowed (f : FloatSpec) (n : Nat) : Nat := if f.force then max 1 n else n
+
+/-- The part of the page that must be text (LaTeX's `\@flsettextmin`). -/
+def FloatSpec.textMin (f : FloatSpec) (p : PageParams) : Int :=
+  if f.force then 0 else fracOf p.fp.textFraction p.vsize
+
+/-- A float at the bottom of the page, if it is permitted there and fits (LaTeX's `\@addtobot`).
+`req` is the room that the page needs with the float. The result is the new float records. -/
+def FloatSt.addToBottom (fl : FloatSt) (p : PageParams) (f : FloatSpec) (i : Nat) (req : Int) :
+    Option FloatSt :=
+  let sep := if fl.bot.isEmpty then p.fp.textFloatSep.width else p.fp.floatSep.width
+  let num := f.allowed fl.botNum
+  if f.bottom && num > 0 && fl.colRoom > req + sep && (f.force || fl.botRoom > f.size) then
+    some { fl with bot := fl.bot.push i, botNum := num - 1, colNum := fl.colNum - 1,
+                   botRoom := fl.botRoom - f.size - sep, colRoom := fl.colRoom - f.size - sep,
+                   zeroMaxDepth := true }
+  else none
+
+/-- A float at the top or the bottom of the page, if it is permitted there and fits (LaTeX's
+`\@addtotoporbot`). A float does not go to the top if a float of its type is in the text or at
+the bottom of the page. As in LaTeX, the space for a try at the top still counts in the try at
+the bottom. -/
+def FloatSt.addToTopOrBottom (fl : FloatSt) (p : PageParams) (f : FloatSpec) (i : Nat)
+    (req : Int) : Option FloatSt :=
+  let sep := if fl.top.isEmpty then p.fp.textFloatSep.width else p.fp.floatSep.width
+  let num := f.allowed fl.topNum
+  if f.top && num > 0 then
+    if fl.colRoom > req + sep && (f.force || fl.topRoom > f.size) &&
+        !p.hasKind (fl.mid ++ fl.bot) f then
+      some { fl with top := fl.top.push i, topNum := num - 1, colNum := fl.colNum - 1,
+                     topRoom := fl.topRoom - f.size - sep, colRoom := fl.colRoom - f.size - sep }
+    else fl.addToBottom p f i (req + sep)
+  else fl.addToBottom p f i req
+
+/-- LaTeX's `\@floatplacement` and the output of a page: nothing is on the next page yet. The room
+for text and floats stays. -/
+def FloatSt.nextPage (fl : FloatSt) (p : PageParams) : FloatSt :=
+  { fl with topRoom := fracOf p.fp.topFraction p.vsize,
+            botRoom := fracOf p.fp.bottomFraction p.vsize, topNum := p.fp.topNumber,
+            botNum := p.fp.bottomNumber, colNum := p.fp.totalNumber, textFloatsHeight := 0,
+            top := #[], mid := #[], bot := #[] }
+
+/-- The floats of one page of floats, from the deferred floats, and the floats that are left
+(LaTeX's `\@tryfcolumn`), or `none` if there is no such page. The page starts with the first float
+that can go there and takes each later one that fits. If the page is not filled to
+`\floatpagefraction`, the next float is tried as the first one. A float waits behind an earlier
+float of its type.
+
+With `force` (`\clearpage`), every float can go, and the page can have any filling. A float higher
+than the page then has a page of its own. -/
+def takeFloatPage (p : PageParams) (deferred : Array Nat) (force : Bool) :
+    Option (Array Nat × Array Nat) := Id.run do
+  let mut failed := #[]
+  -- the types of the floats in `failed`
+  let mut blocked : Array String := #[]
+  for h : k in [0:deferred.size] do
+    let i := deferred[k]
+    let f := p.floats[i]?.getD default
+    if blocked.contains f.kind || !(f.page || force) || f.size > p.vsize then
+      failed := failed.push i
+      if !blocked.contains f.kind then blocked := blocked.push f.kind
+      continue
+    let mut taken := #[i]
+    let mut left := #[]
+    let mut waits := blocked
+    let mut total := f.size
+    for j in deferred.extract (k + 1) deferred.size do
+      let g := p.floats[j]?.getD default
+      let sum := total + g.size + p.fp.fpSep.width
+      if waits.contains g.kind || !(g.page || force) || sum > p.vsize then
+        left := left.push j
+        if !waits.contains g.kind then waits := waits.push g.kind
+      else
+        taken := taken.push j
+        total := sum
+    if force || total > fracOf p.fp.floatPageFraction p.vsize then
+      return some (taken, failed ++ left)
+    failed := failed.push i
+    blocked := blocked.push f.kind
+  if force then
+    if let some i := deferred[0]? then return some (#[i], deferred.extract 1 deferred.size)
+  return none
+
+/-- Puts out pages of floats (`takeFloatPage`) while there are any. The result has the floats that
+are left. -/
+def Builder.floatPages (b : Builder) (p : PageParams) (deferred : Array Nat) (force : Bool) :
+    Builder × Array Nat := Id.run do
   let mut b := b
   let mut deferred := deferred
   for _ in [0:deferred.size + 1] do
-    let (taken, rest, total) := takeFloatPage p deferred false
-    if taken.isEmpty || total < fracOf fp.floatPageFraction p.vsize then break
+    let some (taken, rest) := takeFloatPage p deferred force | break
     b := { b with pages := b.pages.push { items := #[], size := p.vsize, floatPage := taken } }
     deferred := rest
-  let mut fl : FloatSt :=
-    { colRoom := p.vsize, topRoom := fracOf fp.topFraction p.vsize,
-      botRoom := fracOf fp.bottomFraction p.vsize, topNum := fp.topNumber,
-      botNum := fp.bottomNumber, colNum := fp.totalNumber }
-  for i in deferred do
-    let some f := (p.floats[i]?).map FloatSpec.whenDeferred | continue
-    let req := fracOf fp.textFraction p.vsize + f.size
-    let blocked := fl.deferred.any fun j => (p.floats[j]?.map FloatSpec.kind) == some f.kind
-    if fl.colRoom > req && fl.colNum > 0 && !blocked then
-      match topOrBottom p fl f i req with
-      | some fl' => fl := fl'
-      | none => fl := { fl with deferred := fl.deferred.push i }
-    else fl := { fl with deferred := fl.deferred.push i }
-  return { b with fl, vsize := fl.colRoom }
-where
-  /-- A float at the top or the bottom of the page, if it is permitted there and fits (LaTeX's
-  `\@addtotoporbot`). A float does not go to the top if a float of its type is in the text or at
-  the bottom of the page. The result is the new float records. -/
-  topOrBottom (p : PageParams) (fl : FloatSt) (f : FloatSpec) (i : Nat) (req : Int) :
-      Option FloatSt :=
-    let fp := p.fp
-    let tsep := if fl.top.isEmpty then fp.textFloatSep.width else fp.floatSep.width
-    let bsep := if fl.bot.isEmpty then fp.textFloatSep.width else fp.floatSep.width
-    let sameKind := fun (j : Nat) => (p.floats[j]?.map FloatSpec.kind) == some f.kind
-    if f.top && fl.topNum > 0 && f.size ≤ fl.topRoom && fl.colRoom ≥ req + tsep &&
-        !(fl.mid ++ fl.bot).any sameKind then
-      some { fl with top := fl.top.push i, topNum := fl.topNum - 1, colNum := fl.colNum - 1,
-                     topRoom := fl.topRoom - f.size - fp.floatSep.width,
-                     colRoom := fl.colRoom - f.size - tsep }
-    else if f.bottom && fl.botNum > 0 && f.size ≤ fl.botRoom && fl.colRoom ≥ req + bsep then
-      some { fl with bot := fl.bot.push i, botNum := fl.botNum - 1, colNum := fl.colNum - 1,
-                     botRoom := fl.botRoom - f.size - fp.floatSep.width,
-                     colRoom := fl.colRoom - f.size - bsep, zeroMaxDepth := true }
-    else none
-  /-- The floats of a page of floats, from the deferred floats, in order. With `force`, every
-  float can go. If not, only the floats that permit `p` can go. The result has these floats,
-  the floats that are left, and the height that these floats fill. -/
-  takeFloatPage (p : PageParams) (deferred : Array Nat) (force : Bool) :
-      Array Nat × Array Nat × Int := Id.run do
-    let mut taken := #[]
-    let mut rest := #[]
-    let mut total : Int := 0
-    for i in deferred do
-      let some f := p.floats[i]? | continue
-      let blocked := rest.any fun j => (p.floats[j]?.map FloatSpec.kind) == some f.kind
-      let add := if taken.isEmpty then f.size else f.size + p.fp.fpSep.width
-      if (f.page || force) && !blocked && total + add ≤ p.vsize then
-        taken := taken.push i
-        total := total + add
-      else rest := rest.push i
-    if force && taken.isEmpty then
-      if let some i := rest[0]? then return (#[i], rest.extract 1 rest.size, 0)
-    return (taken, rest, total)
+  return (b, deferred)
 
-/-- A float found on the page (LaTeX's `\@addtocurcol`). The float is set here (with
-`\intextsep` above and below) when `h` permits it and the page has room. If not, the float goes
-at the top or bottom of the page. If neither is possible, the float is deferred. A float of a
-type that has deferred floats is also deferred, and a float of a type that has floats at the
-bottom of the page can go only to the bottom. When the room of the page changes, the page so far
-goes back to the contributions. There, it is built again with the new goal, as LaTeX's output
-routine gives it back. -/
-def Builder.placeFloat (b : Builder) (p : PageParams) (i : Nat) : Builder := Id.run do
-  let fp := p.fp
+/-- `true` if the floats of the page leave no room for text (a test in LaTeX's `\output`). -/
+def FloatSt.full (fl : FloatSt) (p : PageParams) : Bool :=
+  2 * fl.colRoom < 3 * p.baselineSkip && fl.colRoom < p.vsize
+
+/-- Sets `\vsize` to the room that the floats leave, as LaTeX's `\output` does. The contributions
+of the page become `out` and then those of the builder. If there is no room for text, a page without
+text comes after `out` (LaTeX's `\@emptycol`). -/
+def Builder.resume (b : Builder) (p : PageParams) (out : Array VNode) : Builder :=
+  if b.fl.full p then
+    { b with contrib := b.contrib ++ #[.penalty (-10000), emptyBox] ++ out.reverse }
+  else { b with contrib := b.contrib ++ out.reverse, vsize := b.fl.colRoom }
+
+/-- Starts the float records of a page (LaTeX's `\@startcolumn`). A page of floats is made
+from the deferred floats while they fill at least `\floatpagefraction` of it (`\@tryfcolumn`).
+Then the deferred floats go to the top or bottom of the new page where they fit, in order
+(`\@addtonextcol`). A float waits behind an earlier float of its type. -/
+def Builder.startPage (b : Builder) (p : PageParams) (deferred : Array Nat) : Builder := Id.run do
+  let (b, deferred) := b.floatPages p deferred false
+  let mut fl := ({ colRoom := p.vsize } : FloatSt).nextPage p
+  for i in deferred do
+    let placed := do
+      let f ← (p.floats[i]?).map FloatSpec.whenDeferred
+      let req := f.textMin p + f.size
+      guard (!f.onlyPage && fl.colRoom > req && f.allowed fl.colNum > 0 &&
+        !p.hasKind fl.deferred f)
+      fl.addToTopOrBottom p f i req
+    fl := placed.getD { fl with deferred := fl.deferred.push i }
+  return { b with fl }
+
+/-- The float `i` in the text: `\intextsep` above and below its box. -/
+def hereNodes (p : PageParams) (f : FloatSpec) (i : Nat) : Array VNode :=
+  let back := match f.unskip with
+    | some g =>
+      #[VNode.glue { g with width := -g.width, stretch := -g.stretch, shrink := -g.shrink } 0]
+    | none => #[]
+  #[.glue p.fp.inTextSep 0, .mark (floatMark i), f.box, .penalty 0, .glue p.fp.inTextSep 0] ++
+    back
+
+/-- LaTeX's `\addpenalty` at the end of the page `l` that the output routine gives back: the
+penalty goes before a skip that ends the page. -/
+def addPenaltyTo (l : Array VNode) (pen : Int) : Array VNode :=
+  match VNode.lastBefore? l l.size with
+  | some (.glue g _) =>
+    if g.width == 0 || pen ≥ 10000 then l.push (.penalty pen)
+    else l ++ #[.glue { g with width := -g.width, stretch := -g.stretch, shrink := -g.shrink } 0,
+      .penalty pen, .glue g 0]
+  | _ => l.push (.penalty pen)
+
+/-- LaTeX's `\@addtocurcol`: finds the place of the float `i`. `height` is the height of the page so
+far with its insertions. The float is set in the text when `h` permits it and the page has room. If
+not, it goes at the top or bottom of the page. If neither is possible, it is deferred. A float of a
+type that has deferred floats is also deferred, and a float of a type that has floats at the bottom
+of the page can go only to the bottom. The result has the new float records, and it is `true` if
+the float is set in the text. -/
+def FloatSt.addToPage (fl : FloatSt) (p : PageParams) (f : FloatSpec) (i : Nat) (height : Int) :
+    FloatSt × Bool := Id.run do
+  let later := ({ fl with deferred := fl.deferred.push i }, false)
+  let req := max height (f.textMin p + fl.textFloatsHeight) + f.size
+  if f.onlyPage || fl.colRoom ≤ req || f.allowed fl.colNum == 0 || p.hasKind fl.deferred f then
+    return later
+  if p.hasKind fl.bot f then return ((fl.addToBottom p f i req).map (·, false)).getD later
+  let sep := p.fp.inTextSep.width
+  if f.here && fl.colRoom > req + sep then
+    return ({ fl with colNum := fl.colNum - 1, mid := fl.mid.push i,
+                      textFloatsHeight := fl.textFloatsHeight + f.size + 2 * sep }, true)
+  -- as in LaTeX, the space for the try in the text still counts
+  let req := if f.here then req + sep else req
+  return ((fl.addToTopOrBottom p f i req).map (·, false)).getD later
+
+/-- A float in the contributions. LaTeX gives it to its output routine with two forced breaks,
+which take the page so far (`Builder.output`): `\penalty-10004`, an empty box, and a penalty that
+tells if the float is in a paragraph. If the page is too full already, the first break first puts
+out a page that ends at its best break, and the float comes after it. A float with the placement
+`H`, and every float with `PageParams.floatsHere`, is set in place without the output routine. -/
+def Builder.giveFloat (b : Builder) (p : PageParams) (i : Nat) : Builder := Id.run do
   let b := { b with contrib := b.contrib.pop }
   let some f := p.floats[i]? | return b
-  let fl := b.fl
-  let textMin := fracOf fp.textFraction p.vsize + fl.textFloatsHeight
-  let req := max b.hs.total textMin + f.size
-  let sameKind := fun (j : Nat) => (p.floats[j]?.map FloatSpec.kind) == some f.kind
-  let blocked := fl.deferred.any sameKind
-  let restart := fun (b : Builder) (fl : FloatSt) (here : Array VNode) =>
-    ({ contrib := b.contrib ++ here.reverse ++ b.page.reverse, pages := b.pages, fl,
-       vsize := fl.colRoom } : Builder)
-  if fl.colRoom > req && fl.colNum > 0 && !blocked then
-    if f.here && fl.colRoom > req + fp.inTextSep.width && !fl.bot.any sameKind then
-      let fl := { fl with colNum := fl.colNum - 1, mid := fl.mid.push i,
-                          textFloatsHeight := fl.textFloatsHeight + f.size +
-                            2 * fp.inTextSep.width }
-      let back := match f.unskip with
-        | some g =>
-          let neg : Glue := { g with width := -g.width, stretch := -g.stretch, shrink := -g.shrink }
-          #[VNode.glue neg 0]
-        | none => #[]
-      let here := #[VNode.penalty f.penalty, .glue fp.inTextSep 0, .mark "@float", f.box,
-        .penalty 0, .glue fp.inTextSep 0] ++ back ++ #[.penalty 10000]
-      return restart b fl here
-    match Builder.startPage.topOrBottom p fl f i req with
-    | some fl => return restart b fl #[.penalty f.penalty, .penalty 10000]
-    | none => pure ()
-  return { b with fl := { fl with deferred := fl.deferred.push i },
-                  contrib := b.contrib ++ #[.penalty 10000, .penalty f.penalty] }
+  if p.floatsHere || f.exactly then
+    let nodes := #[.penalty f.penalty] ++ hereNodes p f i ++ #[.penalty 10000]
+    return { b with contrib := b.contrib ++ nodes.reverse }
+  let after := if f.unskip.isSome then floatPenalty else floatPenaltyInPar
+  return { b with current := b.current.push i,
+                  contrib := b.contrib ++ #[.penalty after, emptyBox, .penalty holdPenalty] }
 
-/-- Puts out every deferred float on pages of floats (LaTeX's `\clearpage`). When no text came
-to the page, the floats already given to its top or bottom also go on these pages. The page
-after them starts with the whole text height, because it has none of these floats. Its
-`\maxdepth` stays 0 if one of them was at the bottom (`FloatSt.zeroMaxDepth`). -/
-def Builder.flushFloats (b : Builder) (p : PageParams) : Builder := Id.run do
-  let zeroMaxDepth := b.fl.zeroMaxDepth
-  let mut b := b
-  let mut deferred := (b.fl.top ++ b.fl.bot ++ b.fl.deferred).qsort (· < ·)
-  for _ in [0:deferred.size + 1] do
-    if deferred.isEmpty then break
-    let (taken, rest, _) := Builder.startPage.takeFloatPage p deferred true
-    b := { b with pages := b.pages.push { items := #[], size := p.vsize, floatPage := taken } }
-    deferred := rest
-  b := b.startPage p #[]
-  return { b with fl := { b.fl with zeroMaxDepth } }
+/-- A page as TeX gives it to the output routine: its items, the material of its insertions, and
+its height. -/
+structure Cut where
+  /-- The items. -/
+  items : Array VNode
+  /-- The material of the insertions, by class. -/
+  inserts : Array (Nat × Array VNode)
+  /-- The insertions that go on later pages. -/
+  held : Array VNode
+  /-- `\outputpenalty`. -/
+  penalty : Int
 
-/-- Cuts the page at the best break (TeX's `fire_up`). The result has:
+/-- The second forced break after a float (LaTeX's `\@specialoutput`): places the float
+(`FloatSt.addToPage`) and gives the page back to the contributions. There, it is built again with
+the room that is left. The insertions of the page come back as one insertion after its items. `c`
+is the page, which ends with the empty box, and `b` has what follows. -/
+def Builder.placeFloat (b : Builder) (p : PageParams) (c : Cut) : Builder := Id.run do
+  let i := b.current[0]?.getD p.floats.size
+  let f := p.floats[i]?.getD default
+  -- the empty box and the `\topskip` glue before it are taken off (`\lastbox`, `\unskip`)
+  let page := b.holdPage ++ c.items.extract 0 (c.items.size - 2)
+  let inserts := mergeInserts b.holdInserts c.inserts
+  let height := inserts.foldl (init := insHeight page) fun h (n, m) =>
+    h + insHeight m + ((p.inserts n).map (·.skip.width)).getD 0
+  let (fl, here) := b.fl.addToPage p f i height
+  -- `\insert\footins{\unvbox\footins}` with the plain `\splittopskip` and `\splitmaxdepth`
+  let back := inserts.map fun (n, m) =>
+    VNode.ins n m { width := 10 * 65536 } 1073741823 20000
+  let out := addPenaltyTo (page ++ back) f.penalty
+  let out := if here then out ++ hereNodes p f i else out
+  return { b with fl, current := b.current.extract 1 b.current.size, holdPage := #[],
+                  holdInserts := #[] }.resume p (out ++ c.held)
+
+/-- The forced break of `\clearpage` (LaTeX's `\@doclearpage`).
+
+* If the rest of an insertion is on the page, the page is put out with it, with its floats at the
+  top and bottom, and `\clearpage` goes on after it. The room for text on the next page stays as it
+  was, because LaTeX does not start a new column here.
+* If not, every float that waits goes on pages of floats, and so do the floats given to the top or
+  bottom of this page. The next page has the whole text height. Its `\maxdepth` stays 0 if one of
+  these floats was at the bottom (`FloatSt.zeroMaxDepth`). -/
+def Builder.clearPage (b : Builder) (p : PageParams) (c : Cut) : Builder := Id.run do
+  if c.inserts.isEmpty then
+    let (b, _) := b.floatPages p (b.fl.top ++ b.fl.bot ++ b.fl.deferred) true
+    let fl := if b.fl.top.isEmpty && b.fl.bot.isEmpty && b.fl.deferred.isEmpty then b.fl
+      else b.fl.nextPage p
+    let labels := c.items.filter fun n => n matches .label _
+    return { b with fl := { fl with colRoom := p.vsize, deferred := #[] } }.resume p
+      (labels ++ c.held)
+  let page : PageOut :=
+    { items := c.items, size := b.bestSize, inserts := c.inserts, penalty := c.penalty,
+      top := b.fl.top, bottom := b.fl.bot, maxDepth := b.maxDepth, cleared := true }
+  return { b with pages := b.pages.push page
+                  fl := { b.fl.nextPage p with zeroMaxDepth := false } }.resume p
+    (c.held.push (.mark "@clearpage"))
+
+/-- The output routine (LaTeX's `\output`) on the page `c`. The forced breaks of a float and of
+`\clearpage` have their own rules (`holdPenalty`, `placeFloat`, `clearPage`). For every other
+break, the page is put out with its floats, and the next one starts. -/
+def Builder.output (b : Builder) (p : PageParams) (c : Cut) : Builder :=
+  if c.penalty == holdPenalty then
+    { b with contrib := b.contrib ++ c.held.reverse, holdPage := c.items,
+             holdInserts := c.inserts, vsize := 1073741823 }
+  else if c.penalty == floatPenalty || c.penalty == floatPenaltyInPar then b.placeFloat p c
+  else if c.penalty == clearPenalty then b.clearPage p c
+  else
+    let page : PageOut :=
+      { items := b.holdPage ++ c.items, size := b.bestSize,
+        inserts := mergeInserts b.holdInserts c.inserts, penalty := c.penalty, top := b.fl.top,
+        bottom := b.fl.bot, maxDepth := b.maxDepth }
+    ({ b with pages := b.pages.push page, holdPage := #[], holdInserts := #[] }.startPage p
+      b.fl.deferred).resume p c.held
+
+/-- Cuts the page at the best break (TeX's `fire_up`) and gives it to the output routine
+(`Builder.output`). The parts are:
 
 * the items of the page before the break
 * the insertions that go on the page. Split insertions are cut. Their rest, and later
@@ -623,16 +829,10 @@ def Builder.fire (b : Builder) (p : PageParams) : Builder := Id.run do
         | none => held := held.push n
       | none => held := held.push n
     | n => items := items.push n
-  -- the material of each class, in order
-  let classes := ins.foldl (init := #[]) fun acc (c, _) =>
-    if acc.contains c then acc else acc.push c
-  let merged := classes.map fun c =>
-    (c, ins.foldl (init := #[]) fun acc (c', m) => if c' == c then acc ++ m else acc)
-  let page : PageOut :=
-    { items, size := b.bestSize, inserts := merged, penalty, top := b.fl.top,
-      bottom := b.fl.bot }
-  let nb : Builder := { contrib := contrib ++ held.reverse, pages := b.pages.push page }
-  return nb.startPage p b.fl.deferred
+  -- the page is empty now; the output routine sees its size and its `\maxdepth`
+  let next := { b with contrib, page := #[], boxThere := false, started := false, hs := {},
+                       records := #[], best := none, insertPenalties := 0 }
+  return next.output p { items, inserts := mergeInserts #[] ins, held, penalty }
 
 /-- One step of the page builder on the next contribution (TeX's `build_page` loop body). The
 builder does not change when nothing is left. The builder is passed on and never kept next to
@@ -651,32 +851,25 @@ def Builder.step (b : Builder) (p : PageParams) : Builder := Id.run do
     let b := { b with hs := { b.hs with total := b.hs.total + b.hs.depth + n.height,
                                         depth := n.depth } }
     return b.contribute n
-  | .mark "@pagedepth" =>
-    -- `\vskip -\pagedepth` (LaTeX's `\newpage`): the depth of the page's last box, as far
-    -- as `\maxdepth` lets it count; nothing on a page with bottom floats (as LuaLaTeX shows:
-    -- the output routine that placed them gave the page back after its last box)
-    -- A skip after a list clears the accumulated page depth but preserves the depth
-    -- of its last box. A rule resets that depth.
-    let mut depth := 0
-    if b.boxThere && b.fl.bot.isEmpty then
-      for i in [0:b.page.size] do
-        let some n := b.page[b.page.size - 1 - i]? | break
-        if let .rule .. := n then break
-        if n.isBox then
-          depth := max 0 (min b.maxDepth n.depth)
-          break
-    let g := VNode.glue { width := -depth } 0
-    return { b with contrib := b.contrib.pop.push g }
   | .mark "@clearpage" =>
-    if !b.page.all VNode.silent then return b.contribute n
-    return { b with contrib := b.contrib.pop }.flushFloats p
+    -- LaTeX's `\clearpage`, which ends the page first (`\newpage`)
+    if b.boxThere then return { b with contrib := b.contrib.push (.penalty (-10000)) }
+    -- the mark stands for LaTeX's `\write`, after which the glue above the box is a breakpoint
+    return { b with contrib := b.contrib.pop ++
+                      #[.penalty clearPenalty, emptyBox, .mark "@write"] }
   | .mark "@notop" =>
     -- the title of a document: no float goes to the top of its page (LaTeX's `\maketitle` sets
     -- `\@topnum` to zero)
     return { b with fl := { b.fl with topNum := 0 } }.contribute n
-  | .label _ | .mark _ => return b.contribute n
+  | .mark t =>
+    let some depth := prevDepthMark? t | return b.contribute n
+    -- LaTeX's `\newpage`: `\vskip` back by `\prevdepth`, as far as `\maxdepth` lets it count
+    let maxDepth := if b.fl.zeroMaxDepth then 0 else p.maxDepth
+    let g := VNode.glue { width := -(max 0 (min maxDepth depth)) } 0
+    return { b with contrib := b.contrib.pop.push g }
+  | .label _ => return b.contribute n
   | .ins .. => return b.insert p n
-  | .float i => return b.placeFloat p i
+  | .float i => return b.giveFloat p i
   | .glue .. | .kern _ | .penalty _ =>
     if !b.boxThere then return { b with contrib := b.contrib.pop }
     let pi? : Option Int := match n with
@@ -699,16 +892,17 @@ def Builder.step (b : Builder) (p : PageParams) : Builder := Id.run do
       return { b.contribute n with hs }
 
 /-- The boxes of a list in order, by their sizes (width, height, depth). The result does not
-include the boxes of floats set here (each follows a `@float` mark) or the material of
-insertions. -/
+include the boxes that the page builder adds (`emptyBox`, and a float set here, which follows its
+`floatMark`) or the material of insertions. -/
 def boxSizes (items : Array VNode) : Array (Int × Int × Int) := Id.run do
   let mut out := #[]
   let mut skip := false
   for n in items do
     match n with
-    | .mark "@float" => skip := true
+    | .mark t => if t.startsWith "@float" then skip := true
     | .hbox .. | .vbox .. | .rule .. =>
-      if skip then skip := false else out := out.push (n.extent, n.height, n.depth)
+      if skip then skip := false
+      else if !isEmptyBox n then out := out.push (n.extent, n.height, n.depth)
     | _ => pure ()
   return out
 
@@ -723,31 +917,105 @@ glue, kerns and penalties. Thus the sizes of the boxes must come out unchanged a
 def pagesPartition (items : Array VNode) (pages : Array PageOut) : Bool :=
   pagesBoxSizes pages == boxSizes items
 
+/-- The boxes in the insertions of a list, in order: the class and the sizes of each box. -/
+def insertSizes (items : Array VNode) : Array (Nat × Int × Int × Int) :=
+  items.foldl (init := #[]) fun acc n => match n with
+    | .ins c m _ _ _ => acc ++ (boxSizes m).map (c, ·)
+    | _ => acc
+
+/-- The boxes in the insertions of all pages, in order (see `insertSizes`). -/
+def pagesInsertSizes (pages : Array PageOut) : Array (Nat × Int × Int × Int) :=
+  pages.foldl (init := #[]) fun acc p =>
+    p.inserts.foldl (init := acc) fun acc (c, m) => acc ++ (boxSizes m).map (c, ·)
+
+/-- `true` if the pages have every box of every insertion of the list: for each class, the boxes
+on the pages have, in order, the sizes of the boxes of the insertions. -/
+def insertsComplete (items : Array VNode) (pages : Array PageOut) : Bool :=
+  let want := insertSizes items
+  let have_ := pagesInsertSizes pages
+  want.size == have_.size && (want.map (·.1)).toList.eraseDups.all fun c =>
+    want.filter (·.1 == c) == have_.filter (·.1 == c)
+
+/-- The floats given in a list, by their marks (`floatMark`), sorted. -/
+def givenFloats (items : Array VNode) : Array String :=
+  (items.filterMap fun n => match n with
+    | .float i => some (floatMark i)
+    | _ => none).qsort (· < ·)
+
+/-- The floats on the pages, by their marks, sorted: those in the text, at the top, at the bottom
+and on pages of floats. -/
+def placedFloats (pages : Array PageOut) : Array String :=
+  (pages.foldl (init := #[]) fun acc p =>
+    acc ++ (p.items.filterMap fun n => match n with
+      | .mark t => if t.startsWith "@float" then some t else none
+      | _ => none) ++ (p.top ++ p.bottom ++ p.floatPage).map floatMark).qsort (· < ·)
+
+/-- `true` if each float of the list is on the pages, one time. -/
+def floatsComplete (items : Array VNode) (pages : Array PageOut) : Bool :=
+  placedFloats pages == givenFloats items
+
+/-- What the pages do not hold as the list gives it, in words: empty exactly when the pages pass
+`pagesPartition`, `insertsComplete` and `floatsComplete`. The floats that are on no page are
+named. -/
+def missing (items : Array VNode) (p : PageParams) (pages : Array PageOut) : List String :=
+  let names := fun (_ : Unit) =>
+    let placed := placedFloats pages
+    (items.filterMap fun n => match n with
+    | .float i =>
+      if placed.contains (floatMark i) then none
+      else some (((p.floats[i]?).map (·.name)).filter (· != "") |>.getD s!"float {i + 1}")
+    | _ => none).toList
+  (if pagesPartition items pages then [] else ["the boxes of the text"]) ++
+  (if insertsComplete items pages then [] else ["the text of the footnotes"]) ++
+  (if floatsComplete items pages then [] else
+    [match names () with | [] => "the floats" | l => ", ".intercalate l])
+
+/-- `true` while the builder still has material for a page after the last contribution: a page with
+a box or an insertion, or floats that wait. -/
+def Builder.holds (b : Builder) : Bool :=
+  b.boxThere || b.page.any (· matches .ins ..) || !b.fl.top.isEmpty || !b.fl.bot.isEmpty ||
+    !b.fl.deferred.isEmpty || !b.current.isEmpty || !b.holdPage.isEmpty || !b.holdInserts.isEmpty
+
 /-- The loop of the page builder (see `buildPages`). -/
 def buildPagesCore (items : Array VNode) (p : PageParams) :
     Except String (Array PageOut) := Id.run do
-  let mut b : Builder := ({ contrib := items.reverse } : Builder).startPage p #[]
+  let mut b := (({ contrib := items.reverse } : Builder).startPage p #[]).resume p #[]
   for _ in [0:p.maxSteps] do
     if b.contrib.isEmpty then
-      if b.page.isEmpty || !b.boxThere then
-        return .ok (if b.fl.deferred.isEmpty then b.pages else (b.flushFloats p).pages)
-      -- the end of the document: what is left forces a page
-      b := { b with contrib := #[.penalty (-10000)] }
+      if !b.holds then return .ok b.pages
+      -- the end of the document: what is left forces its pages
+      b := { b with contrib := #[.mark "@clearpage"] }
     else b := b.step p
   return .error "page builder: too many steps"
 
 /-- Builds the pages of a contribution list (`items` in order). TeX's page builder runs until
-the list is used up. At the end, the last page is cut as `\end` cuts it: a page with material
-left is cut with a forced break. The result is the pages in order, or an error when the step
-cap is reached. The result is checked before it is returned (`pagesPartition`,
-`buildPages_boxes`). The check is that the boxes on the pages have the sizes of the boxes of
-the list, in order. -/
+the list is used up. At the end, the builder clears the page as `\end{document}` does: the last
+page is cut with a forced break, and then the rest of the insertions and every float that waits are
+put out.
+
+The result is the pages in order, or an error in one of these cases:
+
+* the step cap is reached
+* an insertion has a class without parameters
+* something of the list is not on the pages. The error names it (`missing`).
+
+The last check is on the result (`buildPages_boxes`, `buildPages_inserts`, `buildPages_floats`):
+the pages have the boxes of the list, the boxes of its insertions and its floats. A penalty below
+-10000 counts as -10000, because the lower ones are LaTeX's signals to its output routine. -/
 def buildPages (items : Array VNode) (p : PageParams) :
     Except String (Array PageOut) :=
-  match buildPagesCore items p with
-  | .ok pages =>
-    if pagesPartition items pages then .ok pages
-    else .error "page builder: the pages do not hold the list's boxes"
-  | .error e => .error e
+  let noClass := items.findSome? fun n => match n with
+    | .ins c .. => if (p.inserts c).isNone then some c else none
+    | _ => none
+  let clamped := items.map fun n => match n with
+    | .penalty k => .penalty (max (-10000) k)
+    | n => n
+  match noClass, buildPagesCore clamped p with
+  | some c, _ => .error s!"page builder: the insertion class {c} has no parameters"
+  | none, .error e => .error e
+  | none, .ok pages =>
+    match missing items p pages with
+    | [] => .ok pages
+    | l => .error s!"page builder: not on the pages: {"; ".intercalate l}"
 
 end LeAnTeX.Doc

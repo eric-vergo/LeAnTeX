@@ -734,13 +734,15 @@ def alignRows (at_ : Tok) : M Unit := do
   let mut text := 0
   for h : i in [0:rows.size] do
     for _ in rows[i].before do
-      let box := (vpack (a.texts[text]?.getD #[])).toNode
+      -- the box of the text keeps no footnotes: they go out after it
+      let (notes, content) := (a.texts[text]?.getD #[]).partition (· matches .ins ..)
+      let box := (vpack content).toNode
       text := text + 1
       pushV (.penalty v.postDisplayPenalty)
       pushV (.glue v.belowDisplaySkip 0)
       let s ← get
       let (l, pd) := LeAnTeX.Doc.appendBox s.vlist p s.vPrev box
-      set { s with vlist := l, vPrev := pd }
+      set { s with vlist := l ++ notes, vPrev := pd }
       pushV (.penalty v.preDisplayPenalty)
       pushV (.glue v.aboveDisplaySkip 0)
     let mut cs := laid[i]?.getD #[]
@@ -833,14 +835,14 @@ def alignRows (at_ : Tok) : M Unit := do
       | some d => dimFrom at_ (textToks at_ d)
       | none => pure 0
     pushV (.glue { width := space } 0)
-  pushV (.penalty v.postDisplayPenalty)
-  pushV (.glue v.belowDisplaySkip 5)
   -- after rows wider than the line, amsmath's `\black@` sets a box over the last strut
   let rowWidth := if columns then widths.foldl (· + ·) 0 else widths.getD 0 0
   if base != "multline" && rowWidth > z then
     pushV (.glue { width := -strutH } 0)
     pushV (.glue { width := -strutD } 0)
     pushV (.vbox v.p.hsize strutH strutD 0 #[] {})
+  pushV (.penalty v.postDisplayPenalty)
+  pushV (.glue v.belowDisplaySkip 5)
   if wasH then
     modify fun s => { s with noIndent := true, afterDisplay := true }
     startParagraph
@@ -1318,13 +1320,25 @@ def addToLength (at_ : Tok) (set_ : Bool) : M Unit := do
 
 /-! ### The title -/
 
-/-- `\newpage`: ends the paragraph, then adds `\vskip -\pagedepth` (the last depth of the page,
-as LuaLaTeX shows it), `\vfil` and a forced break. It leaves `\prevdepth` as it is. -/
+/-- `\newpage`: ends the paragraph, then adds `\vskip` back by `\prevdepth` (at most the
+`\maxdepth` of the page, which only the page builder knows), `\vfil` and a forced break. It leaves
+`\prevdepth` as it is. Directly after a heading or a list, the next paragraph is an ordinary one.
+After an `\item` without text, the label has a line of its own. -/
 def newPage : M Unit := do
+  flushLabel
   endParagraph
-  pushV (.mark "@pagedepth")
+  modifyDoc fun d => { d with noBreak := false, endPe := false
+                              afterHeading := d.afterHeading && !d.noBreak }
+  pushV (.mark (prevDepthMark (← get).vPrev))
   pushV (.glue { stretch := 65536, stretchOrder := 1 } 0)
   pushV (.penalty (-10000))
+
+/-- `\clearpage`: `\newpage`, then the page builder puts out every float that waits and the rest of
+the footnotes. The empty box in it sets `\prevdepth` to 0. -/
+def clearPage : M Unit := do
+  newPage
+  pushV (.mark "@clearpage")
+  modify fun s => { s with vPrev := 0 }
 
 /-- `\maketitle` (see the module docstring). It starts a page, and no float goes above the title
 on it. The page has the `plain` style. -/
