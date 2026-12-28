@@ -91,7 +91,7 @@ The text layer sets maximum values for these quantities (`LeAnTeX.Text.Settings`
 * the number of expansions
 * the nesting of groups and boxes
 * the macros that all formulas together are given
-* the text of the page numbers of all pages.
+* the text of the page numbers of all pages (a plain number does not count).
 
 The line breaker sets maximum values for the nodes of a paragraph, its active breakpoints and
 its steps (`LeAnTeX.Text.Params`, for each paragraph). It also sets a maximum for the steps in

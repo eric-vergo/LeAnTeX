@@ -234,17 +234,29 @@ open LeAnTeX.Doc in
 example (items : Array LeAnTeX.Doc.VNode) (p : PageParams) (pages : Array PageOut)
     (h : buildPages items p = .ok pages) : pagesPartition items pages = true :=
   buildPages_boxes items p pages h
+
+open LeAnTeX.Doc in
+example (items : Array LeAnTeX.Doc.VNode) (p : PageParams) (pages : Array PageOut)
+    (h : buildPages items p = .ok pages) : insertsComplete items pages = true :=
+  buildPages_inserts items p pages h
+
+open LeAnTeX.Doc in
+example (items : Array LeAnTeX.Doc.VNode) (p : PageParams) (pages : Array PageOut)
+    (h : buildPages items p = .ok pages) : placedFloats pages = givenFloats items :=
+  buildPages_floats items p pages h
 ```
 
 *Establishes:* when the page builder returns pages, the pages pass `pagesPartition`. The sizes
 (width, height, depth) of the boxes and rules on the pages, in their order, are the sizes in
 the vertical list. Thus, the sequence of sizes is not made shorter, and no size is repeated or
 put in a different order. The check does not make a distinction between boxes of equal size.
-The count does not include the boxes of floats that are set here, or the material of
-insertions.
-*Does not establish:* where the pages are cut. The builder does the comparison at run time
-before it returns. If the comparison fails, the builder gives an error. This is why the theorem
-is true. The page breaks are compared with the page breaks of LuaLaTeX.
+The second statement says the same of the boxes of the insertions (the footnotes), and the third
+says that each float of the list is on the pages one time. Thus, no box, footnote or float
+of the list is lost when a document ends.
+*Does not establish:* where the pages are cut. The builder does the three comparisons at run time
+before it returns. If a comparison fails, the builder gives an error that names what is not
+there. This is why the theorems are true. The page breaks are compared with the page
+breaks of LuaLaTeX.
 
 ```lean
 open LeAnTeX.Doc in

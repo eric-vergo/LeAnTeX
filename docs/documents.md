@@ -3,8 +3,8 @@
 LeAnTeX's document layer typesets whole LaTeX documents of the `article` class into pages by
 LaTeX's own constructions: TeX's vertical lists and page builder, LaTeX's output routine with
 its floats and footnotes, sectioning, counters, cross-references, the table of contents, lists,
-theorems, tables and figures. The tests compare the lines of 155 articles, in four sets, with
-LuaLaTeX's recorded pages to the scaled point; 153 agree on every line. All four sets are regression
+theorems, tables and figures. The tests compare the lines of 189 articles, in four sets, with
+LuaLaTeX's recorded pages to the scaled point; 187 agree on every line. All four sets are regression
 tests, so these figures say little about other articles. Lines with
 a formula are checked by position alone, including when the KaTeX-compatible layout supplies
 the formula. See *Agreement with LuaLaTeX* below.
@@ -55,8 +55,12 @@ example with the library, and its HTML loads the fonts from the repository's `fo
 * **Colors**: `\textcolor`, `\color` and `\definecolor` with the models `rgb`, `RGB`, `HTML`,
   `gray` and `cmyk`, the base names of `xcolor` and mixtures such as `blue!30!white`. The color
   applies to text, formulas and rules. `\definecolor` is global. A color in a formula is a name
-  or `#rrggbb`. It colors characters, rules and radical signs and does not change a box
-  (`docs/math-boxes.md`). There is no color box in text.
+  or `#rrggbb`, and a name that does not exist is the same error as in text. It colors characters,
+  rules and radical signs and does not change a box (`docs/math-boxes.md`). In LaTeX a colored part
+  is a group: it has no space around a lone `+` or `=`, its spaces do not shrink in a display about
+  as wide as the line (so a number can go below the formula there and not here), and `\color` at the
+  start of an equation also colors its number. LeAnTeX does none of this. There is no color box in
+  text.
 * **Lengths**: `\newlength`, `\setlength`, `\addtolength` of user lengths and of the layout's
   (`\parindent`, `\parskip`, `\textwidth`, `\baselineskip`, …).
 * **Lists**: `itemize`, `enumerate`, `description` nested to six levels in all, `itemize` and `enumerate` to four each (counted apart, as LaTeX counts them), with the class's labels
@@ -73,7 +77,7 @@ example with the library, and its HTML loads the fonts from the repository's `fo
   \` `` `\^` `\"` `\~` `\=` `\.` `\u` `\v` `\H` `\c` `\r` `\k` (composed through the font when it has the character, else built from the letter and the accent as TeX builds it), `\i`, `\j`, `\aa`, `\ae`, `\oe`, `\o`, `\ss`, `\l` and their capitals, `\rule`, `\hrule`, `\vrule`.
 * **Tables**: `tabular` with `l`, `c`, `r`, `p{w}`, `|`, `@{}`, `\hline`, `\multicolumn`, `\\[d]`,
   positions `[t]`, `[c]`, `[b]`.
-* **Floats**: `figure`, `table` (and starred) with `[htbp]`, `\caption`; `\includegraphics` of PNG
+* **Floats**: `figure`, `table` (and starred) with `[htbp!]` and `[H]`, `\caption`; `\includegraphics` of PNG
   and SVG files with `width`, `height`, `scale` (a positive number) and `keepaspectratio`.
 * **Line breaks**: `\linebreak[n]`, `\nolinebreak[n]` (LaTeX's penalties), `\newline`, `\\`.
 * **Bibliographies**: `thebibliography{widest}` (an unnumbered section "References" and a list
@@ -113,22 +117,35 @@ character of text and formulas that no font has.
 * **The page builder** (`LeAnTeX.Doc.PageBuilder`) is TeX's (*TeX: The Program* §980–§1028):
   breakpoints, the cost from badness, penalties and insertion penalties, `\topskip`, `\maxdepth`,
   insertions with `\skip`, `\count`, `\dimen`, split by TeX's `vert_break` when they do not fit.
-  Before returning, it checks that the pages hold the list's boxes, each once, in order
-  (`buildPages_boxes`).
+  At the end it clears the last page as `\end{document}` does and goes on until it holds nothing
+  more: the rest of a long footnote and every float that waits get their pages. Before it returns,
+  it checks that the pages hold the list's boxes in order, the boxes of every footnote in order, and
+  every float one time (`buildPages_boxes`, `buildPages_inserts`, `buildPages_floats`). If not, the
+  result is an error that names what is not there.
 * **The output routine** (`LeAnTeX.Doc.Output`): LaTeX's `\@makecol` and `\@outputpage` for one
   column: footnotes below `\skip\footins` and the footnote rule; top and bottom floats with
   `\floatsep` and `\textfloatsep`; pages of floats with `\@fptop`, `\@fpsep`, `\@fpbot`; the
   column packed to `\textheight` with `\raggedbottom`'s glue; the head and foot at their places.
-* **Floats** follow LaTeX's documented placement (`\@addtocurcol`, `\@startcolumn`,
-  `\@tryfcolumn`, `\@doclearpage`): here (`h`, when the page has room for it with `\intextsep`),
+* **Floats** follow LaTeX's own steps (`\@specialoutput`, `\@addtocurcol`, `\@startcolumn`,
+  `\@tryfcolumn`, `\@doclearpage`). A float is a forced break: the output routine takes the page so
+  far, finds the place of the float and gives the page back. If the page is too full already, it is
+  first put out at its best break, and the float comes after it. The places are: here (`h`, when the page has room for it with `\intextsep`),
   top (`t`, within `topnumber` and `\topfraction`), bottom (`b`, within `bottomnumber` and
   `\bottomfraction`), with `\textfraction` of text left and `totalnumber` floats at most; else
   deferred, a later float of the same type behind an earlier one (no float goes to the top of a
   page that has one of its type in the text or at the bottom); a float with `h` only permits `t` too
   when it is deferred; at each new page a page of
   floats when the deferred ones fill `\floatpagefraction`, then the deferred floats at its top
-  or bottom; `\clearpage` and the document's end put out every deferred float. Not implemented:
-  `!` (accepted, ignored), `H`, two-column floats, `\suppressfloats`, `\FloatBarrier`.
+  or bottom; `\clearpage` and the document's end put out every deferred float and the rest of the
+  footnotes. With `!`, the limits on the number of floats and on their part of the page do not
+  apply. `[H]` sets the float where it is given, also without the package `float`. A float has
+  `\normalsize`, no indentation, no `\parskip` and `\sloppy`. A float higher than the page has a page
+  of its own, with the warning `Float too large for page`. A float in a float or in a footnote is
+  LaTeX's error `Not in outer par mode`. Not implemented: two-column floats, `\suppressfloats`,
+  `\FloatBarrier`.
+* **Footnotes** in a float or in another footnote have a mark but no text on the pages, as in LaTeX.
+  LaTeX says nothing; here a warning has the text. A footnote in a table cell or in an `\intertext`
+  is on the page. (LaTeX loses its text.)
 * **Headings, lists, theorems** are LaTeX's own definitions carried out (`\@startsection`,
   `\@trivlist`, `\list`, `\@item`, `\@begintheorem`, amsthm's `\@thm`, `\@verbatim`), with the
   class's parameters for each size; the levels counted as `\@listdepth` counts them.
@@ -211,7 +228,7 @@ Four sets, which must be read together (`lake test` prints each row; `lake exe l
 
 | Set | Documents agreeing | Lines at the same place (to the sp) | Of them with a formula (position only) | Within 1 pt | Page breaks matched by line text: confirmed / matched by count / undetermined, of all |
 |---|---|---|---|---|---|
-| reference and regression documents: 124 written to cover the features, the math ones included, or to hold a difference that was corrected (tuned on) | 124 / 124 | 3061 / 3061 | 340 | 3061 | 43 / 0 / 16, of 59 |
+| reference and regression documents: 149 written to cover the features, the math ones included, or to hold a difference that was corrected (tuned on) | 149 / 149 | 5503 / 5503 | 437 | 5503 | 69 / 0 / 43, of 112 |
 | fresh documents written blind | 10 / 10 | 398 / 398 | 74 | 398 | 8 / 1 / 1, of 10 |
 | first held-out set | 18 / 20 | 466 / 469 | 195 | 467 | 3 / 0 / 0, of 3 |
 | second held-out set | 10 / 10 | 400 / 400 | 170 | 400 | 5 / 3 / 2, of 10 |
@@ -273,9 +290,32 @@ the semicolon, the regression document written for it:
   `float-bottom`; `float-deferred`, `float-here-vertical`, `float-pagedepth`,
   `float-after-heading`, `float-types`, `float-clearpage-here`, `float-clearpage-default`,
   `float-clearpage-bottom`.
+* A float after the line that makes the page too full: the page is put out first:
+  `float-overfull-here`, `float-overfull-deferred`. The placement `!`: `float-force`. A float higher
+  than the page: `float-too-tall`. The parameters inside floats, captions and footnotes, also for
+  displays and lists in a footnote: `float-footnote-parameters`, `float-list-parskip`,
+  `float-list-mixed`.
+* `\clearpage` and the end of the document with the rest of a long footnote: LaTeX packs the page
+  to its height, so the footnote starts lower by the depth of the last line, and the floats of the
+  page stay with it: `footnote-end-rest`, `footnote-end-long`, `footnote-clearpage`,
+  `footnote-end-float`, `footnote-end-float-top`, `footnote-end-float-here`. The empty box of
+  `\clearpage` sets `\prevdepth` to 0: `float-clearpage-depth`.
+* A footnote mark has `\scriptspace` (0.5 pt) after it: `footnote-mark-width`.
+* `\newpage` directly after a heading or a list ends the state after it, so the next paragraph is
+  indented: `newpage-heading`, `newpage-list`.
+* A list directly after an `\item` starts on the line of the item, with both labels, and a blank line
+  after an `\item` does nothing: `item-nested`.
 * Vertical material made among the glue a line break removes goes with the line before (as
   LuaTeX moves a `\vadjust`), and images are sized as graphicx computes it (`\Gscale@div`, the
   LuaTeX driver's natural size in big points): `article` (its `[ht]` table); `image-scale`.
+* A float, a `\label`, a `\vspace` or a `\pagebreak` after a space in a paragraph: `\nobreak` and
+  empty glue follow it (`\@esphack`), so no line starts with that space: `float-paragraph-end`,
+  `vspace-line-break`.
+* `\pagebreak` between paragraphs is the penalty alone, after the space of a list before it:
+  `pagebreak-list`. The first line of a paragraph with a run-in heading does not stay alone at the
+  end of a page: `heading-run-in-break`.
+* The strut of the rows of an alignment is set again by a formula of another size in an
+  `\intertext`: `intertext-strut`.
 * A `\label` written in vertical mode right after a heading is followed by two `\nobreak`
   penalties (`\protected@write`): `refs`; `label-heading`.
 * `verbatim` as `\@verbatim`: the item's label starts the first line, `\vskip\parskip` after
@@ -297,7 +337,9 @@ the semicolon, the regression document written for it:
 * amsmath's `align`, `gather` and `multline` as amsmath builds them (below): `align`,
   `align-rows`, `align-pairs`.
 * Displays from a little narrower to much wider than the line, with and without a number:
-  `display-wide`, `display-wide-amsmath`; `display-wide-rows` for the rows of alignments.
+  `display-wide`, `display-wide-amsmath`; `display-wide-rows` for the rows of alignments;
+  `display-wide-pages` for the box that amsmath adds after an `align` or `gather` that is wider than
+  the line (`\black@`), which counts for the page breaks.
 * Displays directly after `\item` and at the start of `center` and `quote`: `display-starts`.
 * The comparison itself reads the recorded footnote symbol, LuaTeX's numbering of glue orders
   and its rule nodes as LuaTeX writes them: `title-thanks`, `footnotes`.
@@ -309,6 +351,7 @@ the semicolon, the regression document written for it:
 | The date in the fixture is November 15, 2026. The engine fixes `\today` at January 1, 2000. The baselines coincide. | `held-13` line 3 | Fixed test date |
 | The display containing `\notin` starts 30,288 sp to the right at the same baseline. | `held-13` line 15 | Warned KaTeX-compatible fallback |
 | `\u{S}` uses a raised spacing breve over S. LuaLaTeX uses S and a combining breve with font anchors. The text differs at the same position. | `held-14` line 5 | Combining-mark positioning unsupported |
+| In an `align` wider than the line, a cell in a right-aligned column can start 1 sp further left. | — | Not in the recorded documents |
 | `split` | — | not modelled |
 
 Formulas are set by the TeX-rule layout when the Computer Modern metric files are installed
@@ -363,8 +406,8 @@ the page builder takes at most `PageParams.maxSteps` steps; at most eight passes
 text is taken out of the source before it is read; image paths must be relative without `..`,
 images are asked from the caller (`Settings.images`), at most `Settings.maxImage` bytes, PNG or
 SVG with a size, and an SVG is drawn as an image (its scripts do not run in the document). A
-formula is parsed under the math parser's caps (`docs/text.md`, *Bounds*). The tests run 804
-mutated documents (six from each of the 134 reference and fresh documents), each ending in pages or
+formula is parsed under the math parser's caps (`docs/text.md`, *Bounds*). The tests run 954
+mutated documents (six from each of the 159 reference and fresh documents), each ending in pages or
 an error, and run the command-line programs on hostile sources under a CPU-time limit, each
 held to its exit status and to ceilings on its peak memory and CPU time, measured after the run
 (`lake exe leantex-test --bounds`).
@@ -386,10 +429,14 @@ Proved (`LeAnTeX.Doc.Proofs`, axioms `propext`, `Classical.choice`, `Quot.sound`
 * `buildPages_boxes`: when the page builder returns pages, the sizes (width, height, depth) of
   the boxes on them, in order, are the sizes of the vertical list's boxes in order, so the
   number of boxes and their sizes in order are kept (boxes of equal size are not told apart, so
-  the theorem does not say which box is which; the boxes of floats set here and the material of insertions are not
-  in the count). The builder makes this comparison (`pagesPartition`) before it returns and
-  gives an error otherwise, so the theorem holds by construction; it says nothing about where
-  the pages are cut.
+  the theorem does not say which box is which; the boxes of floats and footnotes have their own
+  theorems).
+* `buildPages_inserts`: the same for the boxes of the footnotes (of every insertion class), also
+  when a footnote is split over pages.
+* `buildPages_floats`: each float of the vertical list is on the pages, one time.
+* The builder makes these three comparisons (`missing`) before it returns and gives an error
+  otherwise, so the theorems hold by construction; they say nothing about where the pages are cut.
+  That the error does not occur is tested, not proved.
 * `Counters.add_value`, `Counters.set_value`, `Counters.newCounter_value`: adding to and
   setting a defined counter give the value asked for, and a new counter is zero.
 * `lookupRef_some`, `lookupRef_none`: a reference that resolves gives the text (or page) the
@@ -403,6 +450,11 @@ Proved (`LeAnTeX.Doc.Proofs`, axioms `propext`, `Classical.choice`, `Quot.sound`
 
 Tested only: everything else, against LuaLaTeX as above. Errors, warnings, the stability of the
 references and colors have checks of their own (`LeAnTeXTest/DocRules.lean`).
+
+That no content is lost has a test of its own (`LeAnTeXTest/LossChecks.lean`): 300 random documents
+of paragraphs, footnotes of every length, floats of every placement and size, page commands, lists,
+displays, tables and headings, on pages and as one continuous page. Every marked word of the source
+is on the pages one time, or a warning has it. `lake exe leantex-test --loss COUNT SEED` runs others.
 
 ## What a full LaTeX has that this does not
 
