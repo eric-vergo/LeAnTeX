@@ -137,9 +137,9 @@ The defaults are LaTeX's article class at ten points: `\hsize` 345 pt, `\parinde
   `\lineskiplimit` and `\parskip` at its natural size; vertical glue is never stretched or
   shrunk. `\vspace` in a paragraph, and the length of `\\[…]`, go after their line, as in
   LaTeX.
-  Displayed formulas have LaTeX's 10 pt above and below at their natural size; the short skips,
-  `\predisplaysize` and equation numbers placed by TeX's rules are left out (KaTeX's tags are
-  drawn by the math layout). Spaces after a display are ignored, as TeX ignores them.
+  Displayed formulas have LaTeX's 10 pt above and below at their natural size; the short skips and
+  `\predisplaysize` are left out (KaTeX's tags are drawn by the math layout). A display wider than
+  the line shrinks to it, or starts at the left margin with a warning. Spaces after a display are ignored, as TeX ignores them.
 * **TeX's programming layer**: assignments of macros, conditionals, registers, category codes,
   delimited macro parameters.
 * **Warnings**: an overfull line gives a warning for any excess above 0. LaTeX is silent up to

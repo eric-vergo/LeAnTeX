@@ -1,0 +1,59 @@
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+Rows of a gathered display that come near to their numbers and then do not leave them room
+\begin{gather}
+a\hspace{18632046sp}b \\
+a\hspace{18632048sp}b \\
+a\hspace{20489336sp}b \\
+a\hspace{20489337sp}b \\
+\frac{a}{b}+a_{1}+a_{2}+a_{3}+a_{4}+a_{5}+a_{6}+a_{7}+a_{8}+a_{9}+a_{10}+a_{11}+a_{12}+a_{13}+a_{14}+a_{15}+a_{16} \\
+a_{1}+a_{2}+a_{3}\notag
+\end{gather}
+and rows that are wider than the line
+\begin{gather}
+a\hspace{21982246sp}b\notag \\
+a\hspace{23948326sp}b\notag \\
+a\hspace{23948326sp}b \\
+a_{1}+a_{2}+a_{3}
+\end{gather}
+and without numbers
+\begin{gather*}
+a_{1}+a_{2}+a_{3}+a_{4}+a_{5}+a_{6}+a_{7}+a_{8}+a_{9}+a_{10}+a_{11}+a_{12}+a_{13}+a_{14}+a_{15}+a_{16}+a_{17}+a_{18} \\
+a_{1}+a_{2}+a_{3}
+\end{gather*}
+A formula of several lines with a first and a last line that nearly fill the line:
+\begin{multline}
+a_{1}+a_{2}+a_{3}+a_{4}+a_{5}+a_{6}+a_{7}+a_{8}+a_{9}+a_{10}+a_{11}+a_{12}+a_{13}+a_{14}+a_{15}+a_{16} \\
++b_{1}+b_{2}+b_{3}+b_{4} \\
++c_{1}+c_{2}+c_{3}+c_{4}+c_{5}+c_{6}+c_{7}+c_{8}+c_{9}+c_{10}+c_{11}+c_{12}+c_{13}+c_{14}+c_{15}+c_{16}+c_{17}+c_{18} \\
+-a\hspace{18996426sp}b
+\end{multline}
+then no room for the number
+\begin{multline}
+a_{1}+a_{2}+a_{3} \\
++c_{1}+c_{2}+c_{3}+c_{4}+c_{5}+c_{6}+c_{7}+c_{8}+c_{9}+c_{10}+c_{11}+c_{12}+c_{13}+c_{14}
+\end{multline}
+and one more
+\begin{multline}
+a_{1}+a_{2}+a_{3}+a_{4}+a_{5}+a_{6}+a_{7}+a_{8}+a_{9}+a_{10}+a_{11}+a_{12}+a_{13}+a_{14}+a_{15}+a_{16}+a_{17}+a_{18}+a_{19}+a_{20} \\
++c_{1}+c_{2}+c_{3}+c_{4}+c_{5}+c_{6}+c_{7}+c_{8}+c_{9}+c_{10}+c_{11}+c_{12}+c_{13}+c_{14}+c_{15}+c_{16}
+\end{multline}
+and without a number
+\begin{multline*}
+a_{1}+a_{2}+a_{3}+a_{4}+a_{5}+a_{6}+a_{7}+a_{8}+a_{9}+a_{10}+a_{11}+a_{12}+a_{13}+a_{14}+a_{15}+a_{16}+a_{17} \\
++c_{1}+c_{2}+c_{3}+c_{4}+c_{5}+c_{6}+c_{7}+c_{8}+c_{9}+c_{10}+c_{11}+c_{12}+c_{13}+c_{14}+c_{15}+c_{16}+c_{17}
+\end{multline*}
+An alignment wider than the line
+\begin{align}
+a_{1}+a_{2}+a_{3}+a_{4}+a_{5}+a_{6}+a_{7}+a_{8}+a_{9} &= b_{1}+b_{2}+b_{3}+b_{4}+b_{5}+b_{6}+b_{7}+b_{8}+b_{9}+b_{10} \\
+a &= b \\
+\frac{a}{b}+a_{1}+a_{2}+a_{3}+a_{4}+a_{5}+a_{6}+a_{7}+a_{8} &= b_{1}+b_{2}+b_{3}+b_{4}+b_{5}+b_{6}+b_{7}+b_{8}
+\end{align}
+and the same with \texttt{eqnarray}
+\begin{eqnarray}
+a_{1}+a_{2}+a_{3}+a_{4}+a_{5}+a_{6}+a_{7}+a_{8}+a_{9} &=& b_{1}+b_{2}+b_{3}+b_{4}+b_{5}+b_{6}+b_{7}+b_{8}+b_{9}+b_{10} \\
+a+a &=& b+b
+\end{eqnarray}
+The end.
+\end{document}

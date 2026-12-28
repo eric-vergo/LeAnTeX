@@ -366,8 +366,8 @@ def equationEnv (at_ : Tok) (name : String) : M Unit := do
         let content := #[mark, HNode.glue { width := v.key.size } 0, b]
         let (w, _, _, h, d) := measure content
         HNode.box w h d 0 content
-      displayFormula at_ src (some b) (fullWidth := ams)
-  else displayFormula at_ src eqno (fullWidth := ams)
+      displayFormula at_ src (some b) (openFirst := ams)
+  else displayFormula at_ src eqno (openFirst := ams)
   modifyDoc fun d => { d with envs := d.envs.pop }
   endGroup at_
 where
@@ -569,6 +569,24 @@ def alignPlaces (level : Nat) (z : Int) (widths : Array Int) (rows : Array (Arra
         sep := min sep room
   return { shift, sep, below }
 
+/-- amsmath's `\calc@shift@gather`: the left end of a row of `gather` that is `w` wide, with a
+number `tag` wide (0 for none) in a display `z` wide, and `true` if the number goes below the row.
+The number needs a space `tagSep` on both sides of the row. A row that is nearer to its number than
+two times its width moves left by half of it, and a row wider than the display starts at the left
+margin. -/
+def gatherPlace (z w tag tagSep : Int) : Int × Bool :=
+  let below := tag > 0 && 2 * tagSep + w + tag > z
+  let free := z - w
+  let free := if tag > 0 && !below && free < 4 * tag then free - tag else free
+  (max 0 (free.tdiv 2), below)
+
+/-- The warning for a row of a display that is `w` wide in a display `z` wide, if it is too
+wide. -/
+def warnWide (w z : Int) (src : String) : M Unit := do
+  if w > z then
+    let msg := s!"overfull display by {w - z} sp: {src.trimAscii.toString.take 40}"
+    modify fun s => { s with warnings := s.warnings.push msg }
+
 /-- amsmath's alignments, starred and not: reads the body, sets the `\intertext`s in it, each as
 a vertical list of its own, and then the rows (`alignRows`). `alignat` has the number of its
 pairs of columns as its argument. -/
@@ -596,8 +614,8 @@ vertical list.
   1. `\predisplaypenalty` and `\abovedisplayskip` (never the short skip).
   2. For `align` and `gather`, `\vskip-\jot`. For `multline`, a penalty of 10000.
   3. Each row, with the interline glue of `\baselineskip` plus `\jot`. When the rows come
-     closer than `\lineskiplimit`, the glue is `\lineskip` plus `\jot`. Each row has at least
-     the height and depth of the strut. After each row come `\interdisplaylinepenalty`
+     closer than `\lineskiplimit` plus `\jot`, the glue is `\lineskip` plus `\jot`. Each row has at
+     least the height and depth of the strut. After each row come `\interdisplaylinepenalty`
      (10000) and the `\\[dim]` space of the row.
   4. `\postdisplaypenalty` and `\belowdisplayskip`.
   5. For an `\intertext`, between two rows: `\postdisplaypenalty`, `\belowdisplayskip`, the box
@@ -609,19 +627,19 @@ vertical list.
     pairs in equal parts (`align`), to the gaps only (`flalign`) or to the margins only
     (`alignat`). A gap is at least `\minalignsep` (10 pt), but there is none in `alignat`
     (`alignPlaces`).
-  * The rows of `gather` are centered.
+  * The rows of `gather` are centered. A row moves left when its number is near (`gatherPlace`).
   * The first row of `multline` is flush left and its last row is flush right, `\multlinegap`
-    (10 pt) from the margins. The other rows are centered.
+    (10 pt) from the margins. The other rows are centered. The source of a row comes after `{}`.
+    The glue of a row that is too wide shrinks.
   * The number of a row goes flush right in the display width, in the roman font at the
-    current size. In `align`, `flalign` and `alignat`, a number for which the row has no room goes
-    below the row.
+    current size. A number for which the row has no room goes below the row.
+  * A row that is wider than the display starts at the left margin and gives a warning.
 * **Numbers**: every row of a numbered environment steps `equation`, but not the rows with
   `\notag` or `\nonumber`. `multline` has one number, on its last row. The `\label` of a row
   records its number.
 
 The math layout lays out the cells in display style. The `\tag{x}` (`\tag*{x}`) of a row is its
-number, set as `(x)` (`x`), and the counter is not stepped. Not modeled: a number that does not
-fit next to its row in `gather` and `multline`. -/
+number, set as `(x)` (`x`), and the counter is not stepped. -/
 def alignRows (at_ : Tok) : M Unit := do
   let some a := (← docSt).aligns.back? | failAt at_ "internal: no alignment"
   modifyDoc fun d => { d with aligns := d.aligns.pop }
@@ -647,15 +665,22 @@ def alignRows (at_ : Tok) : M Unit := do
   -- the cells, laid out
   let mut laid : Array (Array HNode) := #[]
   let mut marks : Array Bool := #[]
+  -- the rows of `multline`, whose glue can shrink
+  let mut lines : Array (Option LaidOut) := #[]
   for r in rows do
     let mut mark := false
     let mut cs := #[]
     for h : k in [0:r.cells.size] do
       let (cell, here) ← takeQedHere r.cells[k]
-      let src := if columns && k % 2 == 1 then "{}" ++ cell else cell
+      let src := if columns && k % 2 == 1 || base == "multline" then "{}" ++ cell else cell
       -- An empty alignment cell has a position but no formula or glyph.
-      if cell.trimAscii.isEmpty then cs := cs.push (.box 0 0 0 0 #[])
-      else cs := cs.push (← formula at_ src true)
+      if cell.trimAscii.isEmpty then
+        cs := cs.push (.box 0 0 0 0 #[])
+        lines := lines.push none
+      else
+        let l ← layOut at_ src true
+        cs := cs.push (← l.pack none)
+        lines := lines.push (if here then none else some l)
       if here then
         -- amsthm has a place for the mark in the unnumbered `align*` and `gather*` only
         if name == "align*" || name == "gather*" then mark := true
@@ -695,13 +720,17 @@ def alignRows (at_ : Tok) : M Unit := do
   let places := alignPlaces (level?.getD 1) z widths
     ((laid.zip tags).map fun (cs, t) => (cs.map HNode.width, (t.map HNode.width).getD 0)) tagSep
   let anyTag := tags.any (·.isSome)
+  if columns then
+    warnWide (widths.foldl (· + ·) 0) z <|
+      String.intercalate " & " (rows[0]?.getD default).cells.toList
   -- the vertical list
   pushV (.penalty v.preDisplayPenalty)
   pushV (.glue v.aboveDisplaySkip 4)
   if base == "multline" then pushV (.penalty 10000) else pushV (.glue { width := -jot } 0)
   let p ← interline
   let p := { p with baselineSkip := { p.baselineSkip with width := p.baselineSkip.width + jot },
-                    lineSkip := { p.lineSkip with width := p.lineSkip.width + jot } }
+                    lineSkip := { p.lineSkip with width := p.lineSkip.width + jot },
+                    lineSkipLimit := p.lineSkipLimit + jot }
   let mut text := 0
   for h : i in [0:rows.size] do
     for _ in rows[i].before do
@@ -714,12 +743,34 @@ def alignRows (at_ : Tok) : M Unit := do
       set { s with vlist := l, vPrev := pd }
       pushV (.penalty v.preDisplayPenalty)
       pushV (.glue v.aboveDisplaySkip 0)
-    let cs := laid[i]?.getD #[]
-    let below := columns && places.below.getD i false
-    -- a number below the row: a box as deep as the cells, then the number on a line of its own
+    let mut cs := laid[i]?.getD #[]
+    let tagWidth := ((tags[i]?.getD none).map HNode.width).getD 0
+    let source := (rows[i].cells[0]?).getD ""
+    -- the first cell is the row of `gather` and `multline`; `gap` is `\multlinegap` and the space
+    -- before the number of a `multline`
+    let gap : Int := 10 * 65536
+    let (left, below) := match base with
+      | "gather" => gatherPlace z ((cs[0]?.map HNode.width).getD 0) tagWidth tagSep
+      | "multline" => (0, tagWidth > 0 && ((cs[0]?.map HNode.width).getD 0) + tagWidth + gap > z)
+      | _ => (0, places.below.getD i false)
+    if base == "gather" then warnWide ((cs[0]?.map HNode.width).getD 0) z source
+    if base == "multline" then
+      let ends := rows.size > 1 && (i == 0 || i + 1 == rows.size)
+      let room := if !ends then z
+        else if tagWidth > 0 && !below then z - gap - tagWidth else z - gap
+      if let some l := lines[i]?.getD none then
+        if l.width > room then
+          cs := #[← l.pack (some room)]
+          warnWide (l.width - l.shrink[0]?.getD 0) room source
+    -- a number below the row: a box as deep as the cells, then the number on a line of its own. The
+    -- depth is amsmath's `\lineht@`: 0 in `gather`, whose `\\` clears it before the number is
+    -- placed, and in the first row of `align` the largest depth of all rows, which the pass that
+    -- measures them leaves
     let tag := (tags[i]?.getD none).map fun t =>
       if !below then t else
-      let deep := cs.foldl (init := (0 : Int)) fun m c => max m c.depth
+      let deep := if base == "gather" then 0
+        else (if i == 0 && columns then laid.flatten else cs).foldl (init := (0 : Int)) fun m c =>
+          max m c.depth
       let th := max strutH t.height
       let gap := v.baselineSkip.width - deep - th
       let gap := if gap < v.lineSkipLimit then v.lineSkip.width else gap
@@ -756,18 +807,16 @@ def alignRows (at_ : Tok) : M Unit := do
         return (out.push (.kern (col - x) .explicit), col)
       else if base == "gather" then
         let c := cs[0]?.getD (.box 0 0 0 0 #[])
-        -- The gather indent is computed by dividing the free width by two.
-        let x := (z - c.width).tdiv 2
+        let x := left
         let t := tagNodes (x + c.width)
         (#[HNode.kern x .explicit, cellBox c] ++
           (if t.isEmpty then #[HNode.kern (z - x - c.width) .explicit] else t), z)
       else
         -- multline: the content directly in the row
         let c := cs[0]?.getD (.box 0 0 0 0 #[])
-        let gapM : Int := 10 * 65536
-        let x := if i == 0 && rows.size > 1 then gapM
+        let x := if i == 0 && rows.size > 1 then gap
           else if i + 1 == rows.size && rows.size > 1 then
-            z - gapM - c.width - (match tag with | some t => t.width | none => 0)
+            z - gap - c.width - (if below then 0 else tagWidth)
           else half (z - c.width)
         let t := tagNodes (x + c.width)
         (#[HNode.kern x .explicit, c] ++
@@ -835,16 +884,19 @@ def eqnArray (at_ : Tok) (name : String) : M Unit := do
     laid.foldl (init := (0 : Int)) fun m (cs, _) => max m ((cs[k]?.map HNode.width).getD 0)
   let sep : Int := 10 * 65536
   let total := widths.foldl (· + ·) 0 + 2 * sep
-  -- the space on both sides is LaTeX's `\@centering`, `0pt plus 1000pt minus 1000pt`
-  let free := z - total
-  let centering : Glue := { stretch := 65536000, shrink := 65536000 }
-  let setting : GlueSet := { sign := if free ≥ 0 then 1 else 2, order := 0,
+  -- the space on both sides is LaTeX's `\@centering`, `0pt plus 1000pt`; rows that are too wide
+  -- start at the left margin, with the numbers at their right end
+  warnWide total z (String.intercalate " & " (rows[0]?.getD default).cells.toList)
+  let free := max 0 (z - total)
+  let centering : Glue := { stretch := 65536000 }
+  let setting : GlueSet := { sign := 1, order := 0,
                              ratio := ratio32 free.natAbs (2 * 65536000) }
   let sides := glueSizes setting #[centering, centering]
   let left := sides.getD 0 0
   pushV (.penalty v.preDisplayPenalty)
   pushV (.glue v.aboveDisplaySkip 4)
-  let penalty := if (← docSt).packages.contains "amsmath" then 10000 else 100
+  let ams := (← docSt).packages.contains "amsmath"
+  let penalty := if ams then 10000 else 100
   for h : i in [0:laid.size] do
     let (cs, tag) := laid[i]
     let mut content := #[]
@@ -863,8 +915,9 @@ def eqnArray (at_ : Tok) (name : String) : M Unit := do
         x := at_x + c.width
       col := col + w
     if let some t := tag then
-      -- the number is in a box of width 0 at the margin (`\hb@xt@\z@{\hss …}`)
-      let glyphs := match t with | .box _ _ _ _ g => g | t => #[t]
+      -- the number is in a box of width 0 at the margin (`\hb@xt@\z@{\hss …}`), and with amsmath in
+      -- a box of its own
+      let glyphs := match t with | .box _ _ _ _ g => if ams then #[t] else g | t => #[t]
       let margin := left + total + sides.getD 1 0
       content := content.push (.kern (margin - x) .explicit) |>.push
         (.box 0 t.height t.depth 0 (#[.kern (-t.width) .explicit] ++ glyphs))

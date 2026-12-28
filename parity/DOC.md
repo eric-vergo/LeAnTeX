@@ -4,7 +4,7 @@ Written by `lake exe leantex-test --update-doc` (`LeAnTeXTest/DocChecks.lean`). 
 
 | Set | Documents agreeing | Lines at the same place | Of them with a formula (position only) | Within 1 pt | Page breaks confirmed by line text | Matched by count | Undetermined |
 |---|---|---|---|---|---|---|---|
-| reference documents (tuned on) | 115 / 115 | 2230 / 2230 | 221 | 2230 | 32 / 40 | 0 | 8 |
+| reference documents (tuned on) | 119 / 119 | 2482 / 2482 | 340 | 2482 | 34 / 44 | 0 | 10 |
 | fresh documents (written blind) | 10 / 10 | 398 / 398 | 74 | 398 | 8 / 10 | 1 | 1 |
 | first held-out set (written blind) | 18 / 20 | 466 / 469 | 195 | 467 | 3 / 3 | 0 | 0 |
 | second held-out set (written blind) | 10 / 10 | 400 / 400 | 170 | 400 | 5 / 10 | 3 | 2 |
@@ -15,7 +15,7 @@ Formulas the TeX-rule layout refused although the metric files were there, set b
 |---|---|---|---|---|---|---|---|
 | structure | 25 / 25 | 568 / 568 | 10 | 568 | 9 / 11 | 0 | 2 |
 | environments | 24 / 24 | 357 / 357 | 158 | 357 | 0 / 0 | 0 | 0 |
-| combined | 25 / 25 | 395 / 395 | 44 | 395 | 1 / 1 | 0 | 0 |
+| combined | 29 / 29 | 647 / 647 | 163 | 647 | 3 / 5 | 0 | 2 |
 | bibliographies | 4 / 4 | 77 / 77 | 0 | 77 | 1 / 1 | 0 | 0 |
 | colors, images, links and operators | 5 / 5 | 24 / 24 | 8 | 24 | 0 / 0 | 0 | 0 |
 | lists | 5 / 5 | 42 / 42 | 1 | 42 | 0 / 0 | 0 | 0 |
@@ -51,6 +51,10 @@ Formulas the TeX-rule layout refused although the metric files were there, set b
 | description | yes | 5 / 5 |  |
 | description-label | yes | 7 / 7 |  |
 | description-long | yes | 12 / 12 |  |
+| display-starts | yes | 21 / 21 |  |
+| display-wide | yes | 81 / 81 |  |
+| display-wide-amsmath | yes | 91 / 91 |  |
+| display-wide-rows | yes | 59 / 59 |  |
 | emph | yes | 3 / 3 |  |
 | enumerate | yes | 8 / 8 |  |
 | env-item-space | yes | 9 / 9 |  |

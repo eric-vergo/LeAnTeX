@@ -183,8 +183,7 @@ def item (at_ : Tok) : M Unit := do
     made ++ #[csT "hskip" at_] ++ dim l.labelSep ++ #[rb, csT "penalty" at_] ++
     textToks at_ "0 " ++ #[csT "leantex@ignorespaces" at_])
 
-/-- A label in a box `w` wide, flush right. The label is at its natural width when it is wider
-(LaTeX's `\@item` compares the widths). -/
+/-- A label in a box `w` wide, flush right (see `fitLabel` for a wider label). -/
 def labelBox (at_ : Tok) : M Unit := do
   let wTok ← readArg at_
   let label ← readArg at_
@@ -193,7 +192,10 @@ def labelBox (at_ : Tok) : M Unit := do
     csT "leantex@fitlast" at_, Tok.char '{' 1 p] ++ wTok ++ #[Tok.char '}' 2 p])
 
 /-- Set the last box to at least the label width. Optional bibliography labels are flush
-left. A wider label retains its natural width. -/
+left. A wider label retains its natural width.
+
+In `itemize` and `enumerate` the label is in a box of width 0 at the right end of the label width
+(`\hss\llap{…}`). So a wider label sticks out into the left margin. -/
 def fitLabel (at_ : Tok) (left : Bool) : M Unit := do
   let arg ← readArg at_
   let saved := (← get).input
@@ -201,9 +203,15 @@ def fitLabel (at_ : Tok) (left : Bool) : M Unit := do
   let (w, _) ← readDimen at_
   modify fun s => { s with input := saved }
   flushRun
+  let lap := !left && ["itemize", "enumerate"].contains
+    (((← docSt).lists.back?.map (·.env)).getD "")
   match (← get).hlist.back? with
   | some (.box bw h d sh c) =>
-    if bw ≤ w then
+    if lap then
+      let label := HNode.box 0 h d 0 (#[.glue { width := -bw } 0] ++ c)
+      let b := HNode.box w h d sh #[.glue { width := w } 0, label]
+      modify fun s => { s with hlist := s.hlist.pop.push b }
+    else if bw ≤ w then
       let pad := HNode.glue { width := w - bw } 0
       let b := HNode.box w h d sh (if left then c.push pad else #[pad] ++ c)
       modify fun s => { s with hlist := s.hlist.pop.push b }

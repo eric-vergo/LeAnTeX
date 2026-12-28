@@ -53,6 +53,10 @@ corpus/doc/counters.tex
 corpus/doc/description-label.tex
 corpus/doc/description-long.tex
 corpus/doc/description.tex
+corpus/doc/display-starts.tex
+corpus/doc/display-wide-amsmath.tex
+corpus/doc/display-wide-rows.tex
+corpus/doc/display-wide.tex
 corpus/doc/emph.tex
 corpus/doc/enumerate.tex
 corpus/doc/env-item-space.tex
@@ -217,6 +221,10 @@ fixtures/doc/counters.json
 fixtures/doc/description-label.json
 fixtures/doc/description-long.json
 fixtures/doc/description.json
+fixtures/doc/display-starts.json
+fixtures/doc/display-wide-amsmath.json
+fixtures/doc/display-wide-rows.json
+fixtures/doc/display-wide.json
 fixtures/doc/emph.json
 fixtures/doc/enumerate.json
 fixtures/doc/env-item-space.json

@@ -1059,6 +1059,13 @@ def mathFamilies : M (Option LeAnTeX.TeXMath.Families) := do
     return some fs
   | .error _ => return none
 
+/-- TeX's quad of math at the current size: `\fontdimen6` of `\textfont2`. Without the metric
+files, it is the size of the font. -/
+def mathQuad : M Int := do
+  match (← mathFamilies).bind (·.font? 2 0) with
+  | some f => return f.param 6
+  | none => return (← vars).key.size
+
 /-- Keep the expanded tree from the successful layout for the alternative on its first
 chunk. A rejected TeX layout will get a fresh tree in the fallback parser. -/
 private def texFormulaTree (at_ : Tok) (src : String) (display penalties : Bool) :
@@ -1118,11 +1125,11 @@ def texFormula (at_ : Tok) (src : String) (display penalties : Bool) :
 
 /-- A part of a formula drawn as one unbreakable node. The node holds the display list of its
 list, in em of the size, with the record of the formula. `source` is empty for a part after the
-first. -/
+first. The list has its natural width, or the width `to` with its glue set. -/
 def mathChunk (fs : LeAnTeX.TeXMath.Families) (l : Array LeAnTeX.TeXMath.Node) (size : Int)
-    (src : String) (display : Bool) : HNode :=
-  let b := LeAnTeX.TeXMath.hpack l
-  let dl := LeAnTeX.TeXMath.displayListOf fs l size
+    (src : String) (display : Bool) (to : Option Int := none) : HNode :=
+  let b := LeAnTeX.TeXMath.hpack l to
+  let dl := LeAnTeX.TeXMath.displayListOf fs l size to
   let whole : Formula := ⟨0, dl.items.size, 0, 0, dl.width, dl.height, dl.depth, src, display⟩
   .math b.width b.height b.depth { dl with formulas := #[whole] } size
 
@@ -1153,10 +1160,9 @@ private def glyphBoxes : Nat → Bool → Array LeAnTeX.TeXMath.Node → GlueSet
       if vertical then dy := dy + step else dx := dx + step
     return out
 
-/-- Lays out a formula at the current size as one node by the KaTeX-compatible layout (or an
-error). -/
-def katexFormula (at_ : Tok) (src : String) (display : Bool) : M HNode := do
-  let size := (← vars).key.size
+/-- The box tree of a formula by the KaTeX-compatible layout (or an error), and the source for the
+record of the formula. -/
+def katexTree (at_ : Tok) (src : String) (display : Bool) : M (LeAnTeX.Box × String) := do
   let (cfg, _) ← read
   let settings := { cfg.math with
     displayMode := display, macros := cfg.math.macros ++ (← mathMacros) }
@@ -1168,15 +1174,25 @@ def katexFormula (at_ : Tok) (src : String) (display : Bool) : M HNode := do
       | .unsupported w => s!"unsupported in math: {w}"
     failAt at_ s!"formula: {msg}"
   | .ok b =>
-    let dl := DisplayList.ofBox b
     -- Label pieces reparse normalized input for character offsets and definition ranges.
     -- Only preserve this spelling if the parser has no unseen external substitutions.
     let src := if settings.htmlIds && settings.macros.isEmpty then src
       else MathAlternative.spelling src settings (tree.getD #[])
-    let whole : Formula := ⟨0, dl.items.size, 0, 0, dl.width, dl.height, dl.depth, src, display⟩
-    let dl := { dl with formulas := #[whole] }
-    let sc := fun (e : Em) => Em.roundDiv (e.raw * size) Em.unit
-    return .math (sc dl.width) (sc dl.height) (sc dl.depth) dl size
+    return (b, src)
+
+/-- A box tree of the KaTeX-compatible layout as one node at the size `size`. -/
+def katexNode (b : LeAnTeX.Box) (src : String) (display : Bool) (size : Int) : HNode :=
+  let dl := DisplayList.ofBox b
+  let whole : Formula := ⟨0, dl.items.size, 0, 0, dl.width, dl.height, dl.depth, src, display⟩
+  let dl := { dl with formulas := #[whole] }
+  let sc := fun (e : Em) => Em.roundDiv (e.raw * size) Em.unit
+  .math (sc dl.width) (sc dl.height) (sc dl.depth) dl size
+
+/-- Lays out a formula at the current size as one node by the KaTeX-compatible layout (or an
+error). -/
+def katexFormula (at_ : Tok) (src : String) (display : Bool) : M HNode := do
+  let (b, src) ← katexTree at_ src display
+  return katexNode b src display (← vars).key.size
 
 /-- An item with the color `color` if it has none of its own. -/
 def _root_.LeAnTeX.Item.colored (it : Item) (color : Option String) : Item :=
@@ -1211,19 +1227,59 @@ def ruleNode (w h d : Int) : M HNode := do
                             items := #[.rule 0 ⟨-h⟩ ⟨w⟩ ⟨h + d⟩ (some c) none] }
   return .math w h d dl (Em.unit : Int)
 
-/-- Lays out a formula at the current size as one node (or an error). The TeX-rule layout does
-this when it builds the formula. If not, the KaTeX-compatible layout does it. -/
-def formula (at_ : Tok) (src : String) (display : Bool) : M HNode := do
+/-- A formula that is laid out but not packed: what TeX's rule for a display asks about its list,
+and the box of it at a width. -/
+structure LaidOut where
+  /-- The natural width. -/
+  width : Int
+  /-- The shrink of the glue in the list, for each order. -/
+  shrink : Array Int
+  /-- `true` if the list starts with glue. -/
+  startsWithGlue : Bool
+  /-- The formula as one node: at its natural width, or with its glue set for the given width. -/
+  pack : Option Int → M HNode
+
+/-- Lays out a formula at the current size, for one node (or an error). The TeX-rule layout does
+this when it builds the formula. If not, the KaTeX-compatible layout does it. In that layout, the
+glue that shrinks is the medium space of the line of the formula, as in TeX. -/
+def layOut (at_ : Tok) (src : String) (display : Bool) : M LaidOut := do
   let size := (← vars).key.size
   if let some (h, fs, src) ← texFormulaTree at_ src display false then
-    let node ← coloredFormula (mathChunk fs h size src display)
-    if display && (← read).1.probes then
-      let lines := glyphBoxes 400 false h {} 0 0 node.width node.height node.depth
-      let key := s!"{size} {node.width} {node.height} {node.depth} {src}"
-      let row := "MATH " ++ ";".intercalate lines.toList ++ "|" ++ key
-      modify fun s => { s with doc := { s.doc with probes := s.doc.probes.push row } }
-    return node
-  coloredFormula (← katexFormula at_ src display)
+    let startsWithGlue := match h[0]? with
+      | some (LeAnTeX.TeXMath.Node.glue ..) => true
+      | _ => false
+    return {
+      width := (LeAnTeX.TeXMath.hpack h).width
+      shrink := (LeAnTeX.TeXMath.glueTotals h).2
+      startsWithGlue
+      pack := fun to => do
+        let node ← coloredFormula (mathChunk fs h size src display to)
+        if display && (← read).1.probes then
+          let set := match LeAnTeX.TeXMath.hpack h to with
+            | .box _ _ _ _ _ g _ => g
+            | _ => {}
+          let lines := glyphBoxes 400 false h set 0 0 node.width node.height node.depth
+          let key := s!"{size} {node.width} {node.height} {node.depth} {src}"
+          let row := "MATH " ++ ";".intercalate lines.toList ++ "|" ++ key
+          modify fun s => { s with doc := { s.doc with probes := s.doc.probes.push row } }
+        return node }
+  let (b, src) ← katexTree at_ src display
+  let natural := katexNode b src display size
+  let shrink := Em.roundDiv (b.mediumSpace.raw * size) Em.unit
+  return {
+    width := natural.width
+    shrink := #[shrink, 0, 0, 0]
+    startsWithGlue := false
+    pack := fun to => do
+      let some to := to | coloredFormula natural
+      let less := Em.roundDiv ((natural.width - to) * Em.unit) size
+      match katexNode (b.shrinkMediumSpace ⟨less⟩) src display size with
+      | .math _ h d dl size => coloredFormula (.math to h d dl size)
+      | n => return n }
+
+/-- Lays out a formula at the current size as one node at its natural width (or an error). -/
+def formula (at_ : Tok) (src : String) (display : Bool) : M HNode := do
+  (← layOut at_ src display).pack none
 
 /-- An inline formula added to the end of the horizontal list.
 
@@ -1250,24 +1306,28 @@ def inlineFormula (at_ : Tok) (src : String) : M Unit := do
   | none => push (← coloredFormula (← katexFormula at_ src false))
   | some (h, fs, src) =>
     push (.kern 0 .explicit)
+    let chunk := fun (part : Array LeAnTeX.TeXMath.Node) (first : Bool) =>
+      coloredFormula (mathChunk fs part size (if first then src else "") false)
     let mut part : Array LeAnTeX.TeXMath.Node := #[]
     let mut first := true
     for n in h do
       match n with
       | .glue g st =>
         if !part.isEmpty then
-          push (← coloredFormula (mathChunk fs part size (if first then src else "") false)); first := false
+          push (← chunk part first)
+          first := false
           part := #[]
         push (.penalty 10000)
         push (.glue g st)
       | .penalty p =>
         if !part.isEmpty then
-          push (← coloredFormula (mathChunk fs part size (if first then src else "") false)); first := false
+          push (← chunk part first)
+          first := false
           part := #[]
         push (.penalty p)
       | n => part := part.push n
     if !part.isEmpty || first then
-      push (← coloredFormula (mathChunk fs part size (if first then src else "") false))
+      push (← chunk part first)
     push (.kern 0 .explicit)
   modify fun s => { s with sf := 1000 }
 
@@ -1299,10 +1359,17 @@ def half (x : Int) : Int := if x % 2 == 1 || x % 2 == -1 then (x + 1) / 2 else x
 
 /-- Start a paragraph when a display opens a document paragraph. Outside amsmath,
 LaTeX's `\[` starts with a box of width `.6\linewidth` and suppresses the interline glue
-before it. TeX uses the width of this line to choose the display skips. -/
+before it. TeX uses the width of this line to choose the display skips.
+
+After `\item`, TeX is still in vertical mode. Here the paragraph of the item then holds its label
+and a penalty, and nothing else. -/
 def startDisplayParagraph (bracket : Bool) : M Unit := do
+  flushRun
   let s ← get
-  if s.hmode || !s.doc.inDocument then return
+  let atItem := match s.hlist with
+    | #[.box .., .penalty 0] => !s.doc.lists.isEmpty
+    | _ => false
+  if (s.hmode && !atItem) || !s.doc.inDocument then return
   let wide := bracket && !s.doc.packages.contains "amsmath"
   if wide then modify fun s => { s with vPrev := LeAnTeX.Doc.ignoreDepth }
   startParagraph
@@ -1324,59 +1391,81 @@ On the vertical list it is TeX's display (*TeX: The Program* §1199–§1205):
   list, the line width of the list)
 * `\postdisplaypenalty` and the matching skip below.
 
-An equation number `eqno` goes at the right. With `fullWidth` (amsmath's equations), the line
-is the display width, with the formula centered and the number flush right. If not, the
-placement is that of TeX's `\eqno`: the formula moves left when the number will come nearer
-than its own width. -/
+The width of the box is TeX's too (§1201). A formula that fits is at its natural width. If there is
+no room for it, for the number `eqno` and for a quad between them, the glue of the formula shrinks
+to make the room. If the glue cannot shrink that much, the number goes on a line of its own below
+the formula, at the right, and the formula shrinks to the display width. A formula that is still
+wider starts at the left margin and gives a warning.
+
+A number on the line of the formula goes at the right. The formula moves left when the number would
+come nearer than its own width (§1202), and it starts at the left margin when its list starts with
+glue. The equations of amsmath start with an empty atom (`openFirst`), so glue is not first in them.
+`after` is material that follows the formula in its box. -/
 def displayFormula (at_ : Tok) (src : String) (eqno : Option HNode := none)
-    (fullWidth : Bool := false) (after : Array HNode := #[]) : M Unit := do
+    (openFirst : Bool := false) (after : Array HNode := #[]) : M Unit := do
   startDisplayParagraph (at_.isCs "[")
   let wasH := (← get).hmode
   if wasH then endParagraph (display := true)
-  let n ← formula at_ src true
+  let l ← layOut at_ src true
   let v ← vars
+  let z := v.lineWidth.getD v.p.hsize
+  let sh := v.totalLeftMargin
+  let more := listWidth after
+  let natural := l.width + more
+  -- the squeeze of §1201
+  let quad ← mathQuad
+  let q := match eqno with | some b => b.width + quad | none => 0
+  let shrink := l.shrink[0]?.getD 0
+  let infinite := l.shrink.any (· != 0) (start := 1)
+  let beside := eqno.isSome && (natural + q ≤ z || natural - shrink + q ≤ z || infinite)
+  let to := if natural + q ≤ z then none
+    else if beside then some (z - q)
+    else if natural > z then some z
+    else none
+  let excess := if infinite then 0 else natural - shrink - z
+  if to.isSome && excess > 0 then
+    let msg := s!"overfull display by {excess} sp: {(src.trimAscii.toString.take 40)}"
+    modify fun s => { s with warnings := s.warnings.push msg }
+  let n ← l.pack (to.map (· - more))
   let n := if after.isEmpty then n else
     let content := #[n] ++ after
     let (w, _, _, h, d) := measure content
     .box w h d 0 content
-  let (w, h, d) := match n with
-    | .math w h d _ _ | .box w h d _ _ => (w, h, d)
-    | _ => (0, 0, 0)
+  let (w, h, d) := (n.width, n.height, n.depth)
   modify fun s => { s with cursor := s.cursor + 10 * 65536 }
   let y ← stack h d
   let line : Line :=
-    { nodes := #[n], width := w, indent := (v.p.hsize - w) / 2, natural := w,
-      height := h, depth := d, glue := {} }
+    { nodes := #[n], width := w, indent := (v.p.hsize - w) / 2,
+      natural := if excess > 0 then natural else w, height := h, depth := d, glue := {} }
   modify fun s =>
     { s with lines := s.lines.push (line, y), cursor := s.cursor + 10 * 65536, width := v.p.hsize }
   -- the vertical list
-  let z := v.lineWidth.getD v.p.hsize
-  let sh := v.totalLeftMargin
   let preD := (← get).preDisplay
   let pre := if wasH then preD else -1073741823
-  let e := match eqno with | some b => b.width | none => 0
+  -- the place of the formula (§1202)
+  let e := match eqno with | some b => if beside then b.width else 0 | none => 0
   let mut dd := half (z - w)
-  if e > 0 && !fullWidth && dd < 2 * e then dd := half (z - w - e)
+  if e > 0 && dd < 2 * e then dd := if l.startsWithGlue && !openFirst then 0 else half (z - w - e)
   let short := !(dd + sh ≤ pre)
   pushV (.penalty v.preDisplayPenalty)
   pushV (.glue (if short then v.aboveDisplayShortSkip else v.aboveDisplaySkip)
     (if short then 6 else 4))
-  let box : LeAnTeX.Doc.VNode := match eqno with
-    | none => .hbox w h d (sh + dd) #[n] {}
-    | some b =>
-      -- the formula and the number are boxes of their own in the line, as TeX makes them
-      let fb := HNode.box w h d 0 #[n]
-      if fullWidth then
-        let dc := half (z - w)
-        let content := #[HNode.kern dc .explicit, fb, .kern (z - dc - w - e) .explicit, b]
-        .hbox z (max h b.height) (max d b.depth) sh content {}
-      else
-        let content := #[fb, HNode.kern (z - w - e - dd) .explicit, b]
-        .hbox (z - dd) (max h b.height) (max d b.depth) (sh + dd) content {}
-  appendV box
-  pushV (.penalty v.postDisplayPenalty)
-  pushV (.glue (if short then v.belowDisplayShortSkip else v.belowDisplaySkip)
-    (if short then 7 else 5))
+  match eqno, beside with
+  | some b, true =>
+    -- the formula and the number are boxes of their own in the line, as TeX makes them
+    let content := #[HNode.box w h d 0 #[n], .kern (z - w - e - dd) .explicit, b]
+    appendV (.hbox (z - dd) (max h b.height) (max d b.depth) (sh + dd) content {})
+  | _, _ => appendV (.hbox w h d (sh + dd) #[n] {})
+  match eqno, beside with
+  | some b, false =>
+    -- the number on a line of its own (§1205), with no skip below it
+    pushV (.penalty 10000)
+    appendV (.hbox b.width b.height b.depth (sh + z - b.width) #[b] {})
+    pushV (.penalty v.postDisplayPenalty)
+  | _, _ =>
+    pushV (.penalty v.postDisplayPenalty)
+    pushV (.glue (if short then v.belowDisplayShortSkip else v.belowDisplaySkip)
+      (if short then 7 else 5))
   if wasH then
     modify fun s => { s with noIndent := true, afterDisplay := true }
     startParagraph
@@ -1917,9 +2006,9 @@ parameters). -/
 def basicNames : Array String :=
   #[" ", "#", "$", "%", "&", "(", ",", "-", "/", "@", "LaTeX", "TeX", "[", "\\", "_",
     "allowbreak", "break", "def", "enspace", "fontsize", "fussy", "hbox", "hfil", "hfill",
-    "hskip", "hspace", "hss", "indent", "kern", "mbox", "newcommand", "newline", "nobreak", "noindent", "par",
-    "parshape", "penalty", "providecommand", "qquad", "quad", "relax", "renewcommand",
-    "selectfont", "setlength", "sloppy", "vspace", "{", "}"]
+    "hskip", "hspace", "hss", "indent", "kern", "mbox", "newcommand", "newline", "nobreak",
+    "noindent", "par", "parshape", "penalty", "providecommand", "qquad", "quad", "relax",
+    "renewcommand", "selectfont", "setlength", "sloppy", "vspace", "{", "}"]
 
 end Typeset
 

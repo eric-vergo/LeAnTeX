@@ -175,11 +175,16 @@ def itemsOf (fs : Families) : Nat → Bool → Array Node → GlueSet → Int �
 /-- A length in sp as em of a formula of size `size` (sp), rounded. -/
 def emOf (size v : Int) : Em := ⟨Em.roundDiv (v * Em.unit) size⟩
 
-/-- A list (horizontal, at its natural width) as a display list in em of `size`. The display
-list has the items, width, height and depth of the list. -/
-def displayListOf (fs : Families) (l : Array Node) (size : Int) : DisplayList :=
-  let b := hpack l
-  let items := itemsOf fs 400 false l {} 0 0 b.width b.height b.depth
+/-- A horizontal list as a display list in em of `size`. The list has its natural width, or the
+width `to` with its glue set. The display list has the items, width, height and depth of the
+list. -/
+def displayListOf (fs : Families) (l : Array Node) (size : Int) (to : Option Int := none) :
+    DisplayList :=
+  let b := hpack l to
+  let set := match b with
+    | .box _ _ _ _ _ g _ => g
+    | _ => {}
+  let items := itemsOf fs 400 false l set 0 0 b.width b.height b.depth
   let conv := fun (e : Em) => emOf size e.raw
   let items := items.map fun it => match it with
     | .glyph f c x y s e sh col src => .glyph f c (conv x) (conv y) (conv s) e sh col src

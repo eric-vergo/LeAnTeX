@@ -20,6 +20,10 @@ counters
 description
 description-label
 description-long
+display-starts
+display-wide
+display-wide-amsmath
+display-wide-rows
 emph
 enumerate
 env-item-space

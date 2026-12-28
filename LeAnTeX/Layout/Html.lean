@@ -128,6 +128,45 @@ def tightAtomSpacing (left right : String) : Option Nat :=
 def makeNullDelimiter (o : Options) (classes : Array String) : Box :=
   makeSpan (classes ++ #["nulldelimiter"] ++ o.baseSizingClasses)
 
+/-! ### The medium space of a line -/
+
+/-- The medium space of a line of a formula, in em: 4mu in text style (TeX's `\medmuskip`). -/
+def mediumSpaceWidth : Em := Em.ofRatio 4 18
+
+/-- Changes the medium spaces of a line of a formula with `f`, and collects them. The walk goes
+from the box of the formula through the boxes of its bases and the parts of a group. It does not go
+into the boxes of atoms, because glue there is set. `fuel` is the limit of the nesting. -/
+def walkMediumSpaces (f : Em → StateM Em Em) : Nat → Box → StateM Em Box
+  | 0, b => return b
+  | fuel + 1, b => do
+    let children ← b.children.mapM fun c => do
+      if c.classes == #["mspace"] && c.children.isEmpty then
+        let w := match c.style.get? "marginRight" with
+          | some (.em w) => w
+          | _ => 0
+        if w == mediumSpaceWidth then return c.setStyle "marginRight" (← f w) else return c
+      else if isPartialGroup c || c.hasClass "katex" || c.hasClass "katex-html" ||
+          c.hasClass "katex-base" then walkMediumSpaces f fuel c
+      else return c
+    return { b with children }
+
+/-- The sum of the medium spaces on the line of a formula. This is the length that the line can
+shrink by: the shrink of TeX's `\medmuskip` is its width, and the other spaces do not shrink. -/
+def Box.mediumSpace (b : Box) : Em :=
+  ((walkMediumSpaces (fun w => do modify (· + w); return w) (1 <<< 16) b).run 0).2
+
+/-- The box of a formula with the medium spaces of its line made narrower by `less` together, or by
+all of their width when `less` is more than that. The running total is rounded, as TeX rounds the
+glue of a box. -/
+def Box.shrinkMediumSpace (b : Box) (less : Em) : Box :=
+  let all := b.mediumSpace
+  let less := min less all
+  let part := fun (x : Em) => Em.roundDiv (x.raw * less.raw) all.raw
+  ((walkMediumSpaces (fun w => do
+    let before ← get
+    set (before + w)
+    return ⟨w.raw - (part (before + w) - part before)⟩) (1 <<< 16) b).run 0).1
+
 /-! ### The spacing walk -/
 
 /-- A box that the spacing walk visits: its path through partial groups, its classes, and if

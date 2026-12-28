@@ -100,7 +100,14 @@ character of text and formulas that no font has.
   footnotes, floats, `\vspace`) after that line, as TeX moves it.
   When a display opens a paragraph, the empty line before it sets the starting depth and
   the display skips. Outside amsmath, `\[` starts this line with a box that is 60 percent
-  of the line width. Text after the display continues without a paragraph indent.
+  of the line width. This is also so for a display directly after `\item`. Text after the
+  display continues without a paragraph indent.
+  A display that is about as wide as the line follows TeX's rules (*TeX: The Program*,
+  §1199–§1205). The glue of the formula shrinks to make room for the formula, its number and
+  a space of one quad. If it cannot shrink that much, the number goes below the formula, at the
+  right. A formula wider than the line shrinks to the line. If that is not enough, the formula
+  starts at the left margin, and the warning `overfull display by N sp` tells how far it goes
+  over the right margin.
   In verse, `\\` cancels the paragraph skip, including its stretch and shrink.
 * **The page builder** (`LeAnTeX.Doc.PageBuilder`) is TeX's (*TeX: The Program* §980–§1028):
   breakpoints, the cost from badness, penalties and insertion penalties, `\topskip`, `\maxdepth`,
@@ -281,6 +288,9 @@ the semicolon, the regression document written for it:
   `tabular-multi`, `hyphen-hard`; `tabular-sloppy`, `hyphen-strut`.
 * amsmath's `align`, `gather` and `multline` as amsmath builds them (below): `align`,
   `align-rows`, `align-pairs`.
+* Displays from a little narrower to much wider than the line, with and without a number:
+  `display-wide`, `display-wide-amsmath`; `display-wide-rows` for the rows of alignments.
+* Displays directly after `\item` and at the start of `center` and `quote`: `display-starts`.
 * The comparison itself reads the recorded footnote symbol, LuaTeX's numbering of glue orders
   and its rule nodes as LuaTeX writes them: `title-thanks`, `footnotes`.
 
@@ -331,7 +341,9 @@ stay aligned. `eqnarray` is LaTeX's: three columns with `\arraycolsep` on both s
 `gather` centres each row; `multline`
 sets its first row flush left and its last flush right, `\multlinegap` from the margins.
 Every row of a numbered environment steps `equation` unless it has `\notag` or `\nonumber`
-(`multline` numbers its last row); a row's `\label` records its number; the number goes flush
+(`multline` numbers its last row). When a number has no room beside its row, it goes on a line of
+its own below the row, as amsmath's `\place@tag` puts it. A row that is wider than the line gives
+the warning `overfull display by N sp`. A row's `\label` records its number; the number goes flush
 right; a row's `\tag{x}` (`\tag*{x}`) is its number instead, set as `(x)` (`x`), and in an
 `equation` amsmath's step of the counter is taken back. The cells are laid out by the math
 layout. Not modelled: `split`.

@@ -2,7 +2,7 @@
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
-import LeAnTeX
+import LeAnTeXTest.MathBoxChecks
 
 /-!
 # Rules of documents that have no page to compare
@@ -49,8 +49,9 @@ def slowReferences (lines : Nat) : String :=
     String.join (List.replicate lines "y\n\n") ++
     "\n\n".intercalate ((List.range 7).map fun k => s!"z\\label\{L{k}}") ++ "\n\n"
 
-/-- The checks. `fonts` are the fonts of the pages. -/
-def checks (fonts : Fonts) : Array (String × Bool) :=
+/-- The checks. `fonts` are the fonts of the pages, and `tfms` are the metric files with which the
+TeX-rule layout sets the formulas. Without them, the KaTeX-compatible layout sets them. -/
+def checks (fonts : Fonts) (tfms : Std.HashMap String TeXMath.Tfm) : Array (String × Bool) :=
   let cfg : Text.Settings := { images := fun p => if p == "wide.png" then some widePng else none }
   let run := fun (src : String) (passes : Nat) => typesetDocument src fonts.resolver cfg passes
   let warnings := fun (body : String) =>
@@ -73,6 +74,19 @@ def checks (fonts : Fonts) : Array (String × Bool) :=
     (items ("\\includegraphics[" ++ options ++ "]{wide.png}")).findSome? fun
       | .image _ _ _ _ w h => some (w.raw.toNat, h.raw.toNat)
       | _ => none
+  -- a statement about the glyphs `(character, x, y, color)` and the warnings of a document, in
+  -- the two layouts of formulas
+  let inBoth := fun (body : String)
+      (holds : Array (Char × Int × Int × Option String) → Array String → Bool) =>
+    [{}, tfms].all fun t =>
+      match typesetDocument (article body) fonts.resolver { cfg with mathTfms := t } with
+      | .ok r => holds (r.pages.flatMap fun p =>
+          (pageDisplayList r.fonts p).items.filterMap fun
+            | .glyph _ c x y _ _ _ col _ => some (c, x.raw, y.raw, col)
+            | _ => none) r.warnings
+      | .error _ => false
+  let left : Int := 8799518
+  let right := left + 345 * 65536
   let slow := slowReferences 30
   let deep := String.join (List.replicate 70 "\\mbox{") ++ "LOST" ++
     String.join (List.replicate 70 "}")
@@ -156,6 +170,37 @@ def checks (fonts : Fonts) : Array (String × Bool) :=
         (Color.ofModel? "gray" "0").map (·.toHex) == some "#000000" &&
         (Color.ofModel? "rgb" "1,2,0").isNone && (Color.ofModel? "HTML" "FF80").isNone),
     ("colors: an undefined color is an error", isError "\\textcolor{nocolor}{a}"),
+    ("displays: a formula a little wider than the line shrinks to the line, without a warning",
+      inBoth "\\[a\\hspace{325pt}+b\\]" fun gs ws => ws.isEmpty && (match gs[0]?, gs[2]? with
+        | some (_, a, _), some (_, b, _) => a == left && (b + 281258 - right).natAbs < 1000
+        | _, _ => false)),
+    ("displays: a number that has no room is below the formula, at the right",
+      ["", "\\usepackage{amsmath}"].all fun package =>
+        [{}, tfms].all fun t =>
+          match typesetDocument ("\\documentclass{article}" ++ package ++ "\\begin{document}\
+              \\begin{equation}a\\hspace{325pt}+b\\end{equation}\\end{document}") fonts.resolver
+              { cfg with mathTfms := t } with
+          | .ok r =>
+            let gs := (r.pages.flatMap fun p => (pageDisplayList r.fonts p).items).filterMap fun
+              | .glyph _ _ x y .. => some (x.raw, y.raw)
+              | _ => none
+            r.warnings.isEmpty && (match gs[0]?, gs[2]?, gs[3]? with
+              | some (a, _), some (b, y), some (n, y') =>
+                a == left && b < right && left < n && n < right && y + 6 * 65536 < y'
+              | _, _, _ => false)
+          | .error _ => false),
+    ("displays: a formula that cannot shrink to the line starts at the left margin and is told",
+      inBoth "\\[a\\hspace{340pt}+b\\]" fun gs ws =>
+        ws.any (has · "overfull display by") && gs[0]?.any (·.2.1 == left)),
+    ("displays: a row of an alignment that is too wide is told",
+      ["align", "gather", "multline", "eqnarray"].all fun env =>
+        inBoth ("\\begin{" ++ env ++ "}a\\hspace{360pt}+b\\end{" ++ env ++ "}") fun _ ws =>
+          ws.any (has · "overfull display by")),
+    ("lists: a label wider than its place sticks out to the left",
+      inBoth "\\begin{itemize}\\item[A long label] x\\end{itemize}" fun gs _ =>
+        match gs[0]?, gs.find? (·.1 == 'x') with
+        | some (_, a, _), some (_, x, _) => a < left && x == left + 25 * 65536
+        | _, _ => false),
     ("counters: a counter within itself is an error",
       isError "\\numberwithin{section}{section}" &&
         isError "\\numberwithin{equation}{section}\\numberwithin{section}{equation}"),
@@ -242,7 +287,7 @@ def commandLists (fonts : Fonts) : IO (Array (String × Bool)) := do
 
 /-- Runs the checks. The result is the names of those that do not hold. -/
 def run (fonts : Fonts) : IO (Array String) := do
-  let cs := checks fonts ++ (← commandLists fonts)
+  let cs := checks fonts (← MathBoxChecks.mathTfms) ++ (← commandLists fonts)
   let bad := cs.filter (!·.2)
   IO.println s!"  rules of documents: {cs.size - bad.size} of {cs.size} hold"
   return bad.map (s!"document rule: " ++ ·.1)
