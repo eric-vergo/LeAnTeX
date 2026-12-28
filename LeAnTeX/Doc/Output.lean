@@ -78,7 +78,8 @@ structure Page where
   /-- The anchors on the page. -/
   anchors : Array String := #[]
   /-- The uses of the page counter on the page: the key of each anchor (`PageOp.read`) and the
-  value of the counter there. -/
+  value of the counter there. Also a mark for each float on the page that the next pass must know
+  (`movedFloatKey`). -/
   numbers : Array (String × Int) := #[]
   deriving Inhabited
 

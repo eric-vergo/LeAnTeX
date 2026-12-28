@@ -62,6 +62,7 @@ corpus/doc/enumerate.tex
 corpus/doc/env-item-space.tex
 corpus/doc/eqnarray.tex
 corpus/doc/equation.tex
+corpus/doc/float-after-heading.tex
 corpus/doc/float-bottom.tex
 corpus/doc/float-default.tex
 corpus/doc/float-deferred.tex
@@ -70,6 +71,7 @@ corpus/doc/float-here.tex
 corpus/doc/float-page.tex
 corpus/doc/float-pagedepth.tex
 corpus/doc/float-top.tex
+corpus/doc/float-types.tex
 corpus/doc/flush-declarations.tex
 corpus/doc/footnote-club.tex
 corpus/doc/footnotes-number.tex
@@ -230,6 +232,7 @@ fixtures/doc/enumerate.json
 fixtures/doc/env-item-space.json
 fixtures/doc/eqnarray.json
 fixtures/doc/equation.json
+fixtures/doc/float-after-heading.json
 fixtures/doc/float-bottom.json
 fixtures/doc/float-default.json
 fixtures/doc/float-deferred.json
@@ -238,6 +241,7 @@ fixtures/doc/float-here.json
 fixtures/doc/float-page.json
 fixtures/doc/float-pagedepth.json
 fixtures/doc/float-top.json
+fixtures/doc/float-types.json
 fixtures/doc/flush-declarations.json
 fixtures/doc/footnote-club.json
 fixtures/doc/footnotes-number.json

@@ -123,7 +123,9 @@ character of text and formulas that no font has.
   `\@tryfcolumn`, `\@doclearpage`): here (`h`, when the page has room for it with `\intextsep`),
   top (`t`, within `topnumber` and `\topfraction`), bottom (`b`, within `bottomnumber` and
   `\bottomfraction`), with `\textfraction` of text left and `totalnumber` floats at most; else
-  deferred, a later float of the same type behind an earlier one; at each new page a page of
+  deferred, a later float of the same type behind an earlier one (no float goes to the top of a
+  page that has one of its type in the text or at the bottom); a float with `h` only permits `t` too
+  when it is deferred; at each new page a page of
   floats when the deferred ones fill `\floatpagefraction`, then the deferred floats at its top
   or bottom; `\clearpage` and the document's end put out every deferred float. Not implemented:
   `!` (accepted, ignored), `H`, two-column floats, `\suppressfloats`, `\FloatBarrier`.
@@ -261,11 +263,13 @@ the semicolon, the regression document written for it:
 
 * Floats: LaTeX's output routine leaves `\penalty\interlinepenalty` (10000 right after a
   heading) and `\penalty10000` where a float was given; a here float given between paragraphs
-  is followed by `\vskip-\parskip`; a page with bottom floats ends without the page-depth
-  correction of `\newpage`; a float in a paragraph after a space ends as `\@Esphack`
+  is followed by `\vskip-\parskip`; a float set here directly after a heading ends the state after
+  the heading, so the next paragraph is indented (the paragraph after a float that moves elsewhere is
+  not; the next pass knows it); a page with bottom floats has a `\maxdepth` of 0, and ends without
+  the page-depth correction of `\newpage`; a float in a paragraph after a space ends as `\@Esphack`
   (`\nobreak\hskip\z@skip`, spaces after it ignored); floats waiting for a page that no text
   reached go on a page of floats at `\clearpage`. `float-bottom`; `float-deferred`,
-  `float-here-vertical`, `float-pagedepth`.
+  `float-here-vertical`, `float-pagedepth`, `float-after-heading`, `float-types`.
 * Vertical material made among the glue a line break removes goes with the line before (as
   LuaTeX moves a `\vadjust`), and images are sized as graphicx computes it (`\Gscale@div`, the
   LuaTeX driver's natural size in big points): `article` (its `[ht]` table); `image-scale`.

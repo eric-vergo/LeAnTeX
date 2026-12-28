@@ -29,6 +29,7 @@ enumerate
 env-item-space
 eqnarray
 equation
+float-after-heading
 float-bottom
 float-default
 float-deferred
@@ -37,6 +38,7 @@ float-here-vertical
 float-page
 float-pagedepth
 float-top
+float-types
 flush-declarations
 footnote-club
 footnotes

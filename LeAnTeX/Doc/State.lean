@@ -144,7 +144,15 @@ structure FloatItem where
   unskip : Option Glue := none
   /-- `true` if the float began in a paragraph directly after a space. -/
   spaceBefore : Bool := false
+  /-- `true` if the float is directly after a heading and can be set here. If it is set here, the
+  next paragraph is not the first one after the heading for LaTeX (`\@addtocurcol` ends
+  `\@nobreak`), so it has its indentation. -/
+  endsHeading : Bool := false
   deriving Inhabited
+
+/-- The key of `DocState.refs` that tells that the float `idx` (`FloatItem.endsHeading`) was not set
+here in the previous pass. -/
+def movedFloatKey (idx : Nat) : String := VNode.silentPrefix.toString ++ "moved" ++ toString idx
 
 /-- An open `proof` of `amsthm`. -/
 structure OpenProof where

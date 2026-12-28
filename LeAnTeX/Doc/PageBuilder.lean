@@ -108,6 +108,11 @@ structure FloatSpec where
   unskip : Option Glue := none
   deriving Inhabited
 
+/-- The float after it was not set where it was given: a float that permits only `h` then permits
+`t` too (LaTeX's "`h' float specifier changed to `ht'"). -/
+def FloatSpec.whenDeferred (f : FloatSpec) : FloatSpec :=
+  { f with top := f.top || f.here && !f.bottom && !f.page }
+
 /-- The height that a float takes (the height and depth of its box). -/
 def FloatSpec.size (f : FloatSpec) : Int := f.box.height + f.box.depth
 
@@ -158,6 +163,8 @@ structure FloatSt where
   textFloatsHeight : Int := 0
   /-- The top floats. -/
   top : Array Nat := #[]
+  /-- The floats set here, in the text (LaTeX's `\@midlist`). -/
+  mid : Array Nat := #[]
   /-- The bottom floats. -/
   bot : Array Nat := #[]
   /-- The deferred floats, in order. -/
@@ -377,7 +384,9 @@ def peek2 (b : Builder) : Option VNode := b.contrib[b.contrib.size - 2]?
 
 /-- Starts the specifications of a page (TeX's `freeze_page_specs`). -/
 def freeze (b : Builder) (p : PageParams) : Builder :=
-  { b with started := true, goal := b.vsize, maxDepth := p.maxDepth, hs := {},
+  { b with started := true, goal := b.vsize, hs := {},
+           -- LaTeX's `\@addtobot` sets `\maxdepth` to 0
+           maxDepth := if b.fl.bot.isEmpty then p.maxDepth else 0,
            least := awfulBad, best := none }
 
 /-- Takes the next contribution onto the page, with the depth limit (TeX's `contribute`). -/
@@ -467,7 +476,7 @@ def Builder.startPage (b : Builder) (p : PageParams) (deferred : Array Nat) : Bu
       botRoom := fracOf fp.bottomFraction p.vsize, topNum := fp.topNumber,
       botNum := fp.bottomNumber, colNum := fp.totalNumber }
   for i in deferred do
-    let some f := p.floats[i]? | continue
+    let some f := (p.floats[i]?).map FloatSpec.whenDeferred | continue
     let req := fracOf fp.textFraction p.vsize + f.size
     let blocked := fl.deferred.any fun j => (p.floats[j]?.map FloatSpec.kind) == some f.kind
     if fl.colRoom > req && fl.colNum > 0 && !blocked then
@@ -478,13 +487,16 @@ def Builder.startPage (b : Builder) (p : PageParams) (deferred : Array Nat) : Bu
   return { b with fl, vsize := fl.colRoom }
 where
   /-- A float at the top or the bottom of the page, if it is permitted there and fits (LaTeX's
-  `\@addtotoporbot`). The result is the new float records. -/
+  `\@addtotoporbot`). A float does not go to the top if a float of its type is in the text or at
+  the bottom of the page. The result is the new float records. -/
   topOrBottom (p : PageParams) (fl : FloatSt) (f : FloatSpec) (i : Nat) (req : Int) :
       Option FloatSt :=
     let fp := p.fp
     let tsep := if fl.top.isEmpty then fp.textFloatSep.width else fp.floatSep.width
     let bsep := if fl.bot.isEmpty then fp.textFloatSep.width else fp.floatSep.width
-    if f.top && fl.topNum > 0 && f.size ≤ fl.topRoom && fl.colRoom ≥ req + tsep then
+    let sameKind := fun (j : Nat) => (p.floats[j]?.map FloatSpec.kind) == some f.kind
+    if f.top && fl.topNum > 0 && f.size ≤ fl.topRoom && fl.colRoom ≥ req + tsep &&
+        !(fl.mid ++ fl.bot).any sameKind then
       some { fl with top := fl.top.push i, topNum := fl.topNum - 1, colNum := fl.colNum - 1,
                      topRoom := fl.topRoom - f.size - fp.floatSep.width,
                      colRoom := fl.colRoom - f.size - tsep }
@@ -516,9 +528,10 @@ where
 /-- A float found on the page (LaTeX's `\@addtocurcol`). The float is set here (with
 `\intextsep` above and below) when `h` permits it and the page has room. If not, the float goes
 at the top or bottom of the page. If neither is possible, the float is deferred. A float of a
-type that has deferred floats is also deferred. When the room of the page changes, the page so
-far goes back to the contributions. There, it is built again with the new goal, as LaTeX's
-output routine gives it back. -/
+type that has deferred floats is also deferred, and a float of a type that has floats at the
+bottom of the page can go only to the bottom. When the room of the page changes, the page so far
+goes back to the contributions. There, it is built again with the new goal, as LaTeX's output
+routine gives it back. -/
 def Builder.placeFloat (b : Builder) (p : PageParams) (i : Nat) : Builder := Id.run do
   let fp := p.fp
   let b := { b with contrib := b.contrib.pop }
@@ -526,13 +539,14 @@ def Builder.placeFloat (b : Builder) (p : PageParams) (i : Nat) : Builder := Id.
   let fl := b.fl
   let textMin := fracOf fp.textFraction p.vsize + fl.textFloatsHeight
   let req := max b.hs.total textMin + f.size
-  let blocked := fl.deferred.any fun j => (p.floats[j]?.map FloatSpec.kind) == some f.kind
+  let sameKind := fun (j : Nat) => (p.floats[j]?.map FloatSpec.kind) == some f.kind
+  let blocked := fl.deferred.any sameKind
   let restart := fun (b : Builder) (fl : FloatSt) (here : Array VNode) =>
     ({ contrib := b.contrib ++ here.reverse ++ b.page.reverse, pages := b.pages, fl,
        vsize := fl.colRoom } : Builder)
   if fl.colRoom > req && fl.colNum > 0 && !blocked then
-    if f.here && fl.colRoom > req + fp.inTextSep.width then
-      let fl := { fl with colNum := fl.colNum - 1,
+    if f.here && fl.colRoom > req + fp.inTextSep.width && !fl.bot.any sameKind then
+      let fl := { fl with colNum := fl.colNum - 1, mid := fl.mid.push i,
                           textFloatsHeight := fl.textFloatsHeight + f.size +
                             2 * fp.inTextSep.width }
       let back := match f.unskip with

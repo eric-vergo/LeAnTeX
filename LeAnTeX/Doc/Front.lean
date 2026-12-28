@@ -365,6 +365,8 @@ def makePages (vlist : Array VNode) : Typeset.M (Array Page) := do
     -- what the source says about this page, in order
     let mut only : Option String := none
     let mut numbers := #[]
+    for i in o.top ++ o.bottom ++ o.floatPage do
+      if (d.floats[i]?).any (·.endsHeading) then numbers := numbers.push (movedFloatKey i, 1)
     for a in anchors do
       match d.pageOps[a]? with
       | some (.set v) => number := v

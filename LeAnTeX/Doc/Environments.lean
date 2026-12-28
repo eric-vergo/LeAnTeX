@@ -344,7 +344,14 @@ def closeGroup (at_ : Tok) : M Unit := do
             (strutDepth v.baselineSkip.width) 20000)
         | .float idx =>
           let box := vpack content
-          modifyDoc fun d => { d with floats := d.floats.modify idx fun f => { f with box } }
+          let s ← get
+          let endsHeading := !s.hmode && s.doc.noBreak &&
+            (s.doc.floats[idx]?).any (·.placement.contains 'h')
+          modifyDoc fun d => { d with floats := d.floats.modify idx fun f =>
+                                { f with box, endsHeading } }
+          -- the first pass takes it that the float is set here
+          if endsHeading && !s.doc.refs.contains (movedFloatKey idx) then
+            modifyDoc fun d => { d with noBreak := false, afterHeading := false }
           adjustV (.float idx)
         | .intertext =>
           modifyDoc fun d => { d with aligns := d.aligns.modify (d.aligns.size - 1) fun a =>
