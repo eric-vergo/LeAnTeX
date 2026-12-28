@@ -65,11 +65,7 @@ def beginFloat (at_ : Tok) (kind : String) : M Unit := do
   let penalty := if vertical && (← docSt).noBreak then 10000 else v.interlinePenalty
   let unskip := if vertical then some v.parSkip else none
   -- LaTeX's `\@bsphack`: whether a space came before the float in the paragraph
-  flushRun
-  let afterGlue := match (← get).hlist.back? with
-    | some (.glue ..) => true
-    | _ => false
-  let spaceBefore := !vertical && afterGlue
+  let spaceBefore ← afterSpace
   let item : FloatItem := { kind, placement, penalty, unskip, spaceBefore }
   modifyDoc fun d => { d with floats := d.floats.push item }
   openFrame (.float idx)
@@ -274,6 +270,7 @@ private def footnoteText (at_ : Tok) (mark : String) (body : Array Tok) : M Unit
   openFrame .footnote
   plainFont "footnotesize"
   parboxRestore cp.textWidth
+  noteFormulaSize
   modifyVars fun v =>
     { v with currentLabel := mark, clubPenalty := club, interlinePenalty := 100 }
   let p := at_.pos
@@ -360,7 +357,8 @@ def closeGroup (at_ : Tok) : M Unit := do
           adjustV (.float idx)
         | .intertext =>
           modifyDoc fun d => { d with aligns := d.aligns.modify (d.aligns.size - 1) fun a =>
-                                      { a with texts := a.texts.push content } }
+                                      { a with texts := a.texts.push content,
+                                               strutSkips := a.strutSkips.push a.strutSkip } }
         | .qedSymbol =>
           let line := content.findSome? fun n => match n with
             | .hbox _ _ _ _ nodes _ => nodes.find? (fun n => n matches .box ..)
@@ -383,10 +381,8 @@ def endEnvGroup (at_ : Tok) : M Unit := do
     -- and the spaces after it ignored
     if ["figure", "table", "figure*", "table*"].contains e.name then
       if let some f := (← docSt).floats.back? then
-        if f.spaceBefore && (← get).hmode then
-          push (.penalty 10000)
-          push (.glue {} 0)
-          inject at_ #[csT "leantex@ignorespaces" at_]
+        if f.spaceBefore then esphack true
+        else if (← get).hmode then push adjustMark
 
 /-- `\leantexprobe{label}` (with `Settings.probes`): records the list parameters that apply
 now. The form is the same as the form in which `tools/doc-reference/probe.tex` writes the
@@ -414,7 +410,7 @@ packages `color` and `xcolor` define these commands. -/
 def readColor (at_ : Tok) : M String := do
   let d ← docSt
   if !(d.packages.contains "color" || d.packages.contains "xcolor") then
-    failAt at_ needsColorPackage
+    failAt at_ "Colors need \\usepackage{xcolor} or \\usepackage{color}"
   let model ← readOptional?
   let value ← readWord at_
   let c := match model.map fun m => (tokText m).trimAscii.toString with
@@ -782,10 +778,11 @@ def docCommand (t : Tok) (name : String) : M Bool := do
   | "pagebreak" =>
     let n ← readPriority t
     if (← get).hmode then
+      let space ← afterSpace
       adjustV (.penalty (-(breakPenalty n)))
+      esphack space
     else
-      endParagraph
-      addPenaltyAlways (-(breakPenalty n))
+      pushV (.penalty (-(breakPenalty n)))
   | "linebreak" | "nolinebreak" =>
     -- LaTeX's `\@no@lnbk`: the last glue taken off, the penalty, the glue put back after it
     -- and the spaces that follow ignored; an error between paragraphs
@@ -803,10 +800,12 @@ def docCommand (t : Tok) (name : String) : M Bool := do
       inject t #[csT "leantex@ignorespaces" t]
   | "nopagebreak" =>
     let n ← readPriority t
-    if (← get).hmode then adjustV (.penalty (breakPenalty n))
+    if (← get).hmode then
+      let space ← afterSpace
+      adjustV (.penalty (breakPenalty n))
+      esphack space
     else
-      endParagraph
-      addPenaltyAlways (breakPenalty n)
+      pushV (.penalty (breakPenalty n))
   | "vfill" =>
     endParagraph
     pushV (.glue { stretch := 65536, stretchOrder := 2 } 0)
@@ -864,14 +863,5 @@ where
     match txt.trimAscii.toString.toInt? with
     | some v => return v
     | none => failAt at_ s!"Missing number (got '{txt}')"
-  /-- LaTeX's `\pagebreak` and `\nopagebreak` in vertical mode: the penalty, moved before a
-  final skip. -/
-  addPenaltyAlways (p : Int) : M Unit := do
-    let ls ← lastSkip
-    if ls.width == 0 then pushV (.penalty p)
-    else
-      pushV (.glue (negGlue ls) 0)
-      pushV (.penalty p)
-      pushV (.glue ls 0)
 
 end LeAnTeX.Text.Typeset

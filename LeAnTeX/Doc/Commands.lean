@@ -289,10 +289,6 @@ def label (at_ : Tok) : M Unit := do
   -- label still leaves TeX in vertical mode (LaTeX's `@inlabel`): the paragraph here holds no
   -- more than that label, and the penalties go before its `\parskip`.
   let s ← get
-  -- With a skip before a label, LaTeX ignores the spaces after the label.
-  if s.hmode && s.run.isEmpty then
-    if let some (.glue g _) := s.hlist.back? then
-      if g.width > 0 then inject at_ #[csT "leantex@ignorespaces" at_]
   let nb := #[VNode.penalty 10000, VNode.penalty 10000]
   if !s.hmode && d.noBreak then
     for n in nb do pushV n
@@ -304,6 +300,7 @@ def label (at_ : Tok) : M Unit := do
     | some (.glue g 3) =>
       set { s with vlist := s.vlist.pop ++ nb |>.push (.glue g 3) }
     | _ => pure ()
+  esphack (← afterSpace)
 
 /-- The answer of the previous pass for a key: its text (`page` false) or page. If there is no
 answer, or if the label is on no page, the result is `??`, with a warning. -/
@@ -538,7 +535,8 @@ def afterHeading (at_ : Tok) : M Unit := do
 group and a quad of space after the heading. -/
 def runIn (at_ : Tok) : M Unit := do
   let body ← readArg at_
-  modifyDoc fun d => { d with noBreak := false }
+  -- no break after the first line, as after the other headings (LaTeX's `\@xsect`)
+  modifyDoc fun d => { d with noBreak := true }
   modify fun s => { s with noIndent := true }
   let p := at_.pos
   inject at_ (#[csT "leantex@startpar" at_, Tok.char '{' 1 p] ++ body ++

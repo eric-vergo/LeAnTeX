@@ -183,6 +183,13 @@ structure OpenAlign where
   pairs : Option Nat := none
   /-- The vertical lists of the `\intertext`s set so far, in order. -/
   texts : Array (Array VNode) := #[]
+  /-- The `\baselineskip` at the start. -/
+  skip : Int := 0
+  /-- The `\baselineskip` that amsmath's strut for the rows is made from. A formula of another size
+  in an `\intertext`, also the number of a footnote, changes it for all that follows. -/
+  strutSkip : Int := 0
+  /-- `strutSkip` after each of the texts. -/
+  strutSkips : Array Int := #[]
   deriving Inhabited
 
 /-- A line of the table of contents. It has the level (1 section … 5 subparagraph) and the

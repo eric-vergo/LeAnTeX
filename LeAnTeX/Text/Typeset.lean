@@ -906,6 +906,42 @@ def adjustV (n : LeAnTeX.Doc.VNode) : M Unit := do
     modify fun s => { s with adjust := s.adjust.push (i, n) }
   else pushV n
 
+/-- The place of vertical material in a horizontal list, where the list must have a node: it takes
+no room, but TeX does not discard it after a line break. -/
+def adjustMark : HNode := .box 0 0 0 0 #[.penalty 0]
+
+/-- `true` for `adjustMark`. -/
+def isAdjustMark : HNode → Bool
+  | .box 0 0 0 0 #[.penalty 0] => true
+  | _ => false
+
+/-- `true` if a paragraph is open and a space is the last thing in it. -/
+def afterSpace : M Bool := do
+  flushRun
+  let s ← get
+  return s.hmode && s.hlist.back?.any fun n => match n with
+    | .glue g _ => g.width > 0
+    | _ => false
+
+/-- The end of a command that leaves only vertical material in a paragraph (LaTeX's
+`\@esphack`). If a space came before it (`spaceBefore`), `\nobreak\hskip0pt` follows and the spaces
+after it are ignored. -/
+def esphack (spaceBefore : Bool) : M Unit := do
+  if spaceBefore && (← get).hmode then
+    push adjustMark
+    push (.penalty 10000)
+    push (.glue {} 0)
+    if let some t ← nextNonSpace? then unread #[t]
+
+/-- A formula of the current size in an `\intertext`: amsmath makes the strut of the rows anew when
+the size is not the size of the alignment. -/
+def noteFormulaSize : M Unit := do
+  let skip := (← vars).baselineSkip.width
+  if let some a := (← get).doc.aligns.back? then
+    if skip != a.skip then
+      modify fun s => { s with doc := { s.doc with
+        aligns := s.doc.aligns.pop.push { a with strutSkip := skip } } }
+
 /-- Starts a paragraph (in vertical mode), with its indentation if `\noindent` did not stop it.
 This is TeX's `new_graf`, with `\parskip` glue first (in a nested list, only when the list is
 not empty). After a heading (LaTeX's `\@afterheading`), there is no indentation and no break
@@ -937,6 +973,7 @@ def preDisplaySize (l : Line) (em : Int) : Int := Id.run do
   let mut v := l.indent + 2 * em
   let mut w : Int := -1073741823
   for n in l.nodes do
+    if isAdjustMark n then continue
     match n with
     | .glyph .. | .box .. | .rule .. | .math .. =>
       v := v + n.width
@@ -1039,8 +1076,10 @@ paragraph, it is added after the line that it is in. This is how LaTeX's `\vspac
 `\vskip` glue followed by zero glue, through `\vadjust` in a paragraph. -/
 def vspace (g : Glue) : M Unit := do
   if (← get).hmode then
+    let space ← afterSpace
     adjustV (.glue g 0)
     adjustV (.glue {} 0)
+    esphack space
   else
     modify fun s => { s with cursor := s.cursor + g.width }
     pushV (.glue g 0)
@@ -1221,9 +1260,6 @@ def _root_.LeAnTeX.Item.colored (it : Item) (color : Option String) : Item :=
   | .path d vb par x y w h clip col src => .path d vb par x y w h clip (col <|> color) src
   | it => it
 
-/-- The error for a color in a document without a package for colors. -/
-def needsColorPackage : String := "Colors need \\usepackage{xcolor} or \\usepackage{color}"
-
 /-- The color of an item. -/
 def _root_.LeAnTeX.Item.color? : Item → Option String
   | .glyph _ _ _ _ _ _ _ col _ | .rule _ _ _ _ col _ | .path _ _ _ _ _ _ _ _ col _ => col
@@ -1240,11 +1276,11 @@ def coloredFormula (at_ : Tok) (n : HNode) : M HNode := do
   let value := fun (c : String) =>
     if !named || c.startsWith "#" then c
     else ((LeAnTeX.Doc.Color.eval? doc.colors c).map (·.toHex)).getD c
-  -- the same errors as in text
+  -- the same error as in text
   for it in dl.items do
     if let some c := it.color? then
-      if !named && doc.documentMode then failAt at_ needsColorPackage
-      if named && !(value c).startsWith "#" then failAt at_ s!"Undefined color '{c}'"
+      if !c.startsWith "#" && (LeAnTeX.Doc.Color.eval? doc.colors c).isNone then
+        failAt at_ s!"Undefined color '{c}'"
   let items := dl.items.map fun it => match it.colored current with
     | .glyph f c x y s e sh col src => .glyph f c x y s e sh (col.map value) src
     | .rule x y w h col src => .rule x y w h (col.map value) src
@@ -1332,7 +1368,9 @@ TeX-rule layout refuses, for example a formula past its work budget (about ten t
 
 The space factor becomes 1000. -/
 def inlineFormula (at_ : Tok) (src : String) : M Unit := do
-  let size := (← vars).key.size
+  let v ← vars
+  let size := v.key.size
+  noteFormulaSize
   let penalties := (← get).hmode && (← get).boxes.isEmpty
   match ← texFormulaTree at_ src false penalties with
   | none => push (← coloredFormula at_ (← katexFormula at_ src false))

@@ -597,7 +597,9 @@ def alignEnv (at_ : Tok) (name : String) : M Unit := do
       pure (some n)
     else pure none
   let (body, _, _) ← readEnvBodyRaw at_ name
-  modifyDoc fun d => { d with aligns := d.aligns.push { name, body, pairs } }
+  let skip := (← vars).baselineSkip.width
+  let a : OpenAlign := { name, body, pairs, skip, strutSkip := skip }
+  modifyDoc fun d => { d with aligns := d.aligns.push a }
   let mut out := #[]
   if (body.splitOn "\\intertext").length > 1 then
     for r in splitAlignRows body do
@@ -660,8 +662,12 @@ def alignRows (at_ : Tok) : M Unit := do
   let z := v.lineWidth.getD v.p.hsize
   let sh := v.totalLeftMargin
   let jot : Int := 3 * 65536
-  let (strutH, strutD) := (texTimes v.baselineSkip.width 0 45875,
-    texTimes v.baselineSkip.width 0 19661)
+  -- the strut of a row, after the first `n` texts of `\intertext`. The rows are set twice, first to
+  -- measure them: before the first text, the strut is the one that the last text leaves.
+  let strutAfter := fun (n : Nat) =>
+    let skip := (if n == 0 then a.strutSkips.back? else a.strutSkips[n - 1]?).getD
+      v.baselineSkip.width
+    (texTimes skip 0 45875, texTimes skip 0 19661)
   -- the cells, laid out
   let mut laid : Array (Array HNode) := #[]
   let mut marks : Array Bool := #[]
@@ -764,6 +770,7 @@ def alignRows (at_ : Tok) : M Unit := do
         if l.width > room then
           cs := #[← l.pack (some room)]
           warnWide (l.width - l.shrink[0]?.getD 0) room source
+    let (strutH, strutD) := strutAfter text
     -- a number below the row: a box as deep as the cells, then the number on a line of its own. The
     -- depth is amsmath's `\lineht@`: 0 in `gather`, whose `\\` clears it before the number is
     -- placed, and in the first row of `align` the largest depth of all rows, which the pass that
@@ -838,6 +845,7 @@ def alignRows (at_ : Tok) : M Unit := do
   -- after rows wider than the line, amsmath's `\black@` sets a box over the last strut
   let rowWidth := if columns then widths.foldl (· + ·) 0 else widths.getD 0 0
   if base != "multline" && rowWidth > z then
+    let (strutH, strutD) := strutAfter text
     pushV (.glue { width := -strutH } 0)
     pushV (.glue { width := -strutD } 0)
     pushV (.vbox v.p.hsize strutH strutD 0 #[] {})
