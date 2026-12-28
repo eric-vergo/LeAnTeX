@@ -835,6 +835,12 @@ def alignRows (at_ : Tok) : M Unit := do
     pushV (.glue { width := space } 0)
   pushV (.penalty v.postDisplayPenalty)
   pushV (.glue v.belowDisplaySkip 5)
+  -- after rows wider than the line, amsmath's `\black@` sets a box over the last strut
+  let rowWidth := if columns then widths.foldl (· + ·) 0 else widths.getD 0 0
+  if base != "multline" && rowWidth > z then
+    pushV (.glue { width := -strutH } 0)
+    pushV (.glue { width := -strutD } 0)
+    pushV (.vbox v.p.hsize strutH strutD 0 #[] {})
   if wasH then
     modify fun s => { s with noIndent := true, afterDisplay := true }
     startParagraph
