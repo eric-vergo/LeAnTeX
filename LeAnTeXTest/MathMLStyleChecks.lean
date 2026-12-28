@@ -205,7 +205,8 @@ def formulas : Array String := #[
   "x_{\\sqrt[a]{b}}", "x^{y^{\\frac{a}{b}}}", "\\sum_{a}^{b}", "\\int_{a}^{b} c", "\\prod_{a} b",
   "x^{\\sum_{a} b}", "\\alpha^{\\beta_{\\gamma}}", "\\mathbb{R}^{n}", "\\mathcal{A}_{b}",
   "\\mathfrak{g}^{a}", "a \\le b^{c \\in d}", "\\text{a $\\frac{b}{c}$}", "x^{\\text{a $b^{c}$}}",
-  "\\varinjlim_{a}", "\\overgroup{a}^{b}", "\\overbrace{a^{b}}^{c}", "\\underbrace{a}_{\\frac{b}{c}}",
+  "\\varinjlim_{a}", "\\overgroup{a}^{b}", "\\overbrace{a^{b}}^{c}",
+  "\\underbrace{a}_{\\frac{b}{c}}",
   "\\xrightleftharpoons[a]{b}", "\\begin{array}{c} \\displaystyle a \\end{array}",
   "\\begin{matrix} \\frac{a}{b} \\end{matrix}"]
 

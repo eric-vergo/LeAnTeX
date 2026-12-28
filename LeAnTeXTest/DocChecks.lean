@@ -375,7 +375,8 @@ numbered sentences (no line repeats) against itself, where every break is confir
 against the same text after three short paragraphs, where the breaks fall at other lines of the
 input. -/
 def realBreakChecks : IO (Array String) := do
-  let some resolve ← FrontChecks.newComputerModern | return #["page-break comparison: fonts missing"]
+  let some resolve ← FrontChecks.newComputerModern
+    | return #["page-break comparison: fonts missing"]
   let body := String.join ((List.range 120).map fun k =>
     s!"Sentence {k + 1} of the test is here, with a few more words after it. ")
   let doc := fun (pre : String) =>

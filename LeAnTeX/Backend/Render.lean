@@ -35,11 +35,11 @@ structure RenderOptions where
   mathEm : Int := 10 * 65536
   deriving Inhabited
 
-/-- The source as SVG or HTML (see the module docstring) with the warnings, or the position and the message of the
-error. With `math`, the position is the KaTeX position: a UTF-16 offset in the source
-(`KError.position`). A character outside the Basic Multilingual Plane counts as two. Without
-`math`, the position is a character offset. For an error inside a formula, it is the offset of
-the start of the formula. -/
+/-- The source as SVG or HTML (see the module docstring) with the warnings, or the position and the
+message of the error. With `math`, the position is the KaTeX position: a UTF-16 offset in the
+source (`KError.position`). A character outside the Basic Multilingual Plane counts as two. Without
+`math`, the position is a character offset. For an error inside a formula, it is the offset of the
+start of the formula. -/
 def renderWithWarnings (fonts : Fonts) (src : String) (opts : RenderOptions := {}) :
     Except (Nat × String) (String × Array String) := do
   let (dl, origin, warnings) ← if opts.math then
@@ -61,7 +61,8 @@ def renderWithWarnings (fonts : Fonts) (src : String) (opts : RenderOptions := {
       | .error e => throw (e.pos, e.message)
     else
       match Text.typeset src fonts.resolver with
-      | .ok d => pure (d.toDisplayList, fun (_ : Formula) => FormulaOrigin.reconstructed, d.warnings)
+      | .ok d =>
+        pure (d.toDisplayList, fun (_ : Formula) => FormulaOrigin.reconstructed, d.warnings)
       | .error e => throw (e.pos, e.message)
   let visible := if opts.math then visibleTeX src else fragmentTitle? src
   let title := (visible.getD "Typeset fragment").trimAscii.toString

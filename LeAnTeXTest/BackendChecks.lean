@@ -122,7 +122,8 @@ def checks (fonts : Fonts) : Array (String × Bool) :=
       "a &lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;q&quot; &#39;a&#39; b"),
     ("missing glyphs: the HTML keeps a character that no font has, in a font of the browser",
       let page := html "A 日本 Б ☃ B"
-      has page "ltx-x\"" && has page ">日本 </span>" && has page ">☃ </span>" && has page "font-family: serif"),
+      has page "ltx-x\"" && has page ">日本 </span>" && has page ">☃ </span>" &&
+        has page "font-family: serif"),
     ("missing glyphs: SVG and HTML, of text and of formulas, tell each such character one time",
       [false, true].all fun html =>
         (match renderWithWarnings fonts "A 日本 \\textbf{日}" { html } with
@@ -551,7 +552,8 @@ def mathMLChecks : Array (String × Bool) :=
     ("mathml: a group brace and a segment", has (m "\\overgroup{a}") "⏠" &&
       has (m "\\overlinesegment{a}") "‾"),
     ("mathml: the arrows of a commutative diagram",
-      let s := (mathML "\\begin{CD} A @>a>> B @= C \\end{CD}" { displayMode := true }).toOption.getD ""
+      let source := "\\begin{CD} A @>a>> B @= C \\end{CD}"
+      let s := (mathML source { displayMode := true }).toOption.getD ""
       has s "<mo stretchy=\"true\">→</mo>" && has s "<mo stretchy=\"true\">=</mo>" &&
         !has s "<mo stretchy=\"true\">\\"),
     ("mathml: a brace's note above or below it",
@@ -589,7 +591,8 @@ def mathMLChecks : Array (String × Bool) :=
         has (m "\\boxed{n}") "<menclose notation=\"box\">" &&
         !has (m "\\colorbox{red}{x}") "menclose" &&
         has (m "\\colorbox{red}{x}") "mathbackground=\"red\"" &&
-        has (m "\\fcolorbox{red}{#aabbcc}{x}") "border: 0.04em solid red\" mathbackground=\"#aabbcc\"")]
+        has (m "\\fcolorbox{red}{#aabbcc}{x}")
+          "border: 0.04em solid red\" mathbackground=\"#aabbcc\"")]
 
 /-- The expanded alternative must draw the original formula, including overlays and nested
 SVG paths. Check the actual HTML label and copy text against the alternative being replayed. -/

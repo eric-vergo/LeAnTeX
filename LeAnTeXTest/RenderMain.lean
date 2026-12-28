@@ -456,7 +456,8 @@ def renderDocument (fonts : Fonts) (a : Args) (src out : String) : IO UInt32 := 
         else "it is a link or a folder, not a page file"
       IO.eprintln s!"{terminalText path.toString}: warning: left in place: {why}, so it is not \
         removed as a stale page"
-    for w in documentWarnings fonts.set r do IO.eprintln s!"{terminalText src}: warning: {terminalText w}"
+    for w in documentWarnings fonts.set r do
+      IO.eprintln s!"{terminalText src}: warning: {terminalText w}"
     IO.println s!"{terminalText src}: {count r.pages.size "page"}, \
       {count r.passes "pass" "passes"}"
     return 0
