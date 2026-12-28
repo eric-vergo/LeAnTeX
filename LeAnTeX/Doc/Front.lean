@@ -322,9 +322,23 @@ structure DocResult where
   mathFallbacks : Array (Nat × String) := #[]
   deriving Inhabited
 
+/-- `true` for a page number that is only the number in a style, as the class and `\pagenumbering`
+define it. -/
+def isPlainFormat (format : Array Tok) : Bool :=
+  match (format[0]? : Option Tok) with
+  | some (.cs style _) => (NumberStyle.ofName? style).isSome &&
+      tokText (format.extract 1 format.size) == "{page}"
+  | _ => false
+
 /-- The pages of a pass. The main vertical list goes through the page builder and the output
-routine. The result has the page numbers, the foot lines and the anchors of each page. The page
-numbers of all pages together have at most `Settings.maxPageText` characters and tokens. -/
+routine. The result has the page numbers, the foot lines and the anchors of each page.
+
+* The page numbers of all pages together have at most `Settings.maxPageText` characters and tokens.
+  A page number that has only the number in a style (`\arabic{page}`) does not count, up to 64
+  characters.
+* A float higher than the page gives LaTeX's warning. It has a page of its own.
+* A float or a footnote that is not on the main vertical list is an error, because no page would
+  have it. -/
 def makePages (vlist : Array VNode) : Typeset.M (Array Page) := do
   let d ← docSt
   let cp := classParams d.options
@@ -379,7 +393,9 @@ def makePages (vlist : Array VNode) : Typeset.M (Array Page) := do
     let bodyX := inch + cp.oddSideMargin
     let bodyY := inch + cp.topMargin + cp.headHeight + cp.headSep
     let text ← pageText format number
-    textSize := textSize + max format.size text.length
+    -- a page number of the class or of `\pagenumbering` does not count, unless it is long
+    if !isPlainFormat format || text.length > 64 then
+      textSize := textSize + max format.size text.length
     if textSize > cfg.maxPageText then
       fail s!"\\thepage too long: the page numbers of all pages have more than {cfg.maxPageText} \
         characters or tokens (maxPageText)"

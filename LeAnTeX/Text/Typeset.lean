@@ -125,7 +125,8 @@ structure Settings where
   macro of the text that is defined where the formula is. -/
   maxFormulaMacros : Nat := 50000000
   /-- The maximum number of characters and tokens of the page numbers (`\thepage`) in the feet of
-  all pages together. -/
+  all pages together. A page number that is only the number in a style (`\arabic{page}`) does not
+  count, up to 64 characters. -/
   maxPageText : Nat := 100000
   /-- The hyphenation patterns (`Patterns.english`, LaTeX's default). -/
   patterns : Patterns := Patterns.english
