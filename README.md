@@ -60,7 +60,22 @@ git = "https://github.com/eric-vergo/LeAnTeX.git"
 rev = "main"
 ```
 
-The project must use the toolchain in LeAnTeX's `lean-toolchain` (Lean 4.36.0). Then:
+The project must use the toolchain in LeAnTeX's `lean-toolchain` (Lean 4.36.0). `lake new` writes
+the version of your default Lean into a new project, which can be another one. Name the version when
+you make the project, here `myproject`
+([how to install Lean](https://lean-lang.org/install/)):
+
+```
+lake +leanprover/lean4:v4.36.0 new myproject
+```
+
+In a project that you have, the file `lean-toolchain` must hold this line:
+
+```
+leanprover/lean4:v4.36.0
+```
+
+Then:
 
 ```lean
 import LeAnTeX

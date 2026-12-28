@@ -38,7 +38,19 @@ The two libraries use only the Lean libraries `Init` and `Std`. Thus, a program 
 the `Lean` package can use LeAnTeX. A program that must stay small can also use LeAnTeX.
 
 LeAnTeX is written for the Lean version in its {file}`lean-toolchain` file. A project that
-uses LeAnTeX as a dependency uses the same toolchain.
+uses LeAnTeX as a dependency uses the same toolchain. The command `lake new` writes the version
+of your default Lean into a new project. That version can be different. Thus, give the version when
+you make a project, for example with the name `myproject`:
+
+```
+lake +leanprover/lean4:v4.36.0 new myproject
+```
+
+For a project that you have, write this line in its file {file}`lean-toolchain`:
+
+```
+leanprover/lean4:v4.36.0
+```
 
 To add LeAnTeX to a `lakefile.lean`, write this line:
 
