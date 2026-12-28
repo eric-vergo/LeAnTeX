@@ -14,6 +14,7 @@
 # bytes on every run.
 #
 # Usage, from the repository root: python3 -I tools/test-fonts.py
+# Needs fontTools (`pip install fonttools`).
 
 from fontTools.cffLib import PrivateDict
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString

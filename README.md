@@ -339,7 +339,8 @@ LEANTEX_FONT_DIRS=/nonexistent lake test` shows it on a machine that has one).
 
 ## Regenerating
 
-The tables and fixtures come from KaTeX itself; Node 22 or later is needed, nothing else.
+The tables and fixtures come from KaTeX itself; Node 22 or later is needed
+for them. The scripts in Python that read or build fonts need fontTools, as said below.
 
 ```
 # tables (LeAnTeX/Data/*.lean, parity/names.tsv), from a checkout of KaTeX's source at v0.19.1
@@ -372,6 +373,14 @@ bash tools/tex-reference.sh
 python3 -I tools/test-fonts.py && python3 -I tools/font-reference.py --test-fonts
 python3 -I tools/font-reference.py
 ```
+
+`text-corpus.py` samples the word list `/usr/share/dict/web2` of macOS. If that file is missing or
+has other lines, as the files of that name on the BSD systems and in Debian have, the script writes
+nothing and names the address of the right file, whose path it takes as an argument. `test-fonts.py`,
+`font-reference.py` and `gen-ink.py` need the Python package fontTools (`pip install fonttools`, in
+a virtual environment where the system's Python refuses it). The readings in `fixtures/font/`
+are those of fontTools 4.46.0; each file there names the version that wrote it, so another version
+changes that field.
 
 `tools/extract-mathlib.py` and `tools/extract-blueprint.py` build the Mathlib and blueprint
 corpora from a Mathlib checkout and a built blueprint site.

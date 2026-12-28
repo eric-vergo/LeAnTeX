@@ -7,16 +7,25 @@
 #     cases for the parameters of TeX's line breaker (tolerance, looseness, emergency stretch,
 #     ragged right, hyphen penalties) and for explicit glue, kerns, penalties and boxes;
 #   * words: a fixed sample of Webster's Second International word list (the 1934 copyright has
-#     lapsed; /usr/share/dict/web2 on BSD systems) and a list of words chosen for hyphenation;
+#     lapsed), as macOS has it, and a list of words chosen for hyphenation;
 #   * boxes: single-line boxes in every Latin Modern face LaTeX selects, for ligatures, kerning
 #     and the glyph metrics an OpenType reader must reproduce.
 # The sample is deterministic (every n-th word), so the corpus only changes when this file does.
 #
 # Usage, from the repository root: python3 -I tools/text-corpus.py [path/to/web2]
+# The path defaults to /usr/share/dict/web2, where macOS has the list. The lists named web2 of
+# FreeBSD, OpenBSD, NetBSD and Debian's package miscfiles have other lines, so every n-th word is
+# another word: the script takes only the file with the hash WEB2_SHA256 and else writes nothing.
+# On another system, download that file from WEB2_URL and give its path.
 
+import hashlib
 import json
 import os
 import sys
+
+WEB2_SHA256 = "be41ad97963bf8dabedd5871d5d691596175269d540956b0f9965a885c2bbab9"
+WEB2_URL = ("https://raw.githubusercontent.com/apple-oss-distributions/files/files-972/"
+            "usr/share/dict/web2")
 
 FROG = (
     "In olden times when wishing still helped one, there lived a king whose daughters were all "
@@ -80,6 +89,20 @@ Ishmael Liberty continent dedicated proposition beautiful astonished plaything
 favorite fountain forest daughters youngest wishing philosophers inhabitants
 distribution geological relations naturalist mysteries separation opinions
 """.split()
+
+
+def check_list(path):
+    """Ends the program if `path` is not the word list the corpus is sampled from."""
+    try:
+        with open(path, "rb") as f:
+            found = hashlib.sha256(f.read()).hexdigest()
+    except OSError as e:
+        sys.exit(f"text-corpus: no word list: {e}\n"
+                 f"text-corpus: download {WEB2_URL} and give its path")
+    if found != WEB2_SHA256:
+        sys.exit(f"text-corpus: {path} is another word list (SHA-256 {found}), "
+                 "which gives another sample\n"
+                 f"text-corpus: download {WEB2_URL} and give its path")
 
 
 def sample_words(path, step=150, limit=1600):
@@ -210,6 +233,7 @@ def boxes():
 
 def main():
     web2 = sys.argv[1] if len(sys.argv) > 1 else "/usr/share/dict/web2"
+    check_list(web2)
     write("paragraphs", {"generator": "tools/text-corpus.py",
                          "license": "texts in the public domain (Grimm tr. Hunt 1884, the "
                                     "Declaration of Independence, the Gettysburg Address, "
