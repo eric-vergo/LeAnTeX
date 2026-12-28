@@ -62,7 +62,7 @@ TeX.
   * `\quad` and `\qquad` as 1em and 2em of the text font, and `\ ` as its interword space
   * `~` with a `\nobreak` before it, `\nobreak` and `\allowbreak`.
 * `\displaystyle` and the other styles, `\mathchoice`, `\mathord` … `\mathinner`, `\mathop`,
-  colors (which change no box), `\phantom`, `\hphantom`, `\vphantom` and `\smash`.
+  colors (which change no box, `colored`), `\phantom`, `\hphantom`, `\vphantom` and `\smash`.
 * `\ldots` and `\cdots` (and amsmath's `\dots` as the parser resolves it) as `\mathinner` of
   three `\ldotp` or `\cdotp`, each with the thin space that amsmath puts after this command
   (`thinAfterDots`).
@@ -277,14 +277,54 @@ def symbolAtom (name : String) : FM Noad := do
   return .atom (kindOfClass cls) (.mathChar fam slot) .empty .empty
 
 /-- A math list as a field. As TeX does (§1186), a group that holds one ordinary atom without
-scripts is reduced to the nucleus of that atom. -/
+scripts is reduced to the nucleus of that atom. An atom with a color stays in its list, which
+gives the same box. -/
 def fieldOf (l : Array Noad) : Field :=
   match l with
-  | #[.atom .ord n .empty .empty _] => n
+  | #[.atom .ord n .empty .empty _ none] => n
   | l => .list l
 
+/-- An atom of kind `kind` with a group as its nucleus. A group that is reduced to a nucleus gives
+its color to the atom. -/
+def atomOf (kind : AtomKind) (l : Array Noad) (lim : Limits := .normal) : Noad :=
+  match l with
+  | #[.atom .ord n .empty .empty _ color] => .atom kind n .empty .empty lim color
+  | l => .atom kind (.list l) .empty .empty lim
+
 /-- A group as an atom: an ordinary atom with the group as its nucleus. -/
-def groupAtom (l : Array Noad) : Noad := .atom .ord (fieldOf l) .empty .empty
+def groupAtom (l : Array Noad) : Noad := atomOf .ord l
+
+mutual
+
+/-- An item of a math list in the color `c`, with its scripts. What has a color of its own keeps
+it. No box changes. -/
+partial def colored (c : String) (n : Noad) : FM Noad := do
+  charge
+  match n with
+  | .atom k nuc sup sub lim col =>
+    return .atom k nuc (← coloredField c sup) (← coloredField c sub) lim (col <|> some c)
+  | .radical nuc sup sub d col =>
+    return .radical nuc (← coloredField c sup) (← coloredField c sub) d (col <|> some c)
+  | .accent nuc sup sub f s col =>
+    return .accent nuc (← coloredField c sup) (← coloredField c sub) f s (col <|> some c)
+  | .fraction num den t l r col => return .fraction num den t l r (col <|> some c)
+  | .delim side d col => return .delim side d (col <|> some c)
+  | .choice d t s ss =>
+    return .choice (← d.mapM (colored c)) (← t.mapM (colored c)) (← s.mapM (colored c))
+      (← ss.mapM (colored c))
+  | .node n => return .node (← paintNode (some c) n)
+  | n => return n
+
+/-- A script in the color `c`. A character becomes a list of one atom, which gives the same
+box. -/
+partial def coloredField (c : String) (f : Field) : FM Field := do
+  match f with
+  | .empty => return .empty
+  | .mathChar .. | .textChar .. => return .list #[.atom .ord f .empty .empty .normal (some c)]
+  | .box b => return .box (← paintNode (some c) b)
+  | .list l => return .list (← l.mapM (colored c))
+
+end
 
 /-- Lays out a list in a style, with the math nodes of a separate formula around it. These are
 the boxes that LaTeX sets while it builds a list. -/
@@ -376,7 +416,7 @@ def nestedAccentBox (codes : List (Nat × Nat)) (nucleus : Array Noad) (st : Sty
     FM (Array Noad) := do
   let b ← boxOf nucleus st
   let skew ← match nucleus.back? with
-    | some (.atom _ (.mathChar f c) .empty .empty _) =>
+    | some (.atom _ (.mathChar f c) .empty .empty _ _) =>
       pure (((← fetch f c st.size).map fun (_, g, _) => g.skew c).getD 0)
     | _ => pure 0
   let empty := groupAtom' (.box false b.width b.height b.depth 0 {} #[])
@@ -391,12 +431,12 @@ def attachScripts (l : Array Noad) (sup sub : Field) : FM (Array Noad) := do
   let canTake := fun (s1 s2 : Field) => (sup.isEmpty || s1.isEmpty) && (sub.isEmpty || s2.isEmpty)
   let pick := fun (a b : Field) => if a.isEmpty then b else a
   match l.back? with
-  | some (.atom k nuc s1 s2 lim) =>
-    if canTake s1 s2 then return l.pop.push (.atom k nuc (pick sup s1) (pick sub s2) lim)
-  | some (.radical nuc s1 s2 d) =>
-    if canTake s1 s2 then return l.pop.push (.radical nuc (pick sup s1) (pick sub s2) d)
-  | some (.accent nuc s1 s2 f c) =>
-    if canTake s1 s2 then return l.pop.push (.accent nuc (pick sup s1) (pick sub s2) f c)
+  | some (.atom k nuc s1 s2 lim col) =>
+    if canTake s1 s2 then return l.pop.push (.atom k nuc (pick sup s1) (pick sub s2) lim col)
+  | some (.radical nuc s1 s2 d col) =>
+    if canTake s1 s2 then return l.pop.push (.radical nuc (pick sup s1) (pick sub s2) d col)
+  | some (.accent nuc s1 s2 f c col) =>
+    if canTake s1 s2 then return l.pop.push (.accent nuc (pick sup s1) (pick sub s2) f c col)
   | _ => pure ()
   return l.push (.atom .ord .empty sup sub)
 
@@ -498,18 +538,6 @@ def wordAt (units : Array Char) (loc : OLoc) : Option String :=
       some (String.ofList (word.toList.takeWhile Char.isAlpha))
     else none
   | _ => none
-
-/-- The two delimiter arguments of the `\genfrac` at a location of the source, as they are written,
-without the braces and spaces around them. A missing argument is the empty string. -/
-def genfracDelims (units : Array Char) (loc : OLoc) : String × String :=
-  match loc with
-  | .at l =>
-    -- `\genfrac` has eight characters; a delimiter with its braces is a short word
-    let args := String.ofList (units.extract (l.start + 8) (min l.stop (l.start + 100))).toList
-    let arg := fun (k : Nat) =>
-      ((args.splitOn "{")[k]?.map fun a => ((a.splitOn "}").headD "").trimAscii.toString).getD ""
-    (arg 1, arg 2)
-  | _ => ("", "")
 
 /-- The accents of a chain of accents over each other, the outermost first, and what is under them.
 The result is `none` if there are not at least two of the accents that amsmath puts together
@@ -634,13 +662,8 @@ partial def convNode (n : LeAnTeX.Node) : FM (Array Noad) := do
     let some s := (body.foldlM (init := "") fun acc x => (acc ++ ·) <$> textChars x)
       | unsupported "a box that is not plain text"
     return #[groupAtom' (← textBox s 0 .text)]
-  | .genfrac _ loc continued num den bar ld rd size =>
+  | .genfrac _ _ continued num den bar ld rd size =>
     let c ← read
-    -- the parser leaves out a delimiter of `\genfrac` that is neither opening nor closing (`|`)
-    let (la, ra) := if wordAt c.units loc == some "genfrac" then genfracDelims c.units loc
-      else ("", "")
-    let ld := if ld.isNone && !la.isEmpty then some la else ld
-    let rd := if rd.isNone && !ra.isEmpty then some ra else rd
     let thick ← match size with
       | some m => some <$> (Prod.fst <$> lengthOf m)
       | none => pure (if bar then none else some 0)
@@ -656,11 +679,7 @@ partial def convNode (n : LeAnTeX.Node) : FM (Array Noad) := do
         .kern (-(← readThe Env).params.nullDelimiterSpace) false]
     let fr := Noad.fraction (fieldOf num) (fieldOf den) thick l r
     return #[groupAtom #[fr]]
-  | .styling _ loc st _ body =>
-    -- the location of a fraction command with a style is that of the style
-    let body := match body with
-      | #[.genfrac m .absent c a b bar l r t] => #[.genfrac m loc c a b bar l r t]
-      | b => b
+  | .styling _ _ st _ body =>
     let s := match st with
       | "display" => Style.display | "script" => .script | "scriptscript" => .scriptscript
       | _ => .text
@@ -688,10 +707,10 @@ partial def convNode (n : LeAnTeX.Node) : FM (Array Noad) := do
           groupAtom' (rootBox.withShift (-raise)), Noad.kern (-10 * 65536) true,
           Noad.kern 0 true, groupAtom' z]
       return #[groupAtom #[choice]]
-  | .leftright _ _ body l r _ =>
+  | .leftright _ _ body l r rightColor =>
     let b ← convList body true
     return #[.atom .inner (.list (#[Noad.delim 0 (← delimOf l)] ++ b ++
-      #[Noad.delim 2 (← delimOf r)])) .empty .empty]
+      #[Noad.delim 2 (← delimOf r) rightColor])) .empty .empty]
   | .middle _ _ d => return #[.delim 1 (← delimOf d)]
   | .delimsizing _ _ size mclass d =>
     let dl ← delimOf d
@@ -707,7 +726,7 @@ partial def convNode (n : LeAnTeX.Node) : FM (Array Noad) := do
     let kind := match mclass with
       | "mopen" => AtomKind.open | "mclose" => .close | "mrel" => .rel | "mbin" => .bin
       | "mpunct" => .punct | "minner" => .inner | _ => .ord
-    return #[.atom kind (fieldOf #[groupAtom #[groupAtom' z]]) .empty .empty]
+    return #[atomOf kind #[groupAtom #[groupAtom' z]]]
   | .accent _ _ label _ _ base =>
     if let some (codes, inner) := nestedAccents label base then
       let l ← convNode' inner
@@ -745,7 +764,7 @@ partial def convNode (n : LeAnTeX.Node) : FM (Array Noad) := do
     let kind := match mc with
       | "mbin" => AtomKind.bin | "mrel" => .rel | "mopen" => .open | "mclose" => .close
       | "mpunct" => .punct | "minner" => .inner | "mop" => .op | _ => .ord
-    return #[.atom kind (fieldOf b) .empty .empty]
+    return #[atomOf kind b]
   | .mathchoice _ _ d t s ss =>
     return #[.choice (← convList d) (← convList t) (← convList s) (← convList ss)]
   | .kern _ _ m =>
@@ -759,7 +778,7 @@ partial def convNode (n : LeAnTeX.Node) : FM (Array Noad) := do
       return #[.kern v true]
     -- \quad, \hspace, \kern: TeX's \hskip in the text font's units
     return #[.glue { width := v } false]
-  | .color _ _ _ body => convList body (← read).closes
+  | .color _ _ c body => do (← convList body (← read).closes).mapM (colored c)
   | .phantom _ _ body =>
     let b ← convList body
     return #[← paletteOf fun s => do
@@ -884,7 +903,7 @@ partial def convOp (lim : Bool) (always : Option Bool) (symbol : Bool) (name : O
       let d := if limitsOperators.contains word then Limits.normal else .noLimits
       return #[.atom .op (.list l) .empty .empty (explicit.getD d)]
   | none, some b =>
-    return #[.atom .op (fieldOf (← convList b)) .empty .empty (explicit.getD .normal)]
+    return #[atomOf .op (← convList b) (explicit.getD .normal)]
   | none, none => unsupported "operator"
 
 /-- Spacing commands. -/

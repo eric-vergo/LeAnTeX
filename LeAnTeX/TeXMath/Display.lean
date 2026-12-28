@@ -130,17 +130,17 @@ def itemsOf (fs : Families) : Nat → Bool → Array Node → GlueSet → Int �
     let mut cy := y
     for n in l do
       match n with
-      | .char f c w h d =>
+      | .char f c w h d col =>
         if let some font := fs.fonts[f]? then
           if let some (face, u) := drawFont font c then
             let base := if vertical then cy + h else cy
-            out := out.push (.glyph face u ⟨cx⟩ ⟨base⟩ ⟨font.size⟩ true false none none)
+            out := out.push (.glyph face u ⟨cx⟩ ⟨base⟩ ⟨font.size⟩ true false col none)
         if vertical then cy := cy + h + d else cx := cx + w
-      | .glyph f c _ w h d =>
+      | .glyph f c _ w h d col =>
         if let some font := fs.fonts[f]? then
           if let some (face, _) := drawFont font c.toNat then
             let base := if vertical then cy + h else cy
-            out := out.push (.glyph face c ⟨cx⟩ ⟨base⟩ ⟨font.size⟩ true false none none)
+            out := out.push (.glyph face c ⟨cx⟩ ⟨base⟩ ⟨font.size⟩ true false col none)
         if vertical then cy := cy + h + d else cx := cx + w
       | .box v w h d s bg bl =>
         if vertical then
@@ -149,19 +149,19 @@ def itemsOf (fs : Families) : Nat → Bool → Array Node → GlueSet → Int �
         else
           out := out ++ itemsOf fs fuel v bl bg cx (if v then cy + s - h else cy + s) w h d
           cx := cx + w
-      | .rule rw rh rd =>
+      | .rule rw rh rd col =>
         if vertical then
           let w := rw.getD boxW
           let h := rh.getD 0
           let d := rd.getD 0
-          if w > 0 && h + d > 0 then out := out.push (.rule ⟨cx⟩ ⟨cy⟩ ⟨w⟩ ⟨h + d⟩ none none)
+          if w > 0 && h + d > 0 then out := out.push (.rule ⟨cx⟩ ⟨cy⟩ ⟨w⟩ ⟨h + d⟩ col none)
           cy := cy + h + d
         else
           let w := rw.getD 0
           let h := rh.getD boxH
           let d := rd.getD boxD
           if w > 0 && h + d > 0 then
-            out := out.push (.rule ⟨cx⟩ ⟨cy - h⟩ ⟨w⟩ ⟨h + d⟩ none none)
+            out := out.push (.rule ⟨cx⟩ ⟨cy - h⟩ ⟨w⟩ ⟨h + d⟩ col none)
           cx := cx + w
       | .glue .. =>
         let w := sizes.getD k 0

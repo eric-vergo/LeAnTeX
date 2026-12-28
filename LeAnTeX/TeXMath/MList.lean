@@ -28,6 +28,9 @@ The second pass does these steps:
   styles, it removes the spacing where the table says so.
 * In the formula of a paragraph, it puts the penalties after binary operations and relations.
 
+The color of an atom is put on its nucleus after the nucleus is set (`paintList`), so it does not
+change a box.
+
 Each length is calculated in sp with the rounding of TeX (`LeAnTeX.TeXMath.Arith`). Thus the
 boxes are the boxes of TeX to the sp when the fonts are the fonts of TeX.
 
@@ -148,6 +151,19 @@ def fetch (fam code : Nat) (s : MathSize) : M (Option (Nat × MathFont × CharMe
       warnings := st.warnings.push s!"Missing character: There is no {code} in font {f.name}" }
     return none
 
+/-- A list in a color, if there is one. The characters and rules that have a color keep it. Each
+node is charged to the budget. -/
+def paintList (color : Option String) (l : Array Node) : M (Array Node) := do
+  let some c := color | return l
+  charge (l.foldl (init := 0) fun k n => k + n.count)
+  return l.map (·.paint c)
+
+/-- `paintList` of one node. -/
+def paintNode (color : Option String) (n : Node) : M Node := do
+  let some c := color | return n
+  charge n.count
+  return n.paint c
+
 /-- A character node. -/
 def newChar (i code : Nat) (m : CharMetrics) : Node := .char i code m.width m.height m.depth
 
@@ -175,9 +191,8 @@ def rebox (b : Node) (w : Int) : Node :=
       let b' := if vert then hpack #[b] else b
       let p := b'.list
       let p := match p with
-        | #[.char f c cw ch cd] =>
-          if b'.width != cw then #[.char f c cw ch cd, .kern (b'.width - cw) .font]
-          else #[.char f c cw ch cd]
+        | #[c@(.char _ _ cw _ _ _)] =>
+          if b'.width != cw then #[c, .kern (b'.width - cw) .font] else #[c]
         | p => p
       hpack (#[ssGlue] ++ p ++ #[ssGlue]) (some w)
     else b.withWidth w
@@ -315,7 +330,7 @@ inductive Item where
   /-- An atom: its kind for spacing, and its horizontal list. -/
   | atom (kind : AtomKind) (hlist : Array Node)
   /-- `\left` (0), `\middle` (1) or `\right` (2). -/
-  | delim (side : Nat) (d : Delim)
+  | delim (side : Nat) (d : Delim) (color : Option String)
   /-- A style change. -/
   | style (s : Style)
   /-- A node. -/
@@ -446,13 +461,13 @@ def nucleusList (rec : Rec) (nuc sub : Field) (style : Style) : M (Array Node ×
   | .box b => return (#[b], 0)
   | .list l => return (#[hpack (← rec l style)], 0)
 
-/-- A large operator (rule 13, TeX's `make_op`). In display style it is the larger variant.
-The operator is centered on the axis. With limits, the scripts are above and below it in a
-vertical box. When the operator has limits, the result is the list of the operator, and the
-scripts are set. If not, the result is the new nucleus and the italic correction `delta` for
-its scripts. -/
-def makeOp (rec : Rec) (nuc sup sub : Field) (lim : Limits) (style : Style) :
-    M (Sum (Array Node) (Field × Int)) := do
+/-- A large operator (rule 13, TeX's `make_op`). In display style it is the larger variant. The
+operator is centered on the axis. With limits, the scripts are above and below it in a vertical
+box, and the operator has the color `color`. When the operator has limits, the result is the list
+of the operator, and the scripts are set. If not, the result is the new nucleus and the italic
+correction `delta` for its scripts. -/
+def makeOp (rec : Rec) (nuc sup sub : Field) (lim : Limits) (style : Style)
+    (color : Option String := none) : M (Sum (Array Node) (Field × Int)) := do
   let lim := if lim == .normal && style.isDisplay then Limits.limits else lim
   let cs := style.size
   let (nuc, delta) ← match nuc with
@@ -477,7 +492,7 @@ def makeOp (rec : Rec) (nuc sup sub : Field) (lim : Limits) (style : Style) :
   if lim != .limits then return .inr (nuc, delta)
   -- rule 13a: limits
   let x ← cleanBox rec sup style.sup
-  let y ← cleanBox rec nuc style
+  let y ← paintNode color (← cleanBox rec nuc style)
   let z ← cleanBox rec sub style.sub
   let w := max x.width (max y.width z.width)
   let x := rebox x w
@@ -563,20 +578,22 @@ def makeRadical (rec : Rec) (nuc : Field) (d : Delim) (style : Style) : M Node :
 
 /-- The character whose skew places an accent over a nucleus: the nucleus itself, or the one under
 the accents that are the whole nucleus. LuaTeX looks through accents. TeX82 takes only a nucleus
-that is a character. -/
+that is a character. A character with a color is an atom in a list. -/
 def accentee : Field → Option (Nat × Nat)
   | .mathChar f c | .textChar f c => some (f, c)
-  | .list #[.accent nuc _ _ _ _] => accentee nuc
+  | .list #[.accent nuc _ _ _ _ _] => accentee nuc
+  | .list #[.atom .ord nuc .empty .empty _ (some _)] => accentee nuc
   | _ => none
 
 /-- A math accent (rule 12, TeX's `make_math_accent`). The accent is over the cramped nucleus,
 moved by the skew of the nucleus. It is the largest variant that is not wider than the
-nucleus. A character nucleus takes its scripts into the box. The result is the new nucleus, and
-`true` if the scripts were taken. -/
-def makeAccent (rec : Rec) (nuc sup sub : Field) (fam code : Nat) (style : Style) :
-    M (Field × Bool) := do
+nucleus. A character nucleus takes its scripts into the box. The accent and its nucleus have the
+color `color`. The result is the new nucleus, and `true` if the scripts were taken. -/
+def makeAccent (rec : Rec) (nuc sup sub : Field) (fam code : Nat) (style : Style)
+    (color : Option String := none) : M (Field × Bool) := do
   let cs := style.size
-  let some (fi, f, m) ← fetch fam code cs | return (nuc, false)
+  let some (fi, f, m) ← fetch fam code cs
+    | return (color.elim nuc fun _ => .list #[.atom .ord nuc .empty .empty .normal color], false)
   let s? ← match accentee nuc with
     | some (nf, nc) => do
       match ← fetch nf nc cs with
@@ -586,7 +603,7 @@ def makeAccent (rec : Rec) (nuc sup sub : Field) (fam code : Nat) (style : Style
         pure (some k)
       | none => pure (some 0)
     | none => pure none
-  let mut x ← cleanBox rec nuc style.cramped
+  let mut x ← paintNode color (← cleanBox rec nuc style.cramped)
   let w := x.width
   let mut h := x.height
   -- the largest variant in the accent's chain that is not wider than the nucleus
@@ -602,14 +619,20 @@ def makeAccent (rec : Rec) (nuc sup sub : Field) (fam code : Nat) (style : Style
   let xHeight := f.param 5
   let mut delta := if h < xHeight then h else xHeight
   let mut took := false
-  if (!sup.isEmpty || !sub.isEmpty) && (nuc matches .mathChar ..) then
-    x ← cleanBox rec (.list #[.atom .ord nuc sup sub]) style
+  -- a character as the nucleus, and its color
+  let lone := match nuc with
+    | .mathChar .. => some (nuc, color)
+    | .list #[.atom .ord n@(.mathChar ..) .empty .empty _ own@(some _)] => some (n, own)
+    | _ => none
+  if let (some (n, own), true) := (lone, !sup.isEmpty || !sub.isEmpty) then
+    x ← cleanBox rec (.list #[.atom .ord n sup sub .normal own]) style
     delta := delta + x.height - h
     h := x.height
     took := true
   -- LuaTeX places an accent over a nucleus without a character to take the skew from 1sp further
   -- right than TeX's rule gives (found against its lists)
-  let y := (charBox fi c cm).withShift (s?.getD 1 + half (w - (cm.width + cm.italic)))
+  let accent ← paintNode color (charBox fi c cm)
+  let y := accent.withShift (s?.getD 1 + half (w - (cm.width + cm.italic)))
   let y := y.withWidth 0
   let y := (vpack #[y, .kern (-delta) .font, x]).withWidth x.width
   let y := if y.height < h then
@@ -636,12 +659,12 @@ def ligatureRule (l : Array Noad) (i : Nat) (style : Style) : M (Array Noad) := 
     if rounds ≥ Tfm.maxLigChain then
       throw s!"the ligatures of a character do not end (more than {Tfm.maxLigChain} steps)"
     rounds := rounds + 1
-    let .atom .ord (.mathChar fam c) .empty .empty lim := l[i]?.getD default | return l
+    let .atom .ord (.mathChar fam c) .empty .empty lim col := l[i]?.getD default | return l
     let next := l[i + 1]?
-    let some (.atom pk (.mathChar pf pc) psup psub plim) := next | return l
+    let some (.atom pk (.mathChar pf pc) psup psub plim pcol) := next | return l
     if pf != fam || pk == .inner || pk == .over || pk == .under || pk == .vcenter then
       return l
-    l := l.setIfInBounds i (.atom .ord (.textChar fam c) .empty .empty lim)
+    l := l.setIfInBounds i (.atom .ord (.textChar fam c) .empty .empty lim col)
     let (_, f) ← famFont fam style.size
     let (lk, walked) := f.ligKernSteps c pc
     charge walked
@@ -650,20 +673,20 @@ def ligatureRule (l : Array Noad) (i : Nat) (style : Style) : M (Array Noad) := 
     | .kern k => charge; return l.insertIdxIfInBounds (i + 1) (.kern k false)
     | .lig op ch =>
       match op with
-      | 1 | 5 => l := l.setIfInBounds i (.atom .ord (.textChar fam ch) .empty .empty lim)
-      | 2 | 6 => l := l.setIfInBounds (i + 1) (.atom pk (.mathChar pf ch) psup psub plim)
+      | 1 | 5 => l := l.setIfInBounds i (.atom .ord (.textChar fam ch) .empty .empty lim col)
+      | 2 | 6 => l := l.setIfInBounds (i + 1) (.atom pk (.mathChar pf ch) psup psub plim pcol)
       | 3 | 7 | 11 =>
         charge
         let r : Field := if op < 11 then .mathChar fam ch else .textChar fam ch
-        l := l.insertIdxIfInBounds (i + 1) (.atom .ord r .empty .empty)
+        l := l.insertIdxIfInBounds (i + 1) (.atom .ord r .empty .empty .normal col)
       | _ =>
         rounds := rounds - 1
-        l := (l.setIfInBounds i (.atom .ord (.textChar fam ch) psup psub lim)).eraseIdxIfInBounds
-          (i + 1)
+        let lig : Noad := .atom .ord (.textChar fam ch) psup psub lim col
+        l := (l.setIfInBounds i lig).eraseIdxIfInBounds (i + 1)
       if op > 3 then return l
       match l[i]? with
-      | some (.atom .ord (.textChar f' c') s1 s2 lim') =>
-        l := l.setIfInBounds i (.atom .ord (.mathChar f' c') s1 s2 lim')
+      | some (.atom .ord (.textChar f' c') s1 s2 lim' col') =>
+        l := l.setIfInBounds i (.atom .ord (.mathChar f' c') s1 s2 lim' col')
       | _ => pure ()
   return l
 
@@ -720,23 +743,24 @@ def firstPass (rec : Rec) (l : Array Noad) (style : Style) :
         maxH := max maxH n.height
         maxD := max maxD n.depth
       out := out.push (.node n false); i := i + 1
-    | .delim side d =>
+    | .delim side d col =>
       if side != 0 && rType == .atom .bin then
         if let some r := rIdx then out := out.modify r fun it => match it with
           | .atom _ hl => .atom .ord hl
           | it => it
-      out := out.push (.delim side d)
+      out := out.push (.delim side d col)
       if side != 0 then cur := style
       rType := .left
       rIdx := none
       i := i + 1
     | n =>
       -- an atom of some kind: rules 5 and 6, then its own rule, then the scripts
-      let (kind, nuc, sup, sub) := match n with
-        | .atom k nu su sb _ => (k, nu, su, sb)
-        | .radical nu su sb _ => (AtomKind.ord, nu, su, sb)
-        | .accent nu su sb _ _ => (.ord, nu, su, sb)
-        | _ => (.inner, Field.empty, Field.empty, Field.empty)
+      let (kind, nuc, sup, sub, col) := match n with
+        | .atom k nu su sb _ c => (k, nu, su, sb, c)
+        | .radical nu su sb _ c => (AtomKind.ord, nu, su, sb, c)
+        | .accent nu su sb _ _ c => (.ord, nu, su, sb, c)
+        | .fraction _ _ _ _ _ c => (.inner, Field.empty, Field.empty, Field.empty, c)
+        | _ => (.inner, Field.empty, Field.empty, Field.empty, none)
       let kind := if kind == .bin && (rType == .atom .bin || rType == .atom .op ||
           rType == .atom .rel || rType == .atom .open || rType == .atom .punct ||
           rType == .left) then AtomKind.ord else kind
@@ -750,15 +774,15 @@ def firstPass (rec : Rec) (l : Array Noad) (style : Style) :
       let mut delta : Int := 0
       let mut hl : Option (Array Node) := none
       match n with
-      | .fraction num den t ld rd =>
-        hl := some (← makeFraction rec num den t ld rd cur)
-      | .radical _ _ _ d => nuc := .box (← makeRadical rec nuc d cur)
-      | .accent _ _ _ fam code =>
-        let (nu, took) ← makeAccent rec nuc sup sub fam code cur
+      | .fraction num den t ld rd _ =>
+        hl := some (← paintList col (← makeFraction rec num den t ld rd cur))
+      | .radical _ _ _ d _ => nuc := .box (← makeRadical rec nuc d cur)
+      | .accent _ _ _ fam code _ =>
+        let (nu, took) ← makeAccent rec nuc sup sub fam code cur col
         nuc := nu
         if took then sup := .empty; sub := .empty
-      | .atom .op _ _ _ lim =>
-        match ← makeOp rec nuc sup sub lim cur with
+      | .atom .op _ _ _ lim _ =>
+        match ← makeOp rec nuc sup sub lim cur col with
         | .inl h => hl := some h
         | .inr (nu, d) => nuc := nu; delta := d
       | .atom .over .. => nuc := .box (overbar (← cleanBox rec nuc cur.cramped)
@@ -779,13 +803,15 @@ def firstPass (rec : Rec) (l : Array Noad) (style : Style) :
       | .atom .ord .. =>
         l := ← ligatureRule l i cur
         match l[i]? with
-        | some (.atom _ nu su sb _) => nuc := nu; sup := su; sub := sb
+        | some (.atom _ nu su sb _ _) => nuc := nu; sup := su; sub := sb
         | _ => pure ()
       | _ => pure ()
       let hlist ← match hl with
         | some h => pure h
         | none => do
           let (base, d) ← nucleusList rec nuc sub cur
+          -- an accent has its color already, and its box can have the scripts in it
+          let base ← if n matches .accent .. then pure base else paintList col base
           let delta' := if nuc matches .box _ then delta else d
           if sup.isEmpty && sub.isEmpty then pure base
           else makeScripts rec base sup sub cur delta'
@@ -829,8 +855,8 @@ def secondPass (items : Array Item) (style : Style) (maxH maxD : Int) (penalties
             | .rel => p.relPenalty
             | _ => 10000
           pure (kind.spacingIndex, hl, pen)
-        | .delim side d =>
-          let b ← makeLeftRight d style maxH maxD
+        | .delim side d col =>
+          let b ← paintNode col (← makeLeftRight d style maxH maxD)
           cur := style
           pure ((if side == 0 then AtomKind.open else .close).spacingIndex, #[b], (10000 : Int))
         | _ => pure (0, #[], 10000)
@@ -843,7 +869,7 @@ def secondPass (items : Array Item) (style : Style) (maxH maxD : Int) (penalties
         | some (.node _ true) | some (.atom .rel _) | none => pure ()
         | some _ => out := out.push (.penalty pen)
       rType := some (match it with
-        | .delim 1 _ => AtomKind.open.spacingIndex
+        | .delim 1 _ _ => AtomKind.open.spacingIndex
         | _ => t)
   return out
 

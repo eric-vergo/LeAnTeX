@@ -422,12 +422,14 @@ def functionHandler (key : String) : Option Handler :=
       | "\\brace" => "\\\\bracefrac" | _ => "\\\\brackfrac"
     return .infix (← curMode) .absent replaceWith none c.token
   | "\\genfrac" => some fun _ _ args _ => do
-    let leftDelim := match (← argAt args 0).normalizeArgument with
-      | .sym _ _ .open t => if t.isEmpty || t == "." then none else some t
+    let any := (← get).settings.genfracDelimiters
+    let delim := fun (n : Node) (family : Group) => match n.normalizeArgument with
+      | .sym _ _ g t =>
+        if t != "." && ((g == family && !t.isEmpty) || (any && delimiters.contains t)) then some t
+        else none
       | _ => none
-    let rightDelim := match (← argAt args 1).normalizeArgument with
-      | .sym _ _ .close t => if t.isEmpty || t == "." then none else some t
-      | _ => none
+    let leftDelim := delim (← argAt args 0) .open
+    let rightDelim := delim (← argAt args 1) .close
     let (hasBarLine, barSize) ← match (← argAt args 2) with
       | .size _ _ v isBlank => pure (if isBlank then (true, none) else (v.number > 0, some v))
       | n => wrongNode "size" (some n)

@@ -223,6 +223,11 @@ structure Settings where
   `LeAnTeX.Backend.Parts` uses it for the source text of the parts of a formula. With `false`,
   the parse tree is that of KaTeX. -/
   nodeRanges : Bool := false
+  /-- `true` if `\genfrac` keeps each delimiter that `\left` accepts, on both sides. This is a
+  setting of LeAnTeX, not of KaTeX. KaTeX keeps only an opening delimiter on the left and a closing
+  one on the right, and drops the others, for example the bars of `\genfrac{|}{|}{0pt}{}{n}{k}`,
+  without a warning. With `false`, the parse tree is that of KaTeX. -/
+  genfracDelimiters : Bool := true
   /-- The limit on macro expansions. -/
   maxExpand : Nat := 1000
   /-- The limit on the tokens that all macro expansions produce together. This is a setting of

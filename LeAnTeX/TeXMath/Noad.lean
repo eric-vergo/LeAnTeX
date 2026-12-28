@@ -18,6 +18,10 @@ The lists that TeX builds in math mode before it lays them out. A list can hold 
 A field of an atom is empty, a math character (a family and a slot), a box, or a math list of
 its own.
 
+An atom, a radical, an accent, a fraction and a delimiter can have a color. It is the color of the
+nucleus and of the parts that the item adds to it (the rule of a fraction, the radical sign), but
+not of the superscript and the subscript. A color has no part in the dimensions.
+
 ## Main definitions
 
 * `Style`: TeX's eight styles, with `cramped`, `sub`, `sup`, `num`, `denom` and `size`.
@@ -172,18 +176,20 @@ inductive Field where
 
 /-- An item of a math list. -/
 inductive Noad where
-  /-- An atom: its kind, nucleus, superscript and subscript, and its limits (for an
-  operator). -/
+  /-- An atom: its kind, nucleus, superscript and subscript, its limits (for an operator) and
+  its color. -/
   | atom (kind : AtomKind) (nucleus sup sub : Field) (lim : Limits := .normal)
+      (color : Option String := none)
   /-- A radical: its nucleus, scripts and delimiter (the radical sign). -/
-  | radical (nucleus sup sub : Field) (delim : Delim)
+  | radical (nucleus sup sub : Field) (delim : Delim) (color : Option String := none)
   /-- A math accent: its nucleus, scripts and accent character. -/
-  | accent (nucleus sup sub : Field) (fam code : Nat)
+  | accent (nucleus sup sub : Field) (fam code : Nat) (color : Option String := none)
   /-- A generalized fraction: numerator, denominator, rule thickness (`none` for the
   default, TeX's `\over`), and left and right delimiters. -/
   | fraction (num den : Field) (thickness : Option Int) (left right : Delim)
+      (color : Option String := none)
   /-- `\left` (`side = 0`), `\middle` (1) or `\right` (2) with its delimiter. -/
-  | delim (side : Nat) (d : Delim)
+  | delim (side : Nat) (d : Delim) (color : Option String := none)
   /-- A style change. -/
   | style (s : Style)
   /-- `\mathchoice`: the lists for display, text, script and scriptscript style. -/

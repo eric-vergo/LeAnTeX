@@ -7,10 +7,10 @@ import LeAnTeX
 /-!
 # Checks of the parser on single formulas
 
-The formulas that the corpora do not hold: the substitution of macro arguments, sizes and
-numbers at their edges, ligatures, protocols, and the settings that are LeAnTeX's own
-(`Settings.maxTokens`, `Settings.maxNesting`). The expected values are KaTeX 0.19.1's, except
-for those settings.
+The formulas that the corpora do not hold: the substitution of macro arguments, sizes and numbers
+at their edges, ligatures, protocols, and the settings that are LeAnTeX's own
+(`Settings.maxTokens`, `Settings.maxNesting`, `Settings.genfracDelimiters`). The expected values
+are KaTeX 0.19.1's, except for those settings.
 
 ## Main definitions
 
@@ -58,7 +58,26 @@ def checks : Array (String × Bool) :=
   let stretch (v : String) : Option Float :=
     arrayStretch ("\\def\\arraystretch{" ++ v ++ "}\\begin{matrix}a\\end{matrix}")
   let given (macros : Array (String × String)) (tex : String) : String := tree tex { macros }
-  #[("macro: the arguments go to their places, more than one time and in any order",
+  #[("genfrac: the delimiters of the argument are in the tree, also inside a macro",
+      [("|", "|"), ("\\|", "\\|"), ("\\vert", "\\Vert"), ("(", "]"), (")", "("), ("<", ">")].all
+        fun (l, r) =>
+          let body := "\\genfrac{" ++ l ++ "}{" ++ r ++ "}{0pt}{}{n}{k}"
+          let holds := fun (t : String) =>
+            match (parse t).result with
+            | .ok #[.genfrac _ _ _ _ _ _ a b _]
+            | .ok #[.ordgroup _ _ #[.genfrac _ _ _ _ _ _ a b _] _] =>
+              a == some l && b == some r
+            | _ => false
+          holds body && holds ("\\newcommand{\\qb}[2]{\\genfrac{" ++ l ++ "}{" ++ r ++
+            "}{0pt}{}{#1}{#2}}\\qb{n}{k}")),
+    ("genfrac: without `genfracDelimiters` the tree has the delimiters that KaTeX keeps",
+      let of := fun (t : String) =>
+        match (parse t { genfracDelimiters := false }).result with
+        | .ok #[.genfrac _ _ _ _ _ _ a b _] => some (a, b)
+        | _ => none
+      of "\\genfrac||{0pt}{}{n}{k}" == some (none, none) &&
+        of "\\genfrac(]{0pt}{}{n}{k}" == some (some "(", some "]")),
+    ("macro: the arguments go to their places, more than one time and in any order",
       given #[("\\p", "#2x#1#2")] "\\p{bc}{d}" == tree "dxbcd" &&
         given #[("\\p", "#1x")] "\\p{}y" == tree "xy"),
     ("macro: `##` is one `#`, and an argument is not read again",

@@ -97,7 +97,7 @@ amsmath's macros build them, read from their sources and checked against the rec
   `\radical"270370`, `\sqrt[n]` as amsmath's `\root` (`\mathpalette`, the index raised by 0.6
   of the radical's height less depth, `\mkern5mu` before and `\mkern-10mu` after);
 * `\cfrac` with its strut and without the space of the null delimiter after it; a `\genfrac` with
-  the delimiters `|` and `\|` (read from the source, because the parser leaves them out);
+  every delimiter that `\left` accepts (`Settings.genfracDelimiters`), also in a macro;
 * large operators with amsmath's limits (`\displaylimits` for sums, `\nolimits` for integrals),
   `\iint`, `\iiint`, `\iiiint` as amsmath's `\MultiIntegral`; `\lim`, `\max`, `\sin` and the
   other named operators, `\operatorname` and `\operatorname*` as amsmath's `\qopname`;
@@ -119,8 +119,9 @@ amsmath's macros build them, read from their sources and checked against the rec
 * `\pmod`, `\pod`, `\mod` with amsmath's spaces (18mu in a displayed formula);
 * matrices (`matrix`, `pmatrix`, `bmatrix`, `Bmatrix`, `vmatrix`, `Vmatrix`), `cases` and
   `array` with `l`, `c`, `r` columns as LaTeX's `\@array` sets them in a `\vcenter`;
-* spacing commands, styles, `\mathchoice`, `\mathord` … `\mathinner`, colours, phantoms,
-  `\smash`.
+* spacing commands, styles, `\mathchoice`, `\mathord` … `\mathinner`, phantoms, `\smash`;
+* `\color` and `\textcolor`: the characters, rules, radical signs and delimiters of the part have the
+  color. A color changes no box: the list is the list of the formula without the color.
 
 Refused, and laid out by the KaTeX-compatible layout instead (each listed in
 `parity/MATHBOX.md` with its reason; in a document every such formula is counted, and the
@@ -137,9 +138,8 @@ atoms or more). Set by the KaTeX-compatible layout, an inline formula is one box
 break enters: a formula of 16,000 atoms is one line far wider than the page, with the
 warning.
 
-Known limits: the parser's tree does not keep the delimiters `|` and `\|` of `\genfrac`. They are
-read from the source of the formula, so inside a macro of the document they are lost, without a
-warning. For `\vdots` the warning names `\varvdots`, the parser's name of the command. A formula
+Known limits: in LaTeX, `\textcolor{red}{…}` is a group, so in `a\textcolor{red}{+}b` the `+` has no
+space around it. Here it keeps its space, as in KaTeX and as with `\color`. For `\vdots` the warning names `\varvdots`, the parser's name of the command. A formula
 inside `\text` inside a formula is refused. The parser's tree cannot tell `\mkern3mu` from `\,`
 (nor 4mu, 5mu from `\:`, `\;`): they are read as the glue, whose width is the same.
 

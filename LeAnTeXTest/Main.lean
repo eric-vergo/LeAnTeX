@@ -15,6 +15,7 @@ import LeAnTeXTest.TypesetChecks
 import LeAnTeXTest.FontFiles
 import LeAnTeXTest.BackendChecks
 import LeAnTeXTest.DocChecks
+import LeAnTeXTest.MathColorChecks
 import LeAnTeXTest.TeXMathChecks
 import LeAnTeXTest.Bounds
 import LeAnTeXTest.Required
@@ -416,8 +417,8 @@ def boundsFailures : IO (Array String) := do
 def textChecks : IO (Array String) := do
   return (← TextFixtures.run) ++ (← LineBreakChecks.run) ++ (← HyphenChecks.run) ++
     (← FrontChecks.run) ++ (← TypesetChecks.run) ++ (← FontTest.run) ++ (← FontFiles.run) ++
-    (← BackendChecks.run) ++ (← DocChecks.run) ++ (← TeXMathChecks.run) ++ (← PureChecks.run) ++
-    (← ConsumerChecks.run) ++ (← boundsFailures)
+    (← BackendChecks.run) ++ (← DocChecks.run) ++ (← TeXMathChecks.run) ++
+    (← MathColorChecks.run) ++ (← PureChecks.run) ++ (← ConsumerChecks.run) ++ (← boundsFailures)
 
 /-- The checks of the parser on single formulas that do not hold (`ParserChecks`). -/
 def parserFailures : Array String :=
@@ -447,7 +448,7 @@ def main (args : List String) : IO UInt32 := do
     for f in fails do IO.println s!"FAIL {f}"
     return if fails.isEmpty then 0 else 1
   if args == ["--tex-math"] then
-    let fails ← TeXMathChecks.run false
+    let fails := (← TeXMathChecks.run false) ++ (← MathColorChecks.run)
     for f in fails do IO.println s!"FAIL {f}"
     return if fails.isEmpty then 0 else 1
   if args == ["--doc"] then

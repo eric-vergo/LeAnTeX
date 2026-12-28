@@ -18,6 +18,7 @@ to check its dimensions against its children.
 ## Main definitions
 
 * `Node`: a node of a list.
+* `Node.paint`: a node in a color.
 * `hpack`: TeX's `hpack` (natural, or exactly to a size).
 * `vpack`: TeX's `vpackage` (natural).
 * `Node.width`, `height`, `depth`: the extent of a node in a horizontal list.
@@ -32,22 +33,25 @@ namespace LeAnTeX.TeXMath
 
 open LeAnTeX.Text (Glue KernKind GlueSet hpackGlue)
 
-/-- A node of a horizontal or vertical list. -/
+/-- A node of a horizontal or vertical list. The nodes that make ink (characters, glyphs and rules)
+have a color, or `none` for the color of the text around the formula. The color has no part in
+the dimensions. -/
 inductive Node where
   /-- A character of a font, with its width, height and depth. The font is an index into the
   font table of the layout. -/
-  | char (font : Nat) (code : Nat) (width height depth : Int)
+  | char (font : Nat) (code : Nat) (width height depth : Int) (color : Option String := none)
   /-- A glyph of an OpenType font, set by the shaping of the text layer (for text in a
   formula). It has the index of the font, the character that the glyph shows, the glyph, and
   its width, height and depth. -/
   | glyph (font : Nat) (char : Char) (glyph : Nat) (width height depth : Int)
+      (color : Option String := none)
   /-- A box. It has a direction (vertical or horizontal), its width, height and depth, its
   shift, its glue setting and its content. The shift moves a box in a horizontal list down, and
   a box in a vertical list to the right. -/
   | box (vertical : Bool) (width height depth shift : Int) (set : GlueSet) (list : Array Node)
   /-- A rule. A dimension is `none` if it is running, that is, if it comes from the enclosing
   box. -/
-  | rule (width height depth : Option Int)
+  | rule (width height depth : Option Int) (color : Option String := none)
   /-- Glue, with LuaTeX's subtype (0 user glue, 17–19 `\thinmuskip`, `\medmuskip`,
   `\thickmuskip`, 99 math glue). -/
   | glue (g : Glue) (subtype : Nat)
@@ -63,41 +67,41 @@ namespace Node
 
 /-- The width of a node in a horizontal list (glue at its natural width). -/
 def width : Node → Int
-  | char _ _ w _ _ | glyph _ _ _ w _ _ | box _ w _ _ _ _ _ | kern w _ | math _ w => w
-  | rule w _ _ => w.getD 0
+  | char _ _ w _ _ _ | glyph _ _ _ w _ _ _ | box _ w _ _ _ _ _ | kern w _ | math _ w => w
+  | rule w _ _ _ => w.getD 0
   | glue g _ => g.width
   | penalty _ => 0
 
 /-- The height of a node in a horizontal list. For a box, this is its height minus its
 shift. -/
 def height : Node → Int
-  | char _ _ _ h _ | glyph _ _ _ _ h _ => h
+  | char _ _ _ h _ _ | glyph _ _ _ _ h _ _ => h
   | box _ _ h _ s _ _ => h - s
-  | rule _ h _ => h.getD 0
+  | rule _ h _ _ => h.getD 0
   | _ => 0
 
 /-- The depth of a node in a horizontal list. For a box, this is its depth plus its shift. -/
 def depth : Node → Int
-  | char _ _ _ _ d | glyph _ _ _ _ _ d => d
+  | char _ _ _ _ d _ | glyph _ _ _ _ _ d _ => d
   | box _ _ _ d s _ _ => d + s
-  | rule _ _ d => d.getD 0
+  | rule _ _ d _ => d.getD 0
   | _ => 0
 
 /-- The extent of a node in a vertical list. For a box or a rule, this is its height plus its
 depth. For a kern or glue, it is the width. -/
 def vSize : Node → Int
   | box _ _ h d _ _ _ => h + d
-  | rule _ h d => h.getD 0 + d.getD 0
+  | rule _ h d _ => h.getD 0 + d.getD 0
   | kern w _ => w
   | glue g _ => g.width
-  | char _ _ _ h d => h + d
+  | char _ _ _ h d _ => h + d
   | _ => 0
 
 /-- The width of a node in a vertical list. For a box, this is its width plus its shift. -/
 def vWidth : Node → Int
   | box _ w _ _ s _ _ => w + s
-  | rule w _ _ => w.getD 0
-  | char _ _ w _ _ => w
+  | rule w _ _ _ => w.getD 0
+  | char _ _ w _ _ _ => w
   | _ => 0
 
 /-- A box with its shift set to `s` (other nodes do not change). -/
@@ -140,6 +144,20 @@ def list : Node → Array Node
   | box _ _ _ _ _ _ l => l
   | _ => #[]
 
+/-- The node with the color `c`, and the nodes in it also. A character or a rule that has a color of
+its own keeps it. The dimensions do not change. -/
+def paint (c : String) : Node → Node
+  | char f k w h d col => char f k w h d (col <|> some c)
+  | glyph f k g w h d col => glyph f k g w h d (col <|> some c)
+  | rule w h d col => rule w h d (col <|> some c)
+  | box v w h d s g l => box v w h d s g (l.map (paint c))
+  | n => n
+
+/-- The number of nodes in a node, with itself. -/
+def count : Node → Nat
+  | box _ _ _ _ _ _ l => l.foldl (init := 1) fun k n => k + n.count
+  | _ => 1
+
 end Node
 
 /-- The totals of stretch and shrink for each order of the glue in a list. -/
@@ -176,13 +194,13 @@ def vpack (l : Array Node) : Node := Id.run do
       x := x + d + bh
       d := bd
       w := max w (bw + s)
-    | .rule rw rh rd =>
+    | .rule rw rh rd _ =>
       x := x + d + rh.getD 0
       d := rd.getD 0
       w := max w (rw.getD 0)
     | .glue g _ => x := x + d + g.width; d := 0
     | .kern k _ => x := x + d + k; d := 0
-    | .char _ _ cw ch cd => x := x + d + ch; d := cd; w := max w cw
+    | .char _ _ cw ch cd _ => x := x + d + ch; d := cd; w := max w cw
     | _ => pure ()
   return .box true w x d 0 {} l
 

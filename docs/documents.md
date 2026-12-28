@@ -55,7 +55,8 @@ example with the library, and its HTML loads the fonts from the repository's `fo
 * **Colors**: `\textcolor`, `\color` and `\definecolor` with the models `rgb`, `RGB`, `HTML`,
   `gray` and `cmyk`, the base names of `xcolor` and mixtures such as `blue!30!white`. The color
   applies to text, formulas and rules. `\definecolor` is global. A color in a formula is a name
-  or `#rrggbb`. There is no color box in text.
+  or `#rrggbb`. It colors characters, rules and radical signs and does not change a box
+  (`docs/math-boxes.md`). There is no color box in text.
 * **Lengths**: `\newlength`, `\setlength`, `\addtolength` of user lengths and of the layout's
   (`\parindent`, `\parskip`, `\textwidth`, `\baselineskip`, …).
 * **Lists**: `itemize`, `enumerate`, `description` nested to six levels in all, `itemize` and `enumerate` to four each (counted apart, as LaTeX counts them), with the class's labels

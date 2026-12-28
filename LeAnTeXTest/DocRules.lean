@@ -159,6 +159,27 @@ def checks (fonts : Fonts) (tfms : Std.HashMap String TeXMath.Tfm) : Array (Stri
         (items body).any (fun
           | .rule _ _ _ _ col _ => col == some "#ff0000"
           | _ => false)),
+    ("colors: a part of a formula has its color in the display list, SVG and HTML",
+      [{}, tfms].all fun t =>
+        match typesetDocument (article "\\definecolor{mine}{HTML}{123456}\
+            $a\\textcolor{mine}{x^2}b$ \
+            {\\color{blue}$c\\textcolor{mine}{\\frac{d}{e}}$} \\[f\\textcolor{mine}{g}\\]")
+            fonts.resolver { cfg with mathTfms := t } with
+        | .ok r =>
+          let its := r.pages.flatMap fun p => (pageDisplayList r.fonts p).items
+          let of := fun (color : Option String) => String.ofList (its.toList.filterMap fun
+            | .glyph _ c _ _ _ _ _ col _ => if col != color then none
+              else if 0x1D44E ≤ c.toNat && c.toNat ≤ 0x1D467 then
+                some (Char.ofNat (c.toNat - 0x1D44E + 97))
+              else some c
+            | .rule _ _ _ _ col _ => if col == color then some '-' else none
+            | _ => none)
+          let html := (htmlPages fonts.set r).1
+          -- the page number is the last glyph
+          (of (some "#123456")).toList.mergeSort (· ≤ ·) == "-2degx".toList &&
+            of (some "#0000ff") == "c" && of none == "abf1" &&
+            (svgPages fonts.set r).any (has · "fill=\"#123456\"") && has html "fill=\"#123456\""
+        | .error _ => false),
     ("colors: a font command and \\normalfont do not end the color",
       ["\\textnormal{a}", "\\normalfont a", "\\bf a", "\\S"].all fun b =>
           colorOf ("\\textcolor{red}{" ++ b ++ "}") (if b == "\\S" then '§' else 'a') ==
@@ -201,6 +222,22 @@ def checks (fonts : Fonts) (tfms : Std.HashMap String TeXMath.Tfm) : Array (Stri
         match gs[0]?, gs.find? (·.1 == 'x') with
         | some (_, a, _), some (_, x, _) => a < left && x == left + 25 * 65536
         | _, _ => false),
+    ("formulas: \\genfrac draws its bars, also in a macro and where \\cong sends the formula to \
+        the KaTeX-compatible layout",
+      let count := fun (t : Std.HashMap String TeXMath.Tfm) (body : String) =>
+        match typesetDocument (article body) fonts.resolver { cfg with mathTfms := t } with
+        | .ok r => (r.pages.flatMap fun p => (pageDisplayList r.fonts p).items).size
+        | .error _ => 0
+      let formula := fun (l r : String) => "\\genfrac{" ++ l ++ "}{" ++ r ++ "}{0pt}{}{n}{k}"
+      [{}, tfms].all fun t =>
+        let bare := count t ("$" ++ formula "" "" ++ "$")
+        let bareCong := count t ("$" ++ formula "" "" ++ "\\cong$")
+        bare != 0 && bareCong != 0 && ["|", "\\|"].all fun b =>
+          -- the TeX-rule layout builds a bar of more than one piece
+          let direct : Nat := count t ("$" ++ formula b b ++ "$")
+          (direct == bare + 2 || (!t.isEmpty && direct > bare + 2)) &&
+            count t ("\\newcommand{\\qb}{" ++ formula b b ++ "}$\\qb$") == direct &&
+            count t ("$" ++ formula b b ++ "\\cong$") == bareCong + 2),
     ("counters: a counter within itself is an error",
       isError "\\numberwithin{section}{section}" &&
         isError "\\numberwithin{equation}{section}\\numberwithin{section}{equation}"),

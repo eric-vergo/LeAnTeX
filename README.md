@@ -75,8 +75,9 @@ import LeAnTeX
 `LeAnTeX.parse` takes `LeAnTeX.Settings` (display mode, user macros, `strict`, `trust`,
 `throwOnError`, `maxSize`, …) with KaTeX's defaults, and LeAnTeX's own settings
 (`refuseUntrusted` makes a link, class, id, style or image command an error, after macro
-expansion), and returns the parse tree or the error,
-plus the strict-mode warnings KaTeX would print. `LeAnTeX.layout` parses and lays the formula
+expansion; `genfracDelimiters`, on by default, keeps the delimiters of `\genfrac{|}{|}…`, which
+KaTeX drops), and returns the parse tree or the error, plus the strict-mode warnings KaTeX would
+print. `LeAnTeX.layout` parses and lays the formula
 out into KaTeX's box tree (`docs/layout.md`); `DisplayList.ofBox` turns that into positioned
 glyphs, rules and paths for a drawing back end (`docs/display-list.md`).
 
@@ -174,8 +175,9 @@ detail and what comes next.
 - **Refused formulas.** The TeX-rule layout does not build `\notin`, `\cong`, `\models`, `\ddots`,
   `\vdots`, `\overbrace`, extensible arrows, `\boldsymbol`, `aligned`, arrays with rules, a formula
   in `\text` in a formula, and others that `docs/math-boxes.md` lists. The KaTeX-compatible layout
-  sets them, with KaTeX's dimensions and a warning. The bars of `\genfrac{|}{|}…` in a macro of the
-  document are lost without a warning. `split` is not modelled.
+  sets them, with KaTeX's dimensions and a warning. `split` is not modelled.
+- **Colors in formulas** change no box. In LaTeX, `\textcolor{red}{…}` is a group, so
+  `a\textcolor{red}{+}b` has no space around the `+`. LeAnTeX keeps the space, as KaTeX does.
 - **Greek capitals** in `\mathbf` and similar alphabets are drawn; LuaLaTeX with `fontspec` prints
   nothing there.
 - **Documents**: the class `article` in one column. `\url` and `\href` make no link, text has no

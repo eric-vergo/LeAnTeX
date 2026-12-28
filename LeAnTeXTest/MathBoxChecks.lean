@@ -105,11 +105,11 @@ def fontSize (fs : Families) (i : Nat) : Int := (fs.fonts[i]?.map MathFont.size)
 
 /-- A short description of one of our nodes, with the fields the recorder writes. -/
 def ourText (fs : Families) : TeXMath.Node → String
-  | .char f c w h d => s!"char {fontLabel fs f} {fontSize fs f} {c} {w} {h} {d}"
-  | .glyph f c _ w h d => s!"char {fontLabel fs f} {fontSize fs f} {c.toNat} {w} {h} {d}"
+  | .char f c w h d _ => s!"char {fontLabel fs f} {fontSize fs f} {c} {w} {h} {d}"
+  | .glyph f c _ w h d _ => s!"char {fontLabel fs f} {fontSize fs f} {c.toNat} {w} {h} {d}"
   | .box v w h d s g l => s!"{if v then "vbox" else "hbox"} {w} {h} {d} shift {s} set \
       {g.sign} {luaOrder g.order} {g.ratio} ({l.size})"
-  | .rule w h d => s!"rule {w} {h} {d}"
+  | .rule w h d _ => s!"rule {w} {h} {d}"
   | .glue g st => s!"glue {g.width} {g.stretch} {luaOrder g.stretchOrder} {g.shrink} \
       {luaOrder g.shrinkOrder} subtype {st}"
   | .kern w k => s!"kern {w} subtype {kernSubtype k}"
@@ -150,14 +150,14 @@ def sameNode (fs : Families) (n : TeXMath.Node) (j : Json) : Bool :=
     | _, _ => false
   let hasList := (jat j 8).getArr?.isSome
   match n, js j 0 with
-  | .char f c w h d, "c" => fontLabel fs f == js j 1 && isInt j 2 (fontSize fs f) &&
+  | .char f c w h d _, "c" => fontLabel fs f == js j 1 && isInt j 2 (fontSize fs f) &&
       isInt j 3 c && isInt j 4 w && isInt j 5 h && isInt j 6 d
-  | .glyph f c _ w h d, "c" => fontLabel fs f == js j 1 && isInt j 2 (fontSize fs f) &&
+  | .glyph f c _ w h d _, "c" => fontLabel fs f == js j 1 && isInt j 2 (fontSize fs f) &&
       isInt j 3 c.toNat && isInt j 4 w && isInt j 5 h && isInt j 6 d
   | .box v w h d s g _, t => t == (if v then "v" else "h") && isInt j 1 w && isInt j 2 h &&
       isInt j 3 d && isInt j 4 s && isInt j 5 g.sign && isInt j 6 (luaOrder g.order) &&
       (g.sign == 0 || sameRatio g.ratio (jat j 7)) && hasList
-  | .rule w h d, "r" => opt w 1 && opt h 2 && opt d 3
+  | .rule w h d _, "r" => opt w 1 && opt h 2 && opt d 3
   | .glue g st, "g" => isInt j 1 g.width && isInt j 2 g.stretch &&
       isInt j 3 (luaOrder g.stretchOrder) && isInt j 4 g.shrink &&
       isInt j 5 (luaOrder g.shrinkOrder) && isInt j 6 st
@@ -243,12 +243,12 @@ def drawnMarks (fs : Families) : Nat → Bool → Array TeXMath.Node → GlueSet
       let char := fun (f c : Nat) (h : Int) =>
         Mark.mk s!"char {fontLabel fs f} {fontSize fs f} {c}" #[cx, if vertical then cy + h else cy]
       match n with
-      | .char f c _ h _ => out := out.push (char f c h)
-      | .glyph f c _ _ h _ => out := out.push (char f c.toNat h)
+      | .char f c _ h _ _ => out := out.push (char f c h)
+      | .glyph f c _ _ h _ _ => out := out.push (char f c.toNat h)
       | .box v w h d s bg bl =>
         let (bx, by_) := if vertical then (cx + s, cy) else (cx, cy + s - h)
         out := out ++ drawnMarks fs fuel v bl bg bx (if v then by_ else by_ + h) w h d
-      | .rule rw rh rd =>
+      | .rule rw rh rd _ =>
         let (w, h, d) := if vertical then (rw.getD boxW, rh.getD 0, rd.getD 0)
           else (rw.getD 0, rh.getD boxH, rd.getD boxD)
         if w > 0 && h + d > 0 then
