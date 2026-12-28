@@ -18,14 +18,13 @@ htmlSplit := .never
 LeAnTeX has two math layouts. The two layouts use the same parser, but they have different
 purposes:
 
-* The *KaTeX-compatible layout* ({name}`LeAnTeX.layout`) is a port of KaTeX 0.19.1, with the
-  KaTeX font metrics compiled into the library. On each case of the committed corpora, it accepts
-  or rejects the input as KaTeX does, with the message of KaTeX, and it builds the box tree of
-  KaTeX within the tolerances of {file}`docs/layout.md`. This is tested, not proved.
-  {ref "agreement"}[Agreement with TeX and KaTeX] gives the figures. This layout reads no file at
-  run time. This layout sets a formula that is not part
-  of a text or a document, for example in the `math := true` mode of the back ends or in the
-  formula preview of an editor.
+* The *KaTeX-compatible layout* ({name}`LeAnTeX.layout`) is a port of KaTeX 0.19.1, with the KaTeX
+  font metrics compiled into the library. On each case of the committed corpora that a Lean string
+  can hold (all but one), it accepts or rejects the input as KaTeX does, with the message of
+  KaTeX, and it builds the box tree of KaTeX within the tolerances of {file}`docs/layout.md`. This
+  is tested, not proved. {ref "agreement"}[Agreement with TeX and KaTeX] gives the figures. This
+  layout reads no file at run time. It sets a formula that is not part of a text or a document,
+  for example in the `math := true` mode of the back ends or in the formula preview of an editor.
 * The *TeX-rule layout* ({name}`LeAnTeX.TeXMath.mlistToHlist`) follows the rules of TeX
   (*The TeXbook*, Appendix G). It uses the metrics of the fonts that LaTeX uses. It reads these
   metrics at run time from the Computer Modern metric (TFM) files of a TeX installation. The

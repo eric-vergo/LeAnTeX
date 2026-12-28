@@ -351,6 +351,14 @@ def sourceUrl (path : String) (folder : Bool := false) : String :=
   let kind := if folder then "tree" else "blob"
   s!"{repositoryUrl}/{kind}/{LeAnTeXManualInputs.revision}/{path}"
 
+/-- The address of a link in a quoted document: a web address or a place in the page stays, and a
+path is a file of the repository. -/
+def quotedLink (href : String) : String :=
+  if ["https://", "http://", "#"].any (href.startsWith ·) then href else sourceUrl href
+
+#guard quotedLink "http://www.ams.org" == "http://www.ams.org"
+#guard quotedLink "docs/text.md" == sourceUrl "docs/text.md"
+
 inline_extension Inline.repoFile (path : String) (folder : Bool) where
   data := Json.arr #[Json.str path, Json.bool folder]
   traverse _ _ _ := pure none
@@ -406,10 +414,7 @@ partial def mdText : MD4Lean.Text → String
   | .strong t => "<strong>" ++ mdTexts t ++ "</strong>"
   | .u t => "<u>" ++ mdTexts t ++ "</u>"
   | .a href _ _ t =>
-    let h := attrText href
-    let h := if h.startsWith "https://" || h.startsWith "#" then h
-      else sourceUrl h
-    s!"<a href=\"{esc h}\">" ++ mdTexts t ++ "</a>"
+    s!"<a href=\"{esc (quotedLink (attrText href))}\">" ++ mdTexts t ++ "</a>"
   | .img _ _ alt => mdTexts alt
   | .code s => "<code>" ++ esc (String.join s.toList) ++ "</code>"
   | .del t => "<del>" ++ mdTexts t ++ "</del>"
