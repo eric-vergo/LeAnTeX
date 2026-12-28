@@ -4,7 +4,7 @@ Written by `lake exe leantex-test --update-doc` (`LeAnTeXTest/DocChecks.lean`). 
 
 | Set | Documents agreeing | Lines at the same place | Of them with a formula (position only) | Within 1 pt | Page breaks confirmed by line text | Matched by count | Undetermined |
 |---|---|---|---|---|---|---|---|
-| reference documents (tuned on) | 124 / 124 | 3061 / 3061 | 340 | 3061 | 43 / 59 | 0 | 16 |
+| reference documents (tuned on) | 149 / 149 | 5503 / 5503 | 437 | 5503 | 69 / 112 | 0 | 43 |
 | fresh documents (written blind) | 10 / 10 | 398 / 398 | 74 | 398 | 8 / 10 | 1 | 1 |
 | first held-out set (written blind) | 18 / 20 | 466 / 469 | 195 | 467 | 3 / 3 | 0 | 0 |
 | second held-out set (written blind) | 10 / 10 | 400 / 400 | 170 | 400 | 5 / 10 | 3 | 2 |
@@ -13,16 +13,16 @@ Formulas the TeX-rule layout refused although the metric files were there, set b
 
 | Feature | Documents agreeing | Lines at the same place | Of them with a formula (position only) | Within 1 pt | Page breaks confirmed by line text | Matched by count | Undetermined |
 |---|---|---|---|---|---|---|---|
-| structure | 25 / 25 | 568 / 568 | 10 | 568 | 9 / 11 | 0 | 2 |
-| environments | 24 / 24 | 357 / 357 | 158 | 357 | 0 / 0 | 0 | 0 |
-| combined | 29 / 29 | 647 / 647 | 163 | 647 | 3 / 5 | 0 | 2 |
+| structure | 26 / 26 | 580 / 580 | 10 | 580 | 10 / 12 | 0 | 2 |
+| environments | 30 / 30 | 922 / 922 | 367 | 922 | 2 / 10 | 0 | 8 |
+| combined | 25 / 25 | 473 / 473 | 46 | 473 | 4 / 4 | 0 | 0 |
 | bibliographies | 4 / 4 | 77 / 77 | 0 | 77 | 1 / 1 | 0 | 0 |
 | colors, images, links and operators | 5 / 5 | 24 / 24 | 8 | 24 | 0 / 0 | 0 | 0 |
-| lists | 5 / 5 | 42 / 42 | 1 | 42 | 0 / 0 | 0 | 0 |
-| floats | 13 / 13 | 715 / 715 | 0 | 715 | 13 / 20 | 0 | 7 |
-| footnotes | 4 / 4 | 212 / 212 | 0 | 212 | 0 / 3 | 0 | 3 |
+| lists | 6 / 6 | 57 / 57 | 1 | 57 | 0 / 0 | 0 | 0 |
+| floats | 22 / 22 | 1912 / 1912 | 5 | 1912 | 23 / 46 | 0 | 23 |
+| footnotes | 12 / 12 | 841 / 841 | 0 | 841 | 4 / 11 | 0 | 7 |
 | fresh (written without reading LeAnTeX) | 10 / 10 | 398 / 398 | 74 | 398 | 8 / 10 | 1 | 1 |
-| page breaking | 10 / 10 | 342 / 342 | 0 | 342 | 17 / 19 | 0 | 2 |
+| page breaking | 14 / 14 | 540 / 540 | 0 | 540 | 25 / 28 | 0 | 3 |
 | tables | 5 / 5 | 77 / 77 | 0 | 77 | 0 / 0 | 0 | 0 |
 
 ## Per document
@@ -54,6 +54,7 @@ Formulas the TeX-rule layout refused although the metric files were there, set b
 | display-starts | yes | 21 / 21 |  |
 | display-wide | yes | 81 / 81 |  |
 | display-wide-amsmath | yes | 91 / 91 |  |
+| display-wide-pages | yes | 289 / 289 |  |
 | display-wide-rows | yes | 59 / 59 |  |
 | emph | yes | 3 / 3 |  |
 | enumerate | yes | 8 / 8 |  |
@@ -64,17 +65,33 @@ Formulas the TeX-rule layout refused although the metric files were there, set b
 | float-bottom | yes | 14 / 14 |  |
 | float-clearpage-bottom | yes | 131 / 131 |  |
 | float-clearpage-default | yes | 142 / 142 |  |
+| float-clearpage-depth | yes | 199 / 199 |  |
 | float-clearpage-here | yes | 151 / 151 |  |
 | float-default | yes | 50 / 50 |  |
 | float-deferred | yes | 5 / 5 |  |
+| float-footnote-parameters | yes | 26 / 26 |  |
+| float-force | yes | 156 / 156 |  |
 | float-here | yes | 17 / 17 |  |
 | float-here-vertical | yes | 8 / 8 |  |
+| float-list-mixed | yes | 222 / 222 |  |
+| float-list-parskip | yes | 125 / 125 |  |
+| float-overfull-deferred | yes | 217 / 217 |  |
+| float-overfull-here | yes | 156 / 156 |  |
 | float-page | yes | 19 / 19 |  |
 | float-pagedepth | yes | 8 / 8 |  |
+| float-paragraph-end | yes | 26 / 26 |  |
+| float-too-tall | yes | 70 / 70 |  |
 | float-top | yes | 15 / 15 |  |
 | float-types | yes | 119 / 119 |  |
 | flush-declarations | yes | 11 / 11 |  |
+| footnote-clearpage | yes | 94 / 94 |  |
 | footnote-club | yes | 8 / 8 |  |
+| footnote-end-float | yes | 110 / 110 |  |
+| footnote-end-float-here | yes | 102 / 102 |  |
+| footnote-end-float-top | yes | 102 / 102 |  |
+| footnote-end-long | yes | 125 / 125 |  |
+| footnote-end-rest | yes | 75 / 75 |  |
+| footnote-mark-width | yes | 13 / 13 |  |
 | footnotes | yes | 14 / 14 |  |
 | footnotes-number | yes | 7 / 7 |  |
 | footnotes-pages | yes | 67 / 67 |  |
@@ -89,11 +106,14 @@ Formulas the TeX-rule layout refused although the metric files were there, set b
 | fresh-08 | yes | 37 / 37 |  |
 | fresh-09 | yes | 34 / 34 |  |
 | fresh-10 | yes | 42 / 42 |  |
+| heading-run-in-break | yes | 12 / 12 |  |
 | hyphen-hard | yes | 23 / 23 |  |
 | hyphen-strut | yes | 6 / 6 |  |
 | image-aspect | yes | 3 / 3 |  |
 | image-scale | yes | 3 / 3 |  |
 | inline-limits | yes | 9 / 9 |  |
+| intertext-strut | yes | 24 / 24 |  |
+| item-nested | yes | 15 / 15 |  |
 | itemize | yes | 10 / 10 |  |
 | label-heading | yes | 5 / 5 |  |
 | lengths | yes | 18 / 18 |  |
@@ -113,8 +133,11 @@ Formulas the TeX-rule layout refused although the metric files were there, set b
 | math-tags | yes | 18 / 18 |  |
 | mixed | yes | 30 / 30 |  |
 | mixed-floats | yes | 27 / 27 |  |
+| mixed-random | yes | 86 / 86 |  |
 | newenvironment | yes | 3 / 3 |  |
 | newpage | yes | 21 / 21 |  |
+| newpage-heading | yes | 5 / 5 |  |
+| newpage-list | yes | 94 / 94 |  |
 | nopagebreak | yes | 47 / 47 |  |
 | numberwithin | yes | 19 / 19 |  |
 | operators | yes | 4 / 4 |  |
@@ -122,6 +145,7 @@ Formulas the TeX-rule layout refused although the metric files were there, set b
 | options-12pt | yes | 16 / 16 |  |
 | options-12pt-a4 | yes | 37 / 37 |  |
 | options-a4 | yes | 34 / 34 |  |
+| pagebreak-list | yes | 23 / 23 |  |
 | pages-counter | yes | 10 / 10 |  |
 | pages-long | yes | 71 / 71 |  |
 | pages-numbering | yes | 10 / 10 |  |
@@ -162,6 +186,7 @@ Formulas the TeX-rule layout refused although the metric files were there, set b
 | verbatim-lines | yes | 7 / 7 |  |
 | verbatim-mixed | yes | 11 / 11 |  |
 | verbatim-star | yes | 4 / 4 |  |
+| vspace-line-break | yes | 76 / 76 |  |
 | widows | yes | 61 / 61 |  |
 | held-01 | yes | 32 / 32 |  |
 | held-02 | yes | 21 / 21 |  |
