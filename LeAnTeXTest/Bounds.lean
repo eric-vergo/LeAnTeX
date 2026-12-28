@@ -247,6 +247,13 @@ def cases : Array Case := #[
       ("\\documentclass{article}\\renewcommand{\\thepage}{" ++ rep "x" 10000 ++
         "}\\begin{document}" ++ rep "a\\newpage " 100 ++ "\\end{document}").toUTF8)],
     status := 1, expect := "maxPageText", maxUserMs := 5000 },
+  { name := "document: the page numbers of 18000 pages are within the limit on their text",
+    exe := "leantex-render",
+    args := #["--document", "--fonts", fontDir, "@/manypages.tex", "@/manypages"],
+    files := fun _ => #[("manypages.tex",
+      ("\\documentclass{article}\\begin{document}\\pagestyle{empty}" ++
+        rep "a\\newpage " 18000 ++ "\\end{document}").toUTF8)],
+    status := 0, expect := "18000 pages", maxUserMs := 60000, maxRss := 2 <<< 30 },
   { name := "document: a \\thepage of 100000 characters is not read again at the end of a group",
     exe := "leantex-render",
     args := #["--document", "--fonts", fontDir, "@/pagegroups.tex", "@/pagegroups"],

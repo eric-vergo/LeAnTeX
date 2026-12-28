@@ -14,6 +14,8 @@ depends on (`propext`, `Classical.choice` and `Quot.sound` at most).
 open LeAnTeX.Doc
 
 #print axioms buildPages_boxes
+#print axioms buildPages_inserts
+#print axioms buildPages_floats
 #print axioms Counters.add_value
 #print axioms Counters.set_value
 #print axioms Counters.newCounter_value

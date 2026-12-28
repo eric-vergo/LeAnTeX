@@ -238,6 +238,48 @@ def checks (fonts : Fonts) (tfms : Std.HashMap String TeXMath.Tfm) : Array (Stri
           (direct == bare + 2 || (!t.isEmpty && direct > bare + 2)) &&
             count t ("\\newcommand{\\qb}{" ++ formula b b ++ "}$\\qb$") == direct &&
             count t ("$" ++ formula b b ++ "\\cong$") == bareCong + 2),
+    ("colors: a name that does not exist is the same error in text and in a formula",
+      let inFormula := fun (name : String) => article ("$\\textcolor{" ++ name ++ "}{x}$")
+      ["nocolor", "Red"].all (fun name =>
+        match error (article ("\\textcolor{" ++ name ++ "}{x}")), error (inFormula name) with
+        | some a, some b => a.message == s!"Undefined color '{name}'" &&
+            b.message == a.message && b.pos == offsetOf (inFormula name) "$"
+        | _, _ => false) &&
+        (error (article "$\\textcolor{red}{x}\\textcolor{#123456}{y}$")).isNone),
+    ("colors: a name that does not exist is an error in a formula also without a package",
+      (error ("\\documentclass{article}\\begin{document}$\\textcolor{nocolor}{x}$" ++
+        "\\end{document}")).any (·.message == "Undefined color 'nocolor'")),
+    ("floats: a float higher than the page has a page of its own and a warning",
+      match run (article "Before.\\begin{figure}[h]\\rule{1cm}{700pt}\\caption{Tall.}\\end{figure} \
+          After.") defaultPasses with
+      | .ok r => r.pages.size == 2 &&
+          r.warnings.any fun w => has w "Float too large for page by" && has w "Figure 1"
+      | .error _ => false),
+    ("floats: a float in a float or a footnote is an error",
+      let f := "\\begin{table}x\\end{table}"
+      ["\\begin{figure}" ++ f ++ "\\end{figure}", "a\\footnote{" ++ f ++ "}"].all fun b =>
+        (error (article b)).any fun e => has e.message "Not in outer par mode"),
+    ("floats: every float of a continuous page is where it is given",
+      let body := String.join (List.replicate 6 "x\\begin{figure}y\\end{figure}\n\n")
+      match typesetDocument (article body) fonts.resolver { cfg with continuous := true } with
+      | .ok r =>
+        let letters := r.pages.flatMap fun p => (pageDisplayList r.fonts p).items.filterMap fun
+          | .glyph _ c .. => if c == 'x' || c == 'y' then some c else none
+          | _ => none
+        r.pages.size == 1 && String.ofList letters.toList == "xyxyxyxyxyxy"
+      | .error _ => false),
+    ("footnotes: the text of a footnote in a float is in a warning",
+      (warnings "\\begin{figure}a\\footnote{the note}\\end{figure}").any fun w =>
+        has w "footnote 1 is not in the output" && has w "the note"),
+    ("footnotes: a footnote in a paragraph cell of a table is on the page",
+      let letters := (items "\\begin{tabular}{p{3cm}l}a\\footnote{QZQ} & b\\end{tabular}").filterMap
+        fun | .glyph _ c .. => some c | _ => none
+      has (String.ofList letters.toList) "QZQ"),
+    ("pages: the page builder names a float that it cannot place",
+      match buildPages #[.hbox 10 20 5 0 #[] {}, .float 2]
+          { vsize := 1000, maxDepth := 5, topSkip := {}, inserts := fun _ => none } with
+      | .ok _ => false
+      | .error e => has e "not on the pages" && has e "float 3"),
     ("counters: a counter within itself is an error",
       isError "\\numberwithin{section}{section}" &&
         isError "\\numberwithin{equation}{section}\\numberwithin{section}{equation}"),

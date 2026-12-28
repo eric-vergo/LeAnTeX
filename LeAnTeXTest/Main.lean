@@ -22,6 +22,7 @@ import LeAnTeXTest.Required
 import LeAnTeXTest.PureChecks
 import LeAnTeXTest.ConsumerChecks
 import LeAnTeXTest.ParserChecks
+import LeAnTeXTest.LossChecks
 
 /-!
 # The differential test and the parity report
@@ -53,6 +54,9 @@ It then lays out every formula and compares the box tree with KaTeX's
   (`LeAnTeXTest.ParserChecks`), which `lake test` also runs.
 * `lake exe leantex-test --backend`: only the back ends' goldens and checks
   (`LeAnTeXTest.BackendChecks`), which `lake test` also runs.
+* `lake exe leantex-test --loss COUNT SEED`: only the check that no word of a random document is
+  lost, for `COUNT` documents from the seed `SEED` (`LeAnTeXTest.LossChecks`), which `lake test`
+  also runs. `--loss-source SEED` prints the document of a seed.
 * `lake exe leantex-test --tex-math`: only the checks of the TeX-rule layout
   (`LeAnTeXTest.TeXMathChecks`), which `lake test` also runs.
 * `lake exe leantex-test --consumer`: only the checks of what a program that depends on LeAnTeX
@@ -413,12 +417,19 @@ def boundsFailures : IO (Array String) := do
   IO.println s!"  bounds: {(r.filter (·.2)).size} of {r.size} hold"
   return r.filterMap fun (n, ok) => if ok then none else some s!"FAIL {n}"
 
+/-- The random documents that lose a word (`LeAnTeXTest.LossChecks`), or fail. -/
+def lossFailures (count : Nat := 300) (first : Nat := 1) : IO (Array String) := do
+  let some resolve ← FrontChecks.newComputerModern
+    | return #["random documents: the New Computer Modern fonts are missing"]
+  LossChecks.run resolve count first
+
 /-- The text-mode checks and the font reader's: their failures. -/
 def textChecks : IO (Array String) := do
   return (← TextFixtures.run) ++ (← LineBreakChecks.run) ++ (← HyphenChecks.run) ++
     (← FrontChecks.run) ++ (← TypesetChecks.run) ++ (← FontTest.run) ++ (← FontFiles.run) ++
     (← BackendChecks.run) ++ (← DocChecks.run) ++ (← TeXMathChecks.run) ++
-    (← MathColorChecks.run) ++ (← PureChecks.run) ++ (← ConsumerChecks.run) ++ (← boundsFailures)
+    (← MathColorChecks.run) ++ (← lossFailures) ++ (← PureChecks.run) ++
+    (← ConsumerChecks.run) ++ (← boundsFailures)
 
 /-- The checks of the parser on single formulas that do not hold (`ParserChecks`). -/
 def parserFailures : Array String :=
@@ -455,6 +466,15 @@ def main (args : List String) : IO UInt32 := do
     let fails ← DocChecks.run false
     for f in fails do IO.println s!"FAIL {f}"
     return if fails.isEmpty then 0 else 1
+  if let "--loss" :: rest := args then
+    let count := (rest[0]?.bind String.toNat?).getD 300
+    let first := (rest[1]?.bind String.toNat?).getD 1
+    let fails ← lossFailures count first
+    for f in fails do IO.println s!"FAIL {f}"
+    return if fails.isEmpty then 0 else 1
+  if let ["--loss-source", seed] := args then
+    IO.print (LossChecks.document (seed.toNat?.getD 1)).1
+    return 0
   if args == ["--update-doc"] then
     let _ ← DocChecks.run true
     let _ ← TeXMathChecks.run true

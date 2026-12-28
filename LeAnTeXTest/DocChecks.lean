@@ -807,16 +807,18 @@ def feature (name : String) : String :=
   let pre := (name.splitOn "-").headD name
   match pre with
   | "sections" | "title" | "toc" | "counters" | "refs" | "lengths" | "options" | "abstract"
-  | "numberwithin" | "part" | "appendix" =>
+  | "numberwithin" | "part" | "appendix" | "heading" =>
     "structure"
-  | "itemize" | "enumerate" | "description" => "lists"
+  | "itemize" | "enumerate" | "description" | "item" => "lists"
   | "quote" | "center" | "verbatim" | "newenvironment" | "theorem" | "emph" | "accents"
+  | "display" | "intertext"
   | "rules" | "equation" | "align" | "eqnarray" | "proof" | "comment" => "environments"
   | "color" | "image" | "url" | "operators" => "colors, images, links and operators"
-  | "footnotes" => "footnotes"
+  | "footnote" | "footnotes" => "footnotes"
   | "float" => "floats"
   | "tabular" => "tables"
-  | "pages" | "newpage" | "skips" | "widows" | "nopagebreak" | "pagestyle" | "thispagestyle" =>
+  | "pages" | "newpage" | "pagebreak" | "vspace" | "skips" | "widows"
+  | "nopagebreak" | "pagestyle" | "thispagestyle" =>
     "page breaking"
   | "bib" => "bibliographies"
   | "fresh" => "fresh (written without reading LeAnTeX)"
