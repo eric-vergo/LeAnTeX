@@ -38,6 +38,10 @@ float-clearpage-depth
 float-clearpage-here
 float-default
 float-deferred
+float-exact-break
+float-exact-footnote
+float-exact-start
+float-exact-text
 float-footnote-parameters
 float-force
 float-here

@@ -97,11 +97,12 @@ def table (n : Nat) : G String := do
     return (← word) ++ note ++ " & " ++ (← word) ++ "\\\\\n"
   return "\\begin{tabular}{l" ++ (if p then "p{3cm}" else "r") ++ "}" ++ rows ++ "\\end{tabular}"
 
-/-- A float with a random placement and size. -/
+/-- A float with a random placement and size. `[H]` has more weight than the others: such a float
+does not go through the output routine, and only some places on a page test it. -/
 def float : G String := do
   let kind ← pick ["figure", "table"]
   let place ← pick ["", "[h]", "[t]", "[b]", "[p]", "[ht]", "[hb]", "[tb]", "[htbp]", "[bp]",
-    "[tp]", "[hp]", "[!h]", "[!t]", "[!b]", "[!htbp]"]
+    "[tp]", "[hp]", "[!h]", "[!t]", "[!b]", "[!htbp]", "[H]", "[H]", "[H]"]
   let center ← pick ["\\centering ", ""]
   let body ← if kind == "table" then table ([1, 3, 5, 9, 14, 20, 30, 40, 60].getD (← below 9) 1)
     else do
@@ -161,8 +162,8 @@ def piece : G String := do
 /-- The random document of a seed, with the number of its words. -/
 def document (seed : Nat) : String × Nat :=
   let (body, g) := (do times (1 + (← below 25)) piece : G String).run { seed }
-  ("\\documentclass{article}\n\\usepackage{amsmath}\n\\begin{document}\n" ++ body ++
-    "\\end{document}\n", g.words)
+  ("\\documentclass{article}\n\\usepackage{amsmath}\n\\usepackage{float}\n" ++
+    "\\begin{document}\n" ++ body ++ "\\end{document}\n", g.words)
 
 /-- The numbers of the marks in a text, in order. -/
 def marksIn (cs : List Char) : Array Nat :=

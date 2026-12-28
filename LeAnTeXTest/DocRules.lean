@@ -259,6 +259,19 @@ def checks (fonts : Fonts) (tfms : Std.HashMap String TeXMath.Tfm) : Array (Stri
       let f := "\\begin{table}x\\end{table}"
       ["\\begin{figure}" ++ f ++ "\\end{figure}", "a\\footnote{" ++ f ++ "}"].all fun b =>
         (error (article b)).any fun e => has e.message "Not in outer par mode"),
+    ("floats: with the placement H in a table and in a box, they come after the line, with space",
+      let float := fun (s : String) => "\\begin{figure}[H]" ++ s ++ "\\end{figure}"
+      let body := "\\begin{tabular}{lp{3cm}}a" ++ float "b" ++ "&c" ++ float "d" ++
+        "\\end{tabular}\\mbox{e" ++ float "f" ++ "}"
+      match run (article body) defaultPasses with
+      | .ok r =>
+        let letters := r.pages.flatMap fun p => (pageDisplayList r.fonts p).items.filterMap fun
+          | .glyph _ c _ y .. => if c.isAlpha then some (c, y.raw) else none
+          | _ => none
+        let ys := (letters.map (·.2)).toList.drop 3
+        String.ofList (letters.map (·.1)).toList == "acebdf" &&
+          (ys.zip (ys.drop 1)).all fun (a, b) => b - a > 24 * 65536
+      | .error _ => false),
     ("floats: every float of a continuous page is where it is given",
       let body := String.join (List.replicate 6 "x\\begin{figure}y\\end{figure}\n\n")
       match typesetDocument (article body) fonts.resolver { cfg with continuous := true } with

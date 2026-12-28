@@ -4,7 +4,7 @@ Written by `lake exe leantex-test --update-doc` (`LeAnTeXTest/DocChecks.lean`). 
 
 | Set | Documents agreeing | Lines at the same place | Of them with a formula (position only) | Within 1 pt | Page breaks confirmed by line text | Matched by count | Undetermined |
 |---|---|---|---|---|---|---|---|
-| reference documents (tuned on) | 149 / 149 | 5503 / 5503 | 437 | 5503 | 69 / 112 | 0 | 43 |
+| reference documents (tuned on) | 153 / 153 | 5749 / 5749 | 439 | 5749 | 77 / 122 | 0 | 45 |
 | fresh documents (written blind) | 10 / 10 | 398 / 398 | 74 | 398 | 8 / 10 | 1 | 1 |
 | first held-out set (written blind) | 18 / 20 | 466 / 469 | 195 | 467 | 3 / 3 | 0 | 0 |
 | second held-out set (written blind) | 10 / 10 | 400 / 400 | 170 | 400 | 5 / 10 | 3 | 2 |
@@ -19,7 +19,7 @@ Formulas the TeX-rule layout refused although the metric files were there, set b
 | bibliographies | 4 / 4 | 77 / 77 | 0 | 77 | 1 / 1 | 0 | 0 |
 | colors, images, links and operators | 5 / 5 | 24 / 24 | 8 | 24 | 0 / 0 | 0 | 0 |
 | lists | 6 / 6 | 57 / 57 | 1 | 57 | 0 / 0 | 0 | 0 |
-| floats | 22 / 22 | 1912 / 1912 | 5 | 1912 | 23 / 46 | 0 | 23 |
+| floats | 26 / 26 | 2158 / 2158 | 7 | 2158 | 31 / 56 | 0 | 25 |
 | footnotes | 12 / 12 | 841 / 841 | 0 | 841 | 4 / 11 | 0 | 7 |
 | fresh (written without reading LeAnTeX) | 10 / 10 | 398 / 398 | 74 | 398 | 8 / 10 | 1 | 1 |
 | page breaking | 14 / 14 | 540 / 540 | 0 | 540 | 25 / 28 | 0 | 3 |
@@ -69,6 +69,10 @@ Formulas the TeX-rule layout refused although the metric files were there, set b
 | float-clearpage-here | yes | 151 / 151 |  |
 | float-default | yes | 50 / 50 |  |
 | float-deferred | yes | 5 / 5 |  |
+| float-exact-break | yes | 28 / 28 |  |
+| float-exact-footnote | yes | 185 / 185 |  |
+| float-exact-start | yes | 5 / 5 |  |
+| float-exact-text | yes | 28 / 28 |  |
 | float-footnote-parameters | yes | 26 / 26 |  |
 | float-force | yes | 156 / 156 |  |
 | float-here | yes | 17 / 17 |  |

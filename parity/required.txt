@@ -71,6 +71,10 @@ corpus/doc/float-clearpage-depth.tex
 corpus/doc/float-clearpage-here.tex
 corpus/doc/float-default.tex
 corpus/doc/float-deferred.tex
+corpus/doc/float-exact-break.tex
+corpus/doc/float-exact-footnote.tex
+corpus/doc/float-exact-start.tex
+corpus/doc/float-exact-text.tex
 corpus/doc/float-footnote-parameters.tex
 corpus/doc/float-force.tex
 corpus/doc/float-here-vertical.tex
@@ -269,6 +273,10 @@ fixtures/doc/float-clearpage-depth.json
 fixtures/doc/float-clearpage-here.json
 fixtures/doc/float-default.json
 fixtures/doc/float-deferred.json
+fixtures/doc/float-exact-break.json
+fixtures/doc/float-exact-footnote.json
+fixtures/doc/float-exact-start.json
+fixtures/doc/float-exact-text.json
 fixtures/doc/float-footnote-parameters.json
 fixtures/doc/float-force.json
 fixtures/doc/float-here-vertical.json
