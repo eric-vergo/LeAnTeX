@@ -747,7 +747,9 @@ partial def convNode (n : LeAnTeX.Node) : FM (Array Noad) := do
     | some fam =>
       let b ← withReader (fun c => { c with fam := some fam }) (convNode' body)
       return #[groupAtom b]
-    | none => unsupported s!"\\{font}"
+    | none =>
+      unsupported (if font == "mathscr" then "\\mathscr, whose font has no metrics here"
+        else s!"\\{font}")
   | .text _ _ body font =>
     let some s := (body.foldlM (init := "") fun acc x => (acc ++ ·) <$> textChars x)
       | unsupported "text that is not plain characters"

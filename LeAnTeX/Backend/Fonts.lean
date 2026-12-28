@@ -24,13 +24,16 @@ place of each glyph:
   the Unicode mathematical alphanumeric symbols. The maps are these:
   * `Math-Italic` to the italic letters and Greek (`U+1D434`…, with `ℎ` for `h`)
   * `AMS-Regular` capitals to the double-struck capitals
-  * `Caligraphic` and `Script` to the script letters
+  * `Caligraphic` and `Script` to the script letters (`Script` in their round-hand form)
   * `Fraktur` to the Fraktur letters
   * `SansSerif` and `Typewriter` to the sans-serif and monospace letters.
 
   These maps include the letters that Unicode puts in its Letterlike Symbols
-  block. `Main-Bold` uses the bold math font (`NewCMMath-Bold.otf`). `Main-Italic` and
+  block. `Main-Bold` uses the bold math font (`NewCMMath-Bold.otf`), and so do `\thicksim` and
+  `\thickapprox` of `AMS-Regular`. `Main-Italic` and
   `Main-BoldItalic` use the text italics (`NewCM10-BookItalic.otf`, `NewCM10-BoldItalic.otf`).
+  Unicode has no sans-serif or monospace alphabet for Greek (except bold sans-serif letters), so
+  the Greek capitals of `SansSerif` and `Typewriter` come from the text fonts of these families.
 * The symbols of KaTeX's faces are fitted to the ink boxes of the KaTeX glyphs
   (`LeAnTeX.Data.InkBoxes`). The math font has the same symbols, but often in other proportions or
   at another height. The glyph is the size variant (`MATH` table) that is nearest to the box.
@@ -83,6 +86,14 @@ structure FontSet where
   italic : String := "NewCM10-BookItalic.otf"
   /-- The text bold italic (`Main-BoldItalic`). -/
   boldItalic : String := "NewCM10-BoldItalic.otf"
+  /-- The sans-serif text font, for the Greek capitals of `SansSerif-Regular`. -/
+  sans : String := "NewCMSans10-Book.otf"
+  /-- The bold sans-serif text font, for the Greek capitals of `SansSerif-Bold`. -/
+  sansBold : String := "NewCMSans10-Bold.otf"
+  /-- The oblique sans-serif text font, for the Greek capitals of `SansSerif-Italic`. -/
+  sansItalic : String := "NewCMSans10-BookOblique.otf"
+  /-- The monospace text font, for the Greek capitals of `Typewriter-Regular`. -/
+  mono : String := "NewCMMono10-Book.otf"
   /-- The main text font, the last fallback. -/
   text : String := "NewCM10-Book.otf"
   deriving Inhabited
@@ -190,6 +201,8 @@ def katexForm (face : String) (c : Char) : Option KatexForm :=
   | "Size4-Regular", 0xE000 => some { code := 0x221A, part := some 1 }
   | "Size4-Regular", 0xE001 => some { code := 0x221A, part := some 2 }
   | "AMS-Regular", n => match n with
+    | 0x22E0 => some { code := 0xE1FD }
+    | 0x22E1 => some { code := 0xE1FE }
     | 0xE006 => some { code := 0x2224 }
     | 0xE007 => some { code := 0x2226 }
     | 0xE00C => some { code := 0x2268, feature := "cv01" }
@@ -206,6 +219,10 @@ def katexForm (face : String) (c : Char) : Option KatexForm :=
     | 0xE01B => some { code := 0x228B, feature := "cv01" }
     | _ => none
   | _, _ => none
+
+/-- `true` for the characters of `AMS-Regular` that the bold math font draws: `\thicksim` and
+`\thickapprox`, which are bolder than `\sim` and `\approx`. -/
+def isThick (c : Char) : Bool := c == '∼' || c == '≈'
 
 /-- `true` for a character of the private-use area. -/
 def isPrivateUse (c : Char) : Bool := 0xE000 ≤ c.toNat && c.toNat ≤ 0xF8FF
@@ -306,6 +323,19 @@ def fitOf (face : Face) (c : Char) : Option GlyphFit :=
   if face.font.isSome then face.fit
   else (katexDots face.katexName c)[0]?.orElse fun _ => katexFit face.katexName c
 
+/-- The glyph of a Greek capital of the KaTeX faces `SansSerif-*` and `Typewriter-Regular`, from the
+text font of that family. The result is `none` for all other characters and faces, and if the set
+does not have the font. -/
+def greekCapital (name : String) (c : Char) : Option GlyphRef := do
+  guard ('Α' ≤ c && c ≤ 'Ω')
+  let font ← match name with
+    | "SansSerif-Regular" => some fs.sans
+    | "SansSerif-Bold" => some fs.sansBold
+    | "SansSerif-Italic" => some fs.sansItalic
+    | "Typewriter-Regular" => some fs.mono
+    | _ => none
+  fs.glyphIn font c
+
 /-- The glyph to draw for a glyph item of a display list with `face` and `c` (see the module
 docstring). For the dots of a KaTeX face, it is the period. The result is `none` if no font has
 the glyph. -/
@@ -319,6 +349,8 @@ def resolve (face : Face) (c : Char) : Option GlyphRef := do
       let font := match name with
         | "Main-Bold" | "Math-BoldItalic" =>
           if fs.fonts.contains fs.mathBold then fs.mathBold else fs.math
+        | "AMS-Regular" =>
+          if isThick c && fs.fonts.contains fs.mathBold then fs.mathBold else fs.math
         | "Main-Italic" => fs.italic
         | "Main-BoldItalic" => fs.boldItalic
         | _ => fs.math
@@ -328,8 +360,12 @@ def resolve (face : Face) (c : Char) : Option GlyphRef := do
             fs.glyphIn fs.math (Char.ofNat k.code)
         | none =>
           if isPrivateUse c then none
+          else if let some r := fs.greekCapital name c then some r
           else match mathAlphanumeric name c with
-            | some m => (fs.glyphIn font m).orElse fun _ => fs.glyphWithFallback font c
+            | some m =>
+              -- the round hand of the script letters is a stylistic set of the math font
+              let form := if name == "Script-Regular" then (fs.withFeature · "ss01") else id
+              ((fs.glyphIn font m).map form).orElse fun _ => fs.glyphWithFallback font c
             | none => fs.glyphWithFallback font c
   match fitOf face c with
   | some fit => fs.fitted r fit

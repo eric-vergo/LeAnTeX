@@ -232,8 +232,11 @@ size at every design size.
 
 If the math font does not have a symbol, the TeX-rule layout refuses the formula, and the warning
 names the command. Differences of shape remain in a few symbols: the
-bar of `\hbar`, the slash of `\oslash`, the weight of `\diagup` and `\diagdown`, and the Fraktur
-forms of `\Re` and `\Im`.
+bar of `\hbar`, the slash of `\oslash`, the weight of `\diagup` and `\diagdown`, the Fraktur
+forms of `\Re` and `\Im`, and the digits in `\mathfrak`, which are old-style figures in TeX's fonts.
+`\thicksim` and `\thickapprox` come from the bold math font. A left quote (`` ` ``) is the character
+96 of the text font, which is a grave accent in LuaLaTeX with `fontspec` and here. The layout refuses
+`\mathscr`: it has no metrics of a script font.
 
 `lake test` looks at what is drawn (`LeAnTeXTest/GlyphChecks.lean`). Every character that a command
 can ask for, with the larger characters and pieces that follow it in its font, has a glyph that is

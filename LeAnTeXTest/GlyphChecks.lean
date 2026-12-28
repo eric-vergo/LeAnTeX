@@ -180,7 +180,7 @@ def katexRescaled : List (String × Nat) :=
 
 /-- The characters of KaTeX's fonts that KaTeX's layout never asks for: its wide accents are paths,
 its brace pieces are paths, and its symbol table has other code points for the two arrows,
-`\\digamma` and `\\varkappa`. -/
+`\digamma` and `\varkappa` (the Greek letters, which have the same ink boxes). -/
 def katexUnused : List (String × Nat) :=
   [("AMS-Regular", 0x2190), ("AMS-Regular", 0x2192), ("AMS-Regular", 0xE008),
    ("AMS-Regular", 0xE009)] ++
@@ -453,6 +453,15 @@ def texGlyphs (fs : FontSet) (m : TeXMath.MathFontSet) (fams : TeXMath.Families)
     | .glyph face c .. => (fs.drawn face c).map fun (r, _) => (c, r.font, r.glyph)
     | _ => #[]
 
+/-- The glyphs of a formula in the KaTeX-compatible layout, as `texGlyphs` gives them. A formula
+with an error has none. -/
+def katexGlyphs (fs : FontSet) (src : String) : Array (Char × String × Nat) :=
+  match (LeAnTeX.layout src {}).result with
+  | .ok b => (DisplayList.ofBox b).items.flatMap fun
+      | .glyph face c .. => (fs.drawn face c).map fun (r, _) => (c, r.font, r.glyph)
+      | _ => #[]
+  | .error _ => #[]
+
 /-- The named checks of single symbols. -/
 def symbolChecks (fs : FontSet) (m : TeXMath.MathFontSet) (fams : TeXMath.Families) :
     Array (String × Bool) :=
@@ -482,6 +491,33 @@ def symbolChecks (fs : FontSet) (m : TeXMath.MathFontSet) (fams : TeXMath.Famili
       | _, _ => false),
     ("three dots are as wide as their character", ["\\ldots", "\\cdots"].all fun s =>
       [tex, katex].all fun d => (width d s "").any fun w => milli 900 ≤ w && w ≤ milli 1200),
+    ("the KaTeX-compatible layout draws Greek capitals in the letters of \\mathsf and \\mathtt",
+      ["\\mathsf", "\\mathtt"].all fun a => capitals.all fun c =>
+        match (katexGlyphs fs s!"{a}\{{c}}")[0]?, (katexGlyphs fs c)[0]? with
+        | some (_, f, _), some (_, g, _) =>
+          f != g && f == (if a == "\\mathsf" then fs.sans else fs.mono)
+        | _, _ => false),
+    ("\\digamma stands on the baseline with the height of its box",
+      match (katex "\\digamma").toOption.bind fun g => unionAll (g.inks.map (·.2)) with
+      | some u => u.b ≥ -(milli 85) && u.t ≥ milli 600
+      | none => false),
+    ("\\origof and \\imageof end before the next letter, also without the fonts",
+      ["\\origof", "\\imageof"].all fun s =>
+        match (LeAnTeX.layout s!"a{s} b" {}).result with
+        | .ok b => match (DisplayList.ofBox b).items.filterMap (itemInk fs) with
+          | #[_, r, b] => r.r < b.l
+          | _ => false
+        | .error _ => false),
+    ("\\thicksim and \\thickapprox are other glyphs than \\sim and \\approx",
+      [("\\thicksim", "\\sim"), ("\\thickapprox", "\\approx")].all fun (a, b) =>
+        glyphs a != glyphs b && !(glyphs a).isEmpty && katexGlyphs fs a != katexGlyphs fs b),
+    ("\\npreceq and \\nsucceq have the same glyph in both layouts",
+      ["\\npreceq", "\\nsucceq"].all fun s =>
+        !(glyphs s).isEmpty && (glyphs s).map (·.2) == (katexGlyphs fs s).map (·.2)),
+    ("the letters of \\mathscr are not those of \\mathcal",
+      ("ABCDEFGHIJKLMNOPQRSTUVWXYZ".toList.map toString).all fun c =>
+        (katexGlyphs fs s!"\\mathscr\{{c}}").map (·.2) !=
+          (katexGlyphs fs s!"\\mathcal\{{c}}").map (·.2)),
     ("the bars of a norm are two lines", [tex, katex].all fun d =>
       match width d "\\|" "", width d "|" "" with
       | some a, some b => a > 3 * b

@@ -55,13 +55,19 @@ delimiters and arrows are the pieces of the math font's glyph assemblies, so tha
 * The positions are KaTeX's, the shapes New Computer Modern's; where a glyph's width differs
   from KaTeX's font, the space after it is KaTeX's. Most of KaTeX's fonts and New Computer
   Modern descend from Computer Modern and agree closely.
-* KaTeX's `Script` face (a round hand) and its `Caligraphic` face both become Unicode's script
-  letters, which New Computer Modern draws as calligraphic capitals; its round-hand script is
-  behind a variation selector the reader does not apply.
+* KaTeX's `Caligraphic` face (`\mathcal`) becomes Unicode's script letters, which New Computer
+  Modern draws as calligraphic capitals. Its `Script` face (`\mathscr`) becomes the round-hand form
+  of the same letters (the stylistic set `ss01`).
+* The Greek capitals of the `SansSerif` and `Typewriter` faces come from the sans-serif and
+  monospace text fonts, because Unicode has no such alphabets. If the set does not have these
+  fonts, the letters are the upright serif ones.
+* KaTeX's fonts do not have `\origof` and `\imageof`, and KaTeX lays them out with no width. The
+  display list leaves the room of New Computer Modern's symbol (1.078 em) before the next one.
 * KaTeX's SVG paths (roots, wide accents, long arrows, the middle of the tallest delimiters) are
   drawn as KaTeX gives them, not from the math font.
 * Some symbols have another shape in New Computer Modern: the bar of `\hbar`, the slash of
-  `\oslash`, the weight of `\diagup` and `\diagdown`, and the Fraktur forms of `\Re` and `\Im`.
+  `\oslash`, the weight of `\diagup` and `\diagdown`, the Fraktur forms of `\Re` and `\Im`, and the
+  digits in `\mathfrak` (old-style figures in KaTeX's fonts).
 * Text inside formulas (`\text`) uses the math layout's text faces, drawn with the math font's
   upright letters, not with the text layer's fonts.
 

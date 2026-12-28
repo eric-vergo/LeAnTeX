@@ -325,7 +325,7 @@ structure DisplayOptions where
   /-- The advance of a character that a face does not have, in em of the font size of the
   glyph. For such a character, the second component of `charWidth` is `false`. This advance comes
   from the font that a back end uses to draw the character instead (the fallback font of a browser).
-  `none` keeps the stand-in of KaTeX. The glyph stays inexact. -/
+  `none` keeps the stand-in of KaTeX, or `Display.symbolAdvance`. The glyph stays inexact. -/
   fallbackAdvance : String → Char → Option Em := fun _ _ => none
   /-- `true` if each glyph of a run of merged symbols has the source range of its own parse
   node (`Box.charLocs`). With `false`, each glyph of the run has the range of the first node of
@@ -582,6 +582,12 @@ def charWidth (face : Face) (c : Char) : Em × Bool :=
     match (Metrics.table[face.name]?).bind (·[utf16First c]?) with
     | some m => (m.width, inFont)
     | none => (((charMetrics c.toString face.name .text).map (·.width)).getD 0, false)
+
+/-- The advance of a symbol of KaTeX's symbol table that KaTeX's fonts do not have, and that KaTeX
+thus lays out with no width: `\origof` and `\imageof`. It is the advance in New Computer Modern
+Math, which leaves the room of the symbol before the next one. -/
+def symbolAdvance (c : Char) : Option Em :=
+  if c == '⊶' || c == '⊷' then some 1.078 else none
 
 /-- `true` for spans that are as wide as their containing block (`width: 100%`) and that are
 drawn as a rule from their bottom border. -/
@@ -874,7 +880,8 @@ def lay : Nat → Box → Ctx → Array String → Bool → Option Em → Laid
         k := k + 1
         let (w, exact) := charWidth face c
         -- a character the face does not have: the advance of the font that draws it, when known
-        let w := if exact then w else (ctx.fallbackAdvance face.name c).getD w
+        let w := if exact then w
+          else ((ctx.fallbackAdvance face.name c).orElse fun _ => symbolAdvance c).getD w
         -- a space has no ink (and a browser drops one that starts or ends a box)
         if visible && c != '\u200b' && c != ' ' then
           items := items.push (Item.glyph face c x 0 scale exact false color source)

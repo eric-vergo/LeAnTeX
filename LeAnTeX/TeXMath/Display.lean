@@ -44,6 +44,10 @@ open LeAnTeX.Text (GlueSet)
 /-- The file of the font that draws the characters of metric fonts. -/
 def mathDrawFont : String := "NewCMMath-Book.otf"
 
+/-- The file of the font that draws `\thicksim` and `\thickapprox`, which are bolder than `\sim` and
+`\approx`. -/
+def mathDrawFontBold : String := "NewCMMath-Bold.otf"
+
 /-- The face and character that draw a character of a font. For a metric font, they come from
 `Data.Glyphs`, with the place of the ink. A character of an OpenType font is drawn as itself in
 that font. -/
@@ -51,7 +55,9 @@ def drawFont (f : MathFont) (code : Nat) : Option (Face × Char) :=
   match f with
   | .tfm t =>
     (Data.unicodeOf t.name code).map fun u =>
-      ({ font := some mathDrawFont, family := mathDrawFont, fit := Data.fitOf t.name code }, u)
+      let thick := t.name.startsWith "msbm" && (code == 0x73 || code == 0x74)
+      let file := if thick then mathDrawFontBold else mathDrawFont
+      ({ font := some file, family := file, fit := Data.fitOf t.name code }, u)
   | .otf t =>
     some ({ font := some t.info.name, family := t.info.name, slant := t.info.slant,
             smallCaps := t.info.smallCaps }, Char.ofNat code)

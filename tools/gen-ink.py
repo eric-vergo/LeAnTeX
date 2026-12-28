@@ -56,6 +56,9 @@ SETS = ([("cmr", ("5", "6", "7", "8", "9", "10", "12", "17"), OT1),
 KATEX = ["Main-Regular", "Main-Bold", "Math-Italic", "Math-BoldItalic", "AMS-Regular",
          "Size1-Regular", "Size2-Regular", "Size3-Regular", "Size4-Regular"]
 
+# \digamma and \varkappa: the forms of the AMS fonts are wider than the Greek letters.
+AMS_LETTERS = (0x3DD, 0x3F0)
+
 
 def ink(glyphs, name, upem):
     """The ink box of a glyph in thousandths of the em, or None for a glyph without ink."""
@@ -85,13 +88,15 @@ def type1_rows(path, slots):
 
 
 def katex_rows(path):
-    """(code point, box) for the characters of a KaTeX font that are no letters or digits."""
+    """(code point, box) for the characters of a KaTeX font that are no letters or digits, and for
+    the symbols of the AMS fonts that Unicode has as letters."""
     font = TTFont(path)
     glyphs = font.getGlyphSet()
     rows = []
     for code, name in sorted(font.getBestCmap().items()):
         # the spacing accents (U+02B0 to U+02FF) are letters for Unicode
-        if chr(code).isalnum() and not 0x2B0 <= code <= 0x2FF:
+        if chr(code).isalnum() and not 0x2B0 <= code <= 0x2FF and not (
+                "AMS" in path and code in AMS_LETTERS):
             continue
         box = ink(glyphs, name, font["head"].unitsPerEm)
         if box:
