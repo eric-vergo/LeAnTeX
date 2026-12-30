@@ -15,7 +15,7 @@ as its base, exponent `3` and the original TeX as an annotation. This example us
 parser. A full document needs more inputs, including font metrics. See the
 [quick start](#quick-start) and [back ends](docs/back-ends.md) for setup and limits.
 
-This is version 0.1.0.
+This is version 0.1.1.
 
 **Manual:** <https://eric-vergo.github.io/LeAnTeX/> (getting started, a guide to each part,
 the agreement figures, what is proved, and the API reference).
