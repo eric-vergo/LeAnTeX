@@ -7216,6 +7216,10 @@
    [{"id": "LeAnTeX___TeXMath___delCodeMap",
      "data": null,
      "address": "/API-Reference/LeAnTeX___TeXMath___Front/"}],
+   "LeAnTeX.TeXMath.defaultTfmDirs":
+   [{"id": "LeAnTeX___TeXMath___defaultTfmDirs",
+     "data": null,
+     "address": "/API-Reference/LeAnTeX___TeXMath___Files/"}],
    "LeAnTeX.TeXMath.declaredMathSizes":
    [{"id": "LeAnTeX___TeXMath___declaredMathSizes",
      "data": null,
